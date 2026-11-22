@@ -19,7 +19,7 @@ import type { AcceptConnection, ChangePasswordCallback, ClientCallback, ClientCh
 import type { ISSHChannel } from './ssh-channel';
 import { DisposableCollection, toDisposable } from '@termlnk/core';
 import { SSHSocketStatus } from '@termlnk/rpc';
-import { BehaviorSubject, Observable, share } from 'rxjs';
+import { BehaviorSubject, Observable, share, Subject } from 'rxjs';
 import { Client } from 'ssh2';
 import { createSSHChannel } from './ssh-channel';
 
@@ -78,6 +78,41 @@ export function createSSHSocket(id: string): ISSHSocket {
   const client = new Client();
   const disposables = new DisposableCollection();
   const _status$ = new BehaviorSubject<SSHSocketStatus>(SSHSocketStatus.IDLE);
+  const connect$ = new Subject<void>();
+  const ready$ = new Subject<void>();
+  const error$ = new Subject<IErrorEvent>();
+  const close$ = new Subject<void>();
+
+  const handleConnect = () => {
+    _status$.next(SSHSocketStatus.CONNECTED);
+    connect$.next();
+  };
+  const handleReady = () => {
+    _status$.next(SSHSocketStatus.READY);
+    ready$.next();
+  };
+  const handleClose = () => {
+    _status$.next(SSHSocketStatus.CLOSED);
+    close$.next();
+    disposables.dispose();
+  };
+
+  client.on('connect', handleConnect);
+  client.on('ready', handleReady);
+  client.once('close', handleClose);
+  // ssh2 can emit errors after disposal while asynchronous teardown finishes.
+  client.on('error', (err) => error$.next({ err }));
+
+  disposables.add(() => {
+    client.off('connect', handleConnect);
+    client.off('ready', handleReady);
+    client.off('close', handleClose);
+    connect$.complete();
+    ready$.complete();
+    error$.complete();
+    close$.complete();
+    _status$.complete();
+  });
 
   const sshSocket: ISSHSocket = {
     id,
@@ -192,18 +227,7 @@ export function createSSHSocket(id: string): ISSHSocket {
     },
 
     // 1. TCP Connection
-    connect$: new Observable<void>((subscriber) => {
-      const callback = () => {
-        _status$.next(SSHSocketStatus.CONNECTED);
-        subscriber.next();
-      };
-      client.on('connect', callback);
-      const cleanup = disposables.add(toDisposable(() => {
-        client.off('connect', callback);
-        subscriber.complete();
-      }));
-      return () => cleanup.dispose();
-    }).pipe(share()),
+    connect$: connect$.asObservable(),
 
     // 2. Protocol handshake
     greeting$: new Observable<string>((subscriber) => {
@@ -254,18 +278,7 @@ export function createSSHSocket(id: string): ISSHSocket {
       }));
       return () => cleanup.dispose();
     }).pipe(share()),
-    ready$: new Observable<void>((subscriber) => {
-      const callback = () => {
-        _status$.next(SSHSocketStatus.READY);
-        subscriber.next();
-      };
-      client.on('ready', callback);
-      const cleanup = disposables.add(toDisposable(() => {
-        client.off('ready', callback);
-        subscriber.complete();
-      }));
-      return () => cleanup.dispose();
-    }).pipe(share()),
+    ready$: ready$.asObservable(),
 
     // 4. During the session
     x11$: new Observable<IX11Event>((subscriber) => {
@@ -318,15 +331,7 @@ export function createSSHSocket(id: string): ISSHSocket {
       }));
       return () => cleanup.dispose();
     }).pipe(share()),
-    error$: new Observable<IErrorEvent>((subscriber) => {
-      const callback = (err: Error & ClientErrorExtensions) => subscriber.next({ err });
-      client.on('error', callback);
-      const cleanup = disposables.add(toDisposable(() => {
-        client.off('error', callback);
-        subscriber.complete();
-      }));
-      return () => cleanup.dispose();
-    }).pipe(share()),
+    error$: error$.asObservable(),
     end$: new Observable<void>((subscriber) => {
       const callback = () => subscriber.next();
       client.on('end', callback);
@@ -336,20 +341,7 @@ export function createSSHSocket(id: string): ISSHSocket {
       }));
       return () => cleanup.dispose();
     }).pipe(share()),
-    close$: new Observable<void>((subscriber) => {
-      const callback = () => {
-        _status$.next(SSHSocketStatus.CLOSED);
-        subscriber.next();
-        disposables.dispose();
-      };
-      client.on('close', callback);
-      const cleanup = disposables.add(toDisposable(() => {
-        client.off('close', callback);
-        subscriber.complete();
-        _status$.complete();
-      }));
-      return () => cleanup.dispose();
-    }).pipe(share()),
+    close$: close$.asObservable(),
 
     dispose: () => {
       disposables.dispose();

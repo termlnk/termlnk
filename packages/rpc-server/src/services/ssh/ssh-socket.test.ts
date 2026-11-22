@@ -13,12 +13,14 @@
  * governing permissions and limitations under the License.
  */
 
+import type { EventEmitter } from 'node:events';
+import { SSHSocketStatus } from '@termlnk/rpc';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSSHSocket } from './ssh-socket';
 
 const { state } = vi.hoisted(() => ({
   state: {
-    lastClient: null as null | { listenerCount(eventName: string): number },
+    lastClient: null as EventEmitter | null,
   },
 }));
 
@@ -57,25 +59,55 @@ describe('createSSHSocket', () => {
     state.lastClient = null;
   });
 
-  it('should remove client listeners when ready$ unsubscribes', () => {
+  it('should track connection state without lifecycle subscribers', () => {
     const socket = createSSHSocket('socket-1');
-    const subscription = socket.ready$.subscribe(() => {});
+    const client = state.lastClient!;
 
-    expect(state.lastClient?.listenerCount('ready')).toBe(1);
+    socket.connect({});
+    expect(socket.status).toBe(SSHSocketStatus.CONNECTING);
 
-    subscription.unsubscribe();
+    client.emit('connect');
+    expect(socket.status).toBe(SSHSocketStatus.CONNECTED);
 
-    expect(state.lastClient?.listenerCount('ready')).toBe(0);
+    client.emit('ready');
+    expect(socket.status).toBe(SSHSocketStatus.READY);
+
+    const onComplete = vi.fn();
+    socket.greeting$.subscribe({ complete: onComplete });
+    socket.destroy();
+
+    expect(socket.status).toBe(SSHSocketStatus.CLOSED);
+    expect(onComplete).toHaveBeenCalledOnce();
+    expect(client.listenerCount('greeting')).toBe(0);
   });
 
-  it('should remove client listeners when error$ unsubscribes', () => {
+  it('should handle SSH errors after the last error subscriber unsubscribes', () => {
     const socket = createSSHSocket('socket-2');
-    const subscription = socket.error$.subscribe(() => {});
+    const onError = vi.fn();
+    const subscription = socket.error$.subscribe(onError);
+    const client = state.lastClient!;
+    const err = new Error('Connection lost before handshake');
 
-    expect(state.lastClient?.listenerCount('error')).toBe(1);
+    client.emit('error', err);
+    expect(onError).toHaveBeenCalledWith({ err });
 
     subscription.unsubscribe();
 
-    expect(state.lastClient?.listenerCount('error')).toBe(0);
+    expect(() => client.emit('error', err)).not.toThrow();
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('should complete error$ on disposal and handle late SSH errors', () => {
+    const socket = createSSHSocket('socket-3');
+    const onError = vi.fn();
+    const onComplete = vi.fn();
+    socket.error$.subscribe({ next: onError, complete: onComplete });
+    const client = state.lastClient!;
+
+    socket.dispose();
+
+    expect(onComplete).toHaveBeenCalledOnce();
+    expect(() => client.emit('error', new Error('Connection lost before handshake'))).not.toThrow();
+    expect(onError).not.toHaveBeenCalled();
   });
 });
