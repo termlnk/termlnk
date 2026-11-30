@@ -52,11 +52,13 @@ export interface IBrowserService {
   newTab(url?: string): string;
   closeTab(id: string): void;
   setActiveTab(id: string): void;
+  /** Move a tab to `toIndex` in the tab strip order. */
+  moveTab(id: string, toIndex: number): void;
   navigate(id: string, url: string): void;
   updateTab(id: string, patch: Partial<IBrowserTab>): void;
   requestNavigation(tabId: string, action: BrowserNavigationAction): void;
   requestFocusAddress(): void;
-  /** Resolve typed address bar input into an http(s) URL. */
+  /** Resolve typed address bar input into an http(s) URL; blank input resolves to ''. */
   resolveInput(input: string): string;
 }
 
@@ -93,14 +95,14 @@ export class BrowserService extends Disposable implements IBrowserService {
     return id ? this.tabs.find((t) => t.id === id) : undefined;
   }
 
-  newTab(url?: string): string {
-    const homepage = this._homepage();
+  /** Without a URL the tab starts blank, like Chrome's new tab page. */
+  newTab(url = ''): string {
     const id = `browser-tab-${++this._seq}`;
     const tab: IBrowserTab = {
       id,
-      url: url || homepage,
-      title: 'New Tab',
-      loading: true,
+      url,
+      title: '',
+      loading: url !== '',
       canGoBack: false,
       canGoForward: false,
     };
@@ -123,8 +125,23 @@ export class BrowserService extends Disposable implements IBrowserService {
     }
   }
 
+  moveTab(id: string, toIndex: number): void {
+    const tabs = this.tabs;
+    const from = tabs.findIndex((t) => t.id === id);
+    if (from === -1 || toIndex < 0 || toIndex >= tabs.length || from === toIndex) {
+      return;
+    }
+    const next = [...tabs];
+    const [moved] = next.splice(from, 1);
+    next.splice(toIndex, 0, moved);
+    this._tabs$.next(next);
+  }
+
   navigate(id: string, url: string): void {
     const resolved = this.resolveInput(url);
+    if (!resolved) {
+      return;
+    }
     this.updateTab(id, { url: resolved, loading: true, title: resolved });
   }
 
@@ -145,7 +162,7 @@ export class BrowserService extends Disposable implements IBrowserService {
   resolveInput(input: string): string {
     const trimmed = input.trim();
     if (!trimmed) {
-      return this._homepage();
+      return '';
     }
     if (/^https?:\/\//i.test(trimmed)) {
       return trimmed;
@@ -164,11 +181,6 @@ export class BrowserService extends Disposable implements IBrowserService {
     this._activeTabId$.complete();
     this._navigationRequest$.complete();
     this._focusAddressRequest$.complete();
-  }
-
-  private _homepage(): string {
-    const cfg = this._configService.getConfig<IBrowserUIPluginConfig>(BROWSER_UI_PLUGIN_CONFIG_KEY);
-    return cfg?.homepage || defaultPluginConfig.homepage || 'https://www.google.com';
   }
 
   private _searchEngine(): string {

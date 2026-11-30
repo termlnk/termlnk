@@ -17,6 +17,7 @@ const locale = {
   'browser-ui': {
     panel: { title: 'Browser' },
     'new-tab': 'New Tab',
+    'close-tab': 'Close Tab',
     back: 'Back',
     forward: 'Forward',
     reload: 'Reload',

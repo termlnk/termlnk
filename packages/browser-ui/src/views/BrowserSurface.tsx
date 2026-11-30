@@ -15,7 +15,7 @@
 
 import { cn, useDependency } from '@termlnk/design';
 import { BROWSER_GUEST_ATTR, BROWSER_PARTITION } from '@termlnk/electron';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { filter } from 'rxjs/operators';
 import { IBrowserService } from '../services/browser.service';
 
@@ -46,6 +46,9 @@ export function BrowserSurface({ tabId, url, active }: IBrowserSurfaceProps) {
   const browser = useDependency(IBrowserService);
   const ref = useRef<IWebviewElement | null>(null);
   const lastUrlRef = useRef(url);
+  // `src` is only the initial URL: Electron reloads the guest on every `src` write, so
+  // later navigations go through loadURL() and guest-reported URLs never echo back.
+  const [initialUrl] = useState(url);
 
   useEffect(() => {
     const el = ref.current;
@@ -64,7 +67,7 @@ export function BrowserSurface({ tabId, url, active }: IBrowserSurfaceProps) {
     const onStop = () => {
       browser.updateTab(tabId, {
         loading: false,
-        title: el.getTitle?.() || browser.tabs.find((t) => t.id === tabId)?.title || 'Tab',
+        title: el.getTitle?.() || browser.tabs.find((t) => t.id === tabId)?.title || '',
         url: el.getURL?.() || lastUrlRef.current,
         ...history(),
       });
@@ -81,11 +84,19 @@ export function BrowserSurface({ tabId, url, active }: IBrowserSurfaceProps) {
         browser.updateTab(tabId, { favicon: favicons[0] });
       }
     };
-    const onNavigate = (e: Event) => {
+    const onNavigateInPage = (e: Event) => {
       const nextUrl = (e as Event & { url?: string }).url;
       if (nextUrl) {
         lastUrlRef.current = nextUrl;
         browser.updateTab(tabId, { url: nextUrl, ...history() });
+      }
+    };
+    // A new document drops the previous page's favicon until it reports its own.
+    const onNavigate = (e: Event) => {
+      const nextUrl = (e as Event & { url?: string }).url;
+      if (nextUrl) {
+        lastUrlRef.current = nextUrl;
+        browser.updateTab(tabId, { url: nextUrl, favicon: undefined, ...history() });
       }
     };
 
@@ -94,7 +105,7 @@ export function BrowserSurface({ tabId, url, active }: IBrowserSurfaceProps) {
     el.addEventListener('page-title-updated', onTitle);
     el.addEventListener('page-favicon-updated', onFavicon);
     el.addEventListener('did-navigate', onNavigate);
-    el.addEventListener('did-navigate-in-page', onNavigate);
+    el.addEventListener('did-navigate-in-page', onNavigateInPage);
 
     return () => {
       el.removeEventListener('did-start-loading', onStart);
@@ -102,7 +113,7 @@ export function BrowserSurface({ tabId, url, active }: IBrowserSurfaceProps) {
       el.removeEventListener('page-title-updated', onTitle);
       el.removeEventListener('page-favicon-updated', onFavicon);
       el.removeEventListener('did-navigate', onNavigate);
-      el.removeEventListener('did-navigate-in-page', onNavigate);
+      el.removeEventListener('did-navigate-in-page', onNavigateInPage);
     };
   }, [browser, tabId]);
 
@@ -143,7 +154,7 @@ export function BrowserSurface({ tabId, url, active }: IBrowserSurfaceProps) {
     // detaches a <webview>, reloading the page on every tab switch.
     <webview
       ref={ref as unknown as React.RefObject<HTMLElement>}
-      src={url}
+      src={initialUrl}
       partition={BROWSER_PARTITION}
       {...guestAttrs}
       className={cn('tm:size-full', {

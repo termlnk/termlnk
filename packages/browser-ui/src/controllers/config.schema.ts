@@ -19,11 +19,9 @@ export const BROWSER_UI_PLUGIN_CONFIG_KEY = 'browser-ui.config';
 
 export interface IBrowserUIPluginConfig {
   override?: DependencyOverride;
-  homepage?: string;
   searchEngine?: string;
 }
 
 export const defaultPluginConfig: IBrowserUIPluginConfig = {
-  homepage: 'https://www.google.com',
   searchEngine: 'https://www.google.com/search?q=',
 };

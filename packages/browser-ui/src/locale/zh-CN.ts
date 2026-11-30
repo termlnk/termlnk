@@ -19,6 +19,7 @@ const locale: typeof enUS = {
   'browser-ui': {
     panel: { title: '浏览器' },
     'new-tab': '新标签页',
+    'close-tab': '关闭标签页',
     back: '后退',
     forward: '前进',
     reload: '刷新',

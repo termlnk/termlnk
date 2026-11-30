@@ -13,22 +13,21 @@
  * governing permissions and limitations under the License.
  */
 
+import type { DragEndEvent } from '@dnd-kit/core';
 import type { BrowserNavigationAction } from '../services/browser.service';
+import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { restrictToHorizontalAxis, restrictToParentElement } from '@dnd-kit/modifiers';
+import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { IContextService, LocaleService } from '@termlnk/core';
-import { cn, useDependency, useObservable } from '@termlnk/design';
+import { Button, cn, useDependency, useObservable } from '@termlnk/design';
 import { IExternalLinkService } from '@termlnk/ui';
-import {
-  ArrowLeft,
-  ArrowRight,
-  ExternalLink,
-  Plus,
-  RefreshCw,
-  X,
-} from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ExternalLink, Plus, RotateCw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BROWSER_FOCUSED_CONTEXT } from '../common/constants';
 import { IBrowserService } from '../services/browser.service';
+import { BrowserAddressBar } from './BrowserAddressBar';
 import { BrowserSurface } from './BrowserSurface';
+import { BrowserTabItem } from './BrowserTabItem';
 
 export function BrowserPanel() {
   const localeService = useDependency(LocaleService);
@@ -39,7 +38,26 @@ export function BrowserPanel() {
   const activeId = useObservable(browser.activeTabId$, null);
   const active = tabs.find((t) => t.id === activeId) ?? null;
 
-  const [address, setAddress] = useState('');
+  const tabIds = useMemo(() => tabs.map((t) => t.id), [tabs]);
+  // A <webview> reloads when moved in the DOM, so surfaces stay in creation order
+  // (ids carry a monotonic sequence) no matter how the tab strip is sorted.
+  const surfaceTabs = useMemo(
+    () => [...tabs].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })),
+    [tabs]
+  );
+
+  // The distance threshold keeps plain clicks selecting tabs instead of starting a drag.
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  // Guest pages swallow pointer events, so webviews ignore the pointer while a tab is dragged.
+  const [draggingTab, setDraggingTab] = useState(false);
+  const handleDragEnd = useCallback(({ active, over }: DragEndEvent) => {
+    setDraggingTab(false);
+    if (!over || active.id === over.id) {
+      return;
+    }
+    browser.moveTab(String(active.id), browser.tabs.findIndex((t) => t.id === over.id));
+  }, [browser]);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
 
@@ -49,11 +67,13 @@ export function BrowserPanel() {
     }
   }, [tabs.length, browser]);
 
+  // A blank tab has nothing to show, so the address bar takes focus (Chrome's new tab page behavior).
+  const isBlank = active !== null && !active.url;
   useEffect(() => {
-    if (active) {
-      setAddress(active.url);
+    if (isBlank) {
+      addressRef.current?.focus();
     }
-  }, [active?.id, active?.url]);
+  }, [activeId, isBlank]);
 
   useEffect(() => {
     const sub = browser.focusAddressRequest$.subscribe(() => {
@@ -63,12 +83,11 @@ export function BrowserPanel() {
     return () => sub.unsubscribe();
   }, [browser]);
 
-  const go = useCallback(() => {
-    if (!activeId) {
-      return;
+  const go = useCallback((value: string) => {
+    if (activeId) {
+      browser.navigate(activeId, value);
     }
-    browser.navigate(activeId, address);
-  }, [activeId, address, browser]);
+  }, [activeId, browser]);
 
   const navigate = useCallback((action: BrowserNavigationAction) => {
     if (activeId) {
@@ -96,6 +115,9 @@ export function BrowserPanel() {
     }
   }, [active?.url, externalLinkService]);
 
+  const newTabLabel = localeService.t('browser-ui.new-tab');
+  const closeTabLabel = localeService.t('browser-ui.close-tab');
+
   return (
     <div
       ref={containerRef}
@@ -105,121 +127,99 @@ export function BrowserPanel() {
       tabIndex={-1}
     >
       <div
-        className={cn(`
-          tm:flex tm:h-8 tm:shrink-0 tm:items-center tm:gap-0.5 tm:overflow-x-auto tm:border-b tm:border-line
-          tm:bg-one-bg tm:px-1
-        `)}
+        role="tablist"
+        className={cn('tm:flex tm:h-8.5 tm:shrink-0 tm:scrollbar-none tm:items-stretch tm:overflow-x-auto tm:px-1')}
       >
-        {tabs.map((tab) => (
-          <div
-            key={tab.id}
-            className={cn(
-              `
-                tm:group
-                tm:flex tm:h-6 tm:max-w-[140px] tm:min-w-[80px] tm:items-center tm:gap-1 tm:rounded-sm tm:px-1.5
-                tm:text-[11px]
-              `,
-              {
-                'tm:bg-one-bg3 tm:text-light-grey': tab.id === activeId,
-                'tm:text-grey tm:hover:bg-one-bg2': tab.id !== activeId,
-              }
-            )}
-          >
-            <button
-              type="button"
-              className="tm:min-w-0 tm:flex-1 tm:truncate tm:text-left"
-              onClick={() => browser.setActiveTab(tab.id)}
-              title={tab.title}
-            >
-              {tab.title || tab.url}
-            </button>
-            <button
-              type="button"
-              className="
-                tm:hidden tm:shrink-0 tm:text-grey
-                tm:group-hover:inline
-                tm:hover:text-light-grey
-              "
-              onClick={() => browser.closeTab(tab.id)}
-            >
-              <X size={10} />
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          title={localeService.t('browser-ui.new-tab')}
-          onClick={() => browser.newTab()}
-          className="
-            tm:ml-0.5 tm:rounded-sm tm:p-1 tm:text-grey
-            tm:hover:bg-one-bg2 tm:hover:text-light-grey
-          "
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          modifiers={[restrictToHorizontalAxis, restrictToParentElement]}
+          onDragStart={() => setDraggingTab(true)}
+          onDragCancel={() => setDraggingTab(false)}
+          onDragEnd={handleDragEnd}
         >
-          <Plus size={12} />
-        </button>
+          <SortableContext items={tabIds} strategy={horizontalListSortingStrategy}>
+            {tabs.map((tab) => (
+              <BrowserTabItem
+                key={tab.id}
+                tab={tab}
+                label={tab.title || newTabLabel}
+                closeTitle={closeTabLabel}
+                isActive={tab.id === activeId}
+                onSelect={() => browser.setActiveTab(tab.id)}
+                onClose={() => browser.closeTab(tab.id)}
+              />
+            ))}
+          </SortableContext>
+        </DndContext>
+        <div className="tm:flex tm:shrink-0 tm:items-center tm:pl-0.5">
+          <ToolbarButton title={newTabLabel} onClick={() => browser.newTab()}>
+            <Plus size={14} strokeWidth={1.5} />
+          </ToolbarButton>
+        </div>
       </div>
 
       <div
-        className={cn(`
-          tm:flex tm:h-9 tm:shrink-0 tm:items-center tm:gap-1 tm:border-b tm:border-line tm:bg-one-bg tm:px-2
-        `)}
+        className={cn('tm:flex tm:h-9.5 tm:shrink-0 tm:items-center tm:gap-0.5 tm:border-b tm:border-line tm:px-1.5')}
       >
-        <IconBtn
+        <ToolbarButton
           title={localeService.t('browser-ui.back')}
           disabled={!active?.canGoBack}
           onClick={() => navigate('back')}
         >
-          <ArrowLeft size={13} />
-        </IconBtn>
-        <IconBtn
+          <ArrowLeft size={14} strokeWidth={1.5} />
+        </ToolbarButton>
+        <ToolbarButton
           title={localeService.t('browser-ui.forward')}
           disabled={!active?.canGoForward}
           onClick={() => navigate('forward')}
         >
-          <ArrowRight size={13} />
-        </IconBtn>
-        <IconBtn
+          <ArrowRight size={14} strokeWidth={1.5} />
+        </ToolbarButton>
+        <ToolbarButton
           title={localeService.t('browser-ui.reload')}
+          disabled={!active?.url}
           onClick={() => navigate('reload')}
         >
-          <RefreshCw size={13} className={cn({ 'tm:animate-spin': active?.loading })} />
-        </IconBtn>
+          <RotateCw size={14} strokeWidth={1.5} />
+        </ToolbarButton>
 
-        <form
-          className="tm:min-w-0 tm:flex-1"
-          onSubmit={(e) => {
-            e.preventDefault();
-            go();
-          }}
+        {active
+          ? (
+            <BrowserAddressBar
+              tabId={active.id}
+              url={active.url}
+              favicon={active.favicon}
+              loading={active.loading}
+              placeholder={localeService.t('browser-ui.address-placeholder')}
+              inputRef={addressRef}
+              onSubmit={go}
+            />
+          )
+          : <div className="tm:flex-1" />}
+
+        <ToolbarButton
+          title={localeService.t('browser-ui.open-external')}
+          disabled={!active?.url}
+          onClick={openExternal}
         >
-          <input
-            ref={addressRef}
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-            className={cn(`
-              tm:h-7 tm:w-full tm:rounded-md tm:border tm:border-line tm:bg-black tm:px-2 tm:text-xs tm:text-light-grey
-              tm:outline-none
-              tm:focus:border-nord-blue
-            `)}
-            placeholder={localeService.t('browser-ui.address-placeholder')}
-          />
-        </form>
-
-        <IconBtn title={localeService.t('browser-ui.open-external')} onClick={openExternal}>
-          <ExternalLink size={13} />
-        </IconBtn>
+          <ExternalLink size={14} strokeWidth={1.5} />
+        </ToolbarButton>
       </div>
 
-      <div className="tm:relative tm:min-h-0 tm:flex-1">
-        {tabs.map((tab) => (
+      <div
+        className={cn('tm:relative tm:min-h-0 tm:flex-1', {
+          'tm:pointer-events-none': draggingTab,
+        })}
+      >
+        {surfaceTabs.map((tab) => (
           <div
             key={tab.id}
             className={cn('tm:absolute tm:inset-0', {
               'tm:pointer-events-none tm:invisible': tab.id !== activeId,
             })}
           >
-            <BrowserSurface tabId={tab.id} url={tab.url} active={tab.id === activeId} />
+            {tab.url && <BrowserSurface tabId={tab.id} url={tab.url} active={tab.id === activeId} />}
           </div>
         ))}
         {tabs.length === 0 && (
@@ -232,7 +232,7 @@ export function BrowserPanel() {
   );
 }
 
-function IconBtn({
+function ToolbarButton({
   children,
   title,
   disabled,
@@ -244,20 +244,19 @@ function IconBtn({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="icon-sm"
       title={title}
+      aria-label={title}
       disabled={disabled}
       onClick={onClick}
-      className={cn(
-        'tm:rounded-sm tm:p-1.5 tm:text-grey tm:transition-colors',
-        {
-          'tm:opacity-40': disabled,
-          'tm:hover:bg-one-bg2 tm:hover:text-light-grey': !disabled,
-        }
-      )}
+      className="
+        tm:rounded-lg tm:text-light-grey
+        tm:disabled:opacity-35
+      "
     >
       {children}
-    </button>
+    </Button>
   );
 }

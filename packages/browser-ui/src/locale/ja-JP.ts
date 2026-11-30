@@ -19,6 +19,7 @@ const locale: typeof enUS = {
   'browser-ui': {
     panel: { title: 'ブラウザ' },
     'new-tab': '新しいタブ',
+    'close-tab': 'タブを閉じる',
     back: '戻る',
     forward: '進む',
     reload: '再読み込み',
