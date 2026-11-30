@@ -44,10 +44,7 @@ export default function RootLayout() {
   );
 }
 
-// Native header/transition colors read from the same NativeWind palette used
-// by className consumers. Lives inside CoreProvider + PreferencesBootGate +
-// ThemeProvider so it can call useThemeColors() (which reads the resolved mode
-// from ThemeModeContext).
+// Lives inside ThemeProvider so it can call useThemeColors().
 function ThemedStack() {
   const colors = useThemeColors();
   return (

@@ -176,9 +176,8 @@ export function SyncStatusPanel() {
               size="sm"
               disabled={busy}
               onClick={() => {
-                // Sign out so the auth flow re-prompts for password — derive() will produce
-                // a fresh master key and re-wrap it into IAuthKeyValueStorage. Sync resumes
-                // automatically once authState→Authenticated + masterKeyState→Unlocked.
+                // Sign out so the auth flow re-prompts for password and derives a fresh master
+                // key; sync resumes once Authenticated + Unlocked.
                 setBusy(true);
                 void authService.logout()
                   .catch((err) => logService.error('[SyncStatusPanel] logout failed:', err))

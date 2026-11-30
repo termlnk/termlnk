@@ -21,10 +21,6 @@ import { createContext, useContext } from 'react';
  * The data surface message rendering needs, independent of which engine
  * produced the conversation and of how many conversations are live at once.
  *
- * `IAIAgentMessagingService` is a process-wide singleton with an implicit
- * "current session"; ACP runs one conversation per tab. This interface is what
- * both can satisfy.
- *
  * Every member is required: an adapter that lacks a concept supplies a constant
  * stream for it. Optional members would push per-render fallbacks
  * (`x$ ?? of([])`) into consumers, and a fresh Observable each render

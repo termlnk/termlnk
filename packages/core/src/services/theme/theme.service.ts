@@ -43,7 +43,6 @@ export class ThemeService extends Disposable implements IThemeService {
   constructor() {
     super();
 
-    // Derived from currentTheme$
     this.themeType$ = this._currentTheme$.pipe(
       map((theme) => theme?.type ?? 'dark')
     );
@@ -53,10 +52,7 @@ export class ThemeService extends Disposable implements IThemeService {
     }));
   }
 
-  /**
-   * Set the current theme.
-   * @param theme - The theme to apply, or null to use the default.
-   */
+  /** `null` uses the default theme. */
   setTheme(theme: ITheme | null): void {
     this._currentTheme$.next(theme);
   }

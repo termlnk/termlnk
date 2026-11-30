@@ -17,10 +17,7 @@ import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { eq } from 'drizzle-orm';
 import { skillEntity } from '../../entities/skill';
 
-// Idempotent runtime migration: rewrite legacy absolute `skill.path` values into
-// per-source relative paths (basename), then rebuild `registryId` to match. Necessary
-// because the previous schema stored device-local absolute paths, which break under
-// cross-device sync (Mac path won't exist on Windows).
+// Legacy absolute `skill.path` values break under cross-device sync; rewrite them to basenames.
 export interface ISkillRelativePathResult {
   rewritten: number;
   scanned: number;

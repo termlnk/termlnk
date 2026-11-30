@@ -47,11 +47,9 @@ export class ExtensionService extends Disposable implements IExtensionService {
 
     this._logService.log('[ExtensionService]', 'Initializing extension system...');
 
-    // 1. Scan installed extensions via backend
     const descriptions = await this._extensionManagementService.scanExtensions();
     this._logService.log('[ExtensionService]', `Found ${descriptions.length} extension(s)`);
 
-    // 2. Scan dev extension paths via backend
     const devPaths = await this._extensionManagementService.getDevPaths();
     for (const devPath of devPaths) {
       try {
@@ -65,7 +63,6 @@ export class ExtensionService extends Disposable implements IExtensionService {
       }
     }
 
-    // 3. Load disabled state from backend
     const disabledIds = await this._extensionManagementService.getDisabledExtensions();
     const disabledSet = new Set(disabledIds);
 
@@ -85,7 +82,6 @@ export class ExtensionService extends Disposable implements IExtensionService {
       }
     }
 
-    // 4. Activate extensions with '*' activation event
     await this.activateByEvent('*');
   }
 

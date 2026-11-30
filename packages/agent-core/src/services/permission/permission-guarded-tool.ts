@@ -16,11 +16,10 @@
 import type { AgentTool, AgentToolResult } from '@earendil-works/pi-agent-core';
 import type { AgentToolCategory, IAgentToolPermissionService, IGuardMetadata } from '@termlnk/agent';
 
-/** Lookup back from a wrapped tool to its raw counterpart for D1 user-initiated bypass. */
+/** Wrapped tool → raw tool, for the user-initiated bypass. */
 const _RAW_BY_WRAPPED = new WeakMap<AgentTool, AgentTool>();
 
 export interface IPermissionWrapContext {
-  /** Provides the active chat session id at execution time. */
   getSessionId: () => string | null;
   permissionService: IAgentToolPermissionService;
   category: AgentToolCategory;
@@ -29,11 +28,7 @@ export interface IPermissionWrapContext {
   resolveMetadata?: (input: unknown) => IGuardMetadata | undefined;
 }
 
-/**
- * Wraps a pi-agent-core AgentTool with permission gating. The returned tool
- * delegates to permissionService.guard() before invoking the underlying
- * execute(). On 'deny', returns a structured tool error without calling raw.
- */
+/** On 'deny', returns a structured tool error without calling the raw tool. */
 export function wrapToolWithPermission(raw: AgentTool, ctx: IPermissionWrapContext): AgentTool {
   const wrapped: AgentTool = {
     ...raw,
@@ -69,13 +64,7 @@ export function wrapToolWithPermission(raw: AgentTool, ctx: IPermissionWrapConte
   return wrapped;
 }
 
-/**
- * Bypasses the permission guard and runs the underlying raw tool directly.
- * Used by AIAgentService.invokeTool() to honour the D1 decision: explicit
- * user-initiated invocations skip approval.
- *
- * If the given tool is not a wrapped tool, falls back to its execute().
- */
+/** Bypasses the permission guard for explicit user-initiated invocations. Falls back to execute() for unwrapped tools. */
 export function invokeWithUserIntent(
   wrapped: AgentTool,
   toolCallId: string,

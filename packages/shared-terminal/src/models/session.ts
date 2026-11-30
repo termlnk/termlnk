@@ -25,9 +25,7 @@ import type { SharedTerminalRole } from './role';
  *                   lock. Default for backward compatibility with old invite
  *                   URLs that predate this field.
  *
- * Bound to a session, not an invite. Changing the policy requires stopping the
- * share and starting a new one — keeps the model aligned with Termius and
- * sidesteps mid-flight permission churn.
+ * Bound to a session, not an invite; changing it requires restarting the share.
  */
 export type ISharedSessionInputPolicy = 'view-only' | 'allow-input';
 
@@ -73,9 +71,7 @@ export interface ISharedSession {
   /** User-facing title (host name or e.g. `"ssh prod-bastion"`). */
   readonly title: string;
   readonly state: SharedSessionState;
-  /** Terminal column count. */
   readonly cols: number;
-  /** Terminal row count. */
   readonly rows: number;
   /** Creation time (epoch ms). */
   readonly createdAt: number;
@@ -83,16 +79,12 @@ export interface ISharedSession {
   readonly participantIds: readonly string[];
   /** Current driver client ID; null means no one holds the keyboard. */
   readonly driverId: string | null;
-  /** Owner-chosen input policy for this share. */
   readonly inputPolicy: ISharedSessionInputPolicy;
 }
 
 /**
- * Snapshot the client receives on attach — used to restore terminal state.
- *
- * The serialized field carries the complete xterm-headless state (cursor,
- * SGR, scrollback). Sending it in one shot on reconnect avoids the visual
- * tearing of replaying byte-by-byte over a flaky link.
+ * Snapshot the client receives on attach. Sent in one shot so reconnects avoid
+ * the tearing of byte-by-byte replay over a flaky link.
  */
 export interface ISessionSnapshot {
   readonly sessionId: string;
@@ -108,13 +100,7 @@ export interface ISessionSnapshot {
   readonly inputPolicy: ISharedSessionInputPolicy;
 }
 
-/**
- * Participant view — surfaced to clients and the UI.
- *
- * Distinct from `IPairedDevice`: a paired device is a client that has
- * paired at some point; a participant is an active connection currently
- * attached to a session, and is much shorter-lived.
- */
+/** An active connection attached to a session (unlike the long-lived `IPairedDevice`). */
 export interface IParticipant {
   readonly connectionId: string;
   readonly displayName: string;

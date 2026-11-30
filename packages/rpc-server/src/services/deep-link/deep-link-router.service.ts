@@ -18,23 +18,11 @@ import { createIdentifier, Disposable, ILogService } from '@termlnk/core';
 import { Subject } from 'rxjs';
 
 /**
- * Process-local router for OS-level deep links (termlnk://).
- *
- * electron-main captures `open-url` (macOS) and `second-instance` argv
- * (win/linux) events and feeds each URL into `emit`. The router parses the URL
- * once and dispatches it to the single route registered for its host
- * (`termlnk://<host>/...`), so every deep link reaches exactly one owner: OAuth
- * callbacks (`host=auth`) never leak into the invite stream (`host=invite`) and
- * vice versa. A URL whose host has no registered route is logged and dropped
- * rather than broadcast to every consumer.
- *
- * Lives in @termlnk/rpc-server so the renderer can pull a host's route through a
- * tRPC subscription without electron-main having to know about tRPC routes.
+ * Dispatches each termlnk:// URL to the single route registered for its host, so OAuth
+ * callbacks never leak into the invite stream. URLs with no registered route are dropped.
  */
 export interface IDeepLinkRouterService {
-  /** Feed a raw OS deep-link URL; dispatched to the route matching its host. */
   emit(url: string): void;
-  /** Stream of deep-link URLs whose `termlnk://<host>` equals `host`. */
   route(host: string): Observable<string>;
 }
 

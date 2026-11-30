@@ -26,15 +26,10 @@ export interface IUseShellIntegrationOptions {
   shellIntegrationService: IShellIntegrationService;
 }
 
-/**
- * Hook that wires up a CommandTracker to an xterm Terminal and ShellIntegrationService.
- * Returns the onOsc633 callback for the useXterm hook.
- */
 export function useShellIntegration(options: IUseShellIntegrationOptions) {
   const { sessionId, xtermRef, shellIntegrationService } = options;
   const trackerRef = useRef<CommandTracker | null>(null);
 
-  // Create tracker when terminal is available
   useEffect(() => {
     const term = xtermRef.current;
     if (!term) {
@@ -48,7 +43,6 @@ export function useShellIntegration(options: IUseShellIntegrationOptions) {
     };
   }, [sessionId, xtermRef]);
 
-  // Handle OSC 633 events
   const onOsc633 = useCallback((data: string) => {
     const tracker = trackerRef.current;
     if (!tracker) {

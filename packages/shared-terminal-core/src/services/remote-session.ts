@@ -28,13 +28,8 @@ const HEARTBEAT_INTERVAL_MS = 5_000;
  * Joiner-side single remote terminal session — structural twin of SSHSession /
  * PTYSession.
  *
- * Owns the transport, the per-channel sequence counters used for outbound
- * frames, and the joiner-side ephemeral X25519 secret (consumed once to unwrap
- * the per-session sessionKey, then cleared).
- *
- * Decodes inbound frames inside this class so the outward contract carries
- * `Uint8Array` PTY bytes on `data$` and structured `RemoteSessionEvent`s on
- * `event$`. Renderer code never sees raw frames, channels, or base64 payloads.
+ * The joiner's ephemeral X25519 secret is consumed once to unwrap the
+ * sessionKey, then cleared. Renderer code never sees raw frames.
  */
 export class RemoteSession extends Disposable implements IRemoteSession {
   private readonly _status$ = new BehaviorSubject<RemoteSessionStatus>(RemoteSessionStatus.CONNECTING);
@@ -46,11 +41,7 @@ export class RemoteSession extends Disposable implements IRemoteSession {
   private readonly _event$ = new Subject<RemoteSessionEvent>();
   readonly event$: Observable<RemoteSessionEvent> = this._event$.asObservable();
 
-  /**
-   * BehaviorSubject so the UI can sync-read the current error (null when
-   * healthy). Auto-cleared on a successful reconnect — without that, a single
-   * transient rekey failure would stick a red badge on the tab forever.
-   */
+  /** Cleared on successful reconnect, else a transient rekey failure sticks a red badge. */
   private readonly _error$ = new BehaviorSubject<string | null>(null);
   readonly error$: Observable<string | null> = this._error$.asObservable();
 
@@ -60,22 +51,11 @@ export class RemoteSession extends Disposable implements IRemoteSession {
   private readonly _driverId$ = new BehaviorSubject<string | null>(null);
   readonly driverId$: Observable<string | null> = this._driverId$.asObservable();
 
-  /**
-   * Session input policy as last announced by the daemon. Seed with
-   * `allow-input` so legacy daemons that never send the event keep the
-   * pre-policy behaviour; the first incoming `input_policy` SessionEvent
-   * overwrites this.
-   */
+  /** Seeded `allow-input` for daemons that never send `input_policy`. */
   private readonly _inputPolicy$ = new BehaviorSubject<ISharedSessionInputPolicy>('allow-input');
   readonly inputPolicy$: Observable<ISharedSessionInputPolicy> = this._inputPolicy$.asObservable();
 
-  /**
-   * Merged session_metadata cache. Daemon sends partial deltas — RemoteSession
-   * accumulates them here so every emission on `event$` carries the FULL
-   * current view of owner-pushed metadata. Without this, a title-only delta
-   * arriving after an ownerLabel-only delta would clobber the ownerLabel
-   * field in the consumer's view.
-   */
+  /** Accumulates partial deltas so every `event$` emission carries the full metadata. */
   private _metadataCache: { ownerLabel?: string; title?: string } = {};
 
   private readonly _outboundSeq: Record<FrameChannel, number> = {
@@ -117,12 +97,10 @@ export class RemoteSession extends Disposable implements IRemoteSession {
     return this._rows;
   }
 
-  /** Used by the service right before connect to mark the lifecycle entry point. */
   markConnecting(): void {
     this._status$.next(RemoteSessionStatus.CONNECTING);
   }
 
-  /** Used by the service after the initial `client_join` is sent. */
   startHeartbeat(): void {
     this._stopHeartbeat();
     this._heartbeatTimer = setInterval(() => {
@@ -133,7 +111,6 @@ export class RemoteSession extends Disposable implements IRemoteSession {
     }
   }
 
-  /** Used by the service to send the initial `client_join` control frame. */
   sendClientJoin(inviteId: string, userPublicKey: Uint8Array): void {
     const message = {
       type: 'client_join',
@@ -161,9 +138,7 @@ export class RemoteSession extends Disposable implements IRemoteSession {
   }
 
   async resize(_rows: number, _cols: number): Promise<void> {
-    // Joiners cannot change the owner's PTY size; the owner-side snapshot is
-    // authoritative for terminal dimensions. Keeping this as a method to match
-    // SSHSession/PTYSession's shape; we intentionally do nothing on the wire.
+    // Joiners cannot change the owner's PTY size; the owner is authoritative.
   }
 
   async sendControl(message: object): Promise<void> {
@@ -214,10 +189,6 @@ export class RemoteSession extends Disposable implements IRemoteSession {
       switch (state) {
         case TransportState.Connected:
           this._status$.next(RemoteSessionStatus.CONNECTED);
-          // Clear any sticky error from a previous transient failure (e.g.
-          // rekey unwrap failed, then a successful reconnect). Without this
-          // the BehaviorSubject keeps the stale string forever, which the
-          // RemoteTabAdornment surfaces as a permanent red badge.
           if (this._error$.getValue() !== null) {
             this._error$.next(null);
           }
@@ -233,9 +204,7 @@ export class RemoteSession extends Disposable implements IRemoteSession {
           this._status$.next(RemoteSessionStatus.ERROR);
           break;
         case TransportState.Idle:
-          // Skip the seed Idle — wireTransport runs BEFORE transport.connect,
-          // so the very first emission would clobber the CONNECTING state
-          // we just set in the service.
+          // wireTransport runs BEFORE connect; the seed Idle would clobber CONNECTING.
           break;
       }
     }));
@@ -255,21 +224,12 @@ export class RemoteSession extends Disposable implements IRemoteSession {
       }
     }));
 
-    // The relay-assigned connection id is the only ID the daemon side sees for
-    // this joiner (it shows up as `envelope.source` on every inbound frame),
-    // so it must be the same id the UI uses to identify "me" — comparing
-    // against driverId, participant ids, etc. The transport learns it from the
-    // `ready` envelope after the WebSocket upgrade; we mirror it 1:1.
+    // The only id the daemon sees for this joiner, so the UI must use it as "me".
     this._subscriptions.push(this._transport.connectionId$.subscribe((id) => {
       this._connectionId$.next(id);
     }));
 
-    // Terminal-domain failures from the relay are surfaced separately from
-    // frame channels so the heartbeat and reconnect loop can be stopped.
-    // Distinguish graceful owner-initiated end (4002 / 'owner_left') from
-    // genuine failures: the former is a normal CLOSED, the latter must land
-    // on ERROR so the tab adornment flags it as an error condition rather
-    // than a soft close.
+    // Owner-initiated end (4002 / 'owner_left') is CLOSED; other terminal failures are ERROR.
     this._subscriptions.push(this._transport.terminalError$.subscribe(({ code, reason }) => {
       const isOwnerLeft = code === 4002 || reason === 'owner_left';
       if (isOwnerLeft) {
@@ -322,9 +282,7 @@ export class RemoteSession extends Disposable implements IRemoteSession {
         break;
       }
       case 'session_metadata': {
-        // Daemon sends partial deltas: `null` = "explicitly cleared", missing
-        // key = "no change". Merge into our cache and emit the merged snapshot
-        // so downstream consumers never have to track delta state themselves.
+        // `null` = explicitly cleared, missing key = no change.
         const meta = parsed as { ownerLabel?: string | null; title?: string | null };
         const next: { ownerLabel?: string; title?: string } = { ...this._metadataCache };
         if ('ownerLabel' in meta) {
@@ -365,10 +323,7 @@ export class RemoteSession extends Disposable implements IRemoteSession {
           this._logService.warn('[RemoteSession] participant_joined missing clientId/role; ignoring');
           break;
         }
-        // Validate the role against the SharedTerminalRole enum at runtime —
-        // the wire value comes from JSON.parse and is otherwise untrusted. An
-        // unknown role would flow through as a typed enum value and could
-        // mis-classify writers vs observers downstream.
+        // Untrusted wire value; an unknown role could mis-classify writers vs observers.
         if (!isValidRole(ev.role)) {
           this._logService.warn(`[RemoteSession] participant_joined unknown role: ${ev.role}`);
           break;
@@ -393,9 +348,6 @@ export class RemoteSession extends Disposable implements IRemoteSession {
         this._status$.next(RemoteSessionStatus.CLOSED);
         break;
       case 'input_policy': {
-        // Daemon-decided policy for the share. The value is validated against
-        // the type guard so an unknown wire string can never widen the
-        // BehaviorSubject's typed state.
         const ev = parsed as { policy?: string };
         if (!isValidInputPolicy(ev.policy)) {
           this._logService.warn(`[RemoteSession] input_policy unknown value: ${ev.policy}`);
@@ -480,8 +432,6 @@ export class RemoteSession extends Disposable implements IRemoteSession {
 }
 
 function isValidRole(value: string): value is SharedTerminalRole {
-  // Object.values on a string enum produces the runtime string set — matching
-  // against it gives us a real boundary check rather than trusting the wire.
   return (Object.values(SharedTerminalRole) as readonly string[]).includes(value);
 }
 

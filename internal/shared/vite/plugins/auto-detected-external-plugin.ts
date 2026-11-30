@@ -74,15 +74,6 @@ function startsWith(source: string, starts: string | string[]): boolean {
   return false;
 }
 
-/**
- * Convert the package name to the library name.
- *
- * @param name
- * @returns Library name
- * @example
- * convertLibNameFromPackageName('@termlnk/fe-common') // DreamDanceFeCommon
- * convertLibNameFromPackageName(''@termlnk/watermark/facade') // DreamDanceWatermarkFacade
- */
 export function convertLibNameFromPackageName(name: string) {
   return name
     .replace('/facade', '-facade')

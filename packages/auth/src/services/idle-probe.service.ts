@@ -15,10 +15,8 @@
 
 import { createIdentifier } from '@termlnk/core';
 
-// Returns seconds since the last user input. 0 means input just happened.
-//
-// Implementations must not throw — fall back to 0 on platform errors so a probe failure
-// cannot accidentally lock the user out.
+// Seconds since the last user input. Must not throw: fall back to 0 so a probe failure
+// cannot lock the user out.
 export interface IIdleProbe {
   getIdleSeconds(): number;
 }

@@ -54,8 +54,7 @@ export class SyncCorePlugin extends Plugin {
       [ISyncService, { useClass: SyncService }],
       // SyncService also implements IVaultRekeyHandler; alias the same instance so the
       // password-change saga in auth-core can drive prepare/rekey without depending on
-      // the sync packages. The identifier cast is safe: the bound SyncService instance
-      // structurally satisfies both contracts.
+      // the sync packages.
       [IVaultRekeyHandler, { useExisting: ISyncService as unknown as typeof IVaultRekeyHandler }],
       transportBinding,
 

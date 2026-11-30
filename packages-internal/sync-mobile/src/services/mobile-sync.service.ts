@@ -70,10 +70,8 @@ export class MobileSyncService extends Disposable implements IMobileSyncService 
     this.hosts$ = hostRepo.hosts$;
     this.state$ = syncService.state$;
 
-    // Register every resource synchroniser with the engine; the returned disposables
-    // unregister them on teardown. The set covers all 10 SYNC_RESOURCES, matching the
-    // desktop registration one-to-one so cross-device flows (e.g. prepareForRekey's
-    // unregistered-resource probe) see the same resource coverage on both ends.
+    // Covers all 10 SYNC_RESOURCES, matching desktop one-to-one so cross-device flows (e.g.
+    // prepareForRekey's unregistered-resource probe) see the same coverage.
     this.disposeWithMe(syncService.register(hostSynchroniser));
     this.disposeWithMe(syncService.register(configSynchroniser));
     this.disposeWithMe(syncService.register(identitySynchroniser));

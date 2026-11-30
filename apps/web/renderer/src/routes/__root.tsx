@@ -17,8 +17,7 @@ import { createRootRoute, Outlet } from '@tanstack/react-router';
 import { useEffect } from 'react';
 
 const RootLayout = () => {
-  // Prevent the browser from navigating away when files are dragged onto the
-  // window — guards against the default browser file-open behaviour.
+  // Prevent the browser from navigating away when files are dragged onto the window.
   useEffect(() => {
     const preventDefault = (e: Event) => {
       e.preventDefault();

@@ -26,16 +26,12 @@ const DEFAULT_WINDOW_STATE: IWindowState = {
   maximizable: false,
   isMaximized: false,
   alwaysOnTop: false,
-  // Browser viewport: derive from window.innerWidth/Height when present;
-  // fall back to a sensible default for unit-test / SSR contexts.
   bounds: typeof window !== 'undefined'
     ? { x: 0, y: 0, width: window.innerWidth || 1280, height: window.innerHeight || 800 }
     : { x: 0, y: 0, width: 1280, height: 800 },
 };
 
-// Browser-side IWindowManagerService stub. The tab IS the window; expose a single virtual
-// window so UI consumers (`getCurrentWindowId`, title-bar buttons) still resolve, but
-// every mutation is a no-op.
+// The tab is the window: a single virtual window whose mutations are no-ops.
 export class NoopWindowManagerService implements IWindowManagerService {
   readonly windowState$: Observable<Map<number, IWindowState>> = of(
     new Map([[VIRTUAL_WINDOW_ID, DEFAULT_WINDOW_STATE]])

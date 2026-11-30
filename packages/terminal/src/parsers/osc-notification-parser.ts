@@ -13,48 +13,22 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * OSC Notification Parser
- *
- * Parses terminal notification escape sequences:
- * - OSC 9: iTerm2/Ghostty/Windows Terminal style
- * - OSC 99: Kitty style
- * - OSC 777: urxvt/foot style
- */
-
 import type { ICreateNotificationParams } from '@termlnk/core';
 
-/**
- * OSC notification types supported
- */
 export type OscNotificationType = 9 | 99 | 777;
 
-/**
- * Parsed OSC notification result
- */
 export interface IOscNotificationResult {
-  /** Whether parsing was successful */
   success: boolean;
-
-  /** The parsed notification parameters (if success) */
   params?: ICreateNotificationParams;
-
-  /** Error message (if failed) */
   error?: string;
 }
 
-/**
- * Default notification parameters for terminal notifications
- */
 const DEFAULT_TERMINAL_NOTIFICATION: Required<Pick<ICreateNotificationParams, 'source' | 'type' | 'priority'>> = {
   source: 'terminal',
   type: 'info',
   priority: 'normal',
 };
 
-/**
- * Create a successful parse result
- */
 function createResult(
   title: string,
   body: string,
@@ -71,44 +45,17 @@ function createResult(
   };
 }
 
-/**
- * Create a failed parse result
- */
 function createError(error: string): IOscNotificationResult {
   return { success: false, error };
 }
 
-/**
- * ConEmu OSC 9 subcommand range (1-12)
- *
- * Known subcommands (from ConEmu / Ghostty):
- * - 1: Sleep
- * - 2: Show notification message
- * - 3: Change tab title
- * - 4: Progress report
- * - 5: Wait for user input
- * - 6: Execute GUI macro
- * - 7: Run process
- * - 8: Output env variable
- * - 9: Report current working directory
- * - 10: xterm keyboard/output emulation
- * - 11: Comment/annotation
- * - 12: Mark prompt start
- */
+/** ConEmu OSC 9 subcommand range (1-12); only 2 (show message) is a notification. */
 const CONEMU_MIN_SUBCOMMAND = 1;
 const CONEMU_MAX_SUBCOMMAND = 12;
 
 /**
- * OSC 9 parser (iTerm2, Ghostty, Windows Terminal, ConEmu)
- *
- * Supports two formats:
- * - iTerm2 plain text: ESC ] 9 ; message BEL
- * - ConEmu subcommand: ESC ] 9 ; <digit> ; <payload> BEL
- *
- * Parsing strategy (following Ghostty):
- * If data starts with a ConEmu subcommand number (1-12) followed by ';',
- * treat as ConEmu. Only subcommand 2 produces a notification.
- * Otherwise, treat as iTerm2-style plain text notification.
+ * Following Ghostty: data starting with a ConEmu subcommand (1-12) followed by
+ * ';' is ConEmu, otherwise iTerm2-style plain text.
  *
  * @see https://conemu.github.io/en/AnsiEscapeCodes.html#ConEmu_specific_OSC
  */
@@ -119,7 +66,6 @@ function parseOsc9(data: string): IOscNotificationResult {
     return createError('Empty OSC 9 data');
   }
 
-  // Check for ConEmu subcommand format: <integer(1-12)>;<payload>
   const semiIndex = normalized.indexOf(';');
   if (semiIndex > 0) {
     const prefix = normalized.substring(0, semiIndex);
@@ -133,7 +79,6 @@ function parseOsc9(data: string): IOscNotificationResult {
     }
   }
 
-  // Check for bare ConEmu subcommand without payload (e.g., "5" for wait-input)
   const bareSubcommand = Number.parseInt(normalized, 10);
   if (
     normalized === String(bareSubcommand)
@@ -143,16 +88,9 @@ function parseOsc9(data: string): IOscNotificationResult {
     return createError(`Ignored ConEmu OSC 9 subcommand without payload: ${bareSubcommand}`);
   }
 
-  // iTerm2-style plain text notification
   return createResult('Terminal Notification', normalized);
 }
 
-/**
- * Parse ConEmu OSC 9 subcommand
- *
- * Only subcommand 2 (show notification) produces a notification result.
- * All other subcommands return an error (non-notification).
- */
 function parseOsc9ConEmu(subcommand: number, payload: string): IOscNotificationResult {
   if (subcommand === 2) {
     const message = payload.trim();
@@ -165,12 +103,7 @@ function parseOsc9ConEmu(subcommand: number, payload: string): IOscNotificationR
   return createError(`Ignored ConEmu OSC 9 subcommand: ${subcommand}`);
 }
 
-/**
- * OSC 777 parser (urxvt, foot)
- *
- * Format: ESC ] 777 ; notify ; title ; body BEL
- * Example: \e]777;notify;My Title;My Message\a
- */
+/** Format: ESC ] 777 ; notify ; title ; body BEL */
 function parseOsc777(data: string): IOscNotificationResult {
   const parts = data.split(';');
 
@@ -180,7 +113,6 @@ function parseOsc777(data: string): IOscNotificationResult {
 
   const [subcommand, titlePart, ...bodyParts] = parts;
 
-  // Only handle 'notify' subcommand
   if (subcommand !== 'notify') {
     return createError(`Unsupported OSC 777 subcommand: ${subcommand}`);
   }
@@ -192,26 +124,15 @@ function parseOsc777(data: string): IOscNotificationResult {
 }
 
 /**
- * OSC 99 parser (Kitty)
- *
- * Format uses multiple sequences:
- * - ESC ] 99 ; i=id:d=0 ; title BEL/ST (start notification)
- * - ESC ] 99 ; i=id:d=1:p=body ; body BEL/ST (body part)
- *
- * This parser handles a simplified single-sequence format:
- * ESC ] 99 ; title ; body BEL
- *
- * And the key-value format:
- * ESC ] 99 ; i=1:d=0:title=MyTitle ; MyTitle BEL
+ * Kitty's protocol spreads a notification over multiple sequences; this only
+ * handles the single-sequence `title ; body` and key-value forms.
  */
 function parseOsc99(data: string): IOscNotificationResult {
-  // Try key-value format first
   const kvResult = parseOsc99KeyValue(data);
   if (kvResult.success) {
     return kvResult;
   }
 
-  // Fall back to simple format
   const parts = data.split(';');
 
   if (parts.length >= 2) {
@@ -220,27 +141,20 @@ function parseOsc99(data: string): IOscNotificationResult {
     return createResult(title, body);
   }
 
-  // Single part - use as body
   return createResult('Terminal Notification', data.trim());
 }
 
-/**
- * Parse Kitty-style key-value format
- * Example: i=1:d=0:title=Hello World
- */
+/** Example: i=1:d=0:title=Hello World */
 function parseOsc99KeyValue(data: string): IOscNotificationResult {
-  // Check if it looks like key-value format
   if (!data.includes('=') || !data.includes(':')) {
     return createError('Not a key-value format');
   }
 
   const params = parseKeyValuePairs(data);
 
-  // Extract title and body from various kitty field names
   const title = params.title || params.t || '';
   let body = params.body || params.b || params.message || params.m || '';
 
-  // If no explicit title/body, extract from remaining data after last colon
   if (!title && !body) {
     body = extractContentAfterLastColon(data);
   }
@@ -287,14 +201,6 @@ function parsePriority(urgency: string | undefined): ICreateNotificationParams['
   return 'normal';
 }
 
-/**
- * Main OSC notification parser
- * Detects the OSC type and dispatches to appropriate parser
- *
- * @param oscNumber - The OSC number (9, 99, or 777)
- * @param data - The raw data after the OSC number and semicolon
- * @returns Parse result with notification parameters or error
- */
 export function parseOscNotification(
   oscNumber: number,
   data: string
@@ -311,23 +217,10 @@ export function parseOscNotification(
   }
 }
 
-/**
- * Check if an OSC number is a notification OSC
- */
 export function isOscNotification(oscNumber: number): boolean {
   return oscNumber === 9 || oscNumber === 99 || oscNumber === 777;
 }
 
-/**
- * Create an OSC handler callback for xterm.js
- *
- * Usage:
- * ```typescript
- * term.parser.registerOscHandler(9, createOscNotificationHandler((params) => {
- *   notificationService.notify(params);
- * }));
- * ```
- */
 export function createOscNotificationHandler(
   onNotification: (params: ICreateNotificationParams) => void
 ): (data: string) => boolean {
@@ -341,19 +234,6 @@ export function createOscNotificationHandler(
   };
 }
 
-/**
- * Register all OSC notification handlers on an xterm.js terminal
- *
- * Usage:
- * ```typescript
- * const disposables = registerOscNotificationHandlers(term, (params) => {
- *   notificationService.notify(params);
- * });
- *
- * // Cleanup:
- * disposables.forEach(d => d.dispose());
- * ```
- */
 export function registerOscNotificationHandlers(
   terminal: { parser: { registerOscHandler: (id: number, callback: (data: string) => boolean) => { dispose: () => void } } },
   onNotification: (params: ICreateNotificationParams, oscNumber: number) => void

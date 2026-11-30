@@ -118,7 +118,6 @@ export function useRemoteFileBrowser(sessionId: string | null) {
     setState((prev) => ({ ...prev, selectedFiles: new Set() }));
   }, []);
 
-  // Auto-navigate to home on mount
   useEffect(() => {
     if (sessionId) {
       navigate('~');
@@ -140,7 +139,6 @@ export function useRemoteFileBrowser(sessionId: string | null) {
 
 function sortEntries(entries: ISFTPFileEntry[], field: SortField, direction: SortDirection): ISFTPFileEntry[] {
   return entries.toSorted((a, b) => {
-    // Directories always come first
     if (a.isDirectory && !b.isDirectory) {
       return -1;
     }

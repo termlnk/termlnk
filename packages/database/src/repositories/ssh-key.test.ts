@@ -20,8 +20,7 @@ import type { IdentityRepository } from './identity';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SshKeyRepository } from './ssh-key';
 
-// Columns declared NOT NULL in src/entities/ssh-key.ts; enforced by the fake so
-// an unnormalised null payload fails the insert exactly as SQLite would.
+// Columns declared NOT NULL in src/entities/ssh-key.ts.
 const NOT_NULL_COLUMNS = ['id', 'label', 'algorithm', 'privateKey', 'publicKey', 'source'] as const;
 
 function thenable<T>(compute: () => T) {
@@ -31,11 +30,6 @@ function thenable<T>(compute: () => T) {
   };
 }
 
-/**
- * In-memory fake mirroring the drizzle execution modes syncUpsertRow uses
- * (same approach as config.test.ts — the workspace better-sqlite3 binary is
- * compiled for Electron and cannot load under Node).
- */
 class FakeSshKeyDb {
   readonly rows = new Map<string, Record<string, unknown>>();
 
@@ -125,7 +119,6 @@ describe('SshKeyRepository.syncUpsertRow', () => {
     } as unknown as ISshKeyEntity);
 
     const stored = db.rows.get('key-1');
-    expect(stored).toBeDefined();
     expect(stored?.algorithm).toBe('ed25519');
     expect(stored?.privateKey).toBe('');
     expect(stored?.publicKey).toBe('');

@@ -38,7 +38,6 @@ export interface ISFTPSessionService {
   retrySession(sessionId: string, password: string): Promise<void>;
   getSession(sessionId: string): SFTPSession | undefined;
 
-  // File operations
   list(sessionId: string, path: string): Promise<ISFTPFileEntry[]>;
   stat(sessionId: string, path: string): Promise<ISFTPFileAttrs>;
   mkdir(sessionId: string, path: string): Promise<void>;
@@ -50,13 +49,11 @@ export interface ISFTPSessionService {
   writeFile(sessionId: string, path: string, data: Buffer): Promise<void>;
   realpath(sessionId: string, path: string): Promise<string>;
 
-  // Transfer
   download(sessionId: string, remotePath: string, localPath: string): Promise<string>;
   upload(sessionId: string, localPath: string, remotePath: string): Promise<string>;
   uploadDirectory(sessionId: string, localBasePath: string, remoteBasePath: string, entries: Array<{ absolutePath: string; relativePath: string; isDirectory: boolean }>): Promise<string[]>;
   cancelTransfer(transferId: string): Promise<void>;
 
-  // Observables
   readonly transferProgress$: Observable<ISFTPTransferTask>;
 }
 export const ISFTPSessionService = createIdentifier<ISFTPSessionService>('rpc-server.sftp-session-service');
@@ -104,8 +101,6 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
 
     const resolvedHost = await resolveHostWithProxy(host as IHost, this._configRepository);
 
-    // Same semantics as SSHSessionService: chain build runs asynchronously
-    // so that sessionId returns immediately.
     const chainHandle = await this._sshHostChainService.startTunnel(resolvedHost);
 
     const multiplexerKey = this._sshSocketService.getMultiplexerKey(resolvedHost);
@@ -200,10 +195,7 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
     }
   }
 
-  /**
-   * Wire `chainHandle.ready` to `socket.connect`. Fire-and-forget; failures
-   * surface via `session.markChainFailed` and the socket refcount is released.
-   */
+  /** Fire-and-forget; failures surface via `session.markChainFailed`. */
   private _connectViaChain(
     session: SFTPSession,
     socket: ISSHSocket,
@@ -247,8 +239,6 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
     return this._sessions.get(sessionId);
   }
 
-  // --- File operations ---
-
   async list(sessionId: string, path: string): Promise<ISFTPFileEntry[]> {
     return this._getSession(sessionId).list(path);
   }
@@ -288,8 +278,6 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
   async realpath(sessionId: string, path: string): Promise<string> {
     return this._getSession(sessionId).realpath(path);
   }
-
-  // --- Transfer ---
 
   async download(sessionId: string, remotePath: string, localPath: string): Promise<string> {
     const session = this._getSession(sessionId);
@@ -356,21 +344,20 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
     const session = this._getSession(sessionId);
     const transferIds: string[] = [];
 
-    // Create all directories first, in order (parents before children)
+    // Parents before children.
     const dirs = entries.filter((e) => e.isDirectory);
     for (const dir of dirs) {
       const remotePath = `${remoteBasePath}/${dir.relativePath}`;
       try {
         await session.mkdir(remotePath);
       } catch (err: any) {
-        // Ignore "already exists" errors (SFTP error code 4 = Failure, commonly for existing dir)
+        // SFTP code 4 (Failure) is what servers return for an existing dir.
         if (err?.code !== 4) {
           this._logService.error(`[SFTPSessionService] mkdir failed: ${remotePath}`, err);
         }
       }
     }
 
-    // Upload all files
     const files = entries.filter((e) => !e.isDirectory);
     for (const file of files) {
       const remotePath = `${remoteBasePath}/${file.relativePath}`;

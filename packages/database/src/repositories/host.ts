@@ -253,11 +253,9 @@ export class HostRepository extends Disposable implements IHostSyncRepository {
     this._emitChange('update', entity.id, entity.pid);
   }
 
-  // Sync-layer entry point: writes a row verbatim (preserves remote tree / sort / pid).
-  // Skips chain validation and credential smart-merge — remote rows are always complete,
-  // and local rejection would diverge the two ends. Credential / proxy still get re-encrypted
-  // because the local cipher is device-bound. Emits changed$ for UI refresh; the sync layer
-  // suppresses self-echoes via its own _applyingPatch flag.
+  // Sync-layer entry point: writes a row verbatim. Skips chain validation and credential merge
+  // because local rejection would diverge the two ends; secrets are re-encrypted since the local
+  // cipher is device-bound.
   async syncUpsertRow(entity: IHostEntity): Promise<void> {
     const encrypted: IHostEntity = {
       ...entity,
@@ -345,14 +343,12 @@ export class HostRepository extends Disposable implements IHostSyncRepository {
     referrers.forEach((r) => this._emitChange('update', r.id, r.pid));
   }
 
-  /** Hosts that reference `hostId` directly in their host chain. */
   async getReferrers(hostId: string): Promise<IHostEntity[]> {
     const rows = await this._findReferrersForIds(new Set([hostId]));
     return this._decryptEntities(rows);
   }
 
-  // Hosts whose credential references a keychain key or identity. keyId / identityId live
-  // in plaintext on the (otherwise masked) credential JSON, so no decryption is needed.
+  // keyId / identityId live in plaintext on the masked credential JSON, so no decryption is needed.
   async findByCredentialRef(kind: 'key' | 'identity', id: string): Promise<IHostEntity[]> {
     const rows = await this._db.select().from(hostEntity).where(eq(hostEntity.type, HostType.HOST));
     return rows.filter((row) => {
@@ -368,9 +364,7 @@ export class HostRepository extends Disposable implements IHostSyncRepository {
   }
 
   /**
-   * Resolve `owner.hostChainIds` to its ordered hop list, validating cycles, depth and
-   * reference integrity. `owner` need not be persisted; only `owner.id` is used for the
-   * self-reference check, so callers can pass a transient owner (e.g. test-connection).
+   * `owner` need not be persisted; only `owner.id` is used for the self-reference check.
    * Returns plaintext credentials because the downstream SSH client requires them.
    */
   async resolveHostChain(owner: Pick<IHost, 'id' | 'hostChainIds'>): Promise<IHost[]> {

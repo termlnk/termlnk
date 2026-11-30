@@ -55,7 +55,6 @@ export function ChatSessionList({ onSelectSession }: IChatSessionListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
 
-  // Track session changes to refresh the list
   const sessionChange = useObservable(chatSessionService.sessions$, null);
 
   const loadSessions = useCallback(async () => {

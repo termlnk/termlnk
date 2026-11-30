@@ -13,42 +13,23 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * XTVERSION response data
- */
 export interface IXtVersionData {
-  /** Terminal name */
   name: string;
-  /** Terminal version */
   version: string;
 }
 
-/**
- * XTGETTCAP request data
- */
 export interface IXtGetTcapData {
   /** Hex-encoded capability names */
   names: string[];
 }
 
-/**
- * DECRQSS request settings
- */
 export type DecrqssSetting = 'sgr' | 'decstbm' | 'decslrm' | 'decscusr';
 
-/**
- * DECRQSS request data
- */
 export interface IDecrqssData {
-  /** The setting being requested */
   setting: DecrqssSetting;
-  /** Raw setting string from the sequence */
   rawSetting: string;
 }
 
-/**
- * Discriminated union of all DCS commands
- */
 export type DcsCommand =
   | IDcsXtVersionCommand
   | IDcsXtGetTcapCommand

@@ -27,12 +27,8 @@ export interface ISplitSessionServices {
 }
 
 /**
- * Split a terminal session by spawning a sibling of the same kind and attaching it beside
- * the source. Local sources spawn a new PTY; SSH sources open a parallel connection to the
- * same host. Remote (multiplayer joiner) sessions don't own their PTY and can't be split.
- *
- * Shared by the split shortcuts/command (acting on the active session) and the pane header
- * split buttons (acting on a specific pane).
+ * Local sources spawn a new PTY; SSH sources open a parallel connection to the same host.
+ * Remote (multiplayer joiner) sessions don't own their PTY and can't be split.
  */
 export async function splitTerminalSession(
   services: ISplitSessionServices,

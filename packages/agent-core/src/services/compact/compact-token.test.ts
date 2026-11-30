@@ -54,7 +54,7 @@ describe('estimateTokensFromMessage', () => {
         },
       ],
     }));
-    expect(tokens).toBeGreaterThan(0);
+    expect(tokens).toBe(8);
   });
 });
 
@@ -87,7 +87,6 @@ describe('shouldAutoCompact', () => {
   });
 
   it('returns true at or above the threshold', () => {
-    // 80% of 10000 = 8000
     expect(shouldAutoCompact(8000, 10000, config)).toBe(true);
     expect(shouldAutoCompact(9000, 10000, config)).toBe(true);
   });

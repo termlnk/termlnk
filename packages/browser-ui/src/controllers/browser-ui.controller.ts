@@ -57,7 +57,6 @@ export class BrowserUIController extends RxDisposable {
       description: 'browser-ui.shortcuts.toggle',
       binding: KeyCode.B | MetaKeys.CTRL_COMMAND | MetaKeys.ALT,
     }));
-    // ⌘F — focus address bar when browser panel is focused.
     this.disposeWithMe(this._shortcutService.registerShortcut({
       id: FocusBrowserAddressCommand.id,
       description: 'browser-ui.shortcuts.find',

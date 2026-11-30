@@ -53,14 +53,7 @@ export interface IPortForwardingTunnel {
   dispose(): void;
 }
 
-/**
- * Skeleton tunnel: resolves host → optional host chain → SSH socket reference
- * → ready event, then hands off to the subclass via `_attachToSocket()`.
- *
- * Subclasses must implement `_attachToSocket` (set up listener / forwardIn)
- * and `_detachFromSocket` (tear down). The base owns ref-count discipline,
- * traffic metering, status$, and auth event transcoding.
- */
+/** The base owns ref-count discipline, traffic metering, status$, and auth event transcoding. */
 export abstract class BasePortForwardingTunnel extends RxDisposable implements IPortForwardingTunnel {
   protected readonly _state$ = new BehaviorSubject<IPortForwardingRuntimeState>({
     ruleId: '',
@@ -111,10 +104,7 @@ export abstract class BasePortForwardingTunnel extends RxDisposable implements I
   }
 
   override dispose(): void {
-    // Tear down the socket / chain / listener asynchronously, but defer
-    // completing the subjects until that finishes so concurrent _updateState
-    // calls don't race the completion. super.dispose() runs immediately so
-    // dispose$ stops the meter timer and removes us from the parent collection.
+    // Subjects complete only after async teardown so concurrent _updateState calls don't race the completion.
     const teardown = this._teardown()
       .catch((err) => this._logService.warn(`[PortForwarding ${this._rule.id}] dispose teardown failed`, err));
     super.dispose();
@@ -235,12 +225,8 @@ export abstract class BasePortForwardingTunnel extends RxDisposable implements I
     cb?.(action);
   }
 
-  // --- Subclass hooks ---
-
   protected abstract _attachToSocket(socket: ISSHSocket): Promise<void>;
   protected abstract _detachFromSocket(socket: ISSHSocket): Promise<void>;
-
-  // --- Active-connection tracking helpers for subclasses ---
 
   protected _incActive(): void {
     this._activeConnections++;
@@ -260,14 +246,12 @@ export abstract class BasePortForwardingTunnel extends RxDisposable implements I
     });
   }
 
-  // --- Internals ---
-
   private _updateState(patch: Partial<IPortForwardingRuntimeState>): void {
     this._state$.next({ ...this._state$.getValue(), ...patch });
   }
 
   private _startMeterTicks(): void {
-    // 250ms tick — meter snapshot + status combined into a single IPC frame.
+    // Meter snapshot and status share a single IPC frame.
     timer(0, 250).pipe(takeUntil(this.dispose$)).subscribe(() => {
       if (!this._meter) {
         return;

@@ -23,11 +23,8 @@ export interface IProjectCwdChange {
 
 /**
  * Push signal for `cd` in any tracked terminal session, sourced from shell
- * integration (OSC 633;P;Cwd / OSC 7) in the main process.
- *
- * Exists so the project panels can react to directory changes instead of
- * polling getCurrentCwd on a timer — polling cost scales with open sessions and
- * each remote tick costs an SSH round trip.
+ * integration (OSC 633;P;Cwd / OSC 7) in the main process. Replaces polling
+ * getCurrentCwd, which costs an SSH round trip per remote session per tick.
  */
 export interface IProjectCwdService {
   readonly cwdChanged$: Observable<IProjectCwdChange>;

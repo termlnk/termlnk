@@ -16,21 +16,9 @@
 import type { DcsCommand } from '../models/dcs';
 import type { IDcsSequence } from './dcs-stream-parser';
 
-/**
- * Parse an extracted DCS sequence into a typed command
- *
- * Supported DCS sequences:
- * - XTGETTCAP: DCS + q <hex-names> ST
- * - DECRQSS: DCS $ q <setting> ST
- * - XTVERSION response: DCS > | <name>(<version>) ST
- *
- * @param seq - The extracted DCS sequence
- * @returns Parsed DCS command
- */
 export function parseDcs(seq: IDcsSequence): DcsCommand {
   const data = seq.data;
 
-  // XTGETTCAP: starts with "+q"
   if (data.startsWith('+q')) {
     const hexNames = data.substring(2).split(';').filter(Boolean);
     return {
@@ -39,7 +27,6 @@ export function parseDcs(seq: IDcsSequence): DcsCommand {
     };
   }
 
-  // DECRQSS: starts with "$q"
   if (data.startsWith('$q')) {
     const rawSetting = data.substring(2);
     const setting = parseDecrqssSetting(rawSetting);
@@ -52,7 +39,6 @@ export function parseDcs(seq: IDcsSequence): DcsCommand {
     };
   }
 
-  // XTVERSION response: starts with ">|"
   if (data.startsWith('>|')) {
     return { type: 'XTVERSION' };
   }

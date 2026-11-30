@@ -18,9 +18,7 @@ import { useCallback } from 'react';
 import { ColorPicker } from './color-picker';
 
 export interface SimpleModeProps {
-  /** Current theme */
   theme: ITheme;
-  /** Theme change callback */
   onThemeChange?: (theme: ITheme) => void;
 }
 

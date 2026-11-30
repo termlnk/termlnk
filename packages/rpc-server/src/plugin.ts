@@ -113,9 +113,7 @@ export class RPCServerPlugin extends Plugin {
       // Touched eagerly so its constructor wires up the OSC 633;Q and
       // blockFinished$ subscriptions before any session is created.
       [ITerminalSuggestService],
-      // Eagerly construct SharedSessionService so it subscribes to the terminal session
-      // notify streams before any SSH/PTY session is created. Without this, the renderer
-      // could open a session before this constructor runs and miss the join event.
+      // Must subscribe to session notify streams before any SSH/PTY session exists, or the join event is missed.
       [ISharedSessionService],
     ]);
 

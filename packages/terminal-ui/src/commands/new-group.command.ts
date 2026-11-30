@@ -19,10 +19,8 @@ import { IHostExplorerService } from '../services/hosts-explorer/hosts-explorer.
 export const NewGroupCommand: ICommand = {
   id: 'terminal-ui.command.new-group',
   handler: (accessor: IAccessor) => {
-    // The headless-tree instance and the inline-group input state both live
-    // inside the HostExplorer view, so this command only signals the intent.
-    // HostExplorer subscribes to `createGroupRequest$` and runs its own
-    // parent/level derivation against the current focus.
+    // The tree and inline-group input state live inside the HostExplorer view,
+    // so this command only signals the intent.
     accessor.get(IHostExplorerService).requestCreateGroup();
     return true;
   },

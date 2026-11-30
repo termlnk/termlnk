@@ -19,11 +19,7 @@ import { RingBuffer } from '../utils/ring-buffer';
 
 /**
  * Per-session scrollback bundle: raw byte ring buffer + xterm-headless semantic
- * state. Extracted from PtyMultiplexer so the fanout core only orchestrates
- * fanout — snapshot composition lives here in a single-responsibility unit.
- *
- * Lifecycle: owned 1:1 with a registered PTY session; created on register,
- * disposed when the session is unregistered.
+ * state. Owned 1:1 with a registered PTY session.
  */
 export class SessionScrollback {
   private readonly _ringBuffer = new RingBuffer(SHARED_TERMINAL_RING_BUFFER_BYTES);
@@ -41,7 +37,6 @@ export class SessionScrollback {
     return this._headless.rows;
   }
 
-  /** Append a new chunk of PTY output to both the raw ring and the headless terminal. */
   write(chunk: Uint8Array): void {
     this._ringBuffer.write(chunk);
     this._headless.write(chunk);
@@ -51,7 +46,6 @@ export class SessionScrollback {
     this._headless.resize(cols, rows);
   }
 
-  /** Snapshot the semantic terminal state as an ANSI replay string. */
   async serialize(scrollback?: number): Promise<string> {
     return this._headless.serialize(scrollback);
   }

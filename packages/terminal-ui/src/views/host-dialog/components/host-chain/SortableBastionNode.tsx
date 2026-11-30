@@ -64,7 +64,6 @@ export function SortableBastionNode(props: ISortableBastionNodeProps) {
           }
         )}
       >
-        {/* drag handle */}
         <button
           type="button"
           {...attributes}
@@ -84,7 +83,6 @@ export function SortableBastionNode(props: ISortableBastionNodeProps) {
           <GripVerticalIcon className="tm:size-3.5" />
         </button>
 
-        {/* content */}
         <div className="tm:min-w-0 tm:flex-1 tm:truncate">
           <span
             className={cn('tm:font-medium tm:text-white', {
@@ -102,7 +100,6 @@ export function SortableBastionNode(props: ISortableBastionNodeProps) {
           </span>
         </div>
 
-        {/* delete */}
         <Button
           type="button"
           size="icon"

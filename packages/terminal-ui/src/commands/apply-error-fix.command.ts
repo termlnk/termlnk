@@ -17,11 +17,7 @@ import type { IAccessor, ICommand } from '@termlnk/core';
 import { IAIAgentMessagingService } from '@termlnk/rpc-client';
 import { ITerminalUIService } from '../services/terminal/terminal-ui.service';
 
-/**
- * Apply the most recent error-fix suggestion to the active terminal session.
- * The command is written to PTY (Ctrl+U + command, with \n for safe ones,
- * without for dangerous). No-op when no suggestion is queued.
- */
+/** Written to PTY as Ctrl+U + command, with \n only for non-dangerous commands. */
 export const ApplyErrorFixCommand: ICommand = {
   id: 'terminal-ui.command.apply-error-fix',
   handler: (accessor: IAccessor) => {

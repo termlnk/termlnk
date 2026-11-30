@@ -18,11 +18,6 @@ import { useDependency } from '@termlnk/design';
 import { useEffect } from 'react';
 import { ITerminalProgressService } from '../services/terminal/terminal-progress.service';
 
-/**
- * Publishes a terminal view's OSC 9;4 progress so the pane header and tab bar can
- * render it — they sit outside the view's component tree, which is portalled into
- * the pane content area.
- */
 export function useReportTerminalProgress(sessionId: string, progress: IXtermProgressState): void {
   const progressService = useDependency(ITerminalProgressService);
 

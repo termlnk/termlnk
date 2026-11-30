@@ -19,8 +19,7 @@ import { BuiltInUIPart, IUIPartsService } from '../../services/parts/parts.servi
 import { SidePanelContainer } from '../../views/components/side-panel/SidePanelContainer';
 
 /**
- * Registers the single RIGHT_SIDEBAR occupant. Feature packages contribute
- * panels via ISidePanelService.registerPanel instead of registerComponent.
+ * Feature packages contribute panels via ISidePanelService.registerPanel instead of registerComponent.
  */
 export class SidePanelController extends RxDisposable {
   constructor(

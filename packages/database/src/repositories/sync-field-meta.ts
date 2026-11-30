@@ -20,13 +20,6 @@ import { and, eq } from 'drizzle-orm';
 import { syncFieldMetaEntity } from '../entities/sync-field-meta';
 import { IDBAdaptorService } from '../services/db-adaptor.service';
 
-/**
- * Field-level sync metadata (config resource only).
- *
- * `config.value` is nested JSON, so row-level LWW would let devices clobber
- * each other's unrelated subKeys. `ConfigSynchroniser` keeps an `updatedAt`
- * timestamp per `(key, subKey)` instead.
- */
 export class SyncFieldMetaRepository extends Disposable implements ISyncFieldMetaRepository {
   constructor(
     @IDBAdaptorService private readonly _dbService: IDBAdaptorService
@@ -58,9 +51,6 @@ export class SyncFieldMetaRepository extends Disposable implements ISyncFieldMet
       .where(and(eq(syncFieldMetaEntity.resource, resource), eq(syncFieldMetaEntity.entityId, entityId)));
   }
 
-  // Returns every meta row for the resource, regardless of entityId. Used by reconcile to
-  // diff local field-level meta against the server's authoritative set of (entityId, field)
-  // pairs after a full pull.
   async getAllByResource(resource: SyncResourceId): Promise<ISyncFieldMetaEntity[]> {
     return this._db
       .select()

@@ -38,9 +38,6 @@ export interface IPanelDropResult {
   };
 }
 
-/**
- * Set custom MIME data on a drag event for cross-panel drag identification.
- */
 export function setPanelDragData(
   e: React.DragEvent,
   source: 'local' | 'remote',
@@ -51,10 +48,6 @@ export function setPanelDragData(
   e.dataTransfer.effectAllowed = 'copyMove';
 }
 
-/**
- * Checks whether a type string exists in the DataTransfer types list.
- * Uses Array.from() to handle both DOMStringList and frozen array implementations.
- */
 function hasType(types: readonly string[], type: string): boolean {
   // DOMStringList has `contains()`, frozen arrays have `includes()`
   if (typeof (types as any).includes === 'function') {
@@ -78,7 +71,7 @@ function detectDragSource(dataTransfer: DataTransfer): DragSourceType | null {
     return 'native';
   }
 
-  // Fallback: check items for file kind (covers edge cases where 'Files' is missing from types)
+  // Some drops omit 'Files' from types; check item kinds as a fallback.
   const { items } = dataTransfer;
   if (items && items.length > 0) {
     for (let i = 0; i < items.length; i++) {
@@ -107,11 +100,6 @@ function isAccepted(
   return false;
 }
 
-/**
- * Extract absolute local file paths from a native file drop.
- * Uses window.nativeFileUtils.getPathForFile() exposed via Electron preload (webUtils),
- * falls back to the Electron File.path extension.
- */
 function extractNativeFilePaths(files: FileList): string[] {
   const paths: string[] = [];
   const getPathForFile: ((file: File) => string) | undefined

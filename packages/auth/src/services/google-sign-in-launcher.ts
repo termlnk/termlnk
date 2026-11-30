@@ -16,14 +16,8 @@
 import { createIdentifier } from '@termlnk/core';
 
 /**
- * Renderer-side launcher for the Google sign-in flow. The flow's tail differs
- * per shell — Electron opens the system browser and waits for a `termlnk://`
- * deep link, while the browser shell opens a popup and polls the relay
- * out-of-band — so each shell registers its own implementation and the shared
- * UI (AuthGate) only depends on this interface, never on shell specifics.
- *
- * `launch()` runs the whole flow to completion; sign-in success surfaces through
- * `IAuthService.authState$` as usual, so callers don't await a result here.
+ * Each shell (Electron deep link vs. browser popup polling) registers its own implementation.
+ * Sign-in success surfaces through `IAuthService.authState$`, not through `launch()`.
  */
 export interface IGoogleSignInLauncher {
   launch(): Promise<void>;

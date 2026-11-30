@@ -20,7 +20,6 @@ import { eq } from 'drizzle-orm';
 import { syncCursorEntity } from '../entities/sync-cursor';
 import { IDBAdaptorService } from '../services/db-adaptor.service';
 
-/** Opaque server pull cursor — one row per resource type. */
 export class SyncCursorRepository extends Disposable implements ISyncCursorRepository {
   constructor(
     @IDBAdaptorService private readonly _dbService: IDBAdaptorService
@@ -51,7 +50,6 @@ export class SyncCursorRepository extends Disposable implements ISyncCursorRepos
       });
   }
 
-  /** Used by forceFullResync — clearing the cursor restarts pulling from scratch. */
   async delete(resource: SyncResourceId): Promise<void> {
     await this._db
       .delete(syncCursorEntity)

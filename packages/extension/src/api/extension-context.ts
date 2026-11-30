@@ -17,10 +17,6 @@ import type { IDisposable } from '@termlnk/core';
 import type { HookInputOf, HookOutputOf } from '../hooks/hook-contracts';
 import type { ExtensionHookName } from '../hooks/hook-names';
 
-// ---------------------------------------------------------------------------
-// Logger / Storage / Secrets
-// ---------------------------------------------------------------------------
-
 export interface IExtensionLogger {
   info(message: string, ...args: unknown[]): void;
   warn(message: string, ...args: unknown[]): void;
@@ -40,10 +36,6 @@ export interface ISecretStorage {
   delete(key: string): Promise<void>;
 }
 
-// ---------------------------------------------------------------------------
-// Commands API
-// ---------------------------------------------------------------------------
-
 export interface IPluginCommandsAPI {
   register<TArgs extends unknown[] = unknown[], TResult = unknown>(
     commandId: string,
@@ -54,10 +46,6 @@ export interface IPluginCommandsAPI {
     ...args: TArgs
   ): Promise<TResult>;
 }
-
-// ---------------------------------------------------------------------------
-// UI API (imperative — mirrors Alma/VSCode window namespace)
-// ---------------------------------------------------------------------------
 
 export type MessageType = 'info' | 'warning' | 'error' | 'success';
 
@@ -122,14 +110,8 @@ export interface IStatusBarItemHandle extends IDisposable {
   update(patch: Partial<Omit<IStatusBarItemOptions, 'id'>>): void;
 }
 
-// ---------------------------------------------------------------------------
-// Built-in UI parts that extensions may inject components into.
-//
-// This list is kept in sync with `BuiltInUIPart` in `@termlnk/ui` but
-// duplicated here so the extension contract remains framework-agnostic.
-// Extensions may also pass arbitrary strings to target custom mount points
-// exposed by other plugins; the contract therefore accepts `string` as well.
-// ---------------------------------------------------------------------------
+// Kept in sync with `BuiltInUIPart` in `@termlnk/ui`; duplicated so the extension
+// contract remains framework-agnostic.
 
 export type ExtensionUIPart =
   | 'global'
@@ -145,32 +127,18 @@ export type ExtensionUIPart =
   | 'tab-bar';
 
 export interface IComponentRegistration {
-  /**
-   * Target mount point. Use one of the well-known `ExtensionUIPart` values
-   * or a custom string slot published by another plugin.
-   */
   readonly part: ExtensionUIPart | string;
 
   /**
-   * Synchronous factory returning a React component. Extensions that need
-   * code-splitting should wrap their import with `React.lazy(...)` and
-   * return the lazy component from this factory.
-   *
-   * Typed as `unknown` to keep the extension contract free of a hard React
-   * dependency; the host casts back to a React component type internally.
+   * Synchronous factory returning a React component. Typed as `unknown` to keep
+   * the extension contract free of a hard React dependency.
    */
   readonly component: () => unknown;
 
-  /**
-   * Larger numbers render later (on top). Default `0`. Useful when two
-   * extensions both contribute to the same part and one should overlay.
-   */
+  /** Larger numbers render later (on top). Default `0`. */
   readonly priority?: number;
 
-  /**
-   * Optional context expression gating visibility — evaluated by the host's
-   * context service. Reserved for future use; currently always shown.
-   */
+  /** Reserved for future use; currently always shown. */
   readonly when?: string;
 }
 
@@ -197,11 +165,7 @@ export interface IPluginUIAPI {
 
   createStatusBarItem(options: IStatusBarItemOptions): IStatusBarItemHandle;
 
-  /**
-   * Inject a React component into a UI mount point. Returns a disposable
-   * that removes the component — invoked automatically on extension
-   * deactivation via `ExtensionDisposableScope`.
-   */
+  /** Disposed automatically on extension deactivation via `ExtensionDisposableScope`. */
   registerComponent(options: IComponentRegistration): IDisposable;
 }
 
@@ -230,12 +194,6 @@ export interface IHookOptions {
 }
 
 export interface IPluginEventsAPI {
-  /**
-   * Subscribe to a well-known host hook. The overloaded signature prefers
-   * the strongly-typed `ExtensionHookName` variant so `input` and `output`
-   * are inferred from `HookContractOf<T>`; a generic fallback overload
-   * remains for extension-private event ids that carry custom shapes.
-   */
   on<T extends ExtensionHookName>(
     hookId: T,
     listener: HookListener<HookInputOf<T>, HookOutputOf<T>>,
@@ -249,10 +207,6 @@ export interface IPluginEventsAPI {
 
   emit<TPayload>(eventId: string, payload: TPayload): void;
 }
-
-// ---------------------------------------------------------------------------
-// Tools API (AI agent tools)
-// ---------------------------------------------------------------------------
 
 export interface IToolDefinition<TParams = unknown, TResult = unknown> {
   id: string;
@@ -268,15 +222,6 @@ export interface IPluginToolsAPI {
   ): IDisposable;
 }
 
-// ---------------------------------------------------------------------------
-// Providers API (custom LLM providers)
-// ---------------------------------------------------------------------------
-
-/**
- * Kind of SDK the host should wrap the custom provider with. Extensions pass
- * this hint so the inference engine can choose an OpenAI / Anthropic /
- * Google adapter without inspecting the response shape.
- */
 export type PluginProviderSdkType =
   | 'openai'
   | 'openai-compatible'
@@ -300,8 +245,7 @@ export interface IPluginProviderChatRequest {
 }
 
 /**
- * Structural type that extensions implement when contributing a provider. The
- * `agent-ui` registry adapts this shape into `@termlnk/agent`'s internal
+ * The `agent-ui` registry adapts this shape into `@termlnk/agent`'s internal
  * `IProviderDefinition` (same shape, different package).
  */
 export interface IPluginProviderDefinition {
@@ -320,10 +264,6 @@ export interface IPluginProvidersAPI {
   register(definition: IPluginProviderDefinition): IDisposable;
 }
 
-// ---------------------------------------------------------------------------
-// Settings / Workspace
-// ---------------------------------------------------------------------------
-
 export interface IPluginSettingsAPI {
   get<T>(section: string, defaultValue?: T): T | undefined;
   update(section: string, value: unknown): void;
@@ -335,10 +275,6 @@ export interface IPluginWorkspaceAPI {
   readonly storagePath: string;
   resolvePath(relative: string): string;
 }
-
-// ---------------------------------------------------------------------------
-// PluginContext (passed to activate)
-// ---------------------------------------------------------------------------
 
 export interface IExtensionContext {
   readonly subscriptions: IDisposable[];
@@ -358,10 +294,7 @@ export interface IExtensionContext {
   readonly workspace: IPluginWorkspaceAPI;
 }
 
-/**
- * A plugin returns an `IPluginActivation` from its `activate()` function. The
- * `dispose` handle is invoked when the host unloads the extension.
- */
+/** `dispose` is invoked when the host unloads the extension. */
 export interface IPluginActivation {
   dispose(): void | Promise<void>;
 }

@@ -115,9 +115,8 @@ describe('CompositeTransportService', () => {
     await service.disconnect();
     await tick();
 
-    // webrtc.disconnect() emits Disconnected synchronously while _activePath$
-    // was still 'webrtc' before the fix — the drop watcher must not treat
-    // this as a mid-session drop and open a competing relay connection.
+    // webrtc.disconnect() emits Disconnected synchronously while the active
+    // path is still 'webrtc'; that must not open a competing relay connection.
     expect(relay.connectCalls).toBe(0);
     expect(paths.at(-1)).toBe(null);
   });
@@ -130,7 +129,6 @@ describe('CompositeTransportService', () => {
     webrtc.state$.next(TransportState.Disconnected);
     await tick();
 
-    // Exactly one failover, driven by the single live watcher.
     expect(relay.connectCalls).toBe(1);
   });
 

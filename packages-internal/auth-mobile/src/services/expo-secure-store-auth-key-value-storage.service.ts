@@ -18,19 +18,9 @@ import { deleteItemAsync, getItemAsync, setItemAsync, WHEN_UNLOCKED_THIS_DEVICE_
 
 const KEY_PREFIX = 'termlnk.auth.';
 
-// iOS Keychain / Android Keystore-backed IAuthKeyValueStorage. expo-secure-store wraps
-// both with consistent semantics: values are encrypted by the OS, scoped to this app
-// + this device (no iCloud / backup propagation), and unavailable when the device is
-// locked the first time after boot.
-//
-// `WHEN_UNLOCKED_THIS_DEVICE_ONLY` matches Termius' Apple Secure Enclave docs: the item
-// is readable only after first unlock-after-boot, never written to iCloud backups, and
-// gone on device wipe. This is the strictest setting expo-secure-store offers without
-// requiring biometric per-access.
-//
-// Keys are prefixed so a future feature can persist non-auth secrets here without
-// colliding with TokenStorageService's `tokens` key. iOS Keychain quietly truncates
-// keys past 255 chars; we stay well under that.
+// Keychain / Keystore-backed IAuthKeyValueStorage. `WHEN_UNLOCKED_THIS_DEVICE_ONLY`: readable
+// only after first unlock-after-boot, never backed up, gone on device wipe. Keys are prefixed to
+// avoid colliding with TokenStorageService's `tokens` key (iOS Keychain truncates keys past 255 chars).
 export class ExpoSecureStoreAuthKeyValueStorage implements IAuthKeyValueStorage {
   async getString(key: string): Promise<string | null> {
     return getItemAsync(KEY_PREFIX + key, {

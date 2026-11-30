@@ -71,10 +71,8 @@ export default antfu(
   facadePreset(),
   noBarrelImportPreset(),
   tailwindcssPreset(),
-  // apps/mobile uses NativeWind v5 with its own Tailwind config and palette.
-  // The shared tailwindcssPreset's entry CSS doesn't know mobile classes, so
-  // disable class-membership checks here. Layout/wrapping rules also relax —
-  // RN doesn't follow the desktop's `tm:` prefix convention.
+  // apps/mobile uses NativeWind v5 with its own Tailwind config (unknown to the shared preset's
+  // entry CSS) and no `tm:` prefix.
   {
     files: [
       'apps/mobile/**/*.{ts,tsx}',

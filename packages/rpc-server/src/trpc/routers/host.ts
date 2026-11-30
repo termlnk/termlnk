@@ -33,11 +33,7 @@ export const hostRouter = router({
     const tree = await repo.getTree(input);
     return sanitizeHostTree(tree as any);
   }),
-  // Single-host lookup used by host editor + SSH/SFTP connect path. Returns the full
-  // decrypted entity (credential / proxy plaintext) so the renderer can render the
-  // current secret behind the design Input's eye toggle and submit "no-change" diffs.
-  // Batch endpoints (tree / getChildrenList) still sanitize — keep the IPC attack
-  // surface narrow when the value isn't needed.
+  // Returns decrypted credential / proxy for the host editor; batch endpoints still sanitize.
   getInfo: publicProcedure.input(z.string()).query(async ({ input, ctx }) => {
     const repo = ctx.injector.get(HostRepository);
     return repo.getInfoById(input);

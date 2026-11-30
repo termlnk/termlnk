@@ -20,15 +20,9 @@ import { IAIAgentMessagingService } from '@termlnk/rpc-client';
 import { useEffect } from 'react';
 
 /**
- * Render an error-fix notice card directly into the xterm grid when the
- * service emits a non-injected `errorFix` suggestion. The card mirrors
- * Kaku's `╭─ … ╰─ <command>    Cmd+Shift+E` two-line frame.
- *
- * The card is written between the failed command's prompt line and a fresh
- * prompt that the main process forces (via a single `\n` to PTY) right
- * after this event. Because `terminalSuggestion$` and the PTY data stream
- * share the same IPC FIFO, the card lands first and the new prompt arrives
- * below it.
+ * The main process forces a fresh prompt right after this event; since
+ * `terminalSuggestion$` and the PTY data stream share one IPC FIFO, the card
+ * lands first and the new prompt arrives below it.
  */
 const ACCENT_COLOR = '\x1B[38;5;105m'; // soft purple, similar to Kaku's dark-mode accent
 const HINT_COLOR = '\x1B[38;5;249m'; // dim grey for the shortcut hint
@@ -55,9 +49,7 @@ function buildNotice(summary: string, command: string, dangerous: boolean): stri
   const bottom = command
     ? `${ACCENT_COLOR}╰─${RESET} ${command}    ${HINT_COLOR}${shortcutLabel()}${RESET}${dangerBadge}`
     : `${ACCENT_COLOR}╰─${RESET} ${HINT_COLOR}No safe command suggested${RESET}`;
-  // Leading \r\n moves cursor below the (now-abandoned) prompt that was
-  // showing when we got the event. Trailing \r\n leaves the cursor at
-  // column 0 so the new prompt forced by main lands on a clean line.
+  // Trailing \r\n leaves the cursor at column 0 so the prompt forced by main lands on a clean line.
   return `\r\n${top}\r\n${bottom}\r\n`;
 }
 
@@ -75,9 +67,6 @@ export function useErrorFixNotice(options: IUseErrorFixNoticeOptions): void {
       if (suggestion.sessionId !== sessionId) {
         return;
       }
-      // We only paint the inline notice for non-injected error-fix
-      // suggestions. NL2Cmd lands directly on the prompt via PTY write, and
-      // an applied error-fix would also have `injected: true`.
       if (suggestion.kind !== 'errorFix' || suggestion.injected) {
         return;
       }

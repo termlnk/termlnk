@@ -36,9 +36,6 @@ interface ISelectedHost {
 
 export function SFTPPage() {
   // Web shell registers IBrowserFileTransferService; desktop leaves it unbound.
-  // Presence flips DualPaneLayout to single-pane (LocalFilePane hidden) since
-  // "local" in termlnk-web means the browser — surfaced via dedicated upload /
-  // download buttons in RemoteFilePane.
   const browserTransfer = useDependency(IBrowserFileTransferService, Quantity.OPTIONAL);
   const isWebShell = browserTransfer !== null;
 
@@ -88,7 +85,6 @@ export function SFTPPage() {
 
   return (
     <div className="tm:relative tm:flex tm:size-full tm:flex-col tm:overflow-hidden tm:bg-black">
-      {/* Header */}
       <div
         className={`
           tm:flex tm:h-9 tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-line tm:bg-statusline-bg tm:px-3
@@ -122,7 +118,6 @@ export function SFTPPage() {
         )}
       </div>
 
-      {/* Content */}
       <div className="tm:flex-1 tm:overflow-hidden">
         {!selectedHost && (
           <div className="tm:flex tm:h-full tm:items-center tm:justify-center">
@@ -159,7 +154,6 @@ export function SFTPPage() {
         )}
       </div>
 
-      {/* Transfer overlay */}
       <TransferOverlay onCancel={transfers.cancel} />
     </div>
   );

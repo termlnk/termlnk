@@ -18,7 +18,6 @@ import { TooltipWrapper } from '@termlnk/ui';
 import { Eye, EyeOff, List, ListTree, RefreshCw, UnfoldVertical } from 'lucide-react';
 import { IProjectPanelService } from '../../services/project-panel.service';
 
-/** Tab-bar buttons for the Changes tab. */
 export function ChangesActions() {
   const panel = useDependency(IProjectPanelService);
   const viewMode = useObservable(panel.viewMode$, 'tree');
@@ -68,7 +67,6 @@ export function ChangesActions() {
   );
 }
 
-/** Tab-bar buttons for the Files tab. */
 export function FilesActions() {
   const panel = useDependency(IProjectPanelService);
   const showHidden = useObservable(panel.showHiddenFiles$, false);

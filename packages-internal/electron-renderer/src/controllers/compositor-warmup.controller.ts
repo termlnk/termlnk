@@ -19,18 +19,9 @@ import { Disposable, toDisposable } from '@termlnk/core';
 const WARMUP_DURATION_MS = 250;
 
 /**
- * Eliminates first-frame animation hitching after a foreground page goes idle.
- *
- * Chromium stops producing compositor frames when an idle foreground page has no
- * animation; the first animation after idle must ramp the frame scheduler back
- * up, dropping a frame or two — the stutter users see on the first dialog open /
- * panel expand. A bare always-on rAF loop confirmed this (warm loop => no
- * stutter) but would burn power on this always-resident app. Instead we keep the
- * compositor warm only briefly after each user input, since animations are
- * virtually always input-triggered; idle (no input) throttles normally.
- *
- * Instantiated by ElectronRendererPlugin, so it runs in every renderer window
- * without per-component wiring.
+ * Chromium stops producing compositor frames on an idle foreground page, so the first
+ * animation after idle drops a frame or two. Keeping the compositor warm briefly after
+ * each input avoids that without the power cost of an always-on rAF loop.
  */
 export class CompositorWarmupController extends Disposable {
   private _warmUntil = 0;

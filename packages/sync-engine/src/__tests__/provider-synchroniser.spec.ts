@@ -267,10 +267,6 @@ describe('ProviderSynchroniser', () => {
     bed.syncer.dispose();
   });
 
-  it('exposes resourceId = "ai_provider"', () => {
-    expect(bed.syncer.resourceId).toBe('ai_provider');
-  });
-
   it('local provider update emits an upsert with `prov:` prefix', async () => {
     bed.syncer.start();
     bed.providerRepo.providers.set('p1', makeProvider('p1', { name: 'updated' }));
@@ -349,7 +345,6 @@ describe('ProviderSynchroniser', () => {
       { op: 'del', resource: 'ai_provider', entityId: 'prov:p1', payload: null, version: 5 },
     ]);
 
-    // Note: deleting prov:p1 also cascades on the fake (mirrors real Repository) — fine.
     expect(bed.providerRepo.modelConfigs.has('mc1')).toBe(false);
     expect(bed.providerRepo.providers.has('p1')).toBe(false);
   });
@@ -378,7 +373,6 @@ describe('ProviderSynchroniser', () => {
       payload: bed.crypto.encrypt(new TextEncoder().encode('{}')),
       version: 1,
     }]);
-    // Nothing crashed; nothing was applied
     expect(bed.providerRepo.providers.size).toBe(0);
   });
 

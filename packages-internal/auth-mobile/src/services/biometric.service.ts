@@ -27,11 +27,8 @@ export interface IBiometricAvailability {
   readonly displayName: string;
 }
 
-// Wraps expo-local-authentication so the rest of the app does not have to know about
-// LAContext / BiometricPrompt enum quirks. authenticate() returns true on success and
-// false on user cancellation / failure — callers decide whether to surface an error
-// or fall back to password entry. Throws only on programmer error (e.g. invoked while
-// the underlying API itself is broken on this device).
+// authenticate() returns false on cancellation / failure (callers choose between an error and
+// password fallback) and throws only on programmer error.
 export interface IBiometricService {
   getAvailability(): Promise<IBiometricAvailability>;
   authenticate(reason: string): Promise<boolean>;
@@ -54,9 +51,8 @@ export class BiometricService implements IBiometricService {
     return { capability: 'available', displayName };
   }
 
-  // `reason` is shown in the iOS prompt subtitle and Android prompt description. Keep it
-  // short and explain *why* the app needs auth — Apple HIG requires this. Empty string
-  // falls back to expo-local-authentication's default copy.
+  // `reason` is the iOS prompt subtitle / Android description; Apple HIG requires explaining why.
+  // An empty string falls back to expo-local-authentication's default copy.
   async authenticate(reason: string): Promise<boolean> {
     try {
       const result = await authenticateAsync({
@@ -72,9 +68,7 @@ export class BiometricService implements IBiometricService {
   }
 
   private _displayNameFromTypes(types: readonly number[]): string {
-    // Match values from `LocalAuthenticationFeatureType` enum without importing it as a
-    // value (Expo Modules export shape varies between SDK versions). Magic numbers are
-    // stable across the underlying iOS / Android APIs.
+    // Raw `LocalAuthenticationFeatureType` values (its export shape varies across SDK versions):
     //   1 = FINGERPRINT, 2 = FACIAL_RECOGNITION, 3 = IRIS
     if (types.includes(2)) {
       return 'Face ID';

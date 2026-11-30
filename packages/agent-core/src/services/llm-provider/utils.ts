@@ -16,9 +16,7 @@
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { ICustomModelDefinition, IModelOption, IModelOverrides, IProviderUserConfig } from '@termlnk/agent';
 
-/**
- * Merge user overrides into a Model<Api> — mirrors pi-coding-agent applyModelOverride.
- */
+/** Mirrors pi-coding-agent applyModelOverride. */
 export function applyModelOverride(model: Model<Api>, override: IModelOverrides): Model<Api> {
   const result = { ...model };
 
@@ -58,9 +56,6 @@ export function applyModelOverride(model: Model<Api>, override: IModelOverrides)
   return result;
 }
 
-/**
- * Construct a pi-ai Model<Api> from ICustomModelDefinition.
- */
 export function buildModelFromCustomDef(
   providerId: string,
   providerConfig: IProviderUserConfig | undefined,
@@ -83,9 +78,7 @@ export function buildModelFromCustomDef(
   } as Model<Api>;
 }
 
-/**
- * Build a minimal fallback Model<Api> when resolveModel returns null.
- */
+/** Used when resolveModel returns null. */
 export function buildFallbackModel(
   providerId: string,
   modelId: string,
@@ -94,9 +87,6 @@ export function buildFallbackModel(
   return buildModelFromCustomDef(providerId, providerConfig, { id: modelId, name: modelId });
 }
 
-/**
- * Convert a Model<Api> to IModelOption for the UI layer.
- */
 export function toModelOption(providerId: string, model: Model<Api>, enabled: boolean): IModelOption {
   return {
     id: `${providerId}/${model.id}`,

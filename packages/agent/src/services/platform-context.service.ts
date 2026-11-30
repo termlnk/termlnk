@@ -39,23 +39,16 @@ export interface IActiveSessionContext extends IRemoteSessionEnv {
 }
 
 export interface IPlatformContext {
-  /** Local operating system */
   platform: PlatformType | string;
-  /** CPU architecture (x64, arm64, etc.) */
   arch: string;
-  /** Default shell */
   defaultShell: ShellType;
-  /** OS version description */
   osVersion: string;
-  /** User home directory */
   homeDir: string;
-  /** Current date (YYYY-MM-DD) */
+  /** YYYY-MM-DD */
   currentDate: string;
   /** User's configured language/locale (e.g. 'enUS', 'zhCN') */
   locale: string;
-  /** All active terminal sessions */
   activeSessions: IActiveSessionContext[];
-  /** Currently focused terminal session */
   focusedSession: IActiveSessionContext | null;
 }
 

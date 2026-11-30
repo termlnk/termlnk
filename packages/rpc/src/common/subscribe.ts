@@ -15,8 +15,6 @@
 
 import { Observable } from 'rxjs';
 
-// Adapt an RxJS Observable to an AsyncGenerator so it can be returned from a tRPC
-// subscription resolver.
 export async function* observableToAsyncGenerator<T>(observable: Observable<T>): AsyncGenerator<T> {
   const buffer: T[] = [];
   let resolve: (() => void) | null = null;
@@ -69,8 +67,6 @@ export async function* observableToAsyncGenerator<T>(observable: Observable<T>):
   }
 }
 
-// Minimal tRPC subscription shape: anything exposing a `subscribe` method that takes
-// onData / onError / onComplete callbacks.
 interface TRPCSubscriptionLike<TData> {
   subscribe: (opts: {
     onData: (data: TData) => void;
@@ -79,9 +75,8 @@ interface TRPCSubscriptionLike<TData> {
   }) => { unsubscribe: () => void };
 }
 
-// Adapt a tRPC subscription (either the object or a function returning the subscribe
-// handle) to an RxJS Observable. Pass a function form when the subscription needs input
-// arguments — e.g. `(opts) => client.window.getWindowState$.subscribe({ input: id }, opts)`.
+// Use the function form when the subscription needs input, e.g.
+// `(opts) => client.window.getWindowState$.subscribe({ input: id }, opts)`.
 export function trpcSubscriptionToObservable<TData>(
   subscription: TRPCSubscriptionLike<TData>
 ): Observable<TData>;

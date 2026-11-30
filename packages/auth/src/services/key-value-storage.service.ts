@@ -15,14 +15,10 @@
 
 import { createIdentifier } from '@termlnk/core';
 
-// Key/value storage abstraction for auth-core's persistent state (token pairs, recovery
-// blobs, anything that must survive a restart but never cross IPC). The contract is
-// deliberately minimal — no iteration, prefix queries, or atomic multi-write semantics.
-// Implementations own whatever encryption their platform requires and treat the storage
-// as opaque to auth-core.
+// Persistent auth-core state that must never cross IPC. Implementations own the platform
+// encryption.
 export interface IAuthKeyValueStorage {
-  // Returns null when the key is absent. Implementations MUST NOT return an empty string
-  // as a synonym for "missing"; downstream JSON.parse('') would throw.
+  // MUST return null, not an empty string, when absent; downstream JSON.parse('') would throw.
   getString(key: string): Promise<string | null>;
   setString(key: string, value: string): Promise<void>;
   deleteKey(key: string): Promise<void>;

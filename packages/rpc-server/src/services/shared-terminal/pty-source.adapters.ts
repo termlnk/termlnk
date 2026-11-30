@@ -20,14 +20,7 @@ import type { PTYSession } from '../pty/pty-session';
 import { Disposable } from '@termlnk/core';
 import { map, Subject, takeUntil } from 'rxjs';
 
-/**
- * IPtySource adapter for a live SSH session. Bridges the session's data$ / write / resize
- * into the multiplexer contract so PtyMultiplexerService can fan it out to remote
- * participants without taking a direct dependency on the SSH session graph.
- *
- * `write` is fire-and-forget — the session's write returns a Promise but logs errors
- * internally; we do not surface them to the multiplexer call site.
- */
+/** `write` is fire-and-forget: the session logs write errors internally. */
 export class SSHPtySource extends Disposable implements IPtySource {
   readonly id: string;
   readonly title: string;
@@ -67,14 +60,7 @@ export class SSHPtySource extends Disposable implements IPtySource {
   }
 }
 
-/**
- * IPtySource adapter for a local PTY session.
- *
- * Local PTYSession exposes `write(string)` only — we decode the incoming Uint8Array
- * frame back to UTF-8 because that is the byte shape every node-pty consumer
- * expects. If a participant ever needs to deliver a binary payload (rare in shell
- * traffic), we will need a binary write path; today the contract is text.
- */
+/** PTYSession exposes `write(string)` only, so incoming frames are decoded as UTF-8; binary payloads are not supported. */
 export class LocalPtySource extends Disposable implements IPtySource {
   readonly id: string;
   readonly title: string;
@@ -88,8 +74,6 @@ export class LocalPtySource extends Disposable implements IPtySource {
     super();
     this.id = _session.sessionId;
     this.title = title ?? `pty:${_session.sessionId.slice(0, 8)}`;
-    // PTYSession.data$ emits Buffer (a Uint8Array subclass); narrow it explicitly so the
-    // multiplexer contract sees a plain Uint8Array regardless of platform.
     this.output$ = _session.data$.pipe(
       map((buf) => new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)),
       takeUntil(this._stop$)

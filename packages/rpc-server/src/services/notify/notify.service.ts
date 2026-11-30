@@ -18,10 +18,6 @@ import type { INotifyService } from '@termlnk/rpc';
 import type { Observable } from 'rxjs';
 import { Disposable, INotificationService } from '@termlnk/core';
 
-/**
- * Server-side RPC notification bus.
- * Wraps Core's INotificationService and exposes its observables for tRPC streaming.
- */
 export class NotifyService extends Disposable implements INotifyService {
   constructor(
     @INotificationService private readonly _notificationService: INotificationService

@@ -16,8 +16,6 @@
 import type { IdentityRepository, SshKeyRepository } from '@termlnk/database';
 import type { IAlwaysCredential, ICredential, IPasswordCredential, IRSACredential } from '@termlnk/terminal';
 
-// A credential the ssh2 ConnectConfig can consume directly. Keychain references (key /
-// identity) are resolved down to one of these before a connection is built.
 export type IResolvedCredential = IPasswordCredential | IRSACredential | IAlwaysCredential;
 
 export interface IResolveHostCredentialDeps {
@@ -31,10 +29,7 @@ export interface IResolvedAuth {
   passphrase?: string;
 }
 
-// Resolves keychain references into an inline credential. Mirrors Netcatty's resolveHostAuth
-// precedence: a key reference becomes rsa auth; an identity becomes its key (rsa) when it has
-// one, otherwise password auth carrying the identity's username. Legacy password / rsa / always
-// credentials pass through untouched so existing hosts keep working.
+// An identity becomes its key (rsa) when it has one, otherwise password auth with the identity's username.
 export async function resolveHostCredential(
   credential: ICredential,
   deps: IResolveHostCredentialDeps

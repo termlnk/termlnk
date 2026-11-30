@@ -21,11 +21,7 @@ import { Agent, ProxyAgent, fetch as undiciFetch } from 'undici';
 
 export type FetchLike = (url: string | URL, init?: RequestInit) => Promise<Response>;
 
-/**
- * Handle over a proxy-routed fetch. The underlying undici dispatcher holds
- * native sockets, so callers MUST call `close()` when done (or when the proxy
- * config changes) — dropping the handle without closing leaks the dispatcher.
- */
+/** Callers MUST call `close()` when done or when the proxy config changes, or the dispatcher's native sockets leak. */
 export interface IProxyFetchHandle {
   readonly fetch: FetchLike;
   close: () => Promise<void>;

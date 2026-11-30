@@ -25,9 +25,7 @@ import { ISFTPSessionService } from '../services/sftp/sftp-session.service';
 
 const MAX_FILE_SIZE = 1024 * 1024; // 1MB
 
-/**
- * Unified file tools — local fs when sessionId is omitted, SFTP when sessionId is supplied.
- */
+/** Local fs when sessionId is omitted, SFTP when it is supplied. */
 export function registerFileTools(toolRegistry: IAgentToolRegistryService, injector: Injector): IDisposable[] {
   const sftpSessionCache = new Map<string, Promise<string>>();
 
@@ -273,7 +271,6 @@ function createFileEditTool(injector: Injector, sftpSessionCache: Map<string, Pr
           return jsonError(`No changes made to ${filePath}. The replacement produced identical content.`);
         }
 
-        // Preserve original line endings if file used CRLF
         const finalContent = original.includes('\r\n') ? newContent.replace(/\n/g, '\r\n') : newContent;
 
         if (sftpId) {

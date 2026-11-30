@@ -18,11 +18,8 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { bytesBlob } from './base';
 
-// Persistent pending-mutation queue (offline-first), mirrors @termlnk/database's
-// desktop sync_outbox table row-for-row so the platform-agnostic sync engine
-// behaves identically on both ends. `payload` uses a Uint8Array-native column
-// type (see `bytesBlob` in ./base) because Hermes lacks the Node `Buffer` global
-// that drizzle's stock `{ mode: 'buffer' }` mapper assumes.
+// Mirrors @termlnk/database's desktop sync_outbox table row-for-row. `payload` uses `bytesBlob`
+// (see ./base) because Hermes lacks the Node `Buffer` global.
 export const syncOutboxEntity = sqliteTable('sync_outbox', {
   id: text('id').primaryKey().notNull(),
   clientMutId: integer('client_mut_id').notNull(),

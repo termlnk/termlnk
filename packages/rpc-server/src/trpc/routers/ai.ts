@@ -23,8 +23,6 @@ import { publicProcedure, router } from '../trpc';
 export type AIRouter = typeof aiRouter;
 
 export const aiRouter = router({
-  // --- Agent mutations ---
-
   sendMessage: publicProcedure
     .input(sendMessageSchema)
     .mutation(async ({ ctx, input }) => {
@@ -128,8 +126,6 @@ export const aiRouter = router({
       service.setThinkingLevel(input.level);
     }),
 
-  // --- Provider mutations ---
-
   setActiveModel: publicProcedure
     .input(setActiveModelSchema)
     .mutation(async ({ ctx, input }) => {
@@ -172,8 +168,6 @@ export const aiRouter = router({
       return providerService.testProviderModel(input.providerId, input.modelId);
     }),
 
-  // --- Model mutations ---
-
   toggleModel: publicProcedure
     .input(toggleModelSchema)
     .mutation(async ({ ctx, input }) => {
@@ -195,8 +189,6 @@ export const aiRouter = router({
       await providerService.resetModelOverrides(input.providerId, input.modelId);
     }),
 
-  // --- Custom model mutations ---
-
   addCustomModel: publicProcedure
     .input(addCustomModelSchema)
     .mutation(async ({ ctx, input }) => {
@@ -210,8 +202,6 @@ export const aiRouter = router({
       const providerService = ctx.injector.get(ILLMProviderService);
       await providerService.removeCustomModel(input.providerId, input.modelId);
     }),
-
-  // --- Queries ---
 
   getProviders: publicProcedure
     .query(async ({ ctx }) => {
@@ -229,13 +219,9 @@ export const aiRouter = router({
     .input(getProviderConfigSchema)
     .query(async ({ ctx, input }) => {
       const providerService = ctx.injector.get(ILLMProviderService);
-      // Single-provider query returns the full plaintext config (apiKey included) so the
-      // settings form can populate the Input's password-eye toggle — mirrors host.getInfo's
-      // sanitize bypass. Batch endpoints (`providers$`, `activeProvider$`) keep redacting.
+      // Returns the plaintext apiKey for the settings form; batch endpoints keep redacting.
       return providerService.getProviderConfig(input.providerId);
     }),
-
-  // --- Subscriptions ---
 
   state$: publicProcedure
     .subscription(async function* ({ ctx }) {
@@ -281,8 +267,6 @@ export const aiRouter = router({
       yield* observableToAsyncGenerator(service.isCompacting$);
     }),
 
-  // --- Terminal inline suggestions ---
-
   cancelTerminalSuggestion: publicProcedure
     .input(cancelTerminalSuggestionSchema)
     .mutation(({ ctx, input }) => {
@@ -290,11 +274,7 @@ export const aiRouter = router({
       suggest.cancelInflight(input.sessionId);
     }),
 
-  /**
-   * Apply the last error-fix suggestion for a session. Returns whether a
-   * suggestion was queued — false means "nothing to apply" so the renderer
-   * can surface a hint instead of silently doing nothing.
-   */
+  /** Returns false when there is nothing to apply. */
   applyTerminalErrorFix: publicProcedure
     .input(applyTerminalErrorFixSchema)
     .mutation(({ ctx, input }) => {
@@ -302,18 +282,13 @@ export const aiRouter = router({
       return suggest.applyLastErrorFix(input.sessionId);
     }),
 
-  /**
-   * Phase events for inline terminal suggestions (pending / cleared) that
-   * drive the renderer-side spinner. Carries `requestId` so consumers can
-   * match pending↔cleared even when requests are superseded mid-flight.
-   */
+  /** Carries `requestId` so pending/cleared can be matched when requests are superseded mid-flight. */
   terminalSuggestionPhase$: publicProcedure
     .subscription(async function* ({ ctx }) {
       const suggest = ctx.injector.get(ITerminalSuggestService);
       yield* observableToAsyncGenerator(suggest.phase$);
     }),
 
-  /** Suggestion completion events — surfaces error-fix notices to the renderer. */
   terminalSuggestion$: publicProcedure
     .subscription(async function* ({ ctx }) {
       const suggest = ctx.injector.get(ITerminalSuggestService);

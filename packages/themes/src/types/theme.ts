@@ -38,20 +38,20 @@ export interface IBase30Colors {
   grey_fg2: string; // grey + 20%
   light_grey: string; // grey + 28%
   // 语义色
-  red: string; // 红色
-  baby_pink: string; // 浅粉色
-  pink: string; // 粉色
-  green: string; // 绿色
-  vibrant_green: string; // 亮绿色
-  blue: string; // 蓝色
-  nord_blue: string; // 北欧蓝
-  yellow: string; // 黄色
-  sun: string; // 太阳色（暖黄）
-  purple: string; // 紫色
-  dark_purple: string; // 深紫色
-  teal: string; // 青色
-  orange: string; // 橙色
-  cyan: string; // 青色（明亮）
+  red: string;
+  baby_pink: string;
+  pink: string;
+  green: string;
+  vibrant_green: string;
+  blue: string;
+  nord_blue: string;
+  yellow: string;
+  sun: string;
+  purple: string;
+  dark_purple: string;
+  teal: string;
+  orange: string;
+  cyan: string;
   // UI 专用色
   line: string; // 分隔线颜色
   statusline_bg: string; // 状态栏背景色

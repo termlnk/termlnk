@@ -42,9 +42,7 @@ export function SettingsPanel() {
     return tabs.find((t) => t.id === requestedTab) ?? tabs[0];
   }, [tabs, requestedTab]);
 
-  // When the requested tab disappears (e.g. its visible$ flipped to false, or
-  // a plugin unregistered it), reconcile the SettingsService state so persisted
-  // navigation eventually points at a real tab id again.
+  // Reconcile when the requested tab disappears so persisted navigation points at a real tab again.
   useEffect(() => {
     if (!activeTab || requestedTab === activeTab.id) {
       return;
@@ -73,8 +71,6 @@ export function SettingsPanel() {
     <div
       className="tm:relative tm:flex tm:h-[min(680px,calc(100vh-150px))] tm:w-full tm:overflow-hidden"
     >
-      {/* Transparent drag region across the top edge — Dialog has no visible
-        title bar, so this is how the user grabs and moves the window. */}
       <DialogDragHandle height={30} />
 
       <Tabs

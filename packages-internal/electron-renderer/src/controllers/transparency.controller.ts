@@ -18,10 +18,7 @@ import { IWindowManagerService } from '@termlnk/electron';
 import { IConfigManagerService } from '@termlnk/rpc-client';
 import { filter } from 'rxjs';
 
-/**
- * Config key for terminal plugin settings (includes transparency).
- * Duplicated from @termlnk/terminal to avoid cross-package dependency.
- */
+/** Duplicated from @termlnk/terminal to avoid a cross-package dependency. */
 const TERMINAL_CONFIG_KEY = 'terminal.config';
 
 interface IWindowTransparencyConfig {
@@ -30,15 +27,8 @@ interface IWindowTransparencyConfig {
 }
 
 /**
- * Manages native window transparency effects based on user config.
- *
- * On Windows: adjusts the native window opacity so desktop content can
- *   show through while keeping standard resize behavior.
- *
- * On macOS: toggles vibrancy (frosted glass) on/off.
- *   When transparency is enabled, vibrancy must be removed so that
- *   CSS transparent backgrounds show through to the desktop.
- *   When transparency is disabled, vibrancy is restored.
+ * Windows: adjusts native window opacity. macOS: vibrancy must be removed while transparency
+ * is enabled so CSS transparent backgrounds reach the desktop, and restored when disabled.
  */
 export class TransparencyController extends Disposable {
   private _windowId: number | null = null;

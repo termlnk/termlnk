@@ -37,7 +37,6 @@ export default {
       return {};
     }
 
-    // get parent dir
     const parentDirMatch = normalizedPath.match(/\/([^/]+)\/packages\//);
     if (!parentDirMatch) {
       return {};
@@ -54,7 +53,6 @@ export default {
       ImportDeclaration(node) {
         const importPath = node.source.value;
 
-        // Check if the import path contains 'facade'
         if (importPath.includes('facade')) {
           context.report({
             node,

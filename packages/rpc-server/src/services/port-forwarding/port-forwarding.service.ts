@@ -38,8 +38,6 @@ function toRule(entity: IPortForwardingRuleEntity): IPortForwardingRule {
   return {
     id: entity.id,
     label: entity.label,
-    // drizzle stores `type` as a typed text column whose static type is the
-    // string union; coerce to the enum for the public RPC contract.
     type: entity.type as PortForwardingType,
     hostId: entity.hostId,
     bindAddress: entity.bindAddress,
@@ -103,10 +101,7 @@ export class PortForwardingService extends Disposable implements IPortForwarding
 
   async updateRule(id: string, patch: IPortForwardingRuleUpdateInput): Promise<IPortForwardingRule> {
     const entity = await this._repository.update(id, patch);
-    // A live tunnel was built from the now-stale rule (bind/destination baked
-    // into the listener / forwardOut call). Stop it so the user explicitly
-    // restarts with the new config; auto-restart would lose the stored
-    // password and may silently reprompt.
+    // The live tunnel is stale; auto-restart would lose the stored password and may silently reprompt.
     if (this._tunnels.has(id)) {
       await this.stopRule(id).catch((err) => {
         this._logService.warn(`[PortForwardingService] stop on update failed for ${id}`, err);
@@ -154,9 +149,7 @@ export class PortForwardingService extends Disposable implements IPortForwarding
       sshHostChainService: this._sshHostChainService,
       logService: this._logService,
     });
-    // Keep the tunnel in the map even when start() throws, so the renderer can
-    // still read FAILED state and pending authEvent$ until the user explicitly
-    // calls restartRule (which disposes and recreates).
+    // Kept even when start() throws so the renderer can still read FAILED state and pending authEvent$.
     this._tunnels.set(ruleId, tunnel);
     this._tunnelChange$.next(ruleId);
     await tunnel.start(options);

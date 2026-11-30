@@ -20,12 +20,8 @@ import { dirname, join, sep } from 'node:path';
 import { Disposable, ILogService } from '@termlnk/core';
 import { ISFTPSessionService } from '../sftp/sftp-session.service';
 
-/** Bound on the upward walk when looking for a repository root. */
 const MAX_GIT_ROOT_DEPTH = 64;
 
-/**
- * Local + remote FS for project panels. Remote uses SFTP sessions keyed by hostId.
- */
 export class ProjectFsService extends Disposable implements IProjectFsService {
   constructor(
     @ILogService private readonly _logService: ILogService,
@@ -113,11 +109,7 @@ export class ProjectFsService extends Disposable implements IProjectFsService {
     return null;
   }
 
-  /**
-   * Walks up over SFTP rather than shelling out to `git rev-parse`: the caller
-   * only needs to know whether a work tree exists, and SFTP is already open for
-   * the tree view. Remote paths are always POSIX, so join with '/'.
-   */
+  /** SFTP rather than `git rev-parse`: only existence matters and SFTP is already open for the tree view. */
   private async _findGitRootRemote(
     context: IProjectContext,
     path: string

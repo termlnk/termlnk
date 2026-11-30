@@ -30,7 +30,6 @@ export interface IGitFileStatus {
   origPath?: string;
   /** Index (staged) status. */
   index: GitFileStatusCode;
-  /** Working tree status. */
   worktree: GitFileStatusCode;
 }
 

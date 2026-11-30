@@ -17,18 +17,9 @@ import type { IArgon2idParams, IPasswordHasher } from '@termlnk/auth';
 import { ILogService, Inject } from '@termlnk/core';
 import { crypto_pwhash, crypto_pwhash_ALG_ARGON2ID13, crypto_pwhash_SALTBYTES, ready } from 'react-native-libsodium';
 
-// React Native IPasswordHasher backend. React Native/Hermes has no WebAssembly runtime, so
-// the default hash-wasm implementation in @termlnk/auth-core cannot run here. libsodium's
-// `crypto_pwhash` provides a JSI-backed Argon2id and is also the same C reference used by
-// Standard Notes and Proton Pass on mobile.
-//
-// Cross-platform parity invariants:
-// - salt MUST be exactly 16 bytes (libsodium's hard-coded crypto_pwhash_SALTBYTES). The
-//   shared `computeArgon2Salt` already produces 16-byte HKDF output for this reason.
-// - parallelism MUST be 1. libsodium does not expose a `p` parameter — the C call site
-//   hard-codes it (jedisct1 has refused to surface it across issues #986/#1092/PR #1221).
-//   Bumping `MASTER_KEY_DERIVATION.parallelism` would silently desync this backend from
-//   the hash-wasm one, so we assert instead of papering over it.
+// React Native IPasswordHasher backend: Hermes has no WebAssembly, so hash-wasm cannot run here.
+// Parity with hash-wasm requires a 16-byte salt (crypto_pwhash_SALTBYTES) and parallelism 1
+// (libsodium hard-codes `p`), which is asserted instead of silently desyncing.
 export class LibsodiumPasswordHasher implements IPasswordHasher {
   // Field declaration is separated from the constructor parameter because
   // babel-plugin-parameter-decorator cannot pair a parameter decorator with a TypeScript

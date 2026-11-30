@@ -21,16 +21,13 @@ export function mergeMenuConfigs<T = MenuConfig>(baseConfig: T, additionalConfig
     return baseConfig;
   }
 
-  // Update properties directly if they exist in additionalConfig
   const properties: (keyof MenuItemConfig)[] = ['type', 'icon', 'title', 'tooltip'];
   properties.forEach((prop) => {
     if (additionalConfig[prop] !== undefined) {
-      // Use type assertion to assure TypeScript about the operation's safety
       (baseConfig as any)[prop] = additionalConfig[prop];
     }
   });
 
-  // Update reactive properties
   const observableProperties = ['hidden', 'disabled', 'activated'];
   observableProperties.forEach((prop) => {
     updateReactiveProperty(baseConfig, `${prop}$` as keyof typeof baseConfig, (additionalConfig as any)[prop]);
@@ -39,7 +36,6 @@ export function mergeMenuConfigs<T = MenuConfig>(baseConfig: T, additionalConfig
   return baseConfig;
 }
 
-// Helper function to update reactive properties
 function updateReactiveProperty<T, K extends keyof T>(baseConfig: T, key: K, value: any): void {
   if (value !== undefined) {
     if (baseConfig[key]) {

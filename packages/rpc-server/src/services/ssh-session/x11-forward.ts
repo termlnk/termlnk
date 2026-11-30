@@ -24,8 +24,6 @@ export interface IX11Target {
 }
 
 /**
- * Parse the DISPLAY environment variable into a connection target.
- *
  * Supported formats:
  *  - `/tmp/.X11-unix/X0`        → Unix socket (absolute path)
  *  - `:0` / `:0.0`              → Unix socket `/tmp/.X11-unix/X0`
@@ -37,12 +35,10 @@ export function parseDisplay(display: string | undefined): IX11Target | null {
     return null;
   }
 
-  // Absolute path → Unix socket directly
   if (path.isAbsolute(display)) {
     return { type: 'unix', host: display, port: 0 };
   }
 
-  // `:displayNum` or `:displayNum.screenNum` → Unix socket
   const localMatch = display.match(/^:(\d+)(?:\.\d+)?$/);
   if (localMatch) {
     const displayNum = Number.parseInt(localMatch[1], 10);
@@ -53,7 +49,6 @@ export function parseDisplay(display: string | undefined): IX11Target | null {
     };
   }
 
-  // `host:displayNum` or `host:displayNum.screenNum` → TCP
   const tcpMatch = display.match(/^(.+):(\d+)(?:\.\d+)?$/);
   if (tcpMatch) {
     const host = tcpMatch[1] === 'localhost' ? '127.0.0.1' : tcpMatch[1];
@@ -68,9 +63,6 @@ export function parseDisplay(display: string | undefined): IX11Target | null {
   return null;
 }
 
-/**
- * Create a socket connection to the local X Server.
- */
 export function connectToXServer(target: IX11Target): net.Socket {
   if (target.type === 'unix') {
     return net.connect(target.host);
@@ -78,10 +70,7 @@ export function connectToXServer(target: IX11Target): net.Socket {
   return net.connect(target.port, target.host);
 }
 
-/**
- * Bridge an SSH X11 channel to a local X Server socket with bidirectional piping.
- * Returns a cleanup function that tears down both sides.
- */
+/** Returns a cleanup function that tears down both sides. */
 export function bridgeX11Channel(channel: ClientChannel, socket: net.Socket, onError?: (err: Error) => void): () => void {
   let cleaned = false;
 

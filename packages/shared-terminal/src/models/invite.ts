@@ -68,16 +68,13 @@ export interface IInviteClaimPayload {
   readonly userPubkey: string;
   /** Encrypted capability payload sent to the relay; the daemon validates it against the original `inviteId`. */
   readonly capabilityCipher: string;
-  /** Display name the invitee reports — shown in the owner's UI. */
   readonly displayName?: string;
 }
 
-/** Invite claim result. */
 export interface IInviteClaimResult {
   readonly inviteId: string;
   /** Server-assigned connection ID; used for per-connection revocation. */
   readonly connectionId: string;
-  /** Whether the invite is still usable, expired, consumed or revoked. */
   readonly status: 'accepted' | 'expired' | 'consumed' | 'revoked' | 'invalid';
   readonly reason?: string;
 }
@@ -97,7 +94,6 @@ export interface IInviteTokenState {
   readonly note?: string;
 }
 
-/** Invite creation parameters. */
 export interface IInviteCreateOptions {
   readonly sessionId?: string;
   readonly role: SharedTerminalRole;

@@ -59,7 +59,6 @@ export function TransferOverlay({ onCancel }: ITransferOverlayProps) {
         'tm:animate-in tm:fade-in tm:slide-in-from-bottom-2'
       )}
     >
-      {/* Header */}
       <div className="tm:flex tm:items-center tm:justify-between tm:border-b tm:border-line tm:px-3 tm:py-2">
         <div className="tm:flex tm:items-center tm:gap-2 tm:text-[12px] tm:font-medium tm:text-light-grey">
           <span>Transfers</span>
@@ -99,7 +98,6 @@ export function TransferOverlay({ onCancel }: ITransferOverlayProps) {
         </div>
       </div>
 
-      {/* Transfer list */}
       <div className="tm:max-h-64 tm:overflow-y-auto">
         {transfers.map((task) => (
           <TransferItem key={task.id} task={task} onCancel={onCancel} />

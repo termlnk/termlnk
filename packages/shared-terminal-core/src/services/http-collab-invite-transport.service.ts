@@ -18,9 +18,6 @@ import { HttpRequestError, ITokenManager } from '@termlnk/auth';
 import { Disposable, IConfigService, ILogService } from '@termlnk/core';
 import { DEFAULT_CLOUD_BASE_URL, SHARED_TERMINAL_PLUGIN_CONFIG_KEY } from '@termlnk/shared-terminal';
 
-/**
- * Subsettable fetch — same shape used by HttpSyncTransportService for testability.
- */
 export type CollabHttpFetchFn = (url: string, init: {
   method?: string;
   headers?: Record<string, string>;
@@ -75,10 +72,8 @@ export class HttpCollabInviteTransportService extends Disposable implements ICol
 
   async claim(inviteId: string, input: ICollabInviteClaimInput): Promise<ICollabInviteClaimResponse> {
     const url = this._joinUrl(`/collab/invite/${encodeURIComponent(inviteId)}/claim`);
-    // Claim is the one receiver-side call: it accepts anonymous callers
-    // (invite possession is the admission proof), so a missing access token
-    // just means the Authorization header is omitted. Owner-side calls above
-    // stay strictly authenticated.
+    // Receiver-side: invite possession is the admission proof, so anonymous
+    // callers are allowed. Owner-side calls stay strictly authenticated.
     const resp = await this._fetch(url, 'POST', input, { requireAuth: false });
     return await resp.json() as ICollabInviteClaimResponse;
   }

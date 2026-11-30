@@ -20,13 +20,6 @@ import { and, eq } from 'drizzle-orm';
 import { syncRowMetaEntity } from '../entities/sync-row-meta';
 import { IDBAdaptorService } from '../services/db-adaptor.service';
 
-/**
- * Per-row sync metadata — pure CRUD.
- *
- * Business orchestration ("read `baseVersion` here, write it back after
- * applying a patch") belongs to the synchronisers; this repository just
- * exposes read / upsert / delete.
- */
 export class SyncRowMetaRepository extends Disposable implements ISyncRowMetaRepository {
   constructor(
     @IDBAdaptorService private readonly _dbService: IDBAdaptorService

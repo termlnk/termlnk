@@ -25,16 +25,6 @@ import { HTTPStatusCode } from '../http';
 import { HTTPProgress, HTTPResponse, HTTPResponseError } from '../response';
 import { parseFetchParamsFromRequest } from './util';
 
-/**
- * An HTTP implementation using Fetch API. This implementation can both run in browser and Node.js.
- *
- * The actual `fetch` call is routed through `IFetchProvider`, an injectable
- * indirection that lets node-only deployments swap in a proxy-aware
- * implementation (e.g. undici + socks) without dragging those dependencies
- * into the @termlnk/network bundle. The default `DefaultFetchProvider` forwards
- * to `globalThis.fetch`, preserving browser/Node-isomorphic behaviour for
- * deployments that don't need a proxy.
- */
 export class FetchHTTPImplementation implements IHTTPImplementation {
   private readonly _fetch: typeof fetch;
 

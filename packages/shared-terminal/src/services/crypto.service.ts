@@ -39,12 +39,7 @@ export interface ISharedTerminalCryptoService {
 
   generateSessionKey(): Uint8Array;
 
-  /**
-   * Wrap a 32-byte symmetric session key for a recipient. Equivalent to NaCl
-   * `box(sessionKey, theirPublicKey, mySecretKey)`. The output `nonce(24) || box(...)`
-   * can be unwrapped by the recipient via {@link unwrapSessionKey} using their own secret
-   * key + the wrapper's public key. Validates sessionKey is 32 bytes to catch misuse early.
-   */
+  /** NaCl box of a 32-byte session key. Output: nonce(24) || box(...). Throws if sessionKey is not 32 bytes. */
   wrapSessionKey(sessionKey: Uint8Array, recipientPublicKey: Uint8Array, mySecretKey: Uint8Array): Uint8Array;
 
   /** Reverse of {@link wrapSessionKey}. Throws when authentication fails. */

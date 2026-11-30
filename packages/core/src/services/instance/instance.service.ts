@@ -26,35 +26,17 @@ import { IContextService } from '../context/context.service';
 export type UnitCtor = new (...args: any[]) => UnitModel;
 
 export interface ICreateUnitOptions {
-  /**
-   * should make the new unit as current of its type.
-   *
-   * @default true
-   */
+  /** @default true */
   makeCurrent?: boolean;
 }
 
 export interface IInstanceService {
-  /**
-   * Omits value when a new unit is created.
-   */
   unitCreated$: Observable<UnitModel>;
 
-  /**
-   * Subscribe to a curtain type of unit creation.
-   * @param type
-   */
   getTypeOfUnitCreated$<T extends UnitModel>(type: UnitType): Observable<T>;
 
-  /**
-   * Omits value when a unit is disposed.
-   */
   unitDisposed$: Observable<UnitModel>;
 
-  /**
-   * Subscribe to a curtain type of unit disposing.
-   * @param type
-   */
   getTypeOfUnitDisposed$<T extends UnitModel>(type: UnitType): Observable<T>;
 
   focused$: Observable<Nullable<string>>;

@@ -128,8 +128,8 @@ describe('test class HTTPRequest', () => {
 
       const headersInit = request.getHeadersInit();
 
-      expect(headersInit).toHaveProperty('X-Custom-Header'.toLowerCase(), 'test');
-      expect(headersInit).toHaveProperty('Authorization'.toLowerCase(), 'Bearer token');
+      expect(headersInit).toHaveProperty('x-custom-header', 'test');
+      expect(headersInit).toHaveProperty('authorization', 'Bearer token');
     });
 
     it('should set Content-Type to application/json for JSON body', () => {

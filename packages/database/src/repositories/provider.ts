@@ -65,10 +65,6 @@ export class ProviderRepository extends Disposable implements IProviderSyncRepos
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // Provider CRUD
-  // ---------------------------------------------------------------------------
-
   async getProviders() {
     const rows = await this._db.select().from(aiProviderEntity);
     return rows.map((row) => this._decryptProvider(row));
@@ -112,16 +108,11 @@ export class ProviderRepository extends Disposable implements IProviderSyncRepos
   }
 
   async deleteProvider(id: string) {
-    // Cascade: delete associated model configs and custom models
     await this._db.delete(aiProviderModelEntity).where(eq(aiProviderModelEntity.providerId, id));
     await this._db.delete(aiCustomModelEntity).where(eq(aiCustomModelEntity.providerId, id));
     await this._db.delete(aiProviderEntity).where(eq(aiProviderEntity.id, id));
     this._changed$.next({ type: 'provider', action: 'delete', id });
   }
-
-  // ---------------------------------------------------------------------------
-  // Model Config CRUD (delta)
-  // ---------------------------------------------------------------------------
 
   async getModelConfigs(providerId: string) {
     return this._db
@@ -159,10 +150,6 @@ export class ProviderRepository extends Disposable implements IProviderSyncRepos
     await this._db.delete(aiProviderModelEntity).where(eq(aiProviderModelEntity.providerId, providerId));
     this._changed$.next({ type: 'model-config', action: 'delete', id: providerId });
   }
-
-  // ---------------------------------------------------------------------------
-  // Custom Model CRUD
-  // ---------------------------------------------------------------------------
 
   async getCustomModels(providerId: string) {
     return this._db

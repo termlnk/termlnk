@@ -25,17 +25,12 @@ export interface IMenuManagerService {
   readonly menuChanged$: Observable<void>;
 
   /**
-   * Register a menu schema at the root level. The returned disposable removes
-   * this contribution from the merged menu when invoked, making the API safe
-   * for dynamic contributors (extensions, runtime controllers).
+   * The returned disposable removes this contribution from the merged menu.
    */
   appendRootMenu(source: MenuSchemaType): IDisposable;
 
   /**
-   * Merge a menu contribution into the root menu tree. When a `target` is
-   * provided, the merge is performed in-place against that subtree and **no
-   * contribution record is created** — this path exists for internal recursion
-   * only and callers should not rely on its return value for rollback.
+   * With a `target`, merges in place and creates no contribution record: the return value cannot roll back.
    */
   mergeMenu(source: MenuSchemaType, target?: MenuSchemaType): IDisposable;
 
@@ -49,10 +44,7 @@ export class MenuManagerService extends Disposable implements IMenuManagerServic
   readonly menuChanged$: Observable<void> = this._menuChanged$.asObservable();
 
   /**
-   * Active menu contributions keyed by a synthetic contribution id. The merged
-   * view `_menu` is always derived from this map via `_rebuild()`; disposing a
-   * contribution triggers a rebuild so its keys disappear from the tree
-   * without affecting peer contributions.
+   * `_menu` is always derived from this map via `_rebuild()`.
    */
   private readonly _contributions = new Map<string, MenuSchemaType>();
 
@@ -76,9 +68,6 @@ export class MenuManagerService extends Disposable implements IMenuManagerServic
   }
 
   mergeMenu(source: MenuSchemaType, target?: MenuSchemaType): IDisposable {
-    // In-place recursive merge for internal subtree walks. External callers
-    // pass no target and get a proper rollback handle via the contribution
-    // registry path below.
     if (target) {
       this._mergeInto(source, target);
       this._menuChanged$.next();
@@ -90,11 +79,6 @@ export class MenuManagerService extends Disposable implements IMenuManagerServic
     return this._registerContribution(source);
   }
 
-  /**
-   * Get menu schema by position key
-   * @param key
-   * @returns Menu schema array or empty array if not found
-   */
   getMenuByPosition(key: string): IMenuSchema[] {
     const findKey = (obj: any): any => {
       if (key in obj) {
@@ -117,11 +101,6 @@ export class MenuManagerService extends Disposable implements IMenuManagerServic
     return findKey(this._menu);
   }
 
-  /**
-   * Get flat menu schema by position key
-   * @param key
-   * @returns Flat menu schema array or empty array if not found
-   */
   getFlatMenuByPosition(key: string): IMenuSchema[] {
     const menu = this.getMenuByPosition(key);
 
@@ -157,11 +136,8 @@ export class MenuManagerService extends Disposable implements IMenuManagerServic
   }
 
   private _mergeInto(source: MenuSchemaType, target: MenuSchemaType): void {
-    // Single-level merge: deep-merge when the position exists on target,
-    // otherwise append as a fresh top-level entry. Must NOT recurse into
-    // unrelated target subtrees — doing so leaks new positions into every
-    // existing one (e.g. a new context-menu key ending up nested inside
-    // `side-tab-bar`).
+    // Must NOT recurse into unrelated target subtrees: that leaks new positions into every
+    // existing one (e.g. a new context-menu key nested inside `side-tab-bar`).
     for (const [key, value] of Object.entries(source)) {
       const _key = key as keyof MenuSchemaType;
       if (key in target) {
@@ -214,10 +190,6 @@ export class MenuManagerService extends Disposable implements IMenuManagerServic
       }
     }
 
-    // Sort siblings at every level by `order`. Items without an explicit order
-    // fall to the end (Number.MAX_SAFE_INTEGER). This applies to context menus,
-    // approval menus, and any other position — callers should rely on `order`
-    // rather than insertion order to position their contributions.
     return result.sort((a, b) => {
       const oa = a.order ?? Number.MAX_SAFE_INTEGER;
       const ob = b.order ?? Number.MAX_SAFE_INTEGER;

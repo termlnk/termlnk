@@ -243,7 +243,6 @@ function StatusBadge({ code }: { code: GitFileStatusCode }) {
   );
 }
 
-/** Loads the unified diff for the row the user clicked. */
 function SelectedDiff({ path }: { path: string }) {
   const panel = useDependency(IProjectPanelService);
   const localeService = useDependency(LocaleService);

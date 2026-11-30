@@ -67,7 +67,6 @@ export interface IMcpRemoteTool {
   serverName: string;
   /** Optional human-readable display label. Falls back to name if not set. */
   label?: string;
-  /** Tool category for UI grouping. */
   category?: AgentToolCategory;
   /** Mirrored from MCP tool annotations.readOnlyHint. */
   readOnlyHint?: boolean;
@@ -79,43 +78,22 @@ export interface IMcpServerChangeEvent {
 }
 
 export interface IMcpConfig {
-  /**
-   * Whether to enable the MCP server on startup.
-   */
   enabled?: boolean;
 
-  /**
-   * Transport mode: 'stdio' for local subprocess, 'http' for Streamable HTTP.
-   * @default 'http'
-   */
+  /** @default 'http' */
   transport?: 'stdio' | 'http';
 
-  /**
-   * Server name exposed via MCP protocol.
-   */
   serverName?: string;
 
-  /**
-   * Server version exposed via MCP protocol.
-   */
   serverVersion?: string;
 
-  /**
-   * Port for HTTP transport.
-   * @default 23580
-   */
+  /** @default 23580 */
   port?: number;
 
-  /**
-   * Host for HTTP transport.
-   * @default '0.0.0.0'
-   */
+  /** @default '0.0.0.0' */
   host?: string;
 }
 
-/**
- * Simplified MCP config for settings UI (without internal fields).
- */
 export interface IMcpSettingsConfig {
   enabled: boolean;
   transport: McpTransportType;

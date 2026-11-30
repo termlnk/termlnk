@@ -18,14 +18,6 @@ import { connectInjector } from '@termlnk/design';
 import { BuiltInUIPart, IUIPartsService } from '@termlnk/ui';
 import { WebHeader } from '../views/WebHeader';
 
-/**
- * WebHeaderController — registers WebHeader into BuiltInUIPart.HEADER.
- *
- * Sibling of HeaderController in @termlnk/electron-renderer. Keeping the
- * controllers split per-shell means UIPlugin (which renders BuiltInUIPart.HEADER)
- * stays shell-agnostic — it just iterates whatever component is currently
- * registered, no Electron / web branching at the framework layer.
- */
 export class WebHeaderController extends Disposable {
   constructor(
     @Inject(Injector) private readonly _injector: Injector,

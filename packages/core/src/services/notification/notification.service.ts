@@ -21,15 +21,11 @@ import { Disposable, toDisposable } from '../../common/lifecycle';
 import { generateRandomId } from '../../common/nanoid';
 import { ILogService } from '../log/log.service';
 
-/**
- * Maximum number of notifications to keep in memory
- */
 const MAX_NOTIFICATIONS = 100;
 
 /**
- * Sources whose notifications never persist in the bell panel: they own a
- * dedicated surface (desktop toast) and would otherwise
- * flood the notification center with per-turn agent chatter.
+ * Sources that never persist in the bell panel: they own the desktop toast and
+ * would otherwise flood the notification center with per-turn agent chatter.
  */
 const TRANSIENT_ONLY_SOURCES: ReadonlySet<NotificationSource> = new Set<NotificationSource>(['agent']);
 
@@ -84,8 +80,7 @@ export class NotificationService extends Disposable implements INotificationServ
 
   notify(params: ICreateNotificationParams): INotification {
     const source = params.source ?? 'application';
-    // Single point of truth for bell-panel eligibility: a transient-only source
-    // can never be persisted, whatever the caller passes.
+    // A transient-only source can never be persisted, whatever the caller passes.
     const transient = TRANSIENT_ONLY_SOURCES.has(source) || (params.transient ?? false);
 
     const notification: INotification = {
@@ -248,12 +243,10 @@ export class NotificationService extends Disposable implements INotificationServ
   }
 
   private _shouldShowDesktop(notification: INotification): boolean {
-    // Don't show desktop notification for low priority
     if (notification.priority === 'low') {
       return false;
     }
 
-    // Don't show if notification panel is open
     if (this._isPanelOpen$.value) {
       return false;
     }
@@ -262,13 +255,11 @@ export class NotificationService extends Disposable implements INotificationServ
   }
 
   private _showDesktopNotification(notification: INotification): void {
-    // Check if running in Electron environment with desktop notification support
     if (typeof window !== 'undefined' && 'Notification' in window) {
-      // Browser notification API
       if (Notification.permission === 'granted') {
         const desktopNotif = new Notification(notification.title, {
           body: notification.body,
-          icon: '/icon.png', // Default icon path
+          icon: '/icon.png',
           tag: notification.id,
         });
 
@@ -295,8 +286,7 @@ export class NotificationService extends Disposable implements INotificationServ
           }
           break;
         case 'command':
-          // Command execution will be handled by the UI layer
-          // through the notification click event
+          // Handled by the UI layer through the notification click event.
           break;
       }
     }

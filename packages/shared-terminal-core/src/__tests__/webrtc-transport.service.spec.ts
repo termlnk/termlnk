@@ -195,7 +195,6 @@ describe('WebRTCTransportService peer leg cleanup', () => {
     pc.channels[0]!.onclose!({});
     expect(pc.closeCalls).toBe(1);
 
-    // Explicit teardown afterwards must not close the reaped leg again.
     await service.disconnect();
     expect(pc.closeCalls).toBe(1);
   });
@@ -238,15 +237,13 @@ describe('WebRTCTransportService connect guards', () => {
   });
 
   it('rejects connect without accountToken even when a relayClaimToken is present', async () => {
-    // relayClaimToken proves the guard is keyed on accountToken specifically —
-    // signaling only understands Bearer JWTs, anonymous joins must fall back to relay.
+    // Signaling only understands Bearer JWTs; anonymous joins must fall back to relay.
     await expect(service.connect({
       relayBaseUrl: 'wss://relay.example.test/v1',
       sessionId: 'session-1',
       mode: 'client',
       relayClaimToken: 'claim-token',
     }, KEY)).rejects.toThrow(/anonymous joins are relay-only/);
-    // No signaling WebSocket should have been opened — the guard fires before negotiation.
     expect(sockets).toHaveLength(0);
   });
 });

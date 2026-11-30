@@ -20,9 +20,7 @@ export interface ISequenceExecuteResult {
 }
 
 /**
- * Execute promise tasks in sequence, if one of the tasks return false, the sequence will be stopped.
- * @param tasks All promise tasks that need to be triggered.
- * @returns Returns `true` if all tasks are executed successfully, otherwise `false` and index of the task that returns false.
+ * Stops at the first task that returns false or throws.
  */
 export async function sequenceAsync(tasks: Array<() => Promise<boolean> | boolean>): Promise<ISequenceExecuteResult> {
   for (const [index, task] of tasks.entries()) {
@@ -50,9 +48,7 @@ export async function sequenceAsync(tasks: Array<() => Promise<boolean> | boolea
 }
 
 /**
- * Execute tasks in sequence, if one of the tasks return false, the sequence will be stopped.
- * @param tasks All tasks that need to be triggered.
- * @returns Returns `true` if all tasks are executed successfully, otherwise `false` and index of the task that returns false.
+ * Stops at the first task that returns false or throws.
  */
 export function sequence(tasks: Array<() => boolean>): ISequenceExecuteResult {
   for (const [index, task] of tasks.entries()) {

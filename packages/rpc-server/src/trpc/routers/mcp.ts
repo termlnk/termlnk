@@ -143,7 +143,6 @@ export const mcpRouter = router({
     yield* observableToAsyncGenerator(mcpService.onChanged$());
   }),
 
-  // Registry
   getRegistryAll: publicProcedure.query(async ({ ctx }) => {
     const registry = ctx.injector.get(IMcpRegistryService);
     return registry.getAll();

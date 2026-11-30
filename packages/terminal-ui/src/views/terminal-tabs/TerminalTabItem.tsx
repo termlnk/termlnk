@@ -57,9 +57,7 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
   } = props;
 
   const viewRegistry = useDependency(ITerminalViewRegistry, Quantity.OPTIONAL);
-  // Re-render when adornments register/unregister so a late-arriving plugin
-  // (e.g. SharedTerminalUIPlugin loaded after the first tab paint) still
-  // surfaces its right-side icon.
+  // Re-render so adornments from a late-loading plugin still appear.
   useObservable(viewRegistry?.adornmentsChanged$ ?? EMPTY);
   const AdornmentComponent = isFloating ? undefined : viewRegistry?.getTabAdornment(type);
 

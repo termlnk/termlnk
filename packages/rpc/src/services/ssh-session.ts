@@ -25,11 +25,7 @@ export interface ISSHExecResult {
   code: number;
 }
 
-/**
- * The session surface consumers may rely on. Deliberately narrower than the
- * concrete SSHSession: everything here is stable contract, so tRPC routers,
- * AI tools and feature services can be typed instead of taking `any`.
- */
+/** Deliberately narrower than the concrete SSHSession: only the stable contract. */
 export interface ISSHSessionHandle {
   readonly sessionId: string;
   readonly hostId: string;
@@ -70,10 +66,7 @@ export interface ISSHSessionService {
   getAllSessions(): ISSHSessionHandle[];
   /** First session multiplexed onto the given host, if any. */
   findSessionIdByHostId(hostId: string): string | undefined;
-  /**
-   * Run a command on the session's shared socket without touching its
-   * interactive shell channel. Used by the project Git / fs panels.
-   */
+  /** Runs on the shared socket without touching the interactive shell channel. */
   execCommand(sessionId: string, command: string): Promise<ISSHExecResult>;
   write(sessionId: string, data: string | Uint8Array): Promise<void>;
   resize(sessionId: string, rows: number, cols: number): Promise<void>;

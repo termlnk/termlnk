@@ -16,38 +16,26 @@
 import type { Api, Model } from '@earendil-works/pi-ai';
 
 /**
- * LLM provider runtime object.
- *
  * Built-in provider: models come from pi-ai getModels(), merged with user config at runtime.
  * Custom provider: model definitions stored in DB, Model<Api> constructed at runtime.
  */
 export interface ILLMProvider {
   /** Provider ID — KnownProvider value for built-in, nanoid for custom */
   id: string;
-  /** Display name */
   name: string;
-  /** Whether enabled */
   enabled: boolean;
-  /** Whether this is a pi-ai built-in provider */
   builtin: boolean;
-  /** API type */
   api: Api;
-  /** API key */
   apiKey?: string;
-  /** API base URL (overrides pi-ai default) */
+  /** Overrides pi-ai default */
   baseUrl?: string;
-  /** Custom request headers */
   headers?: Record<string, string>;
   /** Sort weight (lower = higher priority) */
   sort: number;
-  /** Model list — uses pi-ai Model<Api> type directly */
   models: Model<Api>[];
 }
 
-/**
- * Provider user config (DB-persisted + RPC transport).
- * Only stores user-modified fields; no pi-ai built-in data.
- */
+/** Only stores user-modified fields; no pi-ai built-in data. */
 export interface IProviderUserConfig {
   providerId: string;
   name?: string;
@@ -59,9 +47,6 @@ export interface IProviderUserConfig {
   sort?: number;
 }
 
-/**
- * Model user config (DB-persisted + RPC transport).
- */
 export interface IModelUserConfig {
   providerId: string;
   modelId: string;
@@ -69,10 +54,7 @@ export interface IModelUserConfig {
   overrides?: IModelOverrides;
 }
 
-/**
- * Model parameter overrides — mirrors pi-coding-agent ModelOverride.
- * Only user-customizable fields, merged onto Model<Api>.
- */
+/** Mirrors pi-coding-agent ModelOverride; merged onto Model<Api>. */
 export interface IModelOverrides {
   name?: string;
   maxTokens?: number;
@@ -84,10 +66,7 @@ export interface IModelOverrides {
   compat?: Model<Api>['compat'];
 }
 
-/**
- * Full custom model definition — mirrors pi-coding-agent ModelDefinitionSchema.
- * For models not in the pi-ai built-in list; constructed into Model<Api> at runtime.
- */
+/** Mirrors pi-coding-agent ModelDefinitionSchema, for models not in the pi-ai built-in list. */
 export interface ICustomModelDefinition {
   id: string;
   name?: string;
@@ -102,10 +81,6 @@ export interface ICustomModelDefinition {
   compat?: Model<Api>['compat'];
 }
 
-/**
- * UI layer model option.
- * Extracts only the fields the UI needs from Model<Api> to avoid transferring the full object.
- */
 export interface IModelOption {
   /** Globally unique ID: '{providerId}/{modelId}' */
   id: string;
@@ -119,9 +94,6 @@ export interface IModelOption {
   cost: Model<Api>['cost'];
 }
 
-/**
- * UI layer provider group (lightweight type for RPC transport).
- */
 export interface IProviderGroup {
   id: string;
   name: string;

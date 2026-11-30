@@ -25,9 +25,6 @@ import { ErrorStatusCodeLowerBound, HTTPStatusCode, SuccessStatusCodeLowerBound 
 import { HTTPResponse, HTTPResponseError, ResponseHeader } from '../response';
 import { parseFetchParamsFromRequest } from './util';
 
-/**
- * An HTTP implementation using XHR. HTTP service provided by this service could only be async (we do not support sync XHR now).
- */
 export class XHRHTTPImplementation implements IHTTPImplementation {
   constructor(
     @ILogService private readonly _logService: ILogService
@@ -72,27 +69,18 @@ export class XHRHTTPImplementation implements IHTTPImplementation {
 
         let success = status >= SuccessStatusCodeLowerBound && status < ErrorStatusCodeLowerBound;
 
-        // Parse response body according to request's `responseType`.
-        // However we will not verify whether the response type is
-        // the same as the request's `responseType`. We will do that
-        // in the `HTTPService` class because the verification should be
-        // the same across different implementations.
         if (responseType === 'json' && typeof body === 'string') {
           const originalBody = body;
           try {
             body = body ? JSON.parse(body) : null;
           } catch (e) {
-            // make success as false to emit a HTTPResponseError
             success = false;
-            // revert our change to the original body
             body = originalBody;
             error = e;
           }
         }
 
         if (responseType === 'blob' && !(body instanceof Blob)) {
-          // If the responseType is blob, we should convert the response to a Blob object.
-          // If the response is not a Blob object, we will make success as false to emit a HTTPResponseError.
           success = false;
           error = new Error('Response is not a Blob object');
         }
@@ -147,7 +135,6 @@ export class XHRHTTPImplementation implements IHTTPImplementation {
 
       this._logService.debug('[XHRHTTPImplementation]', `sending request to url ${urlWithParams} with params ${fetchParams}`);
 
-      // Abort the request if the subscription is disposed before the request completes.
       return () => {
         if (xhr.readyState !== xhr.DONE) {
           xhr.abort();

@@ -49,14 +49,7 @@ describe('rehypeStreamAnimated', () => {
     expect((spans[0].children[0] as { value: string }).value).toBe('a');
     expect((spans[1].children[0] as { value: string }).value).toBe('b');
     expect(spans[0].properties?.className).toEqual(['stream-char', 'stream-char-revealed']);
-  });
-
-  it('emits stream-char-revealed (no animation-delay) when revealed=true', () => {
-    const tree = makeTree(makeBlock('p', 'x'));
-    rehypeStreamAnimated({ revealed: true })(tree);
-    const span = collectSpans(tree.children[0] as Element)[0];
-    expect(span.properties?.className).toEqual(['stream-char', 'stream-char-revealed']);
-    expect(span.properties?.style).toBeUndefined();
+    expect(spans[0].properties?.style).toBeUndefined();
   });
 
   it('produces a negative animation-delay for chars currently inside their fade window', () => {
@@ -124,7 +117,6 @@ describe('rehypeStreamAnimated', () => {
       nowMs: Date.now() + 1000,
     })(tree);
     const spans = collectSpans(tree.children[0] as Element);
-    // index 0 born long ago → revealed; index 1/2 have no birth → fall back to revealed too
     expect(spans[1].properties?.className).toEqual(['stream-char', 'stream-char-revealed']);
     expect(spans[2].properties?.className).toEqual(['stream-char', 'stream-char-revealed']);
   });

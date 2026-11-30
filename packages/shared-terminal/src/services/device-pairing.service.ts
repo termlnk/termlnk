@@ -35,9 +35,6 @@ export interface IRemoteAnnouncedSession {
  * for sessions advertised by the user's other devices. Joining an announced
  * session is a one-click flow that bypasses the cross-account invite URL path
  * (the trust assumption is "same account = same person").
- *
- * Contract lives in @termlnk/shared-terminal so the implementation (rpc-server)
- * and renderer facade (rpc-client) share types without a circular dep.
  */
 export interface IDevicePairingService {
   readonly remoteSessions$: Observable<readonly IRemoteAnnouncedSession[]>;

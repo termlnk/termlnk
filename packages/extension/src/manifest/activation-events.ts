@@ -13,9 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * Activation events determine when an extension should be activated.
- */
 export type ActivationEvent =
   | '*'
   | `onCommand:${string}`
@@ -26,9 +23,6 @@ export type ActivationEvent =
   | `onConfig:${string}`
   | 'onStartupFinished';
 
-/**
- * Parse activation event into type and argument parts.
- */
 export function parseActivationEvent(event: ActivationEvent): { type: string; arg?: string } {
   if (event === '*' || event === 'onSSHConnection' || event === 'onStartupFinished') {
     return { type: event };

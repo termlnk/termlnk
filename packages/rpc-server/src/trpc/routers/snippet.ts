@@ -22,8 +22,6 @@ import { publicProcedure, router } from '../trpc';
 export type SnippetRouter = typeof snippetRouter;
 
 export const snippetRouter = router({
-  // --- Snippet CRUD ---
-
   getAll: publicProcedure.query(({ ctx }) => ctx.injector.get(ISnippetService).getAll()),
 
   getById: publicProcedure.input(z.string()).query(({ input, ctx }) => ctx.injector.get(ISnippetService).getById(input)),
@@ -50,8 +48,6 @@ export const snippetRouter = router({
     await ctx.injector.get(ISnippetService).delete(input);
   }),
 
-  // --- Package CRUD ---
-
   getAllPackages: publicProcedure.query(({ ctx }) => ctx.injector.get(ISnippetService).getAllPackages()),
 
   getPackageById: publicProcedure.input(z.string()).query(({ input, ctx }) => ctx.injector.get(ISnippetService).getPackageById(input)),
@@ -77,15 +73,11 @@ export const snippetRouter = router({
     await ctx.injector.get(ISnippetService).setExpandedPackageIds(input);
   }),
 
-  // --- Tree & move ---
-
   getTree: publicProcedure.query(({ ctx }) => ctx.injector.get(ISnippetService).getTree()),
 
   move: publicProcedure.input(moveSchema).mutation(async ({ input, ctx }) => {
     await ctx.injector.get(ISnippetService).move(input.id, input.targetPid, input.targetSort);
   }),
-
-  // --- Execution ---
 
   paste: publicProcedure.input(pasteOrRunSchema).mutation(async ({ input, ctx }) => {
     await ctx.injector.get(ISnippetService).paste(input.sessionId, input.content);
@@ -94,8 +86,6 @@ export const snippetRouter = router({
   run: publicProcedure.input(pasteOrRunSchema).mutation(async ({ input, ctx }) => {
     await ctx.injector.get(ISnippetService).run(input.sessionId, input.content);
   }),
-
-  // --- Subscription ---
 
   onChanged$: publicProcedure.subscription(async function* ({ ctx }) {
     yield* observableToAsyncGenerator(ctx.injector.get(ISnippetService).onChanged$());

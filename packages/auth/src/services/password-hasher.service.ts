@@ -15,9 +15,7 @@
 
 import { createIdentifier } from '@termlnk/core';
 
-// Argon2id input parameters. Field names mirror the algorithm so the contract is
-// implementation-agnostic. Implementations should reject values they cannot honour
-// (some bindings hard-code parallelism=1).
+// Implementations should reject values they cannot honour (some bindings hard-code parallelism=1).
 export interface IArgon2idParams {
   readonly memoryKiB: number;
   readonly iterations: number;
@@ -25,8 +23,7 @@ export interface IArgon2idParams {
   readonly outputBytes: number;
 }
 
-// Pluggable Argon2id backend. Two implementations producing different outputs for the
-// same (password, salt, params) is a contract violation.
+// Implementations must produce identical output for the same (password, salt, params).
 export interface IPasswordHasher {
   argon2id(password: string, salt: Uint8Array, params: IArgon2idParams): Promise<Uint8Array>;
 }

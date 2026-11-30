@@ -57,7 +57,6 @@ export class McpService extends Disposable implements IMcpService {
   async initialize(): Promise<void> {
     await this._reloadServers();
 
-    // Auto-connect enabled servers
     const servers = this._servers$.getValue();
     for (const server of servers) {
       if (server.enabled) {
@@ -124,7 +123,6 @@ export class McpService extends Disposable implements IMcpService {
       throw new Error(`Server not found: ${id}`);
     }
 
-    // Disconnect existing connection
     if (this._connections.has(id)) {
       await this.disconnect(id);
     }
@@ -147,7 +145,6 @@ export class McpService extends Disposable implements IMcpService {
       await connection.connect();
       await this._updateStatus(id, 'connected');
 
-      // Fetch tools
       const tools = await connection.listTools();
       const remoteTools: IMcpRemoteTool[] = tools.map((t) => ({
         id: `${id}:${t.name}`,

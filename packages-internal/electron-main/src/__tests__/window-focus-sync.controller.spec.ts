@@ -95,13 +95,13 @@ class FakeSyncService implements ISyncService {
 
 interface ITestBed {
   windowManager: FakeWindowManagerService;
-  syncService: FakeSyncService | null;
+  syncService: FakeSyncService;
   controller: WindowFocusSyncController;
 }
 
-function createBed(opts: { withSync: boolean }): ITestBed {
+function createBed(): ITestBed {
   const windowManager = new FakeWindowManagerService();
-  const syncService = opts.withSync ? new FakeSyncService() : null;
+  const syncService = new FakeSyncService();
   const controller = new WindowFocusSyncController(
     windowManager,
     syncService,
@@ -123,64 +123,56 @@ describe('WindowFocusSyncController', () => {
   });
 
   it('triggers syncNow once on focus event after debounce window', async () => {
-    bed = createBed({ withSync: true });
+    bed = createBed();
     bed.windowManager.emit(1, WindowEvent.Focus);
-    expect(bed.syncService!.syncNowCalls).toBe(0); // not yet — within debounce
+    expect(bed.syncService.syncNowCalls).toBe(0);
     await vi.advanceTimersByTimeAsync(200);
-    expect(bed.syncService!.syncNowCalls).toBe(1);
+    expect(bed.syncService.syncNowCalls).toBe(1);
   });
 
   it('debounces multiple rapid focus events into a single syncNow', async () => {
-    bed = createBed({ withSync: true });
+    bed = createBed();
     bed.windowManager.emit(1, WindowEvent.Focus);
     bed.windowManager.emit(2, WindowEvent.Focus);
     bed.windowManager.emit(1, WindowEvent.Focus);
     await vi.advanceTimersByTimeAsync(200);
-    expect(bed.syncService!.syncNowCalls).toBe(1);
+    expect(bed.syncService.syncNowCalls).toBe(1);
   });
 
   it('does not trigger syncNow on non-Focus window events', async () => {
-    bed = createBed({ withSync: true });
+    bed = createBed();
     bed.windowManager.emit(1, WindowEvent.Blur);
     bed.windowManager.emit(1, WindowEvent.Hide);
     bed.windowManager.emit(1, WindowEvent.Resize);
     bed.windowManager.emit(1, WindowEvent.Maximize);
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(bed.syncService!.syncNowCalls).toBe(0);
+    expect(bed.syncService.syncNowCalls).toBe(0);
   });
 
   it('triggers again on a Focus event after a separate idle period', async () => {
-    bed = createBed({ withSync: true });
+    bed = createBed();
     bed.windowManager.emit(1, WindowEvent.Focus);
     await vi.advanceTimersByTimeAsync(200);
-    expect(bed.syncService!.syncNowCalls).toBe(1);
+    expect(bed.syncService.syncNowCalls).toBe(1);
 
     bed.windowManager.emit(1, WindowEvent.Blur);
     await vi.advanceTimersByTimeAsync(1_000);
 
     bed.windowManager.emit(1, WindowEvent.Focus);
     await vi.advanceTimersByTimeAsync(200);
-    expect(bed.syncService!.syncNowCalls).toBe(2);
-  });
-
-  it('is a no-op when ISyncService is unbound (offline build)', async () => {
-    bed = createBed({ withSync: false });
-    bed.windowManager.emit(1, WindowEvent.Focus);
-    await vi.advanceTimersByTimeAsync(1_000);
-    // no syncService → no observable side-effect to assert; we just ensure no crash
-    expect(() => bed.controller.dispose()).not.toThrow();
+    expect(bed.syncService.syncNowCalls).toBe(2);
   });
 
   it('survives syncNow exceptions without unsubscribing the focus listener', async () => {
-    bed = createBed({ withSync: true });
-    bed.syncService!.syncNowShouldThrow = true;
+    bed = createBed();
+    bed.syncService.syncNowShouldThrow = true;
     bed.windowManager.emit(1, WindowEvent.Focus);
     await vi.advanceTimersByTimeAsync(200);
-    expect(bed.syncService!.syncNowCalls).toBe(1);
+    expect(bed.syncService.syncNowCalls).toBe(1);
 
-    bed.syncService!.syncNowShouldThrow = false;
+    bed.syncService.syncNowShouldThrow = false;
     bed.windowManager.emit(1, WindowEvent.Focus);
     await vi.advanceTimersByTimeAsync(200);
-    expect(bed.syncService!.syncNowCalls).toBe(2);
+    expect(bed.syncService.syncNowCalls).toBe(2);
   });
 });

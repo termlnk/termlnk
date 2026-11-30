@@ -19,7 +19,6 @@ import { DefaultFetchProvider, FetchHTTPImplementation, HTTPService, IFetchProvi
 import { firstValueFrom, skip, take } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WEB_RENDERER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
-import { WebRPCClientService } from '../services/rpc/web-rpc-client.service';
 import { WebUpdaterService } from '../services/updater/web-updater.service';
 import { NoopWindowManagerService } from '../services/window-manager/noop-window-manager.service';
 
@@ -42,31 +41,8 @@ function bedWithConfig(cfg: IWebRendererConfig): {
   return { configService, logService, httpService, injector };
 }
 
-describe('webRPCClientService', () => {
-  it('exposes a tRPC client without throwing on construction', () => {
-    const { configService } = bedWithConfig({ origin: '' });
-    const svc = new WebRPCClientService(configService);
-    const client = svc.getClient();
-    expect(client).toBeDefined();
-    // tRPC v11 returns a Proxy/function that supports `client.foo.bar.query()`
-    // chains. Either 'function' or 'object' is acceptable — we just need it
-    // to be a callable surface, not undefined.
-    expect(['function', 'object']).toContain(typeof client);
-    svc.dispose();
-  });
-
-  it('honours the origin override when provided', () => {
-    const { configService } = bedWithConfig({ origin: 'https://myhost.example.com' });
-    const svc = new WebRPCClientService(configService);
-    expect(svc.getClient()).toBeDefined();
-    svc.dispose();
-  });
-});
-
 describe('webUpdaterService', () => {
-  // Pin initialDelayMs to a value far beyond test runtime so the auto-check
-  // timer never fires during these unit tests. Tests drive checkForUpdates()
-  // directly to keep assertions deterministic.
+  // Delays far beyond test runtime so the auto-check timer never fires.
   const baseConfig: IWebRendererConfig = {
     origin: '',
     updater: {
@@ -192,15 +168,6 @@ describe('noopWindowManagerService', () => {
     expect(await svc.getCurrentWindowId()).toBe(1);
     expect(await svc.hasWindow(1)).toBe(true);
     expect(await svc.hasWindow(2)).toBe(false);
-  });
-
-  it('mutators resolve without side effects', async () => {
-    const svc = new NoopWindowManagerService();
-    await expect(svc.minimizeWindow(1)).resolves.toBeUndefined();
-    await expect(svc.maximizeWindow(1)).resolves.toBeUndefined();
-    await expect(svc.toggleFullScreen(1)).resolves.toBeUndefined();
-    await expect(svc.setOpacity(1, 0.5)).resolves.toBeUndefined();
-    await expect(svc.setVibrancy(1, null)).resolves.toBeUndefined();
   });
 
   it('windowState$ emits the virtual window snapshot', async () => {

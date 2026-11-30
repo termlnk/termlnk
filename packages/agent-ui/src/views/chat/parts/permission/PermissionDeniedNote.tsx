@@ -19,10 +19,7 @@ import { Ban, ShieldOff } from 'lucide-react';
 import { memo } from 'react';
 
 interface IPermissionDeniedNoteProps {
-  /**
-   * Raw output text from the wrapped tool — the wrap layer prefixes
-   *  '[Permission denied] <reason>'. We classify the reason string.
-   */
+  /** Raw tool output; the wrap layer prefixes '[Permission denied] <reason>'. */
   outputText: string;
 }
 

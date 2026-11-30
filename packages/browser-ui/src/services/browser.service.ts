@@ -41,12 +41,9 @@ export interface IBrowserService {
   readonly tabs$: Observable<IBrowserTab[]>;
   readonly activeTabId$: Observable<Nullable<string>>;
   /**
-   * History commands for a specific tab. Only the <webview> host owns the
-   * imperative API, so the toolbar publishes intent here instead of reaching
-   * into the DOM.
+   * Only the <webview> host owns the imperative API, so the toolbar publishes intent here.
    */
   readonly navigationRequest$: Observable<IBrowserNavigationRequest>;
-  /** One-shot request to focus the address bar (⌘F when the panel is focused). */
   readonly focusAddressRequest$: Observable<void>;
   get tabs(): IBrowserTab[];
   get activeTabId(): Nullable<string>;

@@ -98,8 +98,7 @@ function mapHttpStatusCode(status: number): AuthErrorCode {
   return 'unknown';
 }
 
-// User-facing English copy. UI layers that need localization can switch on `AuthError.code` and
-// look up their own strings; this is the fallback when the UI just renders `err.message`.
+// Fallback English copy; localized UIs switch on `AuthError.code` instead.
 const FRIENDLY_MESSAGES: Readonly<Record<AuthErrorCode, string>> = {
   invalid_credentials: 'Invalid email or password.',
   email_already_registered: 'This email is already registered. Try signing in instead.',
@@ -132,9 +131,7 @@ interface IRegisterRequestBody {
   srpSalt: string;
   srpVerifier: string;
   deviceName?: string;
-  // Stable per-device id (nanoid). The server upserts the device row keyed on
-  // (userId, deviceId), so re-login from the same install reuses the existing row instead
-  // of creating a new one each time.
+  // Stable per-device id; the server upserts on (userId, deviceId) so re-login reuses the row.
   deviceId: string;
 }
 
@@ -211,9 +208,7 @@ interface IGoogleWebPollResponseBody {
   error?: string;
 }
 
-// IAuthKeyValueStorage subKey (under AUTH_PLUGIN_CONFIG_KEY) holding the password-change
-// saga journal. Same encrypted at-rest path as the wrapped master key (SecretCipher /
-// SecureStore), so the wrapped new key inside never touches disk in clear.
+// Password-change saga journal; stored on the same encrypted path as the wrapped master key.
 const PENDING_PASSWORD_CHANGE_STORAGE_KEY = 'pendingPasswordChange';
 
 // Saga phases: 'credential-swap' = journal written, server mutation may or may not have
@@ -269,8 +264,6 @@ export class HttpAuthService extends Disposable implements IAuthService {
 
   private readonly _fetchFn: HttpFetchFn;
 
-  // In-memory cache for the persisted device id. First read goes through IAuthKeyValueStorage;
-  // subsequent reads short-circuit so register/login don't hit the keystore each call.
   private _deviceIdCache: string | null = null;
 
   // Tracks when a Google sign-in was initiated on this device (via getGoogleAuthorizeUrl). A
@@ -278,9 +271,7 @@ export class HttpAuthService extends Disposable implements IAuthService {
   // a forged/replayed `termlnk://auth/callback` signing this device into someone else's account.
   private _googleSignInIntentAt = 0;
 
-  // Device code of the in-flight web sign-in (begin → poll). Single field rather
-  // than per-session because this process is single-user (one master password);
-  // a concurrent web sign-in overwrites it, same assumption as the intent above.
+  // Single field: this process is single-user, so a concurrent web sign-in overwrites it.
   private _pendingWebDeviceCode: string | null = null;
 
   // Coalesces concurrent resumePendingPasswordChange calls (the auth/sync bridge fires on
@@ -353,16 +344,13 @@ export class HttpAuthService extends Disposable implements IAuthService {
       }
 
       const resp = await this._fetchAuthFreeJson<IRegisterResponseBody>('/auth/register', body);
-      // Server accepted the enrollment — only now does the derived key become the active
-      // key (ownership transfers to the master key service).
+      // Only activate once the server accepted the enrollment.
       await this._masterKey.activate(masterKey);
       masterKey = null;
       await this._completeAuthSession(resp);
-      // SRP register derived the master key above; the vault is immediately usable.
       this._vaultState$.next(VaultState.Unlocked);
     } catch (err) {
-      // Failed registration must not leave key material around; the active key (if any)
-      // was never touched.
+      // Failed registration must not leave key material around.
       if (masterKey) {
         zeroizeMasterKey(masterKey);
       }
@@ -378,21 +366,15 @@ export class HttpAuthService extends Disposable implements IAuthService {
       const { verifyResp, masterKey } = await this._performSrpLogin(input.email, input.password);
       await this._masterKey.activate(masterKey);
       await this._completeAuthSession(verifyResp);
-      // SRP login derived the master key above; the vault is immediately usable.
       this._vaultState$.next(VaultState.Unlocked);
     } catch (err) {
-      // _performSrpLogin already zeroized its transient key; the active key (a previous
-      // session's, if any) is deliberately left untouched.
+      // _performSrpLogin already zeroized its transient key; the previous active key is left untouched.
       throw this._toAuthError(err, 'login');
     }
   }
 
-  // Runs the SRP6a handshake (init → derive → verify → M2 check) and returns the server
-  // response together with the derived (NOT yet active) master key and the argon2 salt it
-  // was derived from. Mutates NO public state by design: callers decide whether the outcome
-  // is an identity-login event (login), a vault-unlock event (unlockVault) or a mere
-  // password proof (changePassword step 1), and they own activating or zeroizing the key.
-  // On any failure the transient key is zeroized here and the error rethrown.
+  // Mutates no public state: callers own activating or zeroizing the returned (not yet active)
+  // key. On failure the transient key is zeroized here and the error rethrown.
   private async _performSrpLogin(email: string, password: string): Promise<{
     verifyResp: ISrpVerifyResponseBody;
     masterKey: IMasterKey;
@@ -492,22 +474,17 @@ export class HttpAuthService extends Disposable implements IAuthService {
   async restore(): Promise<void> {
     const cachedUser = await this._userStorage.load();
     if (cachedUser) {
-      // Fast path: emit immediately so the UI does not flash the login screen while
-      // we negotiate refresh / /auth/me. The post-network step below may overwrite this.
+      // Emit immediately so the UI does not flash the login screen during refresh / /auth/me.
       this._currentUser$.next(cachedUser);
       this._authState$.next(AuthState.Authenticated);
     }
 
-    // getAccessToken auto-refreshes when within the 30 s margin. It returns null both when
-    // the session is really gone and when the token merely could not be renewed right now
-    // (offline, server restarting) — peekCached() separates the two: the token manager only
-    // drops the cached pair when the server definitively rejected the refresh token.
+    // A null token means either "session gone" or "not renewable right now"; peekCached()
+    // separates the two, since the cache is only dropped on a definitive refresh rejection.
     const token = await this._tokenManager.getAccessToken();
     if (!token) {
       if (cachedUser && this._tokenManager.peekCached() !== null) {
-        // Session intact, just unrenewable at this moment. Cold-starting before Wi-Fi
-        // associates must not sign the user out; stay Authenticated on the cached user and
-        // let the next authorized call (or the sync transport's retry) recover.
+        // Cold-starting before Wi-Fi associates must not sign the user out.
         this._logService.warn('[HttpAuthService] restore: token not renewable right now; keeping cached session');
         await this._reconcileVaultState(null);
         return;
@@ -521,9 +498,7 @@ export class HttpAuthService extends Disposable implements IAuthService {
       return;
     }
 
-    // Token still alive — best-effort self-heal so changes elsewhere (displayName, avatar,
-    // emailVerified) reach this device without forcing a re-login. /auth/me also carries the
-    // authoritative e2e status used to resolve the vault state below. Errors are classified:
+    // Best-effort self-heal of the user record; /auth/me also carries the authoritative e2e status.
     //   401/403          → server revoked the token; clear everything.
     //   404 / network    → endpoint not deployed yet or transient outage; keep cached user.
     //   anything else    → log and keep cached user.
@@ -572,10 +547,8 @@ export class HttpAuthService extends Disposable implements IAuthService {
     this._vaultState$.next(restored ? VaultState.Unlocked : VaultState.Locked);
   }
 
-  // Keep vaultState in sync when the master key is cleared out-of-band (e.g. the idle-lock
-  // controller's fallback path calls IMasterKeyService.lock() directly without going through
-  // logout()). Only downgrade an Unlocked vault for a still-authenticated user; logout() and
-  // restore() own the Empty/NeedsSetup transitions explicitly.
+  // Only downgrade an Unlocked vault for a still-authenticated user; logout() and restore()
+  // own the Empty/NeedsSetup transitions.
   private _onMasterKeyState(state: MasterKeyState): void {
     if (
       state === MasterKeyState.Locked
@@ -659,9 +632,7 @@ export class HttpAuthService extends Disposable implements IAuthService {
       return 'pending';
     }
     if (resp.status === 'error') {
-      // OAuth/token-exchange failed server-side (consent denied, provider error, …).
-      // Stop polling and surface the reason through authState/lastError, exactly like
-      // a failed claim — the web launcher then drops out of its poll loop at once.
+      // OAuth failed server-side; surface it like a failed claim so the launcher stops polling.
       this._pendingWebDeviceCode = null;
       const code = mapServerErrorCode(resp.error) ?? 'unknown';
       this._toAuthError(new AuthError(code, friendlyMessageFor(code)), 'pollGoogleWebSignIn');
@@ -670,8 +641,7 @@ export class HttpAuthService extends Disposable implements IAuthService {
     if (!resp.relayCode) {
       return 'pending';
     }
-    // Relay code retrieved — claim it (consumes the sign-in intent set in begin) and
-    // clear the device code so a late poll can't double-claim.
+    // Clear the device code first so a late poll can't double-claim.
     this._pendingWebDeviceCode = null;
     await this.loginWithGoogle(resp.relayCode);
     return 'complete';
@@ -716,19 +686,14 @@ export class HttpAuthService extends Disposable implements IAuthService {
     }
     this._lastError$.next(null);
     try {
-      // Unlocking proves the encryption password, which is also the SRP login password
-      // (see setupEncryptionPassword). Re-running the handshake derives the master key
-      // (unlocking the vault) and refreshes the session. Identity is already established,
-      // so a wrong password is a VAULT error — we deliberately do NOT route through login(),
-      // which would flip the identity authState$ to Error for an otherwise-valid session.
+      // The encryption password is also the SRP login password. Not routed through login():
+      // a wrong password here is a vault error and must not flip authState$ to Error.
       const { verifyResp, masterKey } = await this._performSrpLogin(user.email, password);
       await this._masterKey.activate(masterKey);
       await this._completeAuthSession(verifyResp);
       this._vaultState$.next(VaultState.Unlocked);
     } catch (err) {
       const authError = err instanceof AuthError ? err : this._classifyError(err);
-      // A wrong encryption password surfaces as invalid_credentials; remap to the
-      // vault-specific code so the UI shows the right message.
       const surfaced = authError.code === 'invalid_credentials'
         ? new AuthError('wrong_encryption_password', friendlyMessageFor('wrong_encryption_password'))
         : authError;
@@ -818,11 +783,8 @@ export class HttpAuthService extends Disposable implements IAuthService {
           srpVerifier: enrollment.srpVerifier,
         });
       } catch (err) {
-        // Server rejected / unreachable at the request stage: nothing was committed and
-        // the active key was never switched, so rollback is purely local (no network) and
-        // the ORIGINAL failure is what the caller sees.
-        // Caveat: on a response-less network error the server may still have committed;
-        // the journal is kept in that case so the salt probe can settle it later.
+        // Nothing committed, so rollback is purely local. A response-less network error may
+        // still have committed; keep the journal so the salt probe can settle it.
         const authError = err instanceof AuthError ? err : this._classifyError(err);
         if (authError.code === 'network') {
           throw authError;
@@ -1055,8 +1017,7 @@ export class HttpAuthService extends Disposable implements IAuthService {
     if (message.includes('verifySession') || message.toLowerCase().includes('proof')) {
       return new AuthError('invalid_credentials', friendlyMessageFor('invalid_credentials'));
     }
-    // fetch() failure outside a 4xx/5xx (DNS, refused, offline) bubbles up as a TypeError or
-    // similar with "fetch" or "network" in the message; same with platform-specific wording.
+    // Transport failures (DNS, refused, offline) carry "fetch" or "network" in the message.
     if (message.toLowerCase().includes('fetch') || message.toLowerCase().includes('network')) {
       return new AuthError('network', friendlyMessageFor('network'));
     }
@@ -1116,7 +1077,6 @@ export class HttpAuthService extends Disposable implements IAuthService {
     return resp.json() as Promise<T>;
   }
 
-  // Bearer-authenticated POST with a JSON body (e2e/setup).
   private async _fetchAuthorizedJson<T = unknown>(operation: string, path: string, body: unknown): Promise<T> {
     const token = await this._requireAccessToken();
     const resp = await this._request(operation, 'POST', path, { token, jsonBody: body });

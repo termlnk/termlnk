@@ -22,17 +22,11 @@ import { ThemePreview } from './theme-preview';
 export type EditorMode = 'simple' | 'advanced';
 
 export interface IThemeEditorProps {
-  /** Current theme being edited */
   theme: ITheme;
-  /** Theme change callback */
   onThemeChange?: (theme: ITheme) => void;
-  /** Initial editor mode */
   initialMode?: EditorMode;
-  /** Save callback */
   onSave?: (theme: ITheme) => void;
-  /** Reset callback */
   onReset?: () => void;
-  /** Custom class name */
   className?: string;
 }
 
@@ -54,7 +48,6 @@ export function ThemeEditor(props: IThemeEditorProps) {
         ${className}
       `}
     >
-      {/* Header */}
       <div className="tm:flex tm:items-center tm:justify-between">
         <div>
           <h3 className="tm:text-lg tm:font-medium tm:text-base05">
@@ -65,7 +58,6 @@ export function ThemeEditor(props: IThemeEditorProps) {
           </p>
         </div>
 
-        {/* Mode toggle */}
         <div className="tm:flex tm:rounded-lg tm:bg-one-bg tm:p-1">
           <button
             type="button"
@@ -102,9 +94,7 @@ export function ThemeEditor(props: IThemeEditorProps) {
         </div>
       </div>
 
-      {/* Main content */}
       <div className="tm:flex tm:gap-6">
-        {/* Left: color editor */}
         <div className="tm:min-w-0 tm:flex-1">
           {mode === 'simple'
             ? (
@@ -121,7 +111,6 @@ export function ThemeEditor(props: IThemeEditorProps) {
             )}
         </div>
 
-        {/* Right: preview */}
         <div className="tm:w-80 tm:shrink-0">
           <div className="tm:sticky tm:top-4">
             <h4 className="tm:mb-3 tm:text-sm tm:font-medium tm:text-base05">
@@ -132,7 +121,6 @@ export function ThemeEditor(props: IThemeEditorProps) {
         </div>
       </div>
 
-      {/* Footer actions */}
       {(onSave || onReset) && (
         <div className="tm:flex tm:justify-end tm:gap-3 tm:border-t tm:border-line tm:pt-4">
           {onReset && (

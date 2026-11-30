@@ -112,7 +112,6 @@ export default function SftpScreen() {
     return () => sub.unsubscribe();
   }, [connectionService, id]);
 
-  // Open the SFTP subsystem once the transport is live.
   useEffect(() => {
     if (!session || sftp) {
       return;

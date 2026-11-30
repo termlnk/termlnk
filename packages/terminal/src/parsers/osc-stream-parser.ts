@@ -25,13 +25,7 @@ const ESC = '\u001B';
 const BEL = '\u0007';
 const ST = '\\';
 
-/**
- * Stateful OSC sequence parser for raw terminal output streams.
- *
- * This parser operates on decoded terminal chunks before they reach xterm,
- * which matches how native terminals like Ghostty handle OSC commands:
- * parse the VT stream first, then hand structured commands to the UI layer.
- */
+/** Parses decoded chunks before they reach xterm, as Ghostty does: VT stream first, then structured commands to the UI. */
 export class OscSequenceStreamParser {
   private _state: OscParserState = 'ground';
   private _oscNumberBuffer = '';

@@ -15,9 +15,6 @@
 
 import { createIdentifier } from '@termlnk/core';
 
-/**
- * A service to provide context info of the host service.
- */
 export interface IPlatformService {
   readonly isMac: boolean;
   readonly isWindows: boolean;

@@ -15,9 +15,7 @@
 
 import type { IIdleProbe } from '@termlnk/auth';
 
-// Default idle probe for non-Electron contexts (CLI, unit tests). Always reports "0 idle
-// seconds", effectively disabling idle auto-lock — the only safe default when we lack OS
-// input signals.
+// Always 0: without OS input signals, disabling idle auto-lock is the only safe default.
 export class NoopIdleProbe implements IIdleProbe {
   getIdleSeconds(): number {
     return 0;

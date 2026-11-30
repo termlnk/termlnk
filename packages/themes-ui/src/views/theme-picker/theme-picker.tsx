@@ -18,19 +18,12 @@ import { cn } from '@termlnk/design';
 import { ThemeCard } from './theme-card';
 
 export interface IThemePickerProps {
-  /** 可选主题列表 */
   themes: ITheme[];
-  /** 当前选中的主题 */
   currentTheme?: ITheme | null;
-  /** 主题变更回调 */
   onThemeChange?: (theme: ITheme) => void;
-  /** 自定义类名 */
   className?: string;
 }
 
-/**
- * 主题选择器组件
- */
 export function ThemePicker(props: IThemePickerProps) {
   const {
     themes,
@@ -41,7 +34,6 @@ export function ThemePicker(props: IThemePickerProps) {
 
   return (
     <div className={cn('tm:flex tm:flex-col tm:gap-4', className)}>
-      {/* 主题网格 - 强制一行4个 */}
       <div className="tm:grid tm:grid-cols-4 tm:gap-3">
         {themes.map((theme) => (
           <ThemeCard
@@ -53,7 +45,6 @@ export function ThemePicker(props: IThemePickerProps) {
         ))}
       </div>
 
-      {/* 空状态 */}
       {themes.length === 0 && (
         <div className="tm:py-8 tm:text-center tm:text-grey-fg">
           没有找到匹配的主题

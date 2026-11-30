@@ -62,11 +62,7 @@ interface ITestBed {
 function createTestBed(): ITestBed {
   const injector = new Injector();
   injector.add([ILogServiceId, { useClass: NoopLogService }]);
-  // MasterKeyService takes IPasswordHasher as a constructor dep so React Native can
-  // swap in a native Argon2id binding. Tests stay on the WebAssembly default under Node.
   injector.add([IPasswordHasher, { useClass: HashWasmPasswordHasher }]);
-  // MasterKeyService persists the wrapped key via IAuthKeyValueStorage so restart can
-  // auto-restore. Tests use an in-memory fake — no platform keystore involvement.
   injector.add([IAuthKeyValueStorage, { useClass: InMemoryAuthKeyValueStorage }]);
   injector.add([IMasterKeyService, { useClass: MasterKeyService }]);
   injector.add([SyncCryptoService]);
@@ -137,7 +133,6 @@ describe('SyncCryptoService', () => {
     const b = bed.cryptoService.encrypt(plaintext);
 
     expect(a).not.toEqual(b);
-    // Both still decrypt to the same plaintext
     expect(bed.cryptoService.decrypt(a)).toEqual(plaintext);
     expect(bed.cryptoService.decrypt(b)).toEqual(plaintext);
   }, 30_000);
@@ -160,7 +155,6 @@ describe('SyncCryptoService', () => {
     const plaintext = new TextEncoder().encode('tamper-detect');
     const sealed = bed.cryptoService.encrypt(plaintext);
 
-    // Flip a bit inside the ciphertext region (after prefix + nonce)
     const tampered = new Uint8Array(sealed);
     tampered[PREFIX_BYTES.length + NONCE_LEN] ^= 0x01;
 
@@ -168,11 +162,9 @@ describe('SyncCryptoService', () => {
   }, 30_000);
 
   it('rejects ciphertext encrypted with a different master key', async () => {
-    // First instance encrypts
     await bed.masterKeyService.activate(await bed.masterKeyService.derive(TEST_PASSWORD, { email: TEST_EMAIL, saltB64: TEST_SALT_B64 }));
     const sealed = bed.cryptoService.encrypt(new TextEncoder().encode('cross-account'));
 
-    // Re-derive with a different password — now key differs
     await bed.masterKeyService.activate(await bed.masterKeyService.derive('different-password', { email: TEST_EMAIL, saltB64: TEST_SALT_B64 }));
 
     expect(() => bed.cryptoService.decrypt(sealed)).toThrow();

@@ -19,7 +19,6 @@ import vitePluginExternal from 'vite-plugin-external';
 import svgr from 'vite-plugin-svgr';
 import { autoDetectedExternalPlugin, trimClassNamePlugin } from './plugins';
 
-// https://vite.dev/config/
 const sharedConfig = {
   configFile: false,
   build: {

@@ -54,7 +54,6 @@ class FakeRefresher implements ITokenRefresher {
   callCount = 0;
   next: ITokenPair | null = null;
   error: Error | null = null;
-  /** Promise to await before resolving — for concurrency tests */
   gate: Promise<void> | null = null;
 
   async refresh(_refreshToken: string): Promise<ITokenPair> {
@@ -149,7 +148,6 @@ describe('TokenManager', () => {
       manager.getAccessToken(),
     ]);
 
-    // Allow the refresh to complete
     release();
     const results = await calls;
 
@@ -165,7 +163,7 @@ describe('TokenManager', () => {
     });
 
     expect(await manager.getAccessToken()).toBeNull();
-    expect(refresher.callCount).toBe(0); // Did not even attempt — refresh token is dead
+    expect(refresher.callCount).toBe(0);
     expect(storage.data).toBeNull();
     expect(storage.clearCount).toBeGreaterThan(0);
   });
@@ -186,8 +184,7 @@ describe('TokenManager', () => {
     expect(manager.peekCached()).toBeNull();
   });
 
-  // Regression: a transient failure used to wipe the persisted tokens, so a laptop waking
-  // before Wi-Fi associated (or a server redeploy) permanently ended a 30-day session.
+  // Regression: a transient failure must not wipe persisted tokens and end a 30-day session.
   it.each([
     ['offline / DNS failure', new TypeError('fetch failed')],
     ['server error', new HttpRequestError('POST /auth/refresh', 503, 'Service Unavailable', '')],
@@ -200,7 +197,6 @@ describe('TokenManager', () => {
 
     expect(await manager.getAccessToken()).toBeNull();
     expect(refresher.callCount).toBe(1);
-    // Tokens survive on both layers so a later attempt can recover the session.
     expect(storage.data).not.toBeNull();
     expect(storage.clearCount).toBe(0);
     expect(manager.peekCached()).not.toBeNull();

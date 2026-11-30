@@ -15,8 +15,6 @@
 
 // Platform-agnostic sync engine — implementations of the @termlnk/sync contracts that
 // depend only on injectable repository interfaces, never on a concrete persistence layer.
-// The desktop binds these against Drizzle (@termlnk/database); mobile binds them against
-// expo-sqlite repositories.
 export { BackupService } from './services/backup.service';
 export { SyncCryptoService } from './services/crypto.service';
 export { HttpSyncTransportService } from './services/http-transport.service';

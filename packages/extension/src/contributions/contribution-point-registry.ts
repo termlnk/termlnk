@@ -18,24 +18,14 @@ import type { IExtensionDescription } from '../models/extension-description';
 import type { IContributionPoint, IContributionPointRegistry } from './contribution-point';
 import { Disposable, ILogService, toDisposable } from '@termlnk/core';
 
-/**
- * Pending contribution that arrived before its target point was registered.
- *
- * When the matching point registers later (common pattern: business plugin
- * loads after the extension that wants to contribute), each pending entry is
- * replayed through `point.apply()`.
- */
+/** Contribution that arrived before its target point registered; replayed via `point.apply()` once it does. */
 interface IPendingContribution {
   readonly description: IExtensionDescription;
   readonly value: unknown;
   readonly onApplied: (disposable: IDisposable) => void;
 }
 
-/**
- * Per-extension bindings produced by a single point. Disposing the point
- * must cascade to every binding it produced, so each point owns its own
- * bag of disposables keyed by extension id.
- */
+/** Disposing the point must cascade to every binding it produced. */
 interface IPointState {
   readonly point: IContributionPoint<unknown>;
   readonly bindings: Map<string, IDisposable>;
@@ -62,7 +52,6 @@ export class ContributionPointRegistry extends Disposable implements IContributi
     };
     this._points.set(point.name, state);
 
-    // Replay any contributions that arrived before this point was ready.
     const pending = this._pending.get(point.name);
     if (pending) {
       this._pending.delete(point.name);
@@ -82,12 +71,7 @@ export class ContributionPointRegistry extends Disposable implements IContributi
     return [...this._points.keys()];
   }
 
-  /**
-   * Apply a contribution to a named point; if the point is not yet
-   * registered the entry is queued and replayed when it becomes available.
-   *
-   * Internal API — invoked by `ContributionRegistry`, not by extensions.
-   */
+  /** Queues the entry for replay if the point is not yet registered. Internal API for `ContributionRegistry`. */
   applyContribution(
     pointName: string,
     description: IExtensionDescription,
@@ -105,10 +89,6 @@ export class ContributionPointRegistry extends Disposable implements IContributi
     this._pending.set(pointName, queue);
   }
 
-  /**
-   * Drop any pending contributions for an extension — called when the
-   * extension is uninstalled before its target point ever registered.
-   */
   dropPendingFor(extensionId: string): void {
     for (const [name, queue] of this._pending) {
       const remaining = queue.filter((entry) => entry.description.id !== extensionId);
@@ -183,8 +163,6 @@ export class ContributionPointRegistry extends Disposable implements IContributi
       return;
     }
 
-    // If the extension re-contributes the same point, dispose the previous
-    // binding first so we never leak stale registrations.
     const previous = state.bindings.get(description.id);
     if (previous) {
       try {

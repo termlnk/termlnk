@@ -62,22 +62,12 @@ describe('makeKnownHostId', () => {
       .toBe(makeKnownHostId('example.com', 22, 'ssh-ed25519'));
   });
 
-  it('differs for different hosts', () => {
-    expect(makeKnownHostId('a.example.com', 22, 'ssh-ed25519'))
-      .not
-      .toBe(makeKnownHostId('b.example.com', 22, 'ssh-ed25519'));
-  });
-
-  it('differs for different ports', () => {
-    expect(makeKnownHostId('example.com', 22, 'ssh-ed25519'))
-      .not
-      .toBe(makeKnownHostId('example.com', 2222, 'ssh-ed25519'));
-  });
-
-  it('differs for different key types', () => {
-    expect(makeKnownHostId('example.com', 22, 'ssh-ed25519'))
-      .not
-      .toBe(makeKnownHostId('example.com', 22, 'ssh-rsa'));
+  it.each([
+    ['hosts', 'a.example.com', 22, 'ssh-ed25519'],
+    ['ports', 'example.com', 2222, 'ssh-ed25519'],
+    ['key types', 'example.com', 22, 'ssh-rsa'],
+  ] as const)('differs for different %s', (_, host, port, keyType) => {
+    expect(makeKnownHostId(host, port, keyType)).not.toBe(makeKnownHostId('example.com', 22, 'ssh-ed25519'));
   });
 
   it('produces an opaque kh_ prefix (does not leak host plaintext)', () => {

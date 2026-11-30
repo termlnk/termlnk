@@ -13,14 +13,14 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * Logical channel for multiplexed frames. Each channel has an independent monotonic seq counter
- * so ordering is guaranteed within a channel without head-of-line blocking across channels.
- */
 import type { ICapability } from './invite';
 import type { SharedTerminalRole } from './role';
 import type { ISessionSnapshot } from './session';
 
+/**
+ * Each channel has an independent monotonic seq counter so ordering holds
+ * within a channel without head-of-line blocking across channels.
+ */
 export enum FrameChannel {
   Control = 0,
   PtyData = 1,
@@ -262,15 +262,8 @@ export interface ISnapshotSessionEvent extends ISessionEventBase, ISessionSnapsh
 }
 
 /**
- * Owner-pushed metadata: ownerLabel (display name) and current title. Sent by
- * the daemon at attachSession time and again whenever the renderer reports a
- * title change for the shared session. Joiners use it to keep their tab in
- * sync with the owner's visible session name.
- *
- * `null` means "this field was explicitly cleared by the owner" (e.g.
- * sign-out clears ownerLabel). Missing field means "no change — keep the
- * previously cached value". The joiner's merge in
- * ParticipantClientService._consumeSessionEvent honours that distinction.
+ * `null` means the owner explicitly cleared the field (e.g. sign-out clears
+ * ownerLabel); a missing field means "no change, keep the cached value".
  */
 export interface ISessionMetadataSessionEvent extends ISessionEventBase {
   readonly type: 'session_metadata';

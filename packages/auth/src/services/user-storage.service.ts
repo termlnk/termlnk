@@ -16,14 +16,9 @@
 import type { IUserAccount } from '../models/user';
 import { createIdentifier } from '@termlnk/core';
 
-// User-account persistence abstraction. Mirrors ITokenStorageService: the implementation
-// stores the full IUserAccount as a single JSON blob under IAuthKeyValueStorage so the
-// host platform's encryption (OS keystore on desktop/web, Keychain/Keystore on mobile)
-// applies transparently. Splitting it from token storage keeps single responsibility —
-// fail-soft clear of tokens does not depend on knowing user state, and vice versa.
+// Kept separate from token storage so clearing either never depends on the other.
 export interface IUserStorageService {
   save(user: IUserAccount): Promise<void>;
-  // Returns null when no user is stored.
   load(): Promise<IUserAccount | null>;
   clear(): Promise<void>;
 }

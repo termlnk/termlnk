@@ -16,8 +16,6 @@
 import type { ICompactConfig, IMcpConfig } from '@termlnk/agent';
 import type { DependencyOverride } from '@termlnk/core';
 
-// Canonical definition lives in @termlnk/agent; re-exported here so
-// internal files can import from the config-schema barrel.
 export { AGENT_CORE_PLUGIN_CONFIG_KEY } from '@termlnk/agent';
 
 export interface IAgentCorePluginConfig {
@@ -26,11 +24,7 @@ export interface IAgentCorePluginConfig {
   bundledSkillsDir?: string;
   /** Read-write directory for user-installed skills. */
   userSkillsDir?: string;
-  /**
-   * Shared Termlnk config root (e.g. `~/.config/termlnk` on POSIX). Only
-   * used by {@link LegacyAgentHookCleanupController} to find leftover hook
-   * launcher files.
-   */
+  /** Shared Termlnk config root; only used to find leftover hook launcher files. */
   configPath?: string;
   mcp?: IMcpConfig;
   compact?: ICompactConfig;

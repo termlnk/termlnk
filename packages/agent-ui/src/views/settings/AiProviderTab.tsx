@@ -132,7 +132,6 @@ export function AiProviderTab() {
         return provider.name.toLowerCase().includes(query) || provider.id.toLowerCase().includes(query);
       })
       .sort((a, b) => {
-        // Enabled providers come first
         if (a.isEnabled !== b.isEnabled) {
           return a.isEnabled ? -1 : 1;
         }
@@ -296,7 +295,6 @@ export function AiProviderTab() {
         tm:md:flex-row! tm:md:items-stretch
       "
     >
-      {/* Left: Provider list */}
       <section
         className={cn(panelCls, `
           tm:flex tm:min-h-0 tm:flex-col tm:overflow-hidden
@@ -392,7 +390,6 @@ export function AiProviderTab() {
         </div>
       </section>
 
-      {/* Right: Provider detail */}
       <section
         className={cn(panelCls, `
           tm:flex tm:min-h-0 tm:flex-1 tm:flex-col tm:overflow-hidden
@@ -402,7 +399,6 @@ export function AiProviderTab() {
         {selectedProvider
           ? (
             <>
-              {/* Header */}
               <header className="tm:border-b tm:border-line tm:p-4">
                 <div className="tm:flex tm:flex-wrap tm:items-start tm:justify-between tm:gap-3">
                   <div className="tm:min-w-0">
@@ -532,10 +528,8 @@ export function AiProviderTab() {
                 )}
               </header>
 
-              {/* Content */}
               <div className="tm:flex-1 tm:overflow-y-auto tm:px-4 tm:pt-4 tm:pb-2">
                 <div className="tm:flex tm:min-h-full tm:flex-col tm:gap-4">
-                  {/* API Key */}
                   <div className={sectionCls}>
                     <label className={labelCls}>
                       {localeService.t('agent-ui.provider.api-key')}
@@ -550,7 +544,6 @@ export function AiProviderTab() {
                     />
                   </div>
 
-                  {/* Base URL */}
                   <div className={sectionCls}>
                     <div className="tm:flex tm:items-center tm:justify-between tm:gap-2">
                       <label className={labelCls}>
@@ -586,7 +579,6 @@ export function AiProviderTab() {
                     )}
                   </div>
 
-                  {/* Models List */}
                   <div className={cn(sectionCls, 'tm:flex-1')}>
                     <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-between tm:gap-2">
                       <div className="tm:flex tm:items-center tm:gap-2">
@@ -616,7 +608,6 @@ export function AiProviderTab() {
                       </div>
                     </div>
 
-                    {/* Model search */}
                     <div className="tm:relative tm:mt-3">
                       <Search
                         size={12}
@@ -632,7 +623,6 @@ export function AiProviderTab() {
                       />
                     </div>
 
-                    {/* Model list */}
                     <div className="tm:mt-3 tm:max-h-100 tm:space-y-1.5 tm:overflow-y-auto">
                       {filteredModels.length > 0
                         ? filteredModels.map((model) => (

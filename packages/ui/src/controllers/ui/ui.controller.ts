@@ -18,19 +18,10 @@ import { createIdentifier } from '@termlnk/core';
 export interface IWorkbenchOptions {
   container?: string | HTMLElement;
 
-  /**
-   * If termlnk should make the header bar visible.
-   */
   header?: boolean;
 
-  /**
-   * If termlnk should make the footer bar visible.
-   */
   footer?: boolean;
 
-  /**
-   * If termlnk should make the context menu usable.
-   */
   contextMenu?: boolean;
 }
 

@@ -17,14 +17,8 @@ import type { ExtensionPermission } from '../manifest/extension-manifest';
 import { createIdentifier, Disposable } from '@termlnk/core';
 
 /**
- * Outcome of a permission check.
- *
- * - `granted`: the extension declared this permission and the user has
- *   approved it (or it is auto-granted per host policy).
- * - `denied`: the extension declared it but the user refused.
- * - `not-declared`: the extension never listed this permission in its
- *   manifest — the host treats this as a hard error to avoid accidental
- *   privilege escalation at runtime.
+ * `not-declared`: the manifest never listed this permission; the host treats
+ * this as a hard error to avoid accidental privilege escalation at runtime.
  */
 export type PermissionDecision = 'granted' | 'denied' | 'not-declared';
 
@@ -43,39 +37,19 @@ export class PermissionDeniedError extends Error {
 }
 
 export interface IPermissionService {
-  /**
-   * Declare the set of permissions an extension advertises in its
-   * manifest. Call once at contribution-registration time.
-   */
+  /** Call once at contribution-registration time. */
   declare(extensionId: string, permissions: ReadonlyArray<ExtensionPermission>): void;
 
-  /**
-   * Forget every record tied to `extensionId`. Called when an extension is
-   * uninstalled so re-installed copies get a clean slate.
-   */
   clear(extensionId: string): void;
 
-  /**
-   * Synchronously check without prompting. Useful for read-only diagnostics.
-   */
   check(extensionId: string, permission: ExtensionPermission): PermissionDecision;
 
   /**
-   * Assert that the extension is allowed to use this permission. Throws
-   * `PermissionNotDeclaredError` when the manifest omitted it, or
-   * `PermissionDeniedError` when the user refused.
-   *
-   * If the permission is declared but not yet decided, the implementation
-   * is free to request user approval via `request()`; the MVP grants on
-   * declaration (no UI prompt yet) to keep the surface shippable. When the
-   * future prompt UI lands this method starts returning a Promise; callers
-   * already await it so no breakage.
+   * Throws `PermissionNotDeclaredError` or `PermissionDeniedError`. The MVP grants
+   * on declaration without prompting the user.
    */
   require(extensionId: string, permission: ExtensionPermission | ReadonlyArray<ExtensionPermission>): Promise<void>;
 
-  /**
-   * Explicit user-driven grant/revoke. Used by the settings UI.
-   */
   setDecision(extensionId: string, permission: ExtensionPermission, decision: 'granted' | 'denied'): void;
 }
 
@@ -149,11 +123,7 @@ export class PermissionService extends Disposable implements IPermissionService 
     return record;
   }
 
-  /**
-   * Domain permissions are `network:domain:<host>` — exact-match test with
-   * a glob-ish fallback (the manifest author can declare `network:domain:*`
-   * to allow any host).
-   */
+  /** `network:domain:*` allows any host. */
   private _matches(declared: Set<ExtensionPermission>, needed: ExtensionPermission): boolean {
     if (declared.has(needed)) {
       return true;

@@ -32,17 +32,8 @@ export class FakeTerminalOutputStreamService implements ITerminalOutputStreamSer
 }
 
 /**
- * In-memory IWebSessionService stub used by transport-layer specs that need a
- * session decision but do not exercise the cookie / Argon2id path themselves.
- *
- * Two modes:
- * - `mode: 'allow-all'` — every `resolveFromRequest` call yields a synthetic
- *   session, so the transport's `authenticate` gate becomes a pass-through.
- *   Lets the existing P7.1a / P7.1b specs keep asserting transport behaviour
- *   without re-implementing the full login flow.
- * - `mode: 'cookie-required'` — the stub honours a single fixed cookie value
- *   ("test-session") and rejects anything else. Used by the new authentication
- *   specs that explicitly test the 401 / socket.destroy paths.
+ * `allow-all` makes the auth gate a pass-through; `cookie-required` accepts only
+ * the cookie `termlnk-web-sid=test-session`.
  */
 export class FakeWebSessionService implements IWebSessionService {
   private readonly _activeCount$ = new BehaviorSubject<number>(0);

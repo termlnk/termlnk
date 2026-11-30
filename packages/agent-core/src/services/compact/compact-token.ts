@@ -59,12 +59,8 @@ export function estimateTokensFromMessage(message: IChatMessage): number {
   return tokens;
 }
 
-// LLMs are stateless: every request packs the entire conversation history
-// (including the previous assistant reply) into the next prompt. So the next
-// request's input ≈ the previous request's totalTokens (input+output), NOT
-// just its promptTokens. Using totalTokens here keeps both the auto-compact
-// trigger and the UI "context usage" indicator aligned with what the model
-// will actually receive on the next turn.
+// The next request resends the whole history including the last reply, so its input ≈ the previous
+// totalTokens (not promptTokens). Keeps auto-compact and the UI usage indicator aligned with the model.
 export function getLatestContextTokens(messages: IChatMessage[]): number {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const usage = messages[i]?.usage;

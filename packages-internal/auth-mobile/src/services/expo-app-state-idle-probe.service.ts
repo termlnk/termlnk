@@ -18,17 +18,9 @@ import type { AppStateStatus, NativeEventSubscription } from 'react-native';
 import { Disposable } from '@termlnk/core';
 import { AppState } from 'react-native';
 
-// Mobile equivalent of Electron's powerMonitor.getSystemIdleTime. Phones have no
-// system-wide "input idle" signal so we redefine idleness as "time the app has spent
-// off the foreground" — when the user switches apps or locks the screen, the master
-// key starts ticking towards the auto-lock threshold; coming back to the foreground
-// resets the clock. This matches Termius / Blink mobile UX and Apple's HIG guidance
-// for credential-bearing apps.
-//
-// `getIdleSeconds()` must be synchronous (IIdleProbe contract). We cache the wall-clock
-// timestamp the app left the foreground and compute on demand. AppState's 'inactive'
-// state (iOS only, e.g. Control Center swipe) is treated as foreground — that transient
-// state lasts < 1s and locking on it would be surprising.
+// Mobile equivalent of powerMonitor.getSystemIdleTime: phones have no system-wide input-idle
+// signal, so idleness is time spent off the foreground. iOS 'inactive' (e.g. Control Center
+// swipe, < 1s) counts as foreground so it never triggers a lock.
 export class ExpoAppStateIdleProbe extends Disposable implements IIdleProbe {
   private _backgroundedAt: number | null = AppState.currentState === 'background' ? Date.now() : null;
   private readonly _subscription: NativeEventSubscription;
@@ -58,6 +50,5 @@ export class ExpoAppStateIdleProbe extends Disposable implements IIdleProbe {
     if (next === 'background') {
       this._backgroundedAt = Date.now();
     }
-    // 'inactive' is left alone — see header comment.
   };
 }

@@ -20,14 +20,12 @@ import { trpcSubscriptionToObservable } from '@termlnk/rpc';
 import { IRPCClientService } from '../rpc-client.service';
 
 export interface ISFTPService {
-  // Session management
   createSession(hostId: string, password?: string): Promise<string>;
   closeSession(sessionId: string): Promise<void>;
   retrySession(sessionId: string, password: string): Promise<void>;
   respondKeyboardInteractive(sessionId: string, responses: string[], viaHopId?: string): Promise<void>;
   respondChangePassword(sessionId: string, newPassword: string, viaHopId?: string): Promise<void>;
 
-  // File operations
   list(sessionId: string, path: string): Promise<ISFTPFileEntry[]>;
   stat(sessionId: string, path: string): Promise<ISFTPFileAttrs>;
   mkdir(sessionId: string, path: string): Promise<void>;
@@ -39,13 +37,11 @@ export interface ISFTPService {
   writeFile(sessionId: string, path: string, content: string): Promise<void>;
   realpath(sessionId: string, path: string): Promise<string>;
 
-  // Transfer
   download(sessionId: string, remotePath: string, localPath: string): Promise<string>;
   upload(sessionId: string, localPath: string, remotePath: string): Promise<string>;
   uploadDirectory(sessionId: string, localBasePath: string, remoteBasePath: string, entries: Array<{ absolutePath: string; relativePath: string; isDirectory: boolean }>): Promise<string[]>;
   cancelTransfer(transferId: string): Promise<void>;
 
-  // Subscriptions
   status$(sessionId: string): Observable<SFTPSessionStatus>;
   event$(sessionId: string): Observable<SFTPSessionEvent>;
   transferProgress$(sessionId: string): Observable<ISFTPTransferTask>;
@@ -78,8 +74,6 @@ export class SFTPClientService extends Disposable implements ISFTPService {
   async respondChangePassword(sessionId: string, newPassword: string, viaHopId?: string): Promise<void> {
     await this._getSftpClient().respondChangePassword.mutate({ sessionId, newPassword, viaHopId });
   }
-
-  // --- File operations ---
 
   async list(sessionId: string, path: string): Promise<ISFTPFileEntry[]> {
     return this._getSftpClient().list.query({ sessionId, path });
@@ -120,8 +114,6 @@ export class SFTPClientService extends Disposable implements ISFTPService {
   async realpath(sessionId: string, path: string): Promise<string> {
     return this._getSftpClient().realpath.query({ sessionId, path });
   }
-
-  // --- Transfer ---
 
   async download(sessionId: string, remotePath: string, localPath: string): Promise<string> {
     return this._getSftpClient().download.mutate({ sessionId, remotePath, localPath });

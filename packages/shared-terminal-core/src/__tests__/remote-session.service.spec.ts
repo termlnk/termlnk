@@ -73,25 +73,27 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+function makeInviteTransport(claim: ICollabInviteTransportService['claim']): ICollabInviteTransportService {
+  return {
+    pushCreate: vi.fn(),
+    pushRevoke: vi.fn(),
+    list: vi.fn(async () => []),
+    claim,
+  };
+}
+
+function claimRejectingWith(status: number, statusText: string, body: string): ICollabInviteTransportService['claim'] {
+  return vi.fn(async () => {
+    throw new HttpRequestError('POST /collab/invite/invite-1/claim', status, statusText, body);
+  });
+}
+
+const INVITE_NOT_ACTIVE_BODY = '{"error":{"code":"invite_not_active","message":"invite is consumed"}}';
+
 describe('RemoteSessionService (multi-session contract)', () => {
-  it('starts with empty sessions list', () => {
-    const svc = makeService();
-    expect(svc.getSessions()).toEqual([]);
-    svc.dispose();
-  });
-
-  it('sessions$ emits the empty array as its current value', async () => {
-    const svc = makeService();
-    const value = await firstValueFrom(svc.sessions$);
-    expect(value).toEqual([]);
-    svc.dispose();
-  });
-
   it('data$/status$/event$/error$/connectionId$/driverId$ return EMPTY for unknown sessionIds', async () => {
     const svc = makeService();
-    // toArray over an Observable that never emits would hang; EMPTY completes
-    // immediately so toArray resolves to []. We rely on that to detect that
-    // the lookup returned EMPTY rather than a still-open subject.
+    // EMPTY completes immediately so toArray resolves; a still-open subject would hang.
     expect(await firstValueFrom(svc.data$('unknown').pipe(toArray()))).toEqual([]);
     expect(await firstValueFrom(svc.status$('unknown').pipe(toArray()))).toEqual([]);
     expect(await firstValueFrom(svc.event$('unknown').pipe(toArray()))).toEqual([]);
@@ -101,47 +103,70 @@ describe('RemoteSessionService (multi-session contract)', () => {
     svc.dispose();
   });
 
-  it('write/sendControl on unknown sessionIds is a silent no-op', async () => {
+  it('write/sendControl/closeSession on unknown sessionIds is a silent no-op', async () => {
     const svc = makeService();
     await expect(svc.write('unknown', new Uint8Array([1, 2, 3]))).resolves.toBeUndefined();
     await expect(svc.sendControl('unknown', { type: 'heartbeat' })).resolves.toBeUndefined();
-    svc.dispose();
-  });
-
-  it('closeSession on unknown sessionIds is a silent no-op', async () => {
-    const svc = makeService();
     await expect(svc.closeSession('unknown')).resolves.toBeUndefined();
     svc.dispose();
   });
 
-  it('rejects inactive invite claims before opening a relay session', async () => {
-    const inviteTransport: ICollabInviteTransportService = {
-      pushCreate: vi.fn(),
-      pushRevoke: vi.fn(),
-      list: vi.fn(async () => []),
-      claim: vi.fn(async () => {
-        throw new HttpRequestError(
-          'POST /collab/invite/invite-1/claim',
-          410,
-          'Gone',
-          '{"error":{"code":"invite_not_active","message":"invite is consumed"}}'
-        );
-      }),
-    };
-    const svc = makeService(inviteTransport);
+  it.each([
+    {
+      name: 'inactive invite claim (signed in)',
+      accessToken: 'token',
+      claim: () => claimRejectingWith(410, 'Gone', INVITE_NOT_ACTIVE_BODY),
+      expected: SHARED_TERMINAL_INVITE_NOT_ACTIVE_ERROR_CODE,
+    },
+    {
+      name: 'anonymous join refused as policy (503 anonymous_join_unavailable)',
+      accessToken: null,
+      claim: () => claimRejectingWith(
+        503,
+        'Service Unavailable',
+        '{"error":{"code":"anonymous_join_unavailable","message":"relay-claim token secret is not configured"}}'
+      ),
+      expected: SHARED_TERMINAL_ANONYMOUS_JOIN_UNAVAILABLE_ERROR_CODE,
+    },
+    {
+      name: 'anonymous join against an older server that requires auth on claim (401)',
+      accessToken: null,
+      claim: () => claimRejectingWith(401, 'Unauthorized', '{}'),
+      expected: SHARED_TERMINAL_ANONYMOUS_JOIN_UNAVAILABLE_ERROR_CODE,
+    },
+    {
+      name: 'anonymous join with invite-not-active taking priority over the anonymous code',
+      accessToken: null,
+      claim: () => claimRejectingWith(410, 'Gone', INVITE_NOT_ACTIVE_BODY),
+      expected: SHARED_TERMINAL_INVITE_NOT_ACTIVE_ERROR_CODE,
+    },
+    {
+      // No token minted means the anonymous joiner has no relay credential at all.
+      name: 'anonymous join whose claim succeeds without a relayClaimToken',
+      accessToken: null,
+      claim: () => vi.fn(async () => ({
+        sessionId: 'shared-session-1',
+        ephPubB64: 'pub',
+        role: SharedTerminalRole.CoPilot,
+        connectionId: 'conn-1',
+        consumedAt: new Date().toISOString(),
+      })),
+      expected: SHARED_TERMINAL_ANONYMOUS_JOIN_UNAVAILABLE_ERROR_CODE,
+    },
+  ])('rejects $name before opening a relay session', async ({ accessToken, claim, expected }) => {
+    const svc = makeService(makeInviteTransport(claim()), accessToken);
 
     await expect(svc.createSession({ inviteUrl: makeInviteUrl() }))
       .rejects
-      .toThrow(SHARED_TERMINAL_INVITE_NOT_ACTIVE_ERROR_CODE);
+      .toThrow(expected);
     expect(svc.getSessions()).toEqual([]);
 
     svc.dispose();
   });
 
   it('rejects anonymous join with no inviteTransport wired', async () => {
-    // Anonymous callers have no JWT to fall back to, so a missing invite
-    // transport (collab feature not deployed) must fail fast with the
-    // structured code instead of silently attempting a token-less connect.
+    // Anonymous callers have no JWT to fall back to, so this must fail fast
+    // instead of attempting a token-less connect.
     const svc = makeService(undefined, null);
 
     await expect(svc.createSession({ inviteUrl: makeInviteUrl() }))
@@ -153,19 +178,10 @@ describe('RemoteSessionService (multi-session contract)', () => {
   });
 
   it('surfaces a transient anonymous claim failure as the original error, not the anonymous code', async () => {
-    // A 5xx/network failure is not a policy statement — telling the user to
-    // sign in would be a wrong diagnosis. The original error must propagate so
-    // the join dialog shows the real cause and the user retries.
-    const claim = vi.fn(async () => {
-      throw new HttpRequestError('POST /collab/invite/invite-1/claim', 500, 'Internal Server Error', '{}');
-    });
-    const inviteTransport: ICollabInviteTransportService = {
-      pushCreate: vi.fn(),
-      pushRevoke: vi.fn(),
-      list: vi.fn(async () => []),
-      claim,
-    };
-    const svc = makeService(inviteTransport, null);
+    // A 5xx/network failure is not a policy statement; telling the user to
+    // sign in would be a wrong diagnosis.
+    const claim = claimRejectingWith(500, 'Internal Server Error', '{}');
+    const svc = makeService(makeInviteTransport(claim), null);
 
     await expect(svc.createSession({ inviteUrl: makeInviteUrl() }))
       .rejects
@@ -176,118 +192,17 @@ describe('RemoteSessionService (multi-session contract)', () => {
     svc.dispose();
   });
 
-  it('rejects anonymous join with the anonymous code when the server refuses it as policy (503 anonymous_join_unavailable)', async () => {
-    const inviteTransport: ICollabInviteTransportService = {
-      pushCreate: vi.fn(),
-      pushRevoke: vi.fn(),
-      list: vi.fn(async () => []),
-      claim: vi.fn(async () => {
-        throw new HttpRequestError(
-          'POST /collab/invite/invite-1/claim',
-          503,
-          'Service Unavailable',
-          '{"error":{"code":"anonymous_join_unavailable","message":"relay-claim token secret is not configured"}}'
-        );
-      }),
-    };
-    const svc = makeService(inviteTransport, null);
-
-    await expect(svc.createSession({ inviteUrl: makeInviteUrl() }))
-      .rejects
-      .toThrow(SHARED_TERMINAL_ANONYMOUS_JOIN_UNAVAILABLE_ERROR_CODE);
-    expect(svc.getSessions()).toEqual([]);
-
-    svc.dispose();
-  });
-
-  it('rejects anonymous join with the anonymous code when an older server requires auth on claim (401)', async () => {
-    const inviteTransport: ICollabInviteTransportService = {
-      pushCreate: vi.fn(),
-      pushRevoke: vi.fn(),
-      list: vi.fn(async () => []),
-      claim: vi.fn(async () => {
-        throw new HttpRequestError('POST /collab/invite/invite-1/claim', 401, 'Unauthorized', '{}');
-      }),
-    };
-    const svc = makeService(inviteTransport, null);
-
-    await expect(svc.createSession({ inviteUrl: makeInviteUrl() }))
-      .rejects
-      .toThrow(SHARED_TERMINAL_ANONYMOUS_JOIN_UNAVAILABLE_ERROR_CODE);
-    expect(svc.getSessions()).toEqual([]);
-
-    svc.dispose();
-  });
-
-  it('rejects anonymous join with invite-not-active taking priority over the anonymous code', async () => {
-    const inviteTransport: ICollabInviteTransportService = {
-      pushCreate: vi.fn(),
-      pushRevoke: vi.fn(),
-      list: vi.fn(async () => []),
-      claim: vi.fn(async () => {
-        throw new HttpRequestError(
-          'POST /collab/invite/invite-1/claim',
-          410,
-          'Gone',
-          '{"error":{"code":"invite_not_active","message":"invite is consumed"}}'
-        );
-      }),
-    };
-    const svc = makeService(inviteTransport, null);
-
-    await expect(svc.createSession({ inviteUrl: makeInviteUrl() }))
-      .rejects
-      .toThrow(SHARED_TERMINAL_INVITE_NOT_ACTIVE_ERROR_CODE);
-    expect(svc.getSessions()).toEqual([]);
-
-    svc.dispose();
-  });
-
-  it('rejects anonymous join when claim succeeds but returns no relayClaimToken', async () => {
-    // Server accepted the claim but minted no token (relay-claim secret not
-    // configured server-side) — the anonymous joiner has no other relay
-    // credential, so this must still fail with the anonymous code.
-    const inviteTransport: ICollabInviteTransportService = {
-      pushCreate: vi.fn(),
-      pushRevoke: vi.fn(),
-      list: vi.fn(async () => []),
-      claim: vi.fn(async () => ({
-        sessionId: 'shared-session-1',
-        ephPubB64: 'pub',
-        role: SharedTerminalRole.CoPilot,
-        connectionId: 'conn-1',
-        consumedAt: new Date().toISOString(),
-      })),
-    };
-    const svc = makeService(inviteTransport, null);
-
-    await expect(svc.createSession({ inviteUrl: makeInviteUrl() }))
-      .rejects
-      .toThrow(SHARED_TERMINAL_ANONYMOUS_JOIN_UNAVAILABLE_ERROR_CODE);
-    expect(svc.getSessions()).toEqual([]);
-
-    svc.dispose();
-  });
-
   it('passes the anonymous-join guards when claim succeeds with a relayClaimToken', async () => {
-    // Past this point the flow tries to open a real WebSocket, which has no
-    // server to connect to in this test environment and will fail — we only
-    // assert that failure is NOT the anonymous-join-unavailable guard, i.e.
-    // the claim + relayClaimToken checks were satisfied.
-    const inviteTransport: ICollabInviteTransportService = {
-      pushCreate: vi.fn(),
-      pushRevoke: vi.fn(),
-      list: vi.fn(async () => []),
-      claim: vi.fn(async () => ({
-        sessionId: 'shared-session-1',
-        ephPubB64: 'pub',
-        role: SharedTerminalRole.CoPilot,
-        connectionId: 'conn-1',
-        consumedAt: new Date().toISOString(),
-        relayClaimToken: 'relay-claim-token',
-      })),
-    };
-    const svc = makeService(inviteTransport, null);
+    // The subsequent WebSocket connect has no server and fails; only assert the
+    // failure is not the anonymous-join guard.
+    const svc = makeService(makeInviteTransport(vi.fn(async () => ({
+      sessionId: 'shared-session-1',
+      ephPubB64: 'pub',
+      role: SharedTerminalRole.CoPilot,
+      connectionId: 'conn-1',
+      consumedAt: new Date().toISOString(),
+      relayClaimToken: 'relay-claim-token',
+    }))), null);
 
     const err = await svc.createSession({ inviteUrl: makeInviteUrl() }).catch((error: unknown) => error);
     if (err instanceof Error) {

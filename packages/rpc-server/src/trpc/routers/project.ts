@@ -32,7 +32,6 @@ import { publicProcedure, router } from '../trpc';
 export type ProjectRouter = typeof projectRouter;
 
 export const projectRouter = router({
-  // --- FS ---
   list: publicProcedure.input(projectPathSchema).query(({ ctx, input }) =>
     ctx.injector.get(IProjectFsService).list(input.context, input.path)
   ),
@@ -49,7 +48,6 @@ export const projectRouter = router({
     ctx.injector.get(IProjectFsService).findGitRoot(input.context, input.path)
   ),
 
-  // --- Git ---
   gitStatus: publicProcedure.input(projectContextSchema).query(({ ctx, input }) =>
     ctx.injector.get(IProjectGitService).status(input)
   ),
@@ -87,11 +85,7 @@ export const projectRouter = router({
     await ctx.injector.get(IProjectGitService).commit(input.context, input.message);
   }),
 
-  /**
-   * `cd` signal for every tracked session. Session-agnostic on purpose: the
-   * renderer filters by the active session, and duplicating this per transport
-   * (ssh / pty) would deliver each change twice.
-   */
+  /** Session-agnostic on purpose: a per-transport (ssh / pty) copy would deliver each change twice. */
   cwdChanged$: publicProcedure.subscription(async function* ({ ctx }) {
     yield* observableToAsyncGenerator(ctx.injector.get(ICommandBlockService).cwdChanged$);
   }),

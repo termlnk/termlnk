@@ -16,28 +16,13 @@
 import type { IActivatedExtension, IExtensionDescription } from '../models/extension-description';
 import { createIdentifier } from '@termlnk/core';
 
-/**
- * Responsible for loading extension code and managing activation/deactivation.
- */
 export interface IExtensionHostService {
-  /**
-   * Activate an extension by loading its module and calling activate().
-   */
   activateExtension(desc: IExtensionDescription): Promise<IActivatedExtension>;
 
-  /**
-   * Deactivate an extension by calling deactivate() and disposing context.
-   */
   deactivateExtension(extensionId: string): Promise<void>;
 
-  /**
-   * Get an activated extension by ID.
-   */
   getActivatedExtension(extensionId: string): IActivatedExtension | undefined;
 
-  /**
-   * Get all activated extensions.
-   */
   getAllActivated(): IActivatedExtension[];
 }
 

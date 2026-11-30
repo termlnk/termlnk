@@ -151,7 +151,6 @@ export class MobileSshSessionManager extends Disposable {
     this._previousState = next;
     if (previous !== 'active' && next === 'active') {
       for (const session of this._sessions.values()) {
-        // Reconnect only sessions that are not currently in a happy state.
         const state = session.state$.value;
         if (state === 'disconnected' || state === 'error') {
           void session.reconnect();

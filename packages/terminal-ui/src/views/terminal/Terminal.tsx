@@ -65,9 +65,7 @@ export function TerminalView(props: ITerminalViewProps) {
 
   const persistenceService = useDependency(ITerminalPersistenceService);
 
-  // notifyUserInput from useSuggestionSpinner is captured by ref so the
-  // onData callback (which is built before useSuggestionSpinner runs because
-  // the hook needs xtermRef from useXterm) can reach the latest version.
+  // onData is built before useSuggestionSpinner runs (it needs xtermRef), so reach it via ref.
   const notifyUserInputRef = useRef<() => void>(() => {});
 
   const { terminalRef, xtermRef, write, focus, getSize, serialize, findNext, findPrevious, clearSearchDecorations, searchResult, progressState, resetProgress } = useXterm({
@@ -116,9 +114,6 @@ export function TerminalView(props: ITerminalViewProps) {
     shellIntegrationService,
   });
 
-  // Wire up OSC 633 handler so shell integration events (emitted by the
-  // remote shell after the main-process injector succeeds) flow into the
-  // renderer-side CommandTracker, keeping SSH behavior consistent with local PTYs.
   useEffect(() => {
     if (!globalAppearance.isReady) {
       return;
@@ -134,7 +129,6 @@ export function TerminalView(props: ITerminalViewProps) {
     return () => disposable.dispose();
   }, [globalAppearance.isReady, xtermRef, onOsc633]);
 
-  // Register serializer for persistence
   useEffect(() => {
     if (!globalAppearance.isReady) {
       return;
@@ -188,7 +182,6 @@ export function TerminalView(props: ITerminalViewProps) {
     onWriteInput: writeInput,
   });
 
-  // Load host info
   useEffect(() => {
     if (!globalAppearance.isReady) {
       return;
@@ -270,13 +263,12 @@ export function TerminalView(props: ITerminalViewProps) {
       }
     }
 
-    // If auth_failed, retry on same session
     if (connection.status === 'auth_failed') {
       await connection.retry(password);
       return;
     }
 
-    // First-time password entry — session already created, just retry with password
+    // First-time password entry: the session already exists.
     setRequiresPassword(false);
     await connection.retry(password);
   }, [keyboardPromptEvent, connection, hostInfo, hostManagerService]);
@@ -286,7 +278,6 @@ export function TerminalView(props: ITerminalViewProps) {
     connection.disconnect();
   }, [sessionId, terminalUIService, connection]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       connection.disconnect();

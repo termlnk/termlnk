@@ -75,8 +75,7 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
 
     const resolvedHost = await resolveHostWithProxy(host as IHost, this._configRepository);
 
-    // Resolve startup snippet to a runScript override without mutating the
-    // host record. startupSnippetId, when set, supersedes inline runScript.
+    // startupSnippetId, when set, supersedes inline runScript; the host record is not mutated.
     const runScriptOverride = await this._resolveStartupSnippet(resolvedHost);
 
     // Chain handle is synchronously subscribable; the build runs asynchronously
@@ -89,9 +88,6 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     // Create an ssh socket (increments refCount)
     const socket = this._sshSocketService.createSocket(multiplexerKey);
 
-    // Decide shell-integration bootstrap command before the channel is opened.
-    // If shell integration is disabled or SSH auto-inject is off, we fall back
-    // to a plain interactive shell channel (bootstrapCommand = null).
     const shellIntegrationConfig = await this._readShellIntegrationConfig();
     const bootstrapCommand = this._resolveBootstrapCommand(
       shellIntegrationConfig,
@@ -151,9 +147,7 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
         })
     );
 
-    // Attach command block tracker once the remote shell is ready. The
-    // bootstrap command itself already provisioned OSC 633 hooks on the remote
-    // (or opted out), so this step only wires the local data$ to the tracker.
+    // The bootstrap command already provisioned OSC 633 hooks; this only wires data$ to the tracker.
     this.disposeWithMe(
       session.status$
         .pipe(
@@ -165,7 +159,6 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
         })
     );
 
-    // Notify on status changes (e.g. CONNECTING → READY) so context can refresh
     this.disposeWithMe(
       session.status$.subscribe((status) => {
         this._notifyService.notifySessionStatusChanged({ sessionId, status });
@@ -176,8 +169,6 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     fileTransferService?.initSession(sessionId);
 
     if (chainHandle) {
-      // Fire-and-forget: build the chain asynchronously, then connect the
-      // target socket using the final hop tunnel as ConnectConfig.sock.
       this._connectViaChain(session, socket, resolvedHost, password, chainHandle, true);
     } else if (socket.status === SSHSocketStatus.IDLE) {
       try {
@@ -205,7 +196,6 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
       throw new Error(`Session ${sessionId} not found`);
     }
 
-    // Get host info
     const host = await this._hostRepository.getInfoById(session.hostId);
     if (!host) {
       throw new Error('Host not found');
@@ -213,11 +203,7 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
 
     const resolvedHost = await resolveHostWithProxy(host as IHost, this._configRepository);
 
-    // Drop the previous socket and chain (refcounts release as the old handle
-    // disposes), then build a fresh chain. Retry stays non-blocking; the
-    // renderer observes progress through a new round of hop_progress events.
-    // releaseSocketRef is idempotent per binding — a chain failure may have
-    // already released this reference.
+    // Idempotent per binding: a chain failure may have already released this reference.
     session.releaseSocketRef();
 
     if (password.length > 0) {
@@ -320,11 +306,7 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     }
   }
 
-  /**
-   * Wire `chainHandle.ready` to `socket.connect` once the chain tunnel is up.
-   * Fire-and-forget; failures surface via `session.markChainFailed` and the
-   * acquired socket refcount is released.
-   */
+  /** Fire-and-forget; failures surface via `session.markChainFailed`. */
   private _connectViaChain(
     session: SSHSession,
     socket: ISSHSocket,
@@ -361,16 +343,9 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
   }
 
   /**
-   * Build the bootstrap command that runs on the remote BEFORE the user's
-   * interactive shell starts. Returns null when shell integration is disabled
-   * by config — in which case the session opens a plain interactive shell
-   * channel and no OSC 633 hooks are provisioned.
-   *
-   * The bootstrap is also the only place we can export the terminal identity on
-   * a remote: OpenSSH's default `AcceptEnv` only allows LANG/LC_*, so an ssh2
-   * env request for TERM_PROGRAM would be silently refused. That means a user
-   * who turns shell integration off gets no identity on SSH either — the
-   * settings UI states this.
+   * Returns null when shell integration is disabled. The bootstrap is also the only way to
+   * export the terminal identity on a remote: OpenSSH's default `AcceptEnv` only allows
+   * LANG/LC_*, so an ssh2 env request for TERM_PROGRAM is silently refused.
    */
   private _resolveBootstrapCommand(
     config: IShellIntegrationConfig,

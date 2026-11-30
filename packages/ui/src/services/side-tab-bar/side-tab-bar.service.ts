@@ -123,7 +123,6 @@ export class SideTabBarService extends Disposable {
 
   activate(id: Nullable<string>): boolean {
     if (!this.tabs.some((tab) => tab.id === id)) {
-      // If the id is not in tabs, cancel the active state
       id = '';
     }
 

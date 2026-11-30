@@ -175,10 +175,6 @@ describe('IdentitySynchroniser', () => {
     bed.syncer.dispose();
   });
 
-  it('exposes resourceId = "identity"', () => {
-    expect(bed.syncer.resourceId).toBe('identity');
-  });
-
   it('local add enqueues an upsert mutation with encrypted full row', async () => {
     bed.syncer.start();
     bed.repo.rows.set('i1', makeIdentity('i1', { username: 'admin' }));

@@ -177,9 +177,7 @@ export function useSSHConnection(options: IUseSSHConnectionOptions) {
     connectedRef.current = true;
     subscribeToSession(backendId);
 
-    // The initial fit() (in useXterm) runs before the onResize listener is
-    // wired, so its geometry never reaches the backend — push it explicitly.
-    // Later font-load / container resizes re-fit and sync through onResize.
+    // The initial fit() runs before the onResize listener is wired, so push its geometry explicitly.
     const { cols, rows } = getSize();
     sshService.resize(backendId, rows, cols).catch(console.error);
   }, [getSize, sshService, subscribeToSession, connectedRef]);

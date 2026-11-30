@@ -41,15 +41,10 @@ export interface IHostChainProgressEvent {
 }
 
 /**
- * Synchronously-constructable handle for an in-flight host chain build.
- *
  * `hops`/`hopEvent$`/`progress$` are populated immediately so callers can
- * subscribe before any progress events fire. The async build is driven
- * internally; `ready` resolves with the final TCP tunnel (used as the target
- * host's ConnectConfig.sock) or rejects on the first failing hop.
+ * subscribe before any progress events fire. `ready` rejects on the first failing hop.
  *
- * `dispose()` is idempotent and must be called once the consumer no longer
- * needs the chain — it releases every hop's socket refcount.
+ * `dispose()` is idempotent and releases every hop's socket refcount.
  */
 export interface IHostChainHandle extends IDisposable {
   readonly hops: ReadonlyArray<{ hostId: string; hopLabel: string }>;
@@ -61,13 +56,7 @@ export interface IHostChainHandle extends IDisposable {
 }
 
 export interface ISSHHostChainService {
-  /**
-   * Resolve `host.hostChainIds` into hop runtimes and start building the chain.
-   * Returns a handle whose subjects are immediately subscribable, and whose
-   * `ready` promise resolves with the Duplex stream to inject into the target
-   * host's ConnectConfig.sock. Returns null when the host has no chain
-   * configured.
-   */
+  /** Returns null when the host has no chain configured. */
   startTunnel(host: IHost): Promise<IHostChainHandle | null>;
 }
 
@@ -141,9 +130,7 @@ export class SSHHostChainService extends Disposable implements ISSHHostChainServ
 
     const ready = this._driveBuild(host, chain, runtimes, hopEvent$, progress$, () => disposed)
       .catch((err) => {
-        // Build failure: release acquired sockets immediately to avoid leaks,
-        // but keep subjects open until dispose() so subscribers can still
-        // observe the terminal `failed` progress event we already emitted.
+        // Keep subjects open until dispose() so subscribers still observe the `failed` event.
         for (const runtime of runtimes) {
           runtime.disposables.dispose();
           this._sshSocketService.releaseSocket(runtime.multiplexerKey);

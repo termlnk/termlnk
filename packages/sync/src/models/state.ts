@@ -42,18 +42,9 @@ export enum SynchroniserStatus {
 
 export interface ISyncStats {
   readonly pendingMutations: number;
-  /**
-   * Wall-clock of the most recent successful pull (any resource). Tracks "we know what's
-   * on the server up to here" — distinct from `lastPushedAt`, which tracks the outbox
-   * direction. The UI uses both to decide between "Up to date" (both flowed at least once
-   * and outbox is empty) and "Pulled" (only pulled, never pushed).
-   */
+  /** Wall-clock of the most recent successful pull (any resource). */
   readonly lastSyncedAt: number | null;
-  /**
-   * Wall-clock of the most recent push round where the outbox emptied to zero. null when
-   * the device has never observed a clean push since enable() — either because no local
-   * change was ever queued, or because every push round still left rows behind.
-   */
+  /** Wall-clock of the most recent push round where the outbox emptied to zero; null if none since enable(). */
   readonly lastPushedAt: number | null;
   readonly perResource: Record<SyncResourceId, IResourceSyncStats>;
 }

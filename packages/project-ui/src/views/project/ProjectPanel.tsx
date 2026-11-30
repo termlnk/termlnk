@@ -27,9 +27,7 @@ export interface IProjectPanelProps {
 }
 
 /**
- * Shared shell for the two project tabs. Both need the same project context and
- * the same "nothing to show yet" answers, so the guards live here once instead
- * of in each view.
+ * Shared shell for the two project tabs, so the "nothing to show yet" guards live once.
  */
 export function ProjectPanel({ view }: IProjectPanelProps) {
   const localeService = useDependency(LocaleService);

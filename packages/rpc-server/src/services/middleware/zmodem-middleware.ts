@@ -29,14 +29,7 @@ export interface IZModemCallbacks {
   onProgress(event: FileTransferEvent): void;
 }
 
-/**
- * Temporarily disable Electron's ASAR interception for fs operations.
- *
- * Electron patches `node:fs` to treat `.asar` files as virtual directories.
- * This causes ENOENT when trying to read/stat an `.asar` file as a regular
- * binary.  Setting `process.noAsar = true` bypasses the interception.
- * In non-Electron environments the property is harmless.
- */
+/** Electron's fs patch treats `.asar` files as directories (ENOENT on read/stat); noAsar bypasses it. */
 function withNoAsar<T>(fn: () => T): T {
   const prev = (process as any).noAsar;
   (process as any).noAsar = true;
@@ -47,7 +40,6 @@ function withNoAsar<T>(fn: () => T): T {
   }
 }
 
-/** Ctrl+C key code, used to cancel active ZMODEM transfers */
 const CTRL_C = 0x03;
 
 /** ZMODEM header: ** + ZDLE(0x18) + 'B'(0x42) */
@@ -66,15 +58,8 @@ const MAX_PUMP_LOOPS = 1000;
 const PROGRESS_THROTTLE_MS = 200;
 
 /**
- * Override Sender internal limits for better throughput.
- *
- * zmodem2 defaults to 1 KB subpackets with a 10-subpacket ACK window,
- * yielding only ~10 KB per round-trip.  By widening both the subpacket
- * size and the window we push up to ~256 KB per ACK cycle, which is
- * comparable to classic lrzsz implementations.
- *
- * Must be called after every `feedIncoming` because `updateReceiverCaps`
- * (triggered by the remote ZRINIT) resets the values.
+ * zmodem2 defaults (1 KB subpackets, 10 per ACK) give ~10 KB per round-trip; these push ~256 KB.
+ * Must be reapplied after every `feedIncoming` because `updateReceiverCaps` (remote ZRINIT) resets them.
  */
 const TUNED_SUBPACKET_SIZE = 8192;
 const TUNED_SUBPACKETS_PER_ACK = 32;
@@ -88,7 +73,6 @@ function tuneSender(sender: Sender): void {
   if (s.maxSubpacketsPerAck < TUNED_SUBPACKETS_PER_ACK) {
     s.maxSubpacketsPerAck = TUNED_SUBPACKETS_PER_ACK;
   }
-  // Resize internal buffers so the larger subpackets fit after ZDLE encoding
   if (s.buf && s.buf.capacity < TUNED_SUBPACKET_SIZE) {
     s.buf.capacity = TUNED_SUBPACKET_SIZE;
   }
@@ -97,27 +81,13 @@ function tuneSender(sender: Sender): void {
   }
 }
 
-/**
- * Encode a Unicode filename into a Latin-1 string whose charCodeAt() bytes
- * are the UTF-8 encoding of the original name.
- *
- * zmodem2's Sender.startFile() internally uses charCodeAt(i) to emit each
- * character as a single byte, which truncates codepoints > 0xFF.  By pre-
- * encoding into UTF-8 bytes and wrapping them in a Latin-1 string, each
- * charCodeAt() call yields the correct UTF-8 byte.
- */
+/** zmodem2's Sender.startFile() emits charCodeAt(i) as one byte, truncating codepoints > 0xFF; pre-encode as UTF-8 bytes. */
 function encodeFileNameForZmodem(name: string): string {
   const bytes = new TextEncoder().encode(name);
   return String.fromCharCode(...bytes);
 }
 
-/**
- * Decode a Latin-1 filename (raw UTF-8 bytes stored as charCodes) back into
- * a proper Unicode string.
- *
- * zmodem2's Receiver.getFileName() returns String.fromCharCode(...rawBytes),
- * treating UTF-8 payload as Latin-1.  This reverses that encoding.
- */
+/** zmodem2's Receiver.getFileName() decodes the UTF-8 payload as Latin-1; this reverses it. */
 function decodeZmodemFileName(name: string): string {
   const bytes = new Uint8Array(name.length);
   for (let i = 0; i < name.length; i++) {
@@ -126,10 +96,6 @@ function decodeZmodemFileName(name: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-/**
- * Scan data for a 6-byte ZMODEM signature: HEADER(4) + frame-type(2).
- * Returns the detection type and offset, or null if not found.
- */
 function detectZmodemStart(data: Uint8Array): { type: 'receive' | 'send'; offset: number } | null {
   for (let i = 0; i <= data.length - 6; i++) {
     if (
@@ -154,20 +120,17 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
   const _state$ = new BehaviorSubject<TerminalMiddlewareState>('idle');
   let _disposed = false;
 
-  // State machine
   let _receiver: Receiver | null = null;
   let _sender: Sender | null = null;
   let _mode: 'idle' | 'receiving' | 'sending' = 'idle';
   let _waitingForUserInput = false;
   let _pendingData: Uint8Array[] = [];
 
-  // Receiving state
   let _writeStream: fs.WriteStream | null = null;
   let _recvFileName = '';
   let _recvFileSize = 0;
   let _recvBytesTransferred = 0;
 
-  // Sending state
   let _filesToSend: string[] = [];
   let _sendFileIndex = 0;
   let _sendFileFd: number | null = null;
@@ -175,10 +138,8 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
   let _sendFileSize = 0;
   let _sendBytesTransferred = 0;
 
-  // Progress throttle
   let _lastProgressTime = 0;
 
-  /** Safely close the current send file descriptor, ignoring errors. */
   const closeSendFileFd = () => {
     if (_sendFileFd !== null) {
       try {
@@ -188,7 +149,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
     }
   };
 
-  /** Close and flush the current write stream. */
   const closeWriteStream = () => {
     if (_writeStream) {
       _writeStream.end();
@@ -225,7 +185,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
     setIdle();
   };
 
-  /** Drain outgoing protocol bytes and send them to the SSH channel. */
   const drainAndSend = (machine: Receiver | Sender) => {
     const outgoing = machine.drainOutgoing();
     if (outgoing.length > 0) {
@@ -233,7 +192,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
     }
   };
 
-  /** Emit a throttled progress event (at most once per PROGRESS_THROTTLE_MS). */
   const emitThrottledProgress = (event: FileTransferEvent) => {
     const now = Date.now();
     if (now - _lastProgressTime >= PROGRESS_THROTTLE_MS) {
@@ -242,7 +200,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
     }
   };
 
-  /** Merge and write accumulated wire data chunks in a single write. */
   const flushChunks = (chunks: Uint8Array[]) => {
     if (chunks.length === 0) {
       return;
@@ -261,7 +218,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
     writeToChannel(merged);
   };
 
-  // Receiver pump (download)
   function pumpReceiver() {
     if (!_receiver) {
       return;
@@ -271,14 +227,12 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
     while (loopCount++ < MAX_PUMP_LOOPS) {
       let didWork = false;
 
-      // 1. Drain outgoing protocol responses
       const outgoing = _receiver.drainOutgoing();
       if (outgoing.length > 0) {
         writeToChannel(outgoing);
         didWork = true;
       }
 
-      // 2. Poll events
       const event = _receiver.pollEvent();
       if (event !== null) {
         didWork = true;
@@ -289,7 +243,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
           _recvBytesTransferred = 0;
           _waitingForUserInput = true;
 
-          // Async: ask user for save path
           callbacks.onDownloadRequest({ name: _recvFileName, size: _recvFileSize })
             .then((savePath) => {
               if (_mode !== 'receiving' || !_receiver) {
@@ -297,7 +250,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
               }
 
               if (!savePath) {
-                // User cancelled download
                 writeToChannel(CANCEL_SEQUENCE);
                 callbacks.onProgress({ type: FileTransferEventType.CANCELLED, protocol: 'zmodem' });
                 setIdle();
@@ -316,12 +268,10 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
                 totalBytes: _recvFileSize,
               });
 
-              // Replay buffered data
               const pending = _pendingData;
               _pendingData = [];
               for (let i = 0; i < pending.length; i++) {
                 if (_mode !== 'receiving' || !_receiver || _waitingForUserInput) {
-                  // Re-buffer remaining chunks
                   _pendingData = [...pending.slice(i), ..._pendingData];
                   break;
                 }
@@ -330,7 +280,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
             })
             .catch(handleError);
 
-          // Stop pump — will resume after user responds
           return;
         }
 
@@ -352,7 +301,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
         }
       }
 
-      // 3. Drain file data into the write stream
       if (_writeStream && _receiver) {
         const fileData = _receiver.drainFile();
         if (fileData.length > 0) {
@@ -377,15 +325,7 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
     }
   }
 
-  /**
-   * Feed data into the Receiver, looping until all bytes are consumed.
-   *
-   * `feedIncoming` may consume only a portion of the input when internal
-   * buffers are full (e.g. file data ready to drain).  We must pump after
-   * each partial feed to clear the buffers, then continue feeding the
-   * remaining bytes.  Dropping unconsumed bytes causes subsequent CRC
-   * mismatches.
-   */
+  /** `feedIncoming` may consume only part of the input when buffers are full; dropping the rest causes CRC mismatches. */
   function feedReceiverFully(data: Uint8Array) {
     let remaining = data;
     for (let i = 0; i < MAX_PUMP_LOOPS && remaining.length > 0; i++) {
@@ -401,11 +341,8 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
     }
   }
 
-  // Sender pump (upload)
-  // Begin transmitting the next file in the queue.
   const startNextFile = () => {
     if (!_sender || _sendFileIndex >= _filesToSend.length) {
-      // All files sent — finish the session
       if (_sender) {
         _sender.finishSession();
         drainAndSend(_sender);
@@ -418,8 +355,7 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
     const fileName = path.basename(filePath);
     const fileSize = stat.size;
 
-    // Open file descriptor for on-demand reading instead of loading
-    // the entire file into memory (avoids OOM on large files).
+    // Read on demand rather than loading the whole file (OOM on large files).
     _sendFileFd = withNoAsar(() => fs.openSync(filePath, 'r'));
     _sendFileName = fileName;
     _sendFileSize = fileSize;
@@ -447,10 +383,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
     while (loopCount++ < MAX_PUMP_LOOPS) {
       let didWork = false;
 
-      // 1. Service file-data requests.
-      //    feedFile() requires the outgoing buffer to be empty, so we must
-      //    drain after each call.  We accumulate all drained chunks locally
-      //    and flush them in a single writeToChannel at the end.
       const chunks: Uint8Array[] = [];
       if (_sendFileFd !== null && _sender) {
         for (let i = 0; i < MAX_PUMP_LOOPS; i++) {
@@ -462,7 +394,7 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
           const chunk = Buffer.alloc(len);
           withNoAsar(() => fs.readSync(_sendFileFd!, chunk, 0, len, offset));
           _sender.feedFile(new Uint8Array(chunk));
-          // Must drain immediately — feedFile throws if outgoing is not empty
+          // feedFile throws if outgoing is not empty.
           const encoded = _sender.drainOutgoing();
           if (encoded.length > 0) {
             chunks.push(encoded);
@@ -472,23 +404,19 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
         }
       }
 
-      // 2. Drain any remaining protocol data (headers, EOF, FIN, etc.)
       const trailing = _sender.drainOutgoing();
       if (trailing.length > 0) {
         chunks.push(trailing);
         didWork = true;
       }
 
-      // 3. Flush all accumulated wire data in a single write
       flushChunks(chunks);
 
-      // 4. Poll events
       const event = _sender.pollEvent();
       if (event !== null) {
         didWork = true;
 
         if (event === SenderEvent.FileComplete) {
-          // Ensure final progress for this file is emitted
           callbacks.onProgress({
             type: FileTransferEventType.PROGRESS,
             protocol: 'zmodem',
@@ -524,7 +452,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
         }
       }
 
-      // 5. Throttled progress update
       if (didWork && _sendFileName) {
         emitThrottledProgress({
           type: FileTransferEventType.PROGRESS,
@@ -555,7 +482,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
         return data;
       }
 
-      // --- Active transfer ---
       if (_mode !== 'idle') {
         if (_waitingForUserInput) {
           _pendingData.push(new Uint8Array(data));
@@ -576,7 +502,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
         return null;
       }
 
-      // --- Idle: scan for ZMODEM header ---
       const detection = detectZmodemStart(data);
       if (!detection) {
         return data;
@@ -587,7 +512,7 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
 
       try {
         if (detection.type === 'receive') {
-          // Remote wants to send files → we receive (sz command)
+          // Remote ran sz.
           _mode = 'receiving';
           _receiver = new Receiver();
           _state$.next('active');
@@ -601,7 +526,7 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
 
           feedReceiverFully(protocolData);
         } else {
-          // Remote ready to receive → we send (rz command)
+          // Remote ran rz.
           _mode = 'sending';
           _sender = new Sender(false);
           _state$.next('active');
@@ -635,7 +560,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
               _sendFileIndex = 0;
               _waitingForUserInput = false;
 
-              // Replay buffered data
               const pending = _pendingData;
               _pendingData = [];
               for (let i = 0; i < pending.length; i++) {
@@ -660,7 +584,6 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
 
     feedFromTerminal(data: Uint8Array): Uint8Array | null {
       if (_state$.getValue() === 'active') {
-        // During active ZMODEM session, intercept Ctrl+C to cancel
         if (data.length === 1 && data[0] === CTRL_C) {
           writeToChannel(CANCEL_SEQUENCE);
           callbacks.onProgress({ type: FileTransferEventType.CANCELLED, protocol: 'zmodem' });

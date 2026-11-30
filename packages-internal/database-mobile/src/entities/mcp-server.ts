@@ -17,12 +17,8 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { timestamps } from './base';
 
-// Mirrors @termlnk/database's mcp_server table column-for-column so the row-level
-// `mcp_server` sync payload round-trips between desktop and mobile unchanged. Columns
-// stay untyped strings here because database-mobile does not depend on @termlnk/agent;
-// JSON columns use json mode so payloads carry decoded values on both ends. The
-// device-bound mcp_oauth_token table is intentionally absent — tokens never sync and
-// mobile has no MCP runtime yet.
+// Mirrors @termlnk/database's mcp_server table column-for-column so the sync payload round-trips
+// unchanged. Columns stay untyped strings because database-mobile does not depend on @termlnk/agent.
 export const mcpServerEntity = sqliteTable('mcp_server', {
   id: text('id').primaryKey().notNull(),
   registryId: text('registry_id'),

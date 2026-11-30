@@ -18,11 +18,8 @@ import { ILogService } from '@termlnk/core';
 import { IThemeModeService } from '@termlnk/ui';
 
 /**
- * Public automation boundary for switching theme mode. Extensions and
- * skills should call these commands; in-tree UI (Settings/Workbench) may
- * inject IThemeModeService directly and skip the command indirection.
+ * Public automation boundary for extensions and skills; in-tree UI may inject IThemeModeService directly.
  */
-
 export const SetThemeModeCommand: ICommand = {
   id: 'settings-ui.command.set-theme-mode',
   handler: async (accessor: IAccessor, mode: unknown): Promise<boolean> => {

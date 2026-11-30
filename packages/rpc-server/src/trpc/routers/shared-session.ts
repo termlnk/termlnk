@@ -20,12 +20,7 @@ import { publicProcedure, router } from '../trpc';
 
 export type SharedSessionRouter = typeof sharedSessionRouter;
 
-/**
- * Owner-side control plane — sessions, participants, driver arbitration, and
- * sharing lifecycle. Pure thin tRPC binding over `ISharedSessionService`.
- */
 export const sharedSessionRouter = router({
-  // Sessions
   listSessions: publicProcedure
     .query(async ({ ctx }) => ctx.injector.get(ISharedSessionService).listSessions()),
 
@@ -46,7 +41,6 @@ export const sharedSessionRouter = router({
       yield* observableToAsyncGenerator(ctx.injector.get(ISharedSessionService).driverState$(input));
     }),
 
-  // Driver arbitration
   setDriver: publicProcedure
     .input(setDriverInputSchema)
     .mutation(async ({ ctx, input }) => {
@@ -71,7 +65,6 @@ export const sharedSessionRouter = router({
       await ctx.injector.get(ISharedSessionService).kick(input.sessionId, input.clientId, input.reason);
     }),
 
-  // Sharing lifecycle
   shareable$: publicProcedure
     .subscription(async function* ({ ctx }) {
       yield* observableToAsyncGenerator(ctx.injector.get(ISharedSessionService).shareable$);

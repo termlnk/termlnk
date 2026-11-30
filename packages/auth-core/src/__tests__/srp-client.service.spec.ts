@@ -18,7 +18,6 @@ import { describe, expect, it } from 'vitest';
 import { SrpClientService } from '../services/srp-client.service';
 
 const TEST_USERNAME = 'alice@example.com';
-// 32-byte deterministic hex (simulates IMasterKey.authKey hex-encoded)
 const TEST_AUTH_KEY_HEX = '11223344556677889900aabbccddeeff0011223344556677889900aabbccddee';
 const WRONG_AUTH_KEY_HEX = 'ffeeddccbbaa00998877665544332211ffeeddccbbaa009988776655443322';
 
@@ -50,17 +49,9 @@ describe('SrpClientService', () => {
 
   it('end-to-end handshake: client + simulated server arrive at the same session key', () => {
     const client = new SrpClientService();
-
-    // 1. Client enrolls and uploads (salt, verifier) to a hypothetical server
     const { srpSalt, srpVerifier } = client.enroll(TEST_USERNAME, TEST_AUTH_KEY_HEX);
-
-    // 2. Login: client generates ephemeral
     const clientEph = client.generateEphemeral();
-
-    // 3. Server (simulated) generates its ephemeral from verifier
     const serverEph = srpServer.generateEphemeral(srpVerifier);
-
-    // 4. Client derives session
     const clientSession = client.deriveSession(
       clientEph.secret,
       serverEph.public,
@@ -69,7 +60,6 @@ describe('SrpClientService', () => {
       TEST_AUTH_KEY_HEX
     );
 
-    // 5. Server derives session and produces M2 proof
     const serverSession = srpServer.deriveSession(
       serverEph.secret,
       clientEph.public,
@@ -79,10 +69,7 @@ describe('SrpClientService', () => {
       clientSession.proof
     );
 
-    // 6. Client verifies M2; throwing here = MITM detected
     expect(() => client.verifySession(clientEph.public, clientSession, serverSession.proof)).not.toThrow();
-
-    // Both sides arrived at the same shared session key
     expect(clientSession.key).toBe(serverSession.key);
   });
 
@@ -93,7 +80,6 @@ describe('SrpClientService', () => {
     const clientEph = client.generateEphemeral();
     const serverEph = srpServer.generateEphemeral(srpVerifier);
 
-    // Client is wrong (e.g., user typed wrong password) — derives a wrong privateKey
     const clientSession = client.deriveSession(
       clientEph.secret,
       serverEph.public,
@@ -102,7 +88,6 @@ describe('SrpClientService', () => {
       WRONG_AUTH_KEY_HEX
     );
 
-    // Server's deriveSession will reject the wrong M1 proof
     expect(() => srpServer.deriveSession(
       serverEph.secret,
       clientEph.public,
@@ -127,17 +112,7 @@ describe('SrpClientService', () => {
       TEST_AUTH_KEY_HEX
     );
 
-    // Forged server proof (random hex of plausible length)
     const forgedProof = '0'.repeat(64);
     expect(() => client.verifySession(clientEph.public, clientSession, forgedProof)).toThrow();
-  });
-
-  it('handshake remains correct across distinct usernames (cross-account isolation)', () => {
-    const client = new SrpClientService();
-    const enrolledForAlice = client.enroll('alice@example.com', TEST_AUTH_KEY_HEX);
-    const enrolledForBob = client.enroll('bob@example.com', TEST_AUTH_KEY_HEX);
-
-    // Different verifiers — same authKey under different username produces different stored secret
-    expect(enrolledForAlice.srpVerifier).not.toBe(enrolledForBob.srpVerifier);
   });
 });

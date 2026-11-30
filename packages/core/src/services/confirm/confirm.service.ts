@@ -22,18 +22,12 @@ export const IConfirmService = createIdentifier<IConfirmService>('core.confirm-s
 export interface IConfirmService<T = unknown> {
   readonly confirmOptions$: Observable<T[]>;
 
-  /**
-   * Mount a confirm dialog. The returned disposable removes it.
-   * For most cases prefer `confirm()` — it wraps `open` in a Promise.
-   */
+  /** Prefer `confirm()`, which wraps `open` in a Promise. */
   open(params: T): IDisposable;
 
-  /**
-   * Show a confirm dialog and resolve to `true` when the user confirms,
-   * `false` when cancelled / dismissed. Always disposes itself when settled.
-   */
+  /** Resolves `false` when cancelled / dismissed. Always disposes itself when settled. */
   confirm(params: T): Promise<boolean>;
 
-  /** Hide a specific dialog by id without unmounting siblings. */
+  /** Does not unmount siblings. */
   close(id: string): void;
 }

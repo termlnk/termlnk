@@ -87,21 +87,12 @@ describe('SingleInstanceController', () => {
     (app as unknown as { removeAllListeners: () => void }).removeAllListeners();
   });
 
-  it('reveals the main window when macOS reopens the app (activate)', async () => {
+  it.each(['activate', 'second-instance'])('reveals the main window on %s', async (event) => {
     const bed = createBed();
     controller = bed.controller;
     bed.windowManager._windowCreated$.next(7);
 
-    app.emit('activate');
-    await vi.waitFor(() => expect(bed.windowManager.focusWindow).toHaveBeenCalledWith(7));
-  });
-
-  it('reveals the main window when a relaunch is folded into us (second-instance)', async () => {
-    const bed = createBed();
-    controller = bed.controller;
-    bed.windowManager._windowCreated$.next(7);
-
-    app.emit('second-instance');
+    app.emit(event);
     await vi.waitFor(() => expect(bed.windowManager.focusWindow).toHaveBeenCalledWith(7));
   });
 

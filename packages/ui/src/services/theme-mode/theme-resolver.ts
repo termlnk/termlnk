@@ -21,10 +21,7 @@ export const DEFAULT_DARK_THEME_NAME = 'termlnk-dark';
 export const DEFAULT_LIGHT_THEME_NAME = 'termlnk-light';
 
 /**
- * Pure resolver from user preferences to the effective theme name.
- *
- * Callers must translate the name back to an ITheme via IThemeRegistryService,
- * which handles built-in + extension-contributed themes together.
+ * Callers must translate the name back to an ITheme via IThemeRegistryService.
  */
 export function resolveEffectiveThemeName(
   mode: ThemeMode,
@@ -41,10 +38,6 @@ export function resolveEffectiveThemeName(
   return scheme === 'dark' ? darkThemeName : lightThemeName;
 }
 
-/**
- * Pure resolver from mode + OS scheme to the effective ThemeType. Mobile
- * consumers (which drive NativeWind chrome vars) also use this.
- */
 export function resolveEffectiveThemeType(mode: ThemeMode, scheme: OSColorScheme): OSColorScheme {
   if (mode === 'dark') {
     return 'dark';

@@ -27,10 +27,6 @@ import noExternalImportsInFacade from './plugins/no-external-imports-in-facade';
 import noFacadeImportsOutsideFacade from './plugins/no-facade-imports-outside-facade';
 import noSelfPackageImports from './plugins/no-self-package-imports';
 
-/**
- * Base ESLint rules configuration for termlnk project.
- * These rules apply to all TypeScript and JavaScript files.
- */
 export const baseRules: Partial<Rules> = {
   'no-useless-call': 'off',
   'unicorn/prefer-node-protocol': 'off',
@@ -220,7 +216,6 @@ export const typescriptPreset = (): Linter.Config => {
           leadingUnderscore: 'require',
         },
       ],
-      // 'ts/consistent-type-exports': 'warn',
       'unicorn/prefer-string-starts-ends-with': 'warn',
       'unicorn/prefer-dom-node-text-content': 'warn',
       'unicorn/prefer-number-properties': 'warn',
@@ -289,9 +284,7 @@ export const tailwindcssPreset = (): Linter.Config => {
       },
     },
     rules: {
-      // enable all recommended rules to warn
       ...eslintPluginBetterTailwindcss.configs['recommended-warn'].rules,
-      // enable all recommended rules to error
       ...eslintPluginBetterTailwindcss.configs['recommended-error'].rules,
       'better-tailwindcss/enforce-consistent-line-wrapping': ['warn', {
         printWidth: 120,
@@ -361,7 +354,7 @@ export const noBarrelImportPreset = (): Linter.Config => {
       '**/*.spec.tsx',
       '**/*.test.ts',
       '**/*.test.tsx',
-    ], // do not check test files
+    ],
     plugins: {
       barrel,
     },

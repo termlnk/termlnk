@@ -21,9 +21,7 @@ import { BRANCH_MENU } from '../../common/constants';
 import { IProjectPanelService } from '../../services/project-panel.service';
 
 /**
- * Current branch plus the switcher. The branch list is a menu-system selector
- * (see ProjectUIController) rather than a hand-rolled dropdown, so it inherits
- * the shortcut display and command plumbing every other menu has.
+ * The branch list is a menu-system selector (see ProjectUIController), not a hand-rolled dropdown.
  */
 export function BranchBar() {
   const panel = useDependency(IProjectPanelService);

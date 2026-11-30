@@ -17,38 +17,22 @@ import { describe, expect, it } from 'vitest';
 import { stripAnsi } from './ansi-strip';
 
 describe('stripAnsi', () => {
-  it('removes CSI color codes', () => {
-    expect(stripAnsi('\x1B[1;32mhello\x1B[0m')).toBe('hello');
-  });
-
-  it('removes cursor movement CSI sequences', () => {
-    expect(stripAnsi('\x1B[2Kline\x1B[0K')).toBe('line');
-  });
-
-  it('removes OSC sequences terminated by BEL', () => {
-    expect(stripAnsi('\x1B]0;window title\x07visible text')).toBe('visible text');
-  });
-
-  it('removes OSC sequences terminated by ST', () => {
-    expect(stripAnsi('\x1B]7;file:///tmp\x1B\\hello')).toBe('hello');
-  });
-
-  it('removes DCS sequences', () => {
-    expect(stripAnsi('\x1BPqpayload\x1B\\visible')).toBe('visible');
-  });
-
-  it('collapses carriage-return overwrites to the last visible text on the line', () => {
-    expect(stripAnsi('loading...\rdone\n')).toBe('done\n');
-  });
-
-  it('leaves plain CRLF newlines intact across lines', () => {
-    expect(stripAnsi('line1\nline2\n')).toBe('line1\nline2\n');
+  it.each([
+    ['CSI color codes', '\x1B[1;32mhello\x1B[0m', 'hello'],
+    ['CSI cursor movement', '\x1B[2Kline\x1B[0K', 'line'],
+    ['OSC terminated by BEL', '\x1B]0;window title\x07visible text', 'visible text'],
+    ['OSC terminated by ST', '\x1B]7;file:///tmp\x1B\\hello', 'hello'],
+    ['DCS', '\x1BPqpayload\x1B\\visible', 'visible'],
+    ['carriage-return overwrite', 'loading...\rdone\n', 'done\n'],
+    ['lone ESC and BEL', '\x07bell and \x1B stray', 'bell and  stray'],
+    ['plain LF lines', 'line1\nline2\n', 'line1\nline2\n'],
+    ['empty input', '', ''],
+    ['text without escapes', 'plain text only', 'plain text only'],
+  ])('handles %s', (_name, input, expected) => {
+    expect(stripAnsi(input)).toBe(expected);
   });
 
   it('preserves CRLF-terminated lines (PTY onlcr mode must not be treated as overwrite)', () => {
-    // Every line of PTY output passes through tty line discipline which
-    // converts \n → \r\n (onlcr). This is the default for cooked ttys.
-    // If \r in CRLF were treated as overwrite we would wipe every line.
     expect(stripAnsi('alma\r\nApplications\r\ncode\r\n')).toBe('alma\nApplications\ncode\n');
   });
 
@@ -60,17 +44,5 @@ describe('stripAnsi', () => {
   it('strips ANSI colors from CRLF-terminated ls-like output', () => {
     const input = '\x1B[01;34malma\x1B[0m\r\n\x1B[01;34mApplications\x1B[0m\r\ncode\r\n';
     expect(stripAnsi(input)).toBe('alma\nApplications\ncode\n');
-  });
-
-  it('removes lingering ESC and BEL characters', () => {
-    expect(stripAnsi('\x07bell and \x1B stray')).toBe('bell and  stray');
-  });
-
-  it('returns empty input unchanged', () => {
-    expect(stripAnsi('')).toBe('');
-  });
-
-  it('handles input with no escape sequences', () => {
-    expect(stripAnsi('plain text only')).toBe('plain text only');
   });
 });

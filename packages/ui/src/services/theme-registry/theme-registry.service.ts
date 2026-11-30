@@ -20,16 +20,8 @@ import { ALL_THEMES, THEME_MAP } from '@termlnk/themes';
 import { BehaviorSubject } from 'rxjs';
 
 /**
- * Unified theme lookup layer. Merges built-in Base46 themes (@termlnk/themes)
- * with themes contributed at runtime (typically by extensions via a bridge
- * controller in @termlnk/extension-ui). All theme resolution — settings picker,
- * theme-mode resolver, terminal xterm mapping — must go through this service,
- * never `THEME_MAP.get(...)` directly.
- *
- * Extension themes are ADDITIVE: when an extension deactivates, the stored
- * slot name (`darkThemeName`/`lightThemeName`) is kept so the preference
- * survives a reload. Resolvers must fall back gracefully when a stored theme
- * is temporarily unavailable.
+ * All theme resolution must go through this service, never `THEME_MAP.get(...)` directly.
+ * Stored slot names survive extension deactivation, so resolvers must tolerate a temporarily unavailable theme.
  */
 export interface IThemeRegistryService {
   readonly themes$: Observable<ReadonlyArray<ITheme>>;

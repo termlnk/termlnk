@@ -19,25 +19,6 @@ import { BuiltInUIPart, ComponentContainer, NotificationIcon, NotificationPanel,
 import { LogOut, Maximize2, Minus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-/**
- * WebHeader — browser-side counterpart to DesktopHeader.
- *
- * Identical layout grammar as the Electron header (left = HEADER_ACTION
- * slot, right = TAB_BAR + notification + HEADER_TRAILING) so the existing
- * UI plugins keep registering into the same BuiltInUIPart slots without
- * any awareness of which shell renders them. Differences:
- *
- * - No traffic-light / Windows window control buttons. Browsers don't own
- *   a window chrome; the OS / tab UI handles minimise / close.
- * - No `electron-dragable` / `electron-no-drag` CSS — those classes are
- *   the contract between Electron's BrowserWindow and DOM events. In a
- *   plain browser the whole region is just regular DOM.
- * - No WindowPinToggle (always-on-top is an Electron concept).
- * - Adds a Sign-out button on the trailing edge wired to the
- *   `__termlnkWebLogout` global that WebShell exposes after login. The
- *   indirection avoids dragging the whole login state machine into a
- *   leaf component; WebShell owns the lifecycle.
- */
 function isDemoMode(): boolean {
   return (window as unknown as { __TERMLNK_DEMO?: boolean }).__TERMLNK_DEMO === true;
 }
@@ -111,10 +92,6 @@ export function WebHeader() {
   const headerActionComponents = useComponentsOfPart(BuiltInUIPart.HEADER_ACTION);
   const headerTrailingComponents = useComponentsOfPart(BuiltInUIPart.HEADER_TRAILING);
 
-  // Notification panel: click-outside dismissal — same behaviour the
-  // Electron shell relies on; we duplicate the effect here rather than
-  // sharing it because reaching into another package's view file would
-  // make the contract worse than copy-paste.
   useEffect(() => {
     if (!isPanelOpen) {
       return;
@@ -140,9 +117,7 @@ export function WebHeader() {
     };
   }, [isPanelOpen, notificationService]);
 
-  // Pin the notification panel right edge under the trigger icon — the
-  // trailing slot grows / shrinks as plugins register, so the offset can't
-  // be a constant.
+  // The trailing slot grows as plugins register, so the panel offset is measured.
   useEffect(() => {
     if (!isPanelOpen) {
       return;
@@ -186,7 +161,6 @@ export function WebHeader() {
           tm:flex tm:h-8.75 tm:min-h-8.75 tm:w-full tm:border-b tm:border-line tm:bg-darker-black tm:select-none
         `}
       >
-        {/* Left area: header-action slot (e.g. SFTP toggle). No traffic lights, no electron drag region. */}
         <div
           className="tm:relative tm:flex tm:shrink-0 tm:items-stretch"
           style={{
@@ -205,7 +179,6 @@ export function WebHeader() {
           <div className="tm:absolute tm:top-[25%] tm:right-0 tm:h-[50%] tm:w-px tm:bg-line" />
         </div>
 
-        {/* Right area: terminal tab bar + notification + header trailing slot + logout button. */}
         <div className="tm:flex tm:h-full tm:min-w-0 tm:flex-1 tm:overflow-hidden">
           <div className="tm:min-w-0 tm:flex-1">
             <ComponentContainer components={tabBarComponents} />

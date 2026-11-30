@@ -27,10 +27,6 @@ export interface IUseOscNotificationOptions {
   enabled: boolean;
 }
 
-/**
- * Hook that registers OSC notification handlers (OSC 9/99/777) on an xterm terminal.
- * Shared between local and SSH terminal views.
- */
 export function useOscNotification(options: IUseOscNotificationOptions) {
   const { sessionId, xtermRef, enabled } = options;
   const notificationService = useDependency(INotificationService);

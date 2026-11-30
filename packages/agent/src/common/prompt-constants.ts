@@ -13,9 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * Section ID constants — unique identifier for each prompt section.
- */
 export const PROMPT_SECTION = {
   // Core sections (cacheable = true, static across sessions)
   IDENTITY: 'core.identity',
@@ -43,9 +40,6 @@ export const PROMPT_SECTION = {
   PERMISSION_RULES: 'permission.rules',
 };
 
-/**
- * Section sort priority — lower numbers appear first.
- */
 export const PROMPT_PRIORITY = {
   IDENTITY: 10,
   PLATFORM_CONTEXT: 20,
@@ -59,9 +53,5 @@ export const PROMPT_PRIORITY = {
   SKILLS: 80,
 };
 
-/**
- * Boundary marker between static (cacheable) and dynamic sections.
- * Used for LLM API prompt cache optimization — content before
- * the marker can be cached across requests.
- */
+/** Content before this marker is static and can be prompt-cached across requests. */
 export const PROMPT_DYNAMIC_BOUNDARY = '\n<!-- dynamic-boundary -->\n';

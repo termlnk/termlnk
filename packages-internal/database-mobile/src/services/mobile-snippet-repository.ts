@@ -177,8 +177,6 @@ export class MobileSnippetRepository extends Disposable implements IMobileSnippe
     await this._refreshAll();
   }
 
-  // --- Sync engine adapter: single table, all rows ---
-
   static toSyncRepository(repo: MobileSnippetRepository): ISnippetSyncRepository {
     return {
       changed$: repo._changed$.pipe(
@@ -209,8 +207,6 @@ export class MobileSnippetRepository extends Disposable implements IMobileSnippe
       },
     };
   }
-
-  // --- Internal write helpers ---
 
   private async _upsertRowInternal(entity: ISnippetEntity): Promise<void> {
     const db = await this._adaptor.ready();
@@ -282,8 +278,6 @@ export class MobileSnippetRepository extends Disposable implements IMobileSnippe
     await this._refreshAll();
     return descendants.map((d) => d.id);
   }
-
-  // --- Tree path helpers ---
 
   private async _buildTreePath(id: string, pid: string): Promise<string> {
     if (pid === DEFAULT_SNIPPET_ROOT) {

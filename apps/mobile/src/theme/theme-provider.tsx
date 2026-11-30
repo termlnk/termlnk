@@ -21,16 +21,9 @@ import { useColorScheme } from 'react-native';
 import { useObservable, usePreferencesService } from '../core/core-context';
 import { resolveEffectiveMode } from './theme-resolver';
 
-// Semantic chrome color tokens fed to NativeWind's VariableContextProvider.
-//
-// Keys MUST match the CSS custom properties Tailwind emits for the semantic
-// utilities: `bg-surface` compiles to `var(--color-surface)`, so the runtime
-// variable to override is `--color-surface`. react-native-css strips the
-// leading `--` on both the provider key and the var() lookup, so `--color-*`
-// keys here resolve correctly; bare names like `surface` would NOT.
-//
-// Values mirror the two palettes declared in global.css: LIGHT is the Termius
-// management chrome, DARK is Base46 onedark.
+// NativeWind variable context values. Keys must be the `--color-*` custom properties Tailwind
+// emits (`bg-surface` -> `var(--color-surface)`); bare names like `surface` would not resolve.
+// Values mirror the two palettes declared in global.css.
 type IThemeVars = Readonly<Record<string, string>>;
 
 export const LIGHT_VARS: IThemeVars = {
@@ -72,15 +65,7 @@ interface IThemeProviderProps {
 // so useThemeMode falls back to the OS scheme outside any provider.
 const ThemeModeContext = createContext<'light' | 'dark' | null>(null);
 
-/**
- * Reads the user's themeMode preference and the current OS color scheme, then
- * exposes the resolved mode ('light'/'dark') to descendants through both a
- * NativeWind CSS variable context and a React context (for hex consumers).
- *
- * Must be rendered inside {@link CoreProvider} and after
- * {@link PreferencesBootGate} — the prefs service must be `ready()` by the
- * time this component subscribes.
- */
+/** Must render inside CoreProvider and after PreferencesBootGate (prefs must be `ready()`). */
 export function ThemeProvider({ children }: IThemeProviderProps) {
   const prefsService = usePreferencesService();
   const prefs = useObservable<IMobilePreferences>(prefsService.prefs$, prefsService.get());

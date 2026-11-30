@@ -24,18 +24,8 @@ import {
 import { filter } from 'rxjs';
 
 /**
- * `commands` contribution point.
- *
- * For every command declared under `contributes.commands[]`, the point
- * installs a **placeholder** command that — when first invoked —
- * activates the owning extension and re-dispatches to the real handler
- * registered during `activate()`. When the extension activates through any
- * other channel the placeholders self-destruct immediately so subsequent
- * `commands.register()` calls from the extension do not collide.
- *
- * Each call to `apply()` returns a disposable that removes **only** the
- * placeholders owned by that extension — concurrent contributions from
- * other extensions are unaffected.
+ * Installs placeholder commands that activate the owning extension on first invoke
+ * and re-dispatch to the real handler; placeholders self-destruct once it activates.
  */
 export class CommandsPoint implements IContributionPoint<IContributedCommand[]> {
   readonly name = 'commands';
@@ -53,8 +43,7 @@ export class CommandsPoint implements IContributionPoint<IContributedCommand[]> 
 
     for (const cmd of commands) {
       if (this._commandService.hasCommand(cmd.command)) {
-        // Already registered either by a previous contribution or by the
-        // extension itself (e.g. activation ran before contribution apply).
+        // Already registered by a previous contribution or by the extension itself.
         continue;
       }
 

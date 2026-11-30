@@ -27,13 +27,8 @@ export interface IPendingMessageEntry {
 }
 
 /**
- * Bookkeeping for user messages queued via `agent.steer()` / `agent.followUp()`
- * while an agent run is in flight.
- *
- * The internal Map is the single source of truth; `ids$` is a derived stream
- * consumed by the UI to render and individually cancel pending entries.
- * This class owns state only — dispatching entries to pi-agent-core's own
- * queue is the caller's responsibility.
+ * Bookkeeping for user messages queued via `agent.steer()` / `agent.followUp()` while a run is in flight.
+ * Owns state only; dispatching entries to pi-agent-core's queue is the caller's job.
  */
 export class PendingMessageQueue extends Disposable {
   private readonly _entries = new Map<string, IPendingMessageEntry>();
@@ -78,11 +73,7 @@ export class PendingMessageQueue extends Disposable {
     this._ids$.next([]);
   }
 
-  /**
-   * Remove the first entry whose content matches `text` exactly. Used to drop
-   * a pending entry once we observe it has been drained into the transcript
-   * (via the next `message_start` user event).
-   */
+  /** Drops a pending entry once it has been drained into the transcript (next `message_start` user event). */
   removeMatchingContent(text: string): void {
     if (!text) {
       return;

@@ -20,14 +20,6 @@ import { trpcSubscriptionToObservable } from '@termlnk/rpc';
 import { catchError, EMPTY, merge, ReplaySubject, share, shareReplay } from 'rxjs';
 import { IRPCClientService } from '../rpc-client.service';
 
-/**
- * Renderer-side facade over the tRPC `invite` router.
- *
- * Drives the owner-side "create / revoke invite" UX, the joiner-side
- * "you've been invited" dialog (via `inviteUrl$`), and the paired-device
- * list — these three lifecycles share enough state that splitting them
- * further would only add ceremony.
- */
 export class InviteService extends Disposable implements IInviteService {
   constructor(
     @IRPCClientService private readonly _rpcClientService: IRPCClientService
@@ -71,19 +63,12 @@ export class InviteService extends Disposable implements IInviteService {
     await this._client.revokeDevice.mutate(deviceId);
   }
 
-  // Invite URLs arrive from two sources merged into one stream: the tRPC
-  // subscription (desktop OS deep-link router) and a renderer-local subject fed
-  // by `ingestInviteUrl` (the web shell reading `window.location`). Keeping the
-  // browser source local means the fragment never travels to the server.
-  //
-  // ReplaySubject(1) so the URL `ingestInviteUrl` feeds at boot (before the
-  // ParticipantJoinDialog mounts and subscribes) still reaches the late
-  // subscriber — on the web this is the only deep-link path.
+  // The browser source stays local so the URL fragment never travels to the server.
+  // ReplaySubject(1) so a URL ingested at boot still reaches the late-mounting join dialog.
   private readonly _localInviteUrl$ = new ReplaySubject<string>(1);
 
   readonly inviteUrl$: Observable<string> = merge(
-    // Isolate the network source's failures: a tRPC subscription error must not
-    // tear down the merged stream and with it the local deep-link intake below.
+    // A tRPC subscription error must not tear down the local deep-link intake.
     trpcSubscriptionToObservable<string>(
       (opts) => this._client.inviteUrl$.subscribe(undefined, opts)
     ).pipe(catchError(() => EMPTY)),

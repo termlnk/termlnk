@@ -16,20 +16,8 @@
 import { createIdentifier } from '@termlnk/core';
 
 /**
- * IHostEnvironmentService — declares which application shell is running this
- * UI: an Electron desktop window, a browser SPA backed by termlnk-web, or
- * (eventually) a React Native mobile shell.
- *
- * Distinct from IPlatformService, which reports the underlying OS regardless
- * of shell. UI components consult IHostEnvironmentService when a control only
- * makes sense in one shell — system tray, OS auto-launch, native power
- * management — so they can hide it cleanly instead of writing values that
- * nobody is wired up to read.
- *
- * The service is registered with `Quantity.OPTIONAL` semantics by consumers:
- * absent = treat as `electron` (the historical default), which keeps the
- * contract additive. WebRendererPlugin overrides the binding with `web` for
- * the browser SPA; mobile work in Phase 6 will introduce a `mobile` impl.
+ * Application shell running this UI, distinct from IPlatformService (the OS). Consumers inject it
+ * with `Quantity.OPTIONAL`; absent means `electron`.
  */
 export type HostEnvironment = 'electron' | 'web' | 'mobile';
 

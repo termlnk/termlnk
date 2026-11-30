@@ -88,7 +88,6 @@ function categorizeTool(tool: IMcpRemoteTool): AgentToolCategory {
     return tool.category;
   }
 
-  // External MCP tools default to 'mcp'
   if (tool.serverId !== BUILTIN_SERVER_ID) {
     return 'mcp';
   }

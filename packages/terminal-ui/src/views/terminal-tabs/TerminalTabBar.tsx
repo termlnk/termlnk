@@ -62,7 +62,6 @@ export function TerminalTabBar() {
 
   const displayItems = useTabDisplayItems(tabItems, sessions, workspaces, workspaceService);
 
-  /** Navigate back to the terminal page if currently on a different page. */
   const ensureTerminalPage = useCallback(() => {
     if (contentRouterService.activePage !== DEFAULT_PAGE_ID) {
       contentRouterService.navigate(DEFAULT_PAGE_ID);

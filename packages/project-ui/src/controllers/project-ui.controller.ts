@@ -100,7 +100,6 @@ export class ProjectUIController extends RxDisposable {
   }
 
   private _initShortcuts(): void {
-    // ⌘⌥E / ⌘⌥G — panel toggles (doc §9.2)
     this.disposeWithMe(this._shortcutService.registerShortcut({
       id: ToggleExplorerPanelCommand.id,
       description: 'project-ui.shortcuts.toggle-explorer',
@@ -111,7 +110,7 @@ export class ProjectUIController extends RxDisposable {
       description: 'project-ui.shortcuts.toggle-git',
       binding: KeyCode.G | MetaKeys.CTRL_COMMAND | MetaKeys.ALT,
     }));
-    // ⌘F — focus filter when explorer is focused (priority over terminal search).
+    // Priority over terminal search.
     this.disposeWithMe(this._shortcutService.registerShortcut({
       id: FocusExplorerFilterCommand.id,
       description: 'project-ui.shortcuts.filter-explorer',

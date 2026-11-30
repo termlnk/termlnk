@@ -14,12 +14,7 @@
  */
 
 /**
- * OSC 133 - Semantic Prompts (FinalTerm / freedesktop standard)
- *
- * Similar to OSC 633 (VS Code), but predates it and is more widely adopted.
- * Supported by bash 5.1+, zsh, and other modern shells by default.
- *
- * OSC 133 uses single-character action codes:
+ * OSC 133 semantic prompts (FinalTerm). Action codes:
  * - A: Fresh line with new prompt (prompt start)
  * - B: Prompt end / start of user input area
  * - C: Command execution started
@@ -83,12 +78,6 @@ export type Osc133Event =
   | IOsc133InputStartEvent
   | IOsc133PropertyEvent;
 
-/**
- * Parse OSC 133 data string into a structured event.
- *
- * @param data - The raw OSC 133 data (e.g., "A" or "D;0")
- * @returns The parsed event, or null if the data is invalid
- */
 export function parseOsc133(data: string): Osc133Event | null {
   const [action, ...args] = data.split(';');
 

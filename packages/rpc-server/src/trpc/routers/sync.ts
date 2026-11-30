@@ -21,11 +21,6 @@ import { ISyncService } from '@termlnk/sync';
 import { firstValueFrom } from 'rxjs';
 import { publicProcedure, router } from '../trpc';
 
-/**
- * Resolve the main-process `ISyncService`. `SyncCorePlugin` is always bound
- * today, but `Quantity.OPTIONAL` keeps room for builds that ship without it
- * and lets RPC callers get an explicit "sync not configured" signal.
- */
 function requireSyncService(injector: Injector): ISyncService {
   const service = injector.get(ISyncService, Quantity.OPTIONAL);
   if (!service) {
@@ -34,31 +29,12 @@ function requireSyncService(injector: Injector): ISyncService {
   return service;
 }
 
-/**
- * Renderer-facing entry point for the sync engine.
- *
- * The real `SyncService` lives in the main process; the renderer's
- * `SyncClientService` mirrors state streams (`state$` / `stats$` /
- * `lastError$` / `enabled$`) and forwards commands (`enable` / `disable` /
- * `syncNow` / `forceFullResync` / `rekeyAndResync`) through this router.
- *
- * Not exposed:
- * - `register` / `dispose` / internal triggers — `SyncService`'s private API.
- * - `clientId` / `cursor` / outbox payloads — engine internals the UI does
- *   not need.
- *
- * Initial snapshot: on startup the renderer calls `getSnapshot` to grab the
- * current state and avoid the small delay before the first subscription push
- * (same approach as `auth.getCurrentUser`).
- */
 export const syncRouter = router({
-  /** Initial snapshot returned to the renderer on startup; subscriptions push subsequent changes. */
   getSnapshot: publicProcedure.query(async ({ ctx }): Promise<ISyncSnapshot> => {
     const service = ctx.injector.get(ISyncService, Quantity.OPTIONAL);
     if (!service) {
       return null;
     }
-    // The BehaviorSubject already holds the current value — a single `firstValueFrom` is enough.
     const state = await firstValueFrom(service.state$);
     const stats = await firstValueFrom(service.stats$);
     const lastError = await firstValueFrom(service.lastError$);

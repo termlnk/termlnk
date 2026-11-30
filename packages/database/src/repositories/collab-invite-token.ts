@@ -29,13 +29,6 @@ export interface ICollabInviteChangeEvent {
   readonly inviteId: string;
 }
 
-/**
- * collab_invite_token data access. Transparent encrypt/decrypt of the ephemeral private key
- * via ISecretCipherService — at-rest data on disk never reveals the X25519 secret.
- *
- * No business orchestration here (lifecycle transitions, server-side push, expiry sweep)
- * — those live in PairingService.
- */
 export class CollabInviteTokenRepository extends Disposable {
   private readonly _changed$ = new Subject<ICollabInviteChangeEvent>();
   readonly changed$ = this._changed$.asObservable();
@@ -85,7 +78,6 @@ export class CollabInviteTokenRepository extends Disposable {
     return rows[0] ? this._decryptRow(rows[0]) : null;
   }
 
-  /** All invites that are still meaningful to the owner UI's "outstanding" pane (active only). */
   async listOutstanding(): Promise<ICollabInviteTokenEntity[]> {
     const rows = await this._db
       .select()
@@ -95,7 +87,6 @@ export class CollabInviteTokenRepository extends Disposable {
     return rows.map((row) => this._decryptRow(row));
   }
 
-  /** All invites regardless of status; used by the history pane and reconciliation sweep. */
   async listAll(): Promise<ICollabInviteTokenEntity[]> {
     const rows = await this._db
       .select()
@@ -104,7 +95,6 @@ export class CollabInviteTokenRepository extends Disposable {
     return rows.map((row) => this._decryptRow(row));
   }
 
-  /** Returns active invites whose `exp` is in the past — startup expiry sweep input. */
   async listExpiredActive(now: number): Promise<ICollabInviteTokenEntity[]> {
     const rows = await this._db
       .select()

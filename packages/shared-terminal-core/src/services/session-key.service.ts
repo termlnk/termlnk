@@ -28,7 +28,6 @@ export interface ISessionKeyWrap {
   readonly reason: RekeyReason;
 }
 
-/** Aggregate result of a rotate/broadcast cycle. */
 export interface ISessionKeyBroadcast {
   readonly sessionId: string;
   readonly reason: RekeyReason;
@@ -37,23 +36,11 @@ export interface ISessionKeyBroadcast {
 }
 
 /**
- * Session-key lifecycle owner — separated from PtyMultiplexer so the encryption
- * concern is independent of fanout routing.
+ * Per-session symmetric key lifecycle and per-recipient wrapping.
  *
- * Each session has:
- *  - a current 32-byte symmetric key (lazy-generated on first keyed attach)
- *  - a `key$` BehaviorSubject so daemon-side bridges can swap their transport
- *    encryption key in lock-step with rotations
- *
- * The class is also responsible for wrapping the key per-recipient via NaCl box
- * using the daemon long-term keypair; callers (the mux) take the resulting
- * wraps and turn them into outbound Control frames so the wire ordering stays
- * under fanout control.
- *
- * Ordering contract preserved from the legacy mux: `key$` emits AFTER the
- * caller has flushed the wrapped-rekey control frames under the OLD key —
- * `rotate()` returns the wraps without touching `key$`; only `commitRotation()`
- * publishes the new key. PtyMultiplexer enforces that order.
+ * Ordering contract: `rotate()` returns wraps without touching `key$`; only
+ * `commitRotation()` publishes the new key, after the caller has flushed the
+ * wrapped-rekey frames under the OLD key.
  */
 export class SessionKeyService extends Disposable {
   private readonly _keys = new Map<string, Uint8Array>();
@@ -77,7 +64,6 @@ export class SessionKeyService extends Disposable {
     this._keys.clear();
   }
 
-  /** Whether the daemon keypair is registered. Without it, no rekey can happen. */
   isAvailable(): boolean {
     return this._daemonKeypair !== undefined;
   }
@@ -90,17 +76,11 @@ export class SessionKeyService extends Disposable {
     return this._getOrCreateSubject(sessionId).asObservable();
   }
 
-  /**
-   * Ensure the session is registered (allocate the key subject so subscribers
-   * who land BEFORE the first key generation still receive the eventual key).
-   */
+  /** Allocates the key subject so subscribers arriving before the first key still receive it. */
   registerSession(sessionId: string): void {
     this._getOrCreateSubject(sessionId);
   }
 
-  /**
-   * Tear down a session — completes its key subject and clears the cached key.
-   */
   unregisterSession(sessionId: string): void {
     const subject = this._keySubjects.get(sessionId);
     if (subject) {
@@ -112,13 +92,8 @@ export class SessionKeyService extends Disposable {
   }
 
   /**
-   * Rotate the session key and produce wraps for every recipient with a
-   * registered publicKey. Does NOT publish the new key on `key$`; the caller
-   * (mux) must call `commitRotation` once the wrapped frames are queued under
-   * the old key, otherwise joiners can never decrypt the rekey frame.
-   *
-   * Recipients are passed in as `(clientId, publicKey)` tuples; null/missing
-   * publicKey are reported back in `unwrappedClientIds`.
+   * Does NOT publish on `key$`; the caller must `commitRotation` once the wrapped
+   * frames are queued under the old key, else joiners can't decrypt the rekey frame.
    */
   async rotate(
     sessionId: string,
@@ -150,13 +125,7 @@ export class SessionKeyService extends Disposable {
     return { sessionId, reason, wraps, unwrappedClientIds };
   }
 
-  /**
-   * Wrap the EXISTING key for a single newly-attached client. Used when a
-   * second (or later) joiner attaches mid-session: the key hasn't rotated, so
-   * existing clients don't need to be re-notified, but the newcomer needs a
-   * wrapped copy to decrypt subsequent broadcasts. Caller is responsible for
-   * pushing the unicast control frame.
-   */
+  /** Wrap the EXISTING key for a joiner attaching mid-session, without rotating. */
   async wrapForClient(
     sessionId: string,
     clientId: string,
@@ -184,13 +153,11 @@ export class SessionKeyService extends Disposable {
     this._getOrCreateSubject(sessionId).next(key);
   }
 
-  /** Drop the cached key (e.g. last keyed participant left) and notify. */
   clear(sessionId: string): void {
     this._keys.delete(sessionId);
     this._keySubjects.get(sessionId)?.next(null);
   }
 
-  /** Encode a wrap for JSON delivery as a Control message. */
   static toControlPayload(wrap: ISessionKeyWrap): Record<string, unknown> {
     return {
       type: 'rekey',

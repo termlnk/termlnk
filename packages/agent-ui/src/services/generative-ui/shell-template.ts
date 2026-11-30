@@ -197,7 +197,6 @@ hr { border: none; border-top: 1px solid var(--tm-line, #3e4452); margin: 12px 0
  */
 export function buildThemeCss(theme: ITheme | null): string {
   if (!theme) {
-    // One-Dark fallback — keeps widgets readable before the first theme is loaded
     return ':root {\n  --tm-black: #282c34;\n  --tm-light-grey: #abb2bf;\n  --tm-one-bg: #21252b;\n  --tm-one-bg2: #2c313a;\n  --tm-one-bg3: #353b45;\n  --tm-line: #3e4452;\n  --tm-blue: #61afef;\n  --tm-red: #e06c75;\n  --tm-green: #98c379;\n  --tm-yellow: #e5c07b;\n  --tm-purple: #c678dd;\n  --tm-cyan: #56b6c2;\n  --tm-white: #ffffff;\n}';
   }
   const vars = generateCSSVariables(theme, '--tm');

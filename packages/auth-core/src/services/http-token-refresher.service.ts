@@ -17,8 +17,7 @@ import type { ITokenPair, ITokenRefresher } from '@termlnk/auth';
 import { HttpRequestError } from '@termlnk/auth';
 import { Disposable, ILogService } from '@termlnk/core';
 
-// Minimal subset of fetch we depend on — easier to fake in tests; production uses
-// globalThis.fetch (native on Node 22+, browsers, RN).
+// Subset of fetch we depend on; tests inject a fake.
 export type HttpFetchFn = (url: string, init: {
   method?: string;
   headers?: Record<string, string>;
@@ -54,8 +53,7 @@ interface IRefreshResponseBody {
   refreshTokenExpiresAt: number;
 }
 
-// Never holds the master key or password. A failed refresh propagates upward so
-// TokenManager can fail-soft into "logged out".
+// Never holds the master key or password.
 export class HttpTokenRefresher extends Disposable implements ITokenRefresher {
   private readonly _fetchFn: HttpFetchFn;
 

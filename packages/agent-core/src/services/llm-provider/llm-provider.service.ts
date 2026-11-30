@@ -69,7 +69,6 @@ interface ILegacyProviderConfig {
 }
 
 export class LLMProviderService extends Disposable implements ILLMProviderService {
-  // Runtime cache
   private _builtProviders: ILLMProvider[] = [];
   private _providerConfigs = new Map<string, IProviderUserConfig>();
   private _providerUpdateQueue = new Map<string, Promise<void>>();
@@ -77,7 +76,6 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
   private _customModels: IAICustomModelEntity[] = [];
   private _initialized = false;
 
-  // Observables
   private readonly _providers$ = new BehaviorSubject<IProviderGroup[]>([]);
   readonly providers$: Observable<IProviderGroup[]> = this._providers$.asObservable();
 
@@ -224,17 +222,13 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       name: patch.name ?? existing?.name,
       enabled: patch.enabled ?? existing?.enabled ?? false,
       api: patch.api ?? existing?.api,
-      // Smart-merge: an empty string means "unchanged". The tRPC router
-      // redacts `apiKey` before sending it to the UI, so the edit form
-      // posts back an empty string when the user did not touch the field
-      // — we must keep the existing value in that case.
+      // An empty string means "unchanged": the router redacts apiKey before sending it to the UI.
       apiKey: (typeof patch.apiKey === 'string' && patch.apiKey !== '') ? patch.apiKey : existing?.apiKey,
       baseUrl: patch.baseUrl ?? existing?.baseUrl,
       headers: patch.headers ?? existing?.headers,
       sort: patch.sort ?? existing?.sort,
     };
 
-    // Determine if this is a builtin provider
     const builtinProviders = new Set<string>(getBuiltinProviders());
     const isBuiltin = builtinProviders.has(providerId);
 
@@ -289,7 +283,6 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       throw new Error(`No models found for provider "${providerId}"`);
     }
 
-    // Save fetched models as custom models for this provider
     const builtinProviders = new Set<string>(getBuiltinProviders());
     if (!builtinProviders.has(providerId)) {
       for (const modelId of modelIds) {
@@ -478,7 +471,6 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
     const providers: ILLMProvider[] = [];
     const processedProviderIds = new Set<string>();
 
-    // 1. Built-in providers from pi-ai
     try {
       for (const providerName of getBuiltinProviders()) {
         processedProviderIds.add(providerName);
@@ -510,7 +502,6 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
           return model;
         });
 
-        // Merge custom models for this provider
         const providerCustomModels = customModels
           .filter((cm) => cm.providerId === providerName)
           .map((cm) => buildModelFromCustomDef(providerName, userConfig, this._entityToCustomDef(cm)));
@@ -534,7 +525,6 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       // pi-ai unavailable, skip built-in providers
     }
 
-    // 2. Custom providers (not in pi-ai)
     for (const [providerId, config] of providerConfigs) {
       if (processedProviderIds.has(providerId)) {
         continue;
@@ -558,7 +548,6 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       });
     }
 
-    // Sort providers
     providers.sort((a, b) => a.sort - b.sort);
 
     return providers;
@@ -684,7 +673,6 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
         }
       }
 
-      // Delete legacy keys after successful migration
       await this._configRepository.delete(AI_STORAGE_PROVIDERS_KEY).catch(() => {});
     } catch {
       // Migration is best-effort

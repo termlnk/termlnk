@@ -29,7 +29,6 @@ export class RPCPlugin extends Plugin {
   ) {
     super();
 
-    // Merge the plugin configuration.
     const { ...rest } = merge(
       {},
       defaultPluginConfig,

@@ -91,11 +91,8 @@ export function useSubscriptionManager(): ISubscriptionManager {
 export interface IUseXtermOptions {
   enabled?: boolean;
   /**
-   * Whether xterm should auto-fit to its DOM container via FitAddon and a
-   * ResizeObserver. Defaults to true. Set false on joiner-side views whose
-   * geometry is authoritative from the owner PTY — those views call
-   * `term.resize` directly from inbound resize SessionEvents and must NOT
-   * let the local container size override that.
+   * Set false on joiner-side views whose geometry is authoritative from the
+   * owner PTY; the local container size must not override it.
    */
   autoFit?: boolean;
   onData: (data: string) => void;
@@ -228,9 +225,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
     }
 
     if (rendererEngine === 'webgl') {
-      // @xterm/addon-ligatures requires Node.js APIs (diagnostics_channel via
-      // lru-cache, font-finder via child_process). Dynamic import so the web
-      // build degrades gracefully — ligatures are a nice-to-have.
+      // Requires Node.js APIs; dynamic import so the web build degrades gracefully.
       import('@xterm/addon-ligatures').then(({ LigaturesAddon }) => {
         term.loadAddon(new LigaturesAddon());
       }).catch(() => {});
@@ -258,9 +253,8 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
       ? setupResizeObserver(terminalRef.current, fitAddon)
       : () => {};
 
-    // Re-fit after web fonts load — the initial fit() uses fallback-font
-    // cell metrics which over-count rows. Invalidate xterm's CharSizeService
-    // cache first, otherwise fit() computes identical dimensions and no-ops.
+    // The initial fit() uses fallback-font cell metrics; invalidate xterm's
+    // CharSizeService cache first, otherwise fit() computes identical dimensions.
     let disposeFontsListener: IDisposable | null = null;
     if (autoFit) {
       disposeFontsListener = fromFontFaceSetEvent('loadingdone', () => {
@@ -533,9 +527,7 @@ function createLegacyTerminalInputBinding(
   };
 }
 
-// Invalidate xterm's cached font metrics by toggling fontSize.
-// CharSizeService only re-measures on fontFamily/fontSize option changes,
-// not on web font load — without this, fit() reads stale cell dimensions.
+// CharSizeService only re-measures on fontFamily/fontSize option changes, not on web font load.
 export function invalidateXtermFontMetrics(term: Terminal): void {
   const size = term.options.fontSize;
   if (typeof size === 'number') {

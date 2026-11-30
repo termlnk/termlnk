@@ -84,7 +84,6 @@ export function HostChainTimeline(props: IHostChainTimelineProps) {
 
   return (
     <div className="tm:flex tm:flex-col tm:gap-3">
-      {/* Header: title + usage badge */}
       <div className="tm:flex tm:items-center tm:justify-between">
         <div className="tm:flex tm:flex-col tm:gap-0.5">
           <span className="tm:text-xs tm:font-medium tm:text-white">
@@ -113,11 +112,9 @@ export function HostChainTimeline(props: IHostChainTimelineProps) {
         </span>
       </div>
 
-      {/* Timeline body */}
       <div
         className="tm:rounded-md tm:border tm:border-line/60 tm:bg-black2/40 tm:px-3 tm:py-2"
       >
-        {/* Local node */}
         <TimelineNode variant="local" showTopConnector={false}>
           <div className="tm:flex tm:items-center tm:gap-2 tm:py-0.5 tm:text-xs">
             <span className="tm:font-medium tm:text-white">
@@ -126,7 +123,6 @@ export function HostChainTimeline(props: IHostChainTimelineProps) {
           </div>
         </TimelineNode>
 
-        {/* Bastion nodes */}
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -147,7 +143,6 @@ export function HostChainTimeline(props: IHostChainTimelineProps) {
           </SortableContext>
         </DndContext>
 
-        {/* Add node (hidden when limit reached, replaced by hint) */}
         {!reachedLimit && (
           <AddBastionNode
             availableHosts={availableHosts}
@@ -156,7 +151,6 @@ export function HostChainTimeline(props: IHostChainTimelineProps) {
           />
         )}
 
-        {/* Limit reached hint */}
         {reachedLimit && (
           <TimelineNode variant="add">
             <span className="tm:text-[11px] tm:text-yellow">
@@ -168,7 +162,6 @@ export function HostChainTimeline(props: IHostChainTimelineProps) {
           </TimelineNode>
         )}
 
-        {/* Target node */}
         <TimelineNode variant="target" showBottomConnector={false}>
           <div className="tm:flex tm:items-center tm:gap-2 tm:py-0.5 tm:text-xs">
             <span className="tm:font-medium tm:text-blue">
@@ -184,14 +177,12 @@ export function HostChainTimeline(props: IHostChainTimelineProps) {
         </TimelineNode>
       </div>
 
-      {/* Empty hint when no bastions */}
       {hostChainIds.length === 0 && (
         <FieldDescription>
           {localeService.t('terminal-ui.host-dialog.hostChain.empty')}
         </FieldDescription>
       )}
 
-      {/* Validation error */}
       {chainError && (
         <FieldDescription className="tm:text-red">
           {chainError.startsWith('validation.')

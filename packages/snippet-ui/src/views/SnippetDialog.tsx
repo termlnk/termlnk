@@ -158,7 +158,6 @@ export const SnippetDialog: FC = () => {
 
   return (
     <div className={cn('tm:flex tm:flex-col tm:gap-4 tm:p-4')}>
-      {/* Label */}
       <div className="tm:flex tm:flex-col tm:gap-1.5">
         <label className="tm:text-xs tm:text-grey-fg">{t('snippet-ui.editor.label')}</label>
         <Input
@@ -169,7 +168,6 @@ export const SnippetDialog: FC = () => {
         />
       </div>
 
-      {/* Description */}
       <div className="tm:flex tm:flex-col tm:gap-1.5">
         <label className="tm:text-xs tm:text-grey-fg">{t('snippet-ui.editor.description')}</label>
         <Input
@@ -179,7 +177,6 @@ export const SnippetDialog: FC = () => {
         />
       </div>
 
-      {/* Package */}
       <div className="tm:flex tm:flex-col tm:gap-1.5">
         <label className="tm:text-xs tm:text-grey-fg">{t('snippet-ui.editor.package')}</label>
         <Select value={pid ?? '__none__'} onValueChange={(v) => setPid(v === '__none__' ? undefined : v)}>
@@ -195,7 +192,6 @@ export const SnippetDialog: FC = () => {
         </Select>
       </div>
 
-      {/* Script */}
       <div className="tm:flex tm:flex-col tm:gap-1.5">
         <label className="tm:text-xs tm:text-grey-fg">{t('snippet-ui.editor.script')}</label>
         <Textarea
@@ -207,11 +203,9 @@ export const SnippetDialog: FC = () => {
         />
       </div>
 
-      {/* Targets */}
       <div className="tm:flex tm:flex-col tm:gap-2">
         <span className="tm:text-xs tm:text-grey-fg">{t('snippet-ui.editor.targets')}</span>
 
-        {/* Selected targets */}
         {targetHosts.length > 0 && (
           <div className="tm:flex tm:flex-col tm:gap-1">
             {targetHosts.map((host) => (
@@ -243,7 +237,6 @@ export const SnippetDialog: FC = () => {
           </div>
         )}
 
-        {/* Add target — Popover + Command picker */}
         <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
           <PopoverTrigger asChild disabled={availableHosts.length === 0}>
             <button
@@ -297,7 +290,6 @@ export const SnippetDialog: FC = () => {
         </Popover>
       </div>
 
-      {/* Footer */}
       <div className="tm:flex tm:justify-end tm:gap-2">
         <Button variant="outline" size="sm" onClick={() => snippetDialog.close()}>
           {t('snippet-ui.editor.cancel')}

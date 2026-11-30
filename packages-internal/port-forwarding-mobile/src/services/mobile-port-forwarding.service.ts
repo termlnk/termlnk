@@ -66,10 +66,8 @@ export class MobilePortForwardingService extends Disposable implements IMobilePo
   private readonly _connectionService: IMobileConnectionService;
   private readonly _logService: ILogService;
   private readonly _tunnels = new Map<string, IForwardHandle>();
-  // Re-entrancy guard: while a start awaits the FFI round-trip, `_tunnels` is
-  // still empty so a second startRule(same id) would otherwise pass `_tunnels.has`
-  // and launch a duplicate forward. Tracking the in-flight promise here gives every
-  // concurrent caller the same resolution.
+  // Re-entrancy guard: `_tunnels` is still empty while a start awaits the FFI, so concurrent
+  // startRule(id) callers share this promise instead of launching a duplicate forward.
   private readonly _pendingStarts = new Map<string, Promise<void>>();
   // Byte-counter callbacks from the FFI fire per-packet; batch them so subscribers
   // re-render at most every STATS_FLUSH_MS regardless of native cadence.

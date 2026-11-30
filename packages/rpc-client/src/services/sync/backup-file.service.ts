@@ -16,10 +16,8 @@
 import type { BackupImportMode, IBackupExportFileResult, IBackupFileService, IBackupImportFileResult } from '@termlnk/sync';
 import { IRPCClientService } from '../rpc-client.service';
 
-// Renderer-side facade: pure tRPC forwarding. The backup payload bytes never cross IPC —
-// the main-process route uses the file dialog and fs APIs, returning only a summary
-// (path, counts). Even a transient appearance of ciphertext in the renderer's IPC channel
-// would be unnecessary exposure.
+// The backup payload never crosses IPC: the main-process route uses the file dialog and
+// fs APIs and returns only a summary (path, counts).
 export class BackupFileService implements IBackupFileService {
   constructor(
     @IRPCClientService private readonly _rpcClientService: IRPCClientService

@@ -25,9 +25,6 @@ export interface IThresholdInterceptorFactoryParams {
 type HandlerFn = () => void;
 
 export const ThresholdInterceptorFactory: HTTPInterceptorFnFactory<[Nullable<IThresholdInterceptorFactoryParams>?]> = (params?) => {
-  /**
-   * The local variable to store handles.
-   */
   const handlers: HandlerFn[] = [];
   const ongoingHandlers = new Set<HandlerFn>();
 

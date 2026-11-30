@@ -17,7 +17,6 @@ import type { IDiffHunk, IDiffLine } from './types';
 
 const HUNK_RE = /^@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@(.*)$/;
 
-/** Parse a unified diff text into structured hunks. */
 export function parseUnifiedDiff(text: string): IDiffHunk[] {
   const hunks: IDiffHunk[] = [];
   let current: IDiffHunk | null = null;

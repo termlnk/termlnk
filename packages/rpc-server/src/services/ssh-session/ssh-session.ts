@@ -91,13 +91,7 @@ export class SSHSession extends Disposable implements IDisposable {
     private _cols: number = 80,
     private _rows: number = 24,
     private _password: Nullable<string>,
-    /**
-     * Optional remote command to execute instead of opening a plain shell.
-     * When non-null, the session opens an `exec` channel with a PTY allocated
-     * and runs this command — used by shell-integration bootstrap (provisions
-     * hooks on disk then execs the user's interactive shell). When null, the
-     * session opens a regular interactive shell channel (legacy path).
-     */
+    /** When non-null, runs in an `exec` channel with a PTY instead of a plain shell (shell-integration bootstrap). */
     private readonly _bootstrapCommand: Nullable<string>,
     // Caller-supplied override for the post-shell run-script.
     //   undefined → inherit host.settings.runScript
@@ -116,10 +110,8 @@ export class SSHSession extends Disposable implements IDisposable {
   }
 
   /**
-   * Attach a host chain handle. The session takes ownership and disposes it
-   * on close. Must be called before `socket.connect` so hop events flow from
-   * `chain.hopEvent$` into `session.event$`. Status advances to CONNECTING
-   * immediately so subscribers see progress before the target socket connects.
+   * Takes ownership of the chain. Must be called before `socket.connect` so hop
+   * events flow from `chain.hopEvent$` into `session.event$`.
    */
   attachHostChain(chain: IHostChainHandle): void {
     if (this._hostChain) {
@@ -137,7 +129,6 @@ export class SSHSession extends Disposable implements IDisposable {
     this._setStatus(SSHSessionStatus.CONNECTING);
   }
 
-  /** Surface a failed chain build as a session-level error. */
   markChainFailed(err: Error): void {
     const message = formatSocketError(err as Error & { code?: string; level?: string });
     this._error$.next(message);
@@ -181,10 +172,7 @@ export class SSHSession extends Disposable implements IDisposable {
     return this._rows;
   }
 
-  /**
-   * One-shot remote exec on the shared multiplexed socket (no PTY).
-   * Used by project Git / fs helpers; does not touch the interactive shell channel.
-   */
+  /** One-shot exec without a PTY; does not touch the interactive shell channel. */
   async execCommand(command: string): Promise<ISSHExecResult> {
     if (this._status$.getValue() !== SSHSessionStatus.READY) {
       throw new Error(`SSH session ${this._sessionId} is not ready`);
@@ -439,7 +427,6 @@ export class SSHSession extends Disposable implements IDisposable {
       this._closed = true;
       this._x11Disposables.dispose();
       this._connected$.next(false);
-      // Release socket reference when session closes
       this.releaseSocketRef();
       this._setStatus(SSHSessionStatus.CLOSED);
     })));
@@ -592,9 +579,7 @@ export class SSHSession extends Disposable implements IDisposable {
     })));
   }
 
-  // Bridges the socket service's host-key verifier to the renderer: emits a host_key_verify
-  // event and resolves once respondHostKeyVerify arrives. Classification and known-hosts
-  // persistence are owned by SSHSocketService.
+  // Resolves once respondHostKeyVerify arrives; classification and known-hosts persistence live in SSHSocketService.
   promptHostKey(info: IHostKeyPromptInfo): Promise<HostKeyVerifyAction> {
     return new Promise<HostKeyVerifyAction>((resolve) => {
       this._pendingHostKeyRespond = resolve;

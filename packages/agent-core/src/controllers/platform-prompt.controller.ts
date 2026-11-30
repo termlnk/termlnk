@@ -48,7 +48,6 @@ export class PlatformPromptController extends Disposable {
   }
 
   private _initialize(): void {
-    // Watch platform context changes
     this.disposeWithMe(
       this._platformContext.context$.pipe(
         map((ctx) => ctx.platform),
@@ -59,7 +58,6 @@ export class PlatformPromptController extends Disposable {
       })
     );
 
-    // Register dynamic environment context section (always active)
     this.disposeWithMe(
       this._systemPrompt.registerSection({
         id: PROMPT_SECTION.PLATFORM_CONTEXT,
@@ -76,7 +74,6 @@ export class PlatformPromptController extends Disposable {
     }
     this._currentSectionIds = [];
 
-    // Register current platform section
     const match = PLATFORM_SECTION_MAP[platform];
     if (match) {
       this._systemPrompt.registerSection({

@@ -38,11 +38,8 @@ export class SingleInstanceController extends Disposable {
       })
     );
 
-    // Both events ask us to surface the already-running instance's main window:
-    // `second-instance` fires when the single-instance lock rejects a relaunch;
-    // `activate` fires when macOS reopens the app (e.g. clicking the Dock icon).
-    // Without the `activate` handler the Dock icon click is a no-op once the
-    // window has been closed to tray, since close-to-tray also hides the Dock.
+    // `second-instance`: a relaunch was rejected by the lock; `activate`: macOS Dock reopen.
+    // Close-to-tray also hides the Dock, so without `activate` the Dock click is a no-op.
     this.disposeWithMe(
       fromEvent(app, 'second-instance').subscribe(() => this._revealMainWindow())
     );

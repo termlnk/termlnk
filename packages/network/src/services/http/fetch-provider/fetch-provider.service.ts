@@ -16,23 +16,9 @@
 import { createIdentifier } from '@termlnk/core';
 
 /**
- * IFetchProvider — pluggable fetch implementation injected via DI.
- *
- * The default `DefaultFetchProvider` forwards to `globalThis.fetch` — a no-op
- * indirection that keeps `@termlnk/network` browser/Node-isomorphic and free
- * of undici / socks dependencies.
- *
- * Node-only deployments (electron main, web-server) override this binding
- * via `NetworkPlugin`'s `override` config to inject a fetch implementation
- * that routes traffic through SOCKS5 / HTTP proxies (see agent-core's
- * NodeProxyFetchProvider, built on undici + socks). Keeping proxy logic in
- * the caller's package means @termlnk/network never imports node-only
- * modules and stays usable from browser SPA bundles.
- *
- * Implementations must obey the standard `fetch` shape: returning a Response
- * resolved with the HTTP status the upstream server actually returned, and
- * propagating AbortSignal cancellation. Anything more exotic (request
- * tracing, retry logic, etc.) belongs in HTTP interceptors instead.
+ * Node-only deployments override this binding via `NetworkPlugin`'s `override` config to route
+ * traffic through proxies, so @termlnk/network never imports node-only modules.
+ * Implementations must keep standard `fetch` semantics (upstream status, AbortSignal).
  */
 export interface IFetchProvider {
   fetch: typeof fetch;
@@ -40,11 +26,6 @@ export interface IFetchProvider {
 
 export const IFetchProvider = createIdentifier<IFetchProvider>('network.fetch-provider');
 
-/**
- * Default implementation — straight passthrough to `globalThis.fetch`.
- * Browsers and Node 18+ both ship a global `fetch`, so this works as the
- * fallback in any environment without imposing a polyfill requirement.
- */
 export class DefaultFetchProvider implements IFetchProvider {
   readonly fetch: typeof fetch = (input, init) => globalThis.fetch(input as RequestInfo, init);
 }

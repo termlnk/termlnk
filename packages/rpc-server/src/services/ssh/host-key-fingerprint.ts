@@ -16,8 +16,7 @@
 import type { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 
-// OpenSSH SHA256 fingerprint of an SSH wire public key. Shared by every producer so the
-// padding/prefix stay identical — mismatches surface as phantom "changed" host-key alerts.
+// Shared by every producer: padding/prefix mismatches surface as phantom "changed" host-key alerts.
 export function sha256Fingerprint(sshWireKey: Buffer): string {
   const digest = createHash('sha256').update(sshWireKey).digest('base64').replace(/=+$/, '');
   return `SHA256:${digest}`;

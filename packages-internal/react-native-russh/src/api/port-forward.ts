@@ -13,8 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-// TypeScript facade for the Rust port forwarding API.
-
 export interface ILocalForwardConfig {
   readonly bindAddress: string;
   readonly bindPort: number;

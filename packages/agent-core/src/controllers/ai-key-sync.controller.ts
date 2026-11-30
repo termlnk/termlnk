@@ -16,9 +16,7 @@
 import { IAIAgentService, ILLMProviderService } from '@termlnk/agent';
 import { Disposable, ILogService } from '@termlnk/core';
 
-// Pushes the active provider's apiKey into AIAgentService entirely within the main process,
-// so the key never crosses the IPC boundary. The renderer-side controller only forwards
-// model selection.
+// Keeps the apiKey inside the main process so it never crosses the IPC boundary.
 export class AIKeySyncController extends Disposable {
   constructor(
     @ILLMProviderService private readonly _providerService: ILLMProviderService,

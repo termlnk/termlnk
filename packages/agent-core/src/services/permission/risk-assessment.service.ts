@@ -26,10 +26,7 @@ import { evaluateCommandRisk } from '../../common/danger-patterns';
 /** SSH-critical commands escalated even when isDestructive on the tool is false. */
 const SSH_CRITICAL_PATTERN = /\b(shutdown|reboot|halt|poweroff|init\s+[06])\b/i;
 
-/**
- * Compound command leaders whose first sub-command is part of the prefix
- * suggestion (e.g. "git push", "docker rm", "sudo rm").
- */
+/** Leaders whose first sub-command is part of the prefix suggestion (e.g. "git push", "sudo rm"). */
 const COMPOUND_LEADERS = new Set([
   'git',
   'docker',
@@ -52,7 +49,7 @@ export class RiskAssessmentService extends Disposable implements IRiskAssessment
     category: AgentToolCategory,
     metadata?: IGuardMetadata
   ): IRiskAssessment {
-    // MCP: trust user configuration (Q5=C). Read-only hint upgrades to safe.
+    // MCP: trust user configuration; read-only hint upgrades to safe.
     if (category === 'mcp') {
       return {
         level: 'safe',
@@ -60,7 +57,7 @@ export class RiskAssessmentService extends Disposable implements IRiskAssessment
       };
     }
 
-    // Skill: cautious by default (Q5=C).
+    // Skill: cautious by default.
     if (category === 'skill') {
       return { level: 'caution', reason: 'skill.default-caution' };
     }
@@ -70,7 +67,6 @@ export class RiskAssessmentService extends Disposable implements IRiskAssessment
       return this._evaluateTerminalCommand(input, metadata);
     }
 
-    // Other built-in tools: derive from IAgentTool metadata.
     if (metadata?.isDestructive) {
       return { level: 'dangerous', reason: 'tool.destructive' };
     }

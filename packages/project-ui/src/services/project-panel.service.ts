@@ -26,11 +26,8 @@ import { collectDirPaths } from '../views/project/diff-tree';
 export type ProjectDiffViewMode = 'tree' | 'flat';
 
 /**
- * Model behind both faces of the project panel (Changes and Files).
- *
- * It lives in DI rather than in component state because the two views are
- * separate side-panel tabs: keeping the collapse set, the selection and the
- * fetched git state here is what makes switching tabs lossless.
+ * Lives in DI rather than component state so switching between the Changes and
+ * Files tabs keeps the collapse set, selection and fetched git state.
  */
 export interface IProjectPanelService {
   readonly context$: Observable<Nullable<IProjectContext>>;

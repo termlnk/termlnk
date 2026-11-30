@@ -26,7 +26,6 @@ export interface IToolInputHighlight {
   value: string;
 }
 
-/** A tool invocation pending user approval. */
 export interface IAgentToolPermissionRequest {
   id: string;
   sessionId: string;
@@ -34,11 +33,7 @@ export interface IAgentToolPermissionRequest {
   toolName: string;
   toolDisplayName?: string;
   toolCategory: AgentToolCategory;
-  /**
-   * Original tool input. Marked optional so the type round-trips cleanly through
-   * the tRPC zod-inferred shape (which renders unknown fields as optional). The
-   * service always populates it.
-   */
+  /** Optional only so the type round-trips through the tRPC zod-inferred shape; always populated. */
   input?: unknown;
   highlight?: IToolInputHighlight;
   riskLevel: ToolRiskLevel;
@@ -53,7 +48,6 @@ export interface ISuggestedRule {
   label: string;
   /** Pattern; undefined means tool-wide (no argument matching). */
   pattern?: string;
-  /** Field to match against (e.g. 'command', 'path'). */
   matchField?: string;
   decision: ToolPermissionDecision;
 }
@@ -62,13 +56,9 @@ export interface IAgentToolPermissionResponse {
   requestId: string;
   decision: ToolPermissionDecision;
   scope: ToolPermissionScope;
-  /**
-   * When user picks "Allow always", this rule is persisted. The scope of the
-   * persisted rule comes from the outer scope field above (so 'once' means no
-   * rule).
-   */
+  /** Persisted on "Allow always"; its scope comes from the outer `scope` field ('once' means no rule). */
   rule?: Omit<IPermissionRuleInput, 'scope'>;
-  /** When user edits the input before approval (D1 borrowed from openclaude). */
+  /** Set when the user edits the input before approval. */
   updatedInput?: unknown;
 }
 

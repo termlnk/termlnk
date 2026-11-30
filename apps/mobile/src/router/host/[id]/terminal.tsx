@@ -56,7 +56,6 @@ export default function TerminalScreen() {
   // react-native-webview 14/15 types default the props generic to `undefined`, which collapses
   // WebViewProps to `never`; pass `object` explicitly (fixed upstream in 16).
   const webviewRef = useRef<WebView<object>>(null);
-  // Tracks whether the soft keyboard (xterm textarea focus) is currently raised.
   const keyboardVisibleRef = useRef(true);
   const terminalReadyRef = useRef(false);
 
@@ -87,10 +86,8 @@ export default function TerminalScreen() {
   }, [termConfig]);
 
   useEffect(() => {
-    // PreferencesBootGate ensures the prefs service is already loaded, so a
-    // synchronous get() is safe. We seed the WebView HTML ONCE from the
-    // resolved theme; further theme changes fan out via injectJavaScript so
-    // the live session isn't destroyed.
+    // Safe synchronously: PreferencesBootGate preloads prefs. Seed once; later theme
+    // changes go through injectJavaScript so the live session survives.
     const p = prefsService.get();
     const initialOSScheme = Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
     const effectiveThemeName = resolveEffectiveThemeName(p.themeMode, initialOSScheme, p.darkThemeName, p.lightThemeName);
@@ -107,9 +104,8 @@ export default function TerminalScreen() {
     setDisplayFontSize(p.terminalFontSize);
   }, [prefsService]);
 
-  // Live-swap the terminal palette when the user changes mode/slot preferences
-  // or when the OS scheme flips under Auto mode. Never mutates termConfig
-  // (which would invalidate xtermHtml and reload the WebView).
+  // Live-swap the palette on preference or OS scheme changes without touching termConfig
+  // (that would reload the WebView).
   const osScheme = useColorScheme();
   const prefs = useObservable(prefsService.prefs$, prefsService.get());
   const activeSlot = resolveEffectiveMode(prefs.themeMode, osScheme === 'dark' ? 'dark' : 'light');
@@ -135,7 +131,6 @@ export default function TerminalScreen() {
     }
   }, [effectiveThemeName, termConfig]);
 
-  // Font-size changes persist and apply live to the running terminal.
   const onFontDelta = useCallback((delta: number) => {
     setDisplayFontSize((prev) => {
       const next = Math.min(22, Math.max(9, prev + delta));
@@ -168,12 +163,8 @@ export default function TerminalScreen() {
     webviewRef.current?.injectJavaScript(`window.__termlnkTerm.write(${JSON.stringify(b64)}); true;`);
   }, []);
 
-  // Live theme switch from the in-terminal picker: only accept themes that
-  // match the active slot's type. Cross-type picks (e.g. selecting a light
-  // theme while Auto+OS=dark) would either silently write the opposite slot
-  // (confusing — no immediate visual change) or force a mode switch (an
-  // overreach for a single tap). We reject them instead; the picker itself
-  // should filter to prevent this from ever happening.
+  // Only accept themes matching the active slot's type; a cross-type pick would either
+  // write the hidden slot or force a mode switch.
   const onSetThemeLive = useCallback((themeName: string) => {
     const theme = THEME_MAP.get(themeName);
     if (!theme) {
@@ -194,7 +185,6 @@ export default function TerminalScreen() {
     }
   }, [prefsService, activeSlot]);
 
-  // Subscribe to the public hosts stream for the row metadata (label, addr, port).
   useEffect(() => {
     const sub = pull.hosts$.subscribe((hosts) => {
       setHost(hosts.find((h) => h.id === id) ?? null);

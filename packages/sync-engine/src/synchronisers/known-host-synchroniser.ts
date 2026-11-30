@@ -73,8 +73,6 @@ export class KnownHostSynchroniser extends RxDisposable implements IResourceSync
     this._status$.next(SynchroniserStatus.ApplyingPatch);
     this._applyingPatch = true;
     try {
-      // Per-item tolerance: one bad row (stale ciphertext, malformed payload) must not
-      // block the rest of the batch. The caller decides how to treat the failures.
       return await applyPatchItems(patch, RESOURCE_ID, (item) => this._applyOne(item));
     } finally {
       this._applyingPatch = false;

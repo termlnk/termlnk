@@ -15,9 +15,5 @@
 
 import { z } from 'zod';
 
-/**
- * Terminal persistence payload passes through as an opaque JSON blob —
- * its shape (`IPersistedTerminalStateV2`) lives in `@termlnk/terminal-ui`
- * and is enforced there; this layer only guarantees serializable content.
- */
+/** Opaque here; the shape (`IPersistedTerminalStateV2`) is enforced in `@termlnk/terminal-ui`. */
 export const terminalSessionBackupDataSchema = z.unknown();

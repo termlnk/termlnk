@@ -176,9 +176,7 @@ class MobileSshSession extends Disposable implements IMobileSshSession {
 
   private readonly _onShellEvent = (ev: ShellListenerEvent): void => {
     if ('kind' in ev) {
-      // Dropped notice — surface as control message in the output stream so
-      // the UI can render a "lost N..M bytes" banner if it wants. v1 just
-      // forwards the seq range as text.
+      // Surface dropped notices as a control message in the output stream.
       this._emitShellOutput(`\r\n[termlnk] dropped seq ${ev.fromSeq}..${ev.toSeq}\r\n`);
       return;
     }

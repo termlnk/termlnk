@@ -16,12 +16,9 @@
 import type { ITokenPair } from '../models/session';
 import { createIdentifier } from '@termlnk/core';
 
-// Token persistence abstraction. Implementations must store ciphertext on disk; the
-// main-process implementation reuses ISecretCipherService (OS keystore). Tests can use a
-// pure in-memory map. Tokens never cross IPC.
+// Implementations must store ciphertext on disk. Tokens never cross IPC.
 export interface ITokenStorageService {
   save(tokens: ITokenPair): Promise<void>;
-  // Returns null when no token is stored.
   load(): Promise<ITokenPair | null>;
   clear(): Promise<void>;
 }

@@ -29,11 +29,8 @@ import { IMobileSecretCipherService } from './mobile-secret-cipher.service';
 const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder();
 
-// JSON columns use drizzle json mode (stringify on write, parse on read) to stay
-// symmetric with the desktop schema. Sync payloads normally carry these fields
-// decoded, but payloads produced by older mobile builds — and local callers that
-// still pre-stringify — hand us raw JSON strings; decode them so the json-mode
-// column does not double-encode.
+// Payloads from older mobile builds (and local callers that pre-stringify) carry raw JSON strings;
+// decode them so the json-mode column does not double-encode.
 function decodeJsonColumn(value: unknown): unknown {
   if (typeof value !== 'string') {
     return value ?? null;

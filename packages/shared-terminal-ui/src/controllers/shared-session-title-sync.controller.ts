@@ -23,21 +23,11 @@ import { combineLatest, takeUntil } from 'rxjs';
 const TITLE_DEBOUNCE_MS = 200;
 
 /**
- * Renderer-side title forwarder for owner-side shared sessions.
- *
- * The owner's local PTY emits OSC 0/1/2 on every prompt, so its visible tab
- * title shifts on every command. This controller watches ITerminalUIService's
- * tab list, picks out sessions that are currently being shared, and forwards
- * each new title to the main process via ISharedSessionService.setSessionTitle.
- * The daemon broadcasts the new title to every joiner via a session_metadata
- * SessionEvent so their tab UI stays in sync.
- *
- * Per-session debouncing (200ms) prevents OSC spam.
+ * Forwards owner-side tab titles of shared sessions to joiners. Debounced per
+ * session because OSC 0/1/2 titles change on every prompt.
  */
 export class SharedSessionTitleSyncController extends RxDisposable {
-  /** Last value we successfully pushed, per sessionId. Avoids redundant RPCs. */
   private readonly _lastSent = new Map<string, string>();
-  /** Pending debounce timers, per sessionId. */
   private readonly _pendingTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
@@ -67,7 +57,6 @@ export class SharedSessionTitleSyncController extends RxDisposable {
       .pipe(takeUntil(this.dispose$))
       .subscribe(([sessions, shareable]) => {
         const sharedSet = sharedSessionIds(shareable);
-        // For every currently-shared session, schedule a debounced title push.
         for (const session of sessions) {
           if (!sharedSet.has(session.id)) {
             continue;
@@ -81,10 +70,7 @@ export class SharedSessionTitleSyncController extends RxDisposable {
           }
           this._scheduleTitlePush(shared, session.id, title);
         }
-        // A session that stopped being shared shouldn't keep accumulating
-        // stale pending timers — drop them and forget the last-sent value so
-        // a future re-share with the same visible title still pushes once
-        // (otherwise the same-value dedupe guard would silently swallow it).
+        // Forget the last-sent value so a re-share with the same title still pushes once.
         for (const sid of [...this._pendingTimers.keys()]) {
           if (!sharedSet.has(sid)) {
             clearTimeout(this._pendingTimers.get(sid)!);
@@ -132,9 +118,7 @@ function sharedSessionIds(shareable: readonly IShareableSession[]): Set<string> 
 }
 
 function sessionTitleOf(session: ITerminalSession): string | undefined {
-  // Prefer the OSC-driven user-facing title; fall back to host name from
-  // the registry, which matches what TerminalTabBar shows in the absence of
-  // an OSC title (so joiners see the same string as the owner's tab).
+  // Host-name fallback matches what TerminalTabBar shows without an OSC title.
   if (session.title && session.title.length > 0) {
     return session.title;
   }

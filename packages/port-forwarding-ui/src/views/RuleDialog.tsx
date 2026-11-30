@@ -42,8 +42,7 @@ export function RuleDialog() {
 
   const editingRule = useRule(state.mode === 'edit' ? state.ruleId ?? null : null);
   // Each PortForwardingType keeps its own working copy so switching tabs
-  // doesn't bleed Remote-shaped data into a Local/Dynamic form. Switching
-  // back restores whatever the user had left in that tab.
+  // doesn't bleed Remote-shaped data into a Local/Dynamic form.
   const [forms, setForms] = useState<FormsByType>(EMPTY_FORMS);
   const [activeType, setActiveType] = useState<PortForwardingType>(PortForwardingType.LOCAL);
   const [busy, setBusy] = useState(false);
@@ -51,9 +50,7 @@ export function RuleDialog() {
 
   const current = forms[activeType];
 
-  // Reset whenever the dialog target changes. Edit mode seeds only the rule's
-  // own type; the other tabs stay empty until the user fills them in (and only
-  // get persisted when the user actually switches+saves there).
+  // Reset whenever the dialog target changes; edit mode seeds only the rule's own type.
   const resetKey = state.open
     ? `${state.mode}:${state.ruleId ?? ''}:${state.initialType ?? ''}:${editingRule?.id ?? ''}`
     : '';

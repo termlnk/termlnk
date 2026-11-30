@@ -72,7 +72,6 @@ export class TerminalUIService extends Disposable implements ITerminalUIService 
     };
     this._sessions$.next([...sessions, newSession]);
 
-    // Auto-select if it's the first session
     if (sessions.length === 0) {
       this._activeSessionId$.next(session.id);
     }
@@ -82,7 +81,6 @@ export class TerminalUIService extends Disposable implements ITerminalUIService 
     const sessions = this._sessions$.value.filter((s) => s.id !== sessionId);
     this._sessions$.next(sessions);
 
-    // If the active session was removed, select another one
     if (this._activeSessionId$.value === sessionId) {
       this._activeSessionId$.next(sessions.length > 0 ? sessions[0].id : null);
     }

@@ -15,8 +15,6 @@
 
 import type { ISyncPatchApplyFailure, ISyncPatchApplyResult, ISyncPatchItem, SyncResourceId } from '@termlnk/sync';
 
-// Shared applyPatch loop for every resource synchroniser: route items of the matching
-// resource through `applyOne`, collecting per-item failures instead of aborting the batch.
 // A single undecryptable row (e.g. ciphertext written under a previous master key) must
 // not block the remaining rows; the caller decides whether failures are skippable (normal
 // pull) or fatal (rekey pre-flight).

@@ -30,7 +30,6 @@ export function ThemePreview({ theme }: IThemePreviewProps) {
         borderColor: base_30.line,
       }}
     >
-      {/* 标题栏 */}
       <div
         className="tm:flex tm:items-center tm:gap-2 tm:px-3 tm:py-2"
         style={{ backgroundColor: base_30.black }}
@@ -45,9 +44,7 @@ export function ThemePreview({ theme }: IThemePreviewProps) {
         </span>
       </div>
 
-      {/* 内容区 */}
       <div className="tm:space-y-3 tm:p-4">
-        {/* 代码预览 */}
         <div
           className="tm:rounded-sm tm:p-3 tm:font-mono tm:text-sm"
           style={{ backgroundColor: base_30.one_bg }}
@@ -80,7 +77,6 @@ export function ThemePreview({ theme }: IThemePreviewProps) {
           </div>
         </div>
 
-        {/* UI 元素预览 */}
         <div className="tm:flex tm:flex-wrap tm:gap-2">
           <button
             className="tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-sm"
@@ -111,7 +107,6 @@ export function ThemePreview({ theme }: IThemePreviewProps) {
           </button>
         </div>
 
-        {/* 颜色色板 */}
         <div className="tm:flex tm:gap-1">
           {[
             base_30.red,

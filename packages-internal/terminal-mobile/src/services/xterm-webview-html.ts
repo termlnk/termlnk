@@ -28,10 +28,8 @@ export interface IXtermWebViewConfig {
 
 const DEFAULT_THEME: IXtermTheme = base46ToXterm(oneDark);
 
-// Defensive escape for content embedded inside <script> / <style>. The bundle and CSS
-// currently contain no `</script>` / `</style>` sequence, but masking `</` to `<\/`
-// keeps the HTML parser safe if a future build introduces one — the backslash is a
-// no-op inside a JS string literal and is ignored by the CSS tokenizer.
+// Mask `</` as `<\/` so a future bundle containing `</script>` / `</style>` cannot break the
+// HTML parser; the backslash is a no-op in JS strings and ignored by the CSS tokenizer.
 function escapeForHtmlInline(source: string): string {
   return source.replace(/<\//g, '<\\/');
 }

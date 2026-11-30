@@ -67,15 +67,12 @@ export class FileTransferService extends Disposable implements IFileTransferServ
       return;
     }
 
-    // Emit cancelled event so the UI can react
     const subject = this._eventSubjects.get(sessionId);
     if (subject) {
       subject.next({ type: FileTransferEventType.CANCELLED, protocol: 'zmodem' });
     }
 
-    // Remove old middlewares (cancels any active transfer),
-    // then re-add fresh ones. Keep the subject alive so the
-    // client subscription continues to work for future transfers.
+    // Keep the subject alive so the client subscription survives for future transfers.
     session.middlewareStack.remove('trzsz');
     session.middlewareStack.remove('zmodem');
     this._reinitMiddlewares(sessionId, session);

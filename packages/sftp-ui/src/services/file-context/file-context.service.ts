@@ -29,8 +29,7 @@ export interface IFileContextTarget {
 
 /**
  * Holds the right-clicked file target so file-menu commands (DI layer) can act
- * on it without receiving params. The pane sets the target before triggering
- * the context menu; commands read it here. Mirrors IHostExplorerService.
+ * on it without receiving params.
  */
 export class FileContextService extends Disposable {
   private readonly _target$ = new BehaviorSubject<IFileContextTarget | null>(null);

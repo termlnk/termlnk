@@ -111,7 +111,6 @@ export function HostExplorer() {
         insertionIndex = target.item.getItemData().sort + 1;
       }
 
-      // 收集需要刷新的父节点（源父节点 + 目标父节点）
       const parentsToRefresh = new Set<string>();
       parentsToRefresh.add(targetParentId);
       for (const item of items) {
@@ -127,7 +126,6 @@ export function HostExplorer() {
         console.error('[HostExplorer] onDrop move failed:', err);
       }
 
-      // 放入文件夹时，确保目标展开以显示结果
       if (!isOrderedTarget && target.item.isFolder() && !target.item.isExpanded()) {
         target.item.expand();
       }
@@ -209,11 +207,9 @@ export function HostExplorer() {
   }, [focusedItem, hostExplorerService, tree]);
 
   useEffect(() => {
-    // A cloud-sync pull writes many rows in one burst, emitting one changed$ per
-    // row. `debounceTime` would keep only the last event and drop the rest, so the
-    // tree stays empty after the first sync. Buffer the burst (closing 50ms after
-    // it goes quiet) and refresh every affected node instead. `share` keeps the
-    // single tRPC subscription shared between the buffer and its closing notifier.
+    // A cloud-sync pull emits one changed$ per row in a burst; `debounceTime` alone
+    // would drop all but the last event, so buffer the burst and refresh every
+    // affected node. `share` keeps one tRPC subscription for buffer and notifier.
     const changed$ = hostsManagerService.onChanged$().pipe(share());
     const subscription = changed$.pipe(
       buffer(changed$.pipe(debounceTime(50))),
@@ -316,11 +312,9 @@ export function HostExplorer() {
   };
 
   const refresh = async () => {
-    // 递归刷新所有已展开的节点及其子节点
     const refreshItem = async (item: ItemInstance<HostItem>) => {
       await item.invalidateItemData();
       await item.invalidateChildrenIds();
-      // 如果节点已展开，递归刷新其子节点
       if (item.isExpanded()) {
         const children = item.getChildren();
         for (const child of children) {

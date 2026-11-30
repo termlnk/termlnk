@@ -17,12 +17,8 @@ import type { IBrowserFileTransferService } from '@termlnk/sftp-ui';
 import { Disposable, ILogService } from '@termlnk/core';
 import { IRPCClientService } from '@termlnk/rpc-client';
 
-// Browser-side IBrowserFileTransferService backed by sftp.writeFile / sftp.readFile.
-// Each call serializes the whole file as base64 inside one tRPC mutation/query body,
-// so memory peaks at ~1.5x the file size on both ends. The ceiling is a self-imposed
-// guard until the streaming SFTP procedure lands; it also stays clear of typical
-// reverse-proxy defaults (nginx client_max_body_size 1m, etc.). tRPC's standalone
-// adapter and Caddy v2 do not cap body size by themselves.
+// Each file travels as base64 in a single tRPC body (~1.5x memory on both ends),
+// so the size is capped.
 const MAX_BYTES_PER_FILE = 4 * 1024 * 1024;
 
 export class BrowserFileTransferService extends Disposable implements IBrowserFileTransferService {
@@ -67,9 +63,7 @@ export class BrowserFileTransferService extends Disposable implements IBrowserFi
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    // requestAnimationFrame keeps the URL alive long enough for the browser
-    // to start the download — cheaper than queueing a setTimeout and lets
-    // GC reclaim the Blob immediately after the next paint.
+    // Keep the URL alive until the browser has started the download.
     requestAnimationFrame(() => {
       URL.revokeObjectURL(url);
     });
@@ -84,9 +78,7 @@ interface ITrpcClientLike {
 }
 
 async function pickFilesFromBrowser(): Promise<File[]> {
-  // Each invocation creates a fresh hidden input — reusing one across calls
-  // breaks Chrome's "same file twice" detection (no `change` event the
-  // second time).
+  // A fresh input per call: reusing one suppresses Chrome's `change` for the same file twice.
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -102,11 +94,9 @@ async function pickFilesFromBrowser(): Promise<File[]> {
       cleanup();
       resolve(files);
     }, { once: true });
-    // Browsers don't dispatch "cancel" on every platform; rely on focus
-    // returning to the window as a heuristic for "user dismissed".
+    // `cancel` is not dispatched on every platform; focus returning means dismissed.
     window.addEventListener('focus', () => {
-      // Wait a tick — change fires *before* focus on success, so if change
-      // already resolved we leave it alone.
+      // `change` fires before `focus` on success.
       setTimeout(() => {
         if (!resolved) {
           cleanup();
@@ -125,7 +115,6 @@ async function readFileAsBase64(file: File): Promise<string> {
     reader.onerror = () => reject(reader.error ?? new Error('FileReader error'));
     reader.onload = () => {
       const result = reader.result as string;
-      // FileReader.readAsDataURL returns "data:<mime>;base64,<payload>".
       const commaIdx = result.indexOf(',');
       resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
     };

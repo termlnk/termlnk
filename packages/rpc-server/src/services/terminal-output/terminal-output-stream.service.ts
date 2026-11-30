@@ -39,10 +39,8 @@ export interface ITerminalOutputStreamHandle extends IDisposable {
 
 export interface ITerminalOutputStreamService extends IDisposable {
   /**
-   * Attach a sink to a session's output stream. When the session is not
-   * registered yet — the renderer may open the stream before the backend
-   * finishes recreating a restored session — waits for its creation event
-   * and rejects with "not found" only if it never appears.
+   * Waits for an unregistered session's creation event (the renderer may open before a restored
+   * session is recreated) and rejects with "not found" only if it never appears.
    */
   open(source: TerminalOutputSourceType, sessionId: string, sink: ITerminalOutputSink): Promise<ITerminalOutputStreamHandle>;
 }
@@ -441,10 +439,8 @@ export class TerminalOutputStreamService extends Disposable implements ITerminal
       return existing;
     }
 
-    // The lookup above and the subscription inside firstValueFrom happen in
-    // the same synchronous run, so a creation event cannot slip through.
-    // Session services register the session before notifying, so the event
-    // guarantees the follow-up lookup succeeds.
+    // Lookup and subscription happen in the same synchronous run, so a creation event cannot slip through.
+    // Session services register before notifying, so the follow-up lookup succeeds.
     await firstValueFrom(
       this._sessionNotifyService.sessionCreated$.pipe(
         filter((event) => event.sessionId === sessionId),

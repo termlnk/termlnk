@@ -77,8 +77,6 @@ export class HostSynchroniser extends RxDisposable implements IResourceSynchroni
     this._status$.next(SynchroniserStatus.ApplyingPatch);
     this._applyingPatch = true;
     try {
-      // Per-item tolerance: one bad row (stale ciphertext, malformed payload) must not
-      // block the rest of the batch. The caller decides how to treat the failures.
       return await applyPatchItems(patch, RESOURCE_ID, (item) => this._applyOne(item));
     } finally {
       this._applyingPatch = false;
@@ -91,9 +89,8 @@ export class HostSynchroniser extends RxDisposable implements IResourceSynchroni
   }
 
   async onPushAccepted(detail: IPushAcceptedDetail): Promise<void> {
-    // Row-level meta: server-assigned version stamped on the row identified by entityId.
-    // This is what frees buildInitialSnapshot from re-enqueueing the same host on every
-    // restart, and what gives the next _handleLocalChange a non-null baseVersion.
+    // Persisting the server version stops buildInitialSnapshot re-enqueueing the host and gives
+    // the next _handleLocalChange a non-null baseVersion.
     await this._rowMetaRepo.upsert({
       resource: RESOURCE_ID,
       entityId: detail.entityId,
@@ -103,9 +100,8 @@ export class HostSynchroniser extends RxDisposable implements IResourceSynchroni
   }
 
   async reconcileGhostMeta(serverEntityIds: ReadonlySet<string>): Promise<void> {
-    // Drop any local row meta that the server no longer holds. Without this, an old meta
-    // entry keeps buildInitialSnapshot from re-enqueueing the corresponding local host —
-    // exactly the scenario that left mac stuck after a cloud-side reset of sync_objects.
+    // Drop local row meta the server no longer holds; stale meta keeps buildInitialSnapshot
+    // from re-enqueueing the local host (e.g. after a cloud-side reset).
     const all = await this._rowMetaRepo.getAll(RESOURCE_ID);
     for (const meta of all) {
       if (!serverEntityIds.has(meta.entityId)) {
@@ -186,10 +182,8 @@ export class HostSynchroniser extends RxDisposable implements IResourceSynchroni
       await this._outboxService.enqueue(this._buildUpsertMutation(row, baseVersion));
     } catch (err) {
       if (!this._cryptoService.available) {
-        // Master key was locked when the change fired — encrypt() threw and the mutation
-        // never reached the outbox. Surface this through status$; SyncService translates it
-        // to ISyncError.code = 'master_key_locked' so the UI prompts re-login. Once the
-        // user re-derives the key, reconcile + initial snapshot will replay the local row.
+        // encrypt() threw because the master key is locked; SyncService maps CryptoLocked to
+        // 'master_key_locked', and reconcile + initial snapshot replay the row after re-login.
         this._status$.next(SynchroniserStatus.CryptoLocked);
         return;
       }

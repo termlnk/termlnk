@@ -28,21 +28,14 @@ export interface IPtySource {
   readonly title: string;
   readonly output$: Observable<Uint8Array>;
   /**
-   * Hot stream of PTY size changes. Fires AFTER `_cols/_rows` have been
-   * updated. The mux subscribes to this so the headless scrollback terminal
-   * stays in lockstep with the real PTY's geometry — otherwise xterm-headless
-   * parses subsequent output with stale cols/rows and joiners replay a buffer
-   * whose cursor/wrap math has drifted from the owner's real shell.
+   * Fires after `cols/rows` update. Keeps the headless scrollback terminal in
+   * lockstep with the real PTY, else joiners replay with drifted wrap math.
    */
   readonly resize$: Observable<{ cols: number; rows: number }>;
   write(data: Uint8Array): void;
   resize(cols: number, rows: number): void;
 }
 
-/**
- * PTY multiplexer — fans out one PTY to multiple attached clients.
- * Per session: one xterm-headless instance, a 2 MiB ring buffer, and driver arbitration.
- */
 export interface IOutboundFrame {
   readonly sessionId: string;
   /** 'broadcast' or a specific clientId. */
@@ -50,6 +43,10 @@ export interface IOutboundFrame {
   readonly frame: IFrame;
 }
 
+/**
+ * PTY multiplexer — fans out one PTY to multiple attached clients.
+ * Per session: one xterm-headless instance, a 2 MiB ring buffer, and driver arbitration.
+ */
 export interface IPtyMultiplexerService {
   readonly sessions$: Observable<readonly ISharedSession[]>;
 
@@ -59,12 +56,7 @@ export interface IPtyMultiplexerService {
   driverState$(sessionId: string): Observable<IDriverState>;
   participants$(sessionId: string): Observable<readonly IParticipant[]>;
 
-  /**
-   * Per-session input policy. Owner picks the value at share-start time; once
-   * registered it is immutable for the life of the share. View-only sessions
-   * cause the mux to silently drop `driver_request` control frames from
-   * joiners, so the keyboard never leaves the owner.
-   */
+  /** Immutable for the life of the share. View-only silently drops joiners' `driver_request`. */
   inputPolicy$(sessionId: string): Observable<ISharedSessionInputPolicy>;
   getInputPolicy(sessionId: string): ISharedSessionInputPolicy | null;
 
@@ -100,28 +92,15 @@ export interface IPtyMultiplexerService {
   getSessionKey(sessionId: string): Uint8Array | null;
 
   /**
-   * Hot stream of the current session key for a given sessionId.
-   *
-   * Daemon-side bridges (e.g. ShareDaemonService) subscribe to this to keep their
-   * outbound RelayTransport's encryption key in sync with mux's wrap-and-broadcast
-   * cycle. Emits whenever the key transitions — initial value (null), first attach
-   * generation, kick/detach-triggered rotation, manual rekey, and back to null on
-   * session destroy.
-   *
-   * Ordering guarantee: when mux generates a new key in response to attach/detach,
-   * the corresponding wrapped control frame is pushed to `outbound$` BEFORE
-   * `sessionKey$` emits, so the bridge can transmit the rekey frame with the old
-   * key before swapping its own encryption key.
+   * Emits on every key transition (null → generated → rotated → null on destroy).
+   * Ordering guarantee: the wrapped rekey frame is pushed to `outbound$` BEFORE
+   * this emits, so bridges send it with the old key before swapping.
    */
   sessionKey$(sessionId: string): Observable<Uint8Array | null>;
 
   /**
-   * Rotate the session key, broadcasting the new key wrapped per-recipient via NaCl box
-   * (daemon long-term private + recipient public key). Returns the count of recipients
-   * we successfully wrapped for; clients without a registered pubkey are skipped.
-   *
-   * Triggered automatically on kick and on the detach of any participant. Caller may
-   * also invoke manually (settings UI "rotate key now").
+   * Broadcast a new key wrapped per recipient; clients without a registered pubkey
+   * are skipped. Runs automatically on kick and detach.
    */
   rekey(sessionId: string, reason: RekeyReason): Promise<IRekeyResult>;
 }
@@ -141,10 +120,6 @@ export interface IRegisteredPty {
   unregister(): void;
 }
 
-/**
- * Optional knobs passed to `register`. Stays an interface (not positional
- * args) so future fields can land without rippling through every caller.
- */
 export interface IRegisterOptions {
   /** Defaults to `allow-input` when omitted. */
   readonly inputPolicy?: ISharedSessionInputPolicy;

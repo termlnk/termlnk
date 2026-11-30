@@ -24,7 +24,6 @@ export interface IHostChildren {
 
 const EMPTY: IHostChildren = { groups: [], hosts: [] };
 
-// Sort within a bucket: primary key `sort` (ascending), tie-break by label.
 function compareSort(a: IMobileHost, b: IMobileHost): number {
   const left = a.sort ?? 0;
   const right = b.sort ?? 0;
@@ -34,11 +33,7 @@ function compareSort(a: IMobileHost, b: IMobileHost): number {
   return a.label.localeCompare(b.label);
 }
 
-// Derive the immediate children of `parentId` ('root' or a group id) from the
-// flat hosts$ stream. The repository keeps the full tree as a single list, so
-// the UI does its own bucketing on every emission. This is O(n) per pull and
-// O(1) per render past the initial subscription — fine for the host counts we
-// expect on mobile (low hundreds at most).
+// Derive the immediate children of `parentId` ('root' or a group id) from the flat hosts$ stream.
 export function useHostChildren(parentId: string): IHostChildren {
   const pull = useSyncService();
   const [children, setChildren] = useState<IHostChildren>(EMPTY);

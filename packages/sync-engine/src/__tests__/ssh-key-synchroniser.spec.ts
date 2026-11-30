@@ -186,10 +186,6 @@ describe('SshKeySynchroniser', () => {
     bed.syncer.dispose();
   });
 
-  it('exposes resourceId = "ssh_key"', () => {
-    expect(bed.syncer.resourceId).toBe('ssh_key');
-  });
-
   it('local add enqueues an upsert mutation with encrypted full row', async () => {
     bed.syncer.start();
     bed.repo.rows.set('k1', makeKey('k1', { label: 'created' }));

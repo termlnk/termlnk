@@ -60,7 +60,6 @@ export abstract class BaseUIController extends Disposable {
     try {
       await this._lifecycleService.onStage(LifecycleStages.Ready);
       this._renderTimeout = window.setTimeout(() => {
-        // First render.
         const allRenders = this._renderManagerService.getRenderAll();
         for (const [key] of allRenders) {
           if (this._changeRender(key, contentElement)) {
@@ -68,14 +67,12 @@ export abstract class BaseUIController extends Disposable {
           }
         }
 
-        // Render as focus shifts.
         this.disposeWithMe(this._instanceService.focused$.subscribe((unit) => {
           if (unit) {
             this._changeRender(unit, contentElement);
           }
         }));
 
-        // When renderer created, check if matches the focused.
         this.disposeWithMe(this._renderManagerService.created$.subscribe((render) => {
           if (render.id === this._instanceService.getFocusedUnit()?.getId()) {
             this._changeRender(render.id, contentElement);

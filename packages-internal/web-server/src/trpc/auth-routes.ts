@@ -36,25 +36,9 @@ export interface IAuthRouteHandlerDeps {
 }
 
 /**
- * Build the unified handler that backs `/__termlnk-web/login`,
- * `/__termlnk-web/logout`, `/__termlnk-web/status`. Designed to be wired with
- * `IWebServerService.mountRouteHandler('/__termlnk-web', handler)`.
- *
- * Endpoints:
- *
- * - `POST /__termlnk-web/login` — body `{ password: string }` (JSON). On match,
- *   creates a new in-memory session and sets the cookie. Always responds in
- *   constant Argon2id-time so a wrong password reveals nothing about the
- *   verifier path.
- * - `POST /__termlnk-web/logout` — drops the session referenced by the cookie
- *   and clears it. Idempotent (404 is never returned even when no session).
- * - `GET /__termlnk-web/status` — non-authenticated endpoint returning the
- *   master-key holder state and whether the request carries a valid session.
- *   Used by the SPA shell to decide between login form and main app on first
- *   load.
- *
- * The handler returns `false` when it does not own the path so the caller can
- * keep walking the route chain — letting tRPC / static SPA take it.
+ * - `POST /login` — body `{ password }`; sets the session cookie on match.
+ * - `POST /logout` — idempotent; clears the session and cookie.
+ * - `GET /status` — unauthenticated; holder state and whether the request has a valid session.
  */
 export function createAuthRouteHandler(deps: IAuthRouteHandlerDeps): IRouteHandler {
   return async (req, res) => {
@@ -114,7 +98,6 @@ async function handleLogin(req: IncomingMessage, res: ServerResponse, deps: IAut
   }
 
   if (!ok) {
-    // No timing variance vs success path: verifyAccess already ran Argon2id.
     sendJson(res, 401, { error: 'invalid_password' });
     return;
   }
@@ -200,15 +183,11 @@ async function readJsonBody(req: IncomingMessage): Promise<unknown> {
 }
 
 function isSecureRequest(req: IncomingMessage): boolean {
-  // Direct TLS connection (when termlnk-web terminates TLS itself).
   if ((req.socket as TLSSocket).encrypted) {
     return true;
   }
-  // Reverse-proxy case: trust X-Forwarded-Proto only when the loopback bind
-  // matches what the deployer configured. We accept anything because the
-  // recommended deployment has nginx / caddy in front and 127.0.0.1 listening
-  // — the operator owns both ends. If you bind to 0.0.0.0 you opt out of
-  // upstream-forwarded TLS implication and the cookie skips the Secure flag.
+  // X-Forwarded-Proto is trusted unconditionally: the recommended deployment is a
+  // loopback bind behind a reverse proxy the operator owns.
   const xfp = req.headers['x-forwarded-proto'];
   if (typeof xfp === 'string') {
     return xfp.toLowerCase().includes('https');

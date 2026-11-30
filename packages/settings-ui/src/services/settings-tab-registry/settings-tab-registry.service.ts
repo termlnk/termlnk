@@ -19,66 +19,34 @@ import type { Observable } from 'rxjs';
 import { createIdentifier, Disposable, ILogService, toDisposable } from '@termlnk/core';
 import { BehaviorSubject, combineLatest, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
-/**
- * Descriptor for a settings panel tab — what to render, where to slot it in
- * the sidebar, and how its visibility behaves at runtime.
- *
- * settings-ui owns the registry, but tab descriptors come from anywhere:
- * settings-ui itself registers its built-in tabs (Appearance, Terminal, ...);
- * business packages (agent-ui, auth-ui, ...) register tabs that
- * conceptually belong to them; the desktop shell registers a Platform tab
- * for OS-level switches that don't apply to web deployments.
- */
 export interface ISettingsTabDescriptor {
-  /**
-   * Unique tab id. Built-in tabs use string-valued enum values from
-   * SettingsTab; extensions/plugins may use any namespaced string
-   * (e.g. `my-extension.advanced`).
-   */
+  /** Extensions/plugins may use any namespaced string (e.g. `my-extension.advanced`). */
   id: string;
 
-  /** i18n key resolved by LocaleService — sidebar label text. */
   labelKey: string;
 
-  /** i18n key for the description shown above the tab body. Optional. */
   descriptionKey?: string;
 
-  /** Sidebar icon — a lucide-react (or compatible) icon component. */
   icon: ComponentType<{ className?: string }>;
 
-  /** Tab body component, mounted when this tab is active. */
   component: ComponentType;
 
   /**
-   * Ascending sort key. Built-in tabs use 10-step increments leaving room
-   * for inserts: APPEARANCE=10, PLATFORM=15, INTERFACE=20, TERMINAL=30,
+   * Ascending. Built-in: APPEARANCE=10, PLATFORM=15, INTERFACE=20, TERMINAL=30,
    * COLOR_SCHEME=40, NETWORK=50, MCP=60, AI_PROVIDER=70, CHAT=80, SKILL=90,
    * ACCOUNT=110, SHORTCUTS=120, ABOUT=130.
    */
   order: number;
 
-  /**
-   * Optional dynamic visibility gate. When omitted, the tab is always shown.
-   * Examples: `of(isMacintosh)` for macOS-only tabs; `featureFlag$` for experimental
-   * panels; `combineLatest([authBound$, syncEnabled$]).pipe(map(both => ...))`
-   * for tabs that depend on multiple capabilities.
-   */
+  /** When omitted, the tab is always shown. */
   visible$?: Observable<boolean>;
 }
 
 export interface ISettingsTabRegistryService {
-  /**
-   * All currently registered + visible tabs, sorted ascending by `order`.
-   * Emits whenever a tab is registered/disposed or any tab's `visible$`
-   * changes value. Late subscribers receive the current snapshot.
-   */
+  /** Visible tabs sorted by `order`; late subscribers receive the current snapshot. */
   readonly tabs$: Observable<ISettingsTabDescriptor[]>;
 
-  /**
-   * Register a tab. Returns a Disposable that removes the registration.
-   * Duplicate ids are rejected with a log warning and a no-op Disposable —
-   * the first registration wins.
-   */
+  /** Duplicate ids are rejected with a no-op Disposable: the first registration wins. */
   register(descriptor: ISettingsTabDescriptor): IDisposable;
 }
 

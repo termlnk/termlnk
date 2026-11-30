@@ -19,7 +19,7 @@ import { cn } from '../../common/cn';
 
 export interface IVirtualListProps<T> {
   items: readonly T[];
-  /** Fixed row height in px. Variable heights are out of scope for v1. */
+  /** Fixed row height in px. */
   itemHeight: number;
   /**
    * Viewport height. Number = fixed px. String (e.g. '100%') fills the parent
@@ -35,10 +35,6 @@ export interface IVirtualListProps<T> {
   onScroll?: (event: UIEvent<HTMLDivElement>) => void;
 }
 
-/**
- * Lightweight fixed-row virtual list. Prefer this over raw map() for large
- * trees/lists (file explorer, sftp, diffs). No DI — design-layer pure component.
- */
 export function VirtualList<T>({
   items,
   itemHeight,

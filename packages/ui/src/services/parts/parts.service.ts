@@ -110,10 +110,7 @@ export class UIPartsService extends Disposable implements IUIPartsService {
       return [];
     }
 
-    // Stable sort by ascending order, mirroring the menu schema sort in
-    // menu-manager.service. Equal orders keep insertion order, so parts whose
-    // components register without an explicit order (default 0) preserve their
-    // legacy registration order.
+    // Stable: equal orders keep registration order.
     return [...components].sort((a, b) => a.order - b.order).map((c) => c.component);
   }
 }

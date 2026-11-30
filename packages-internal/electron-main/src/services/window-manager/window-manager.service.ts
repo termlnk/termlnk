@@ -399,15 +399,8 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
     };
   }
 
-  /**
-   * Route to Electron's loadFile or loadURL based on the input type.
-   *
-   * URI.parse interprets the drive letter of a Windows absolute path
-   * (e.g. "C:/foo") as a URI scheme.  We detect this before parsing
-   * so that file paths are always handled by loadFile.
-   */
+  /** URI.parse treats a Windows drive letter ("C:/foo") as a scheme, so detect paths before parsing. */
   private async _loadContent(window: BrowserWindow, url: string): Promise<void> {
-    // Windows absolute path — drive letter + colon + separator
     if (/^[a-zA-Z]:[/\\]/.test(url)) {
       await window.loadFile(url);
       return;

@@ -27,9 +27,6 @@ export enum LocaleType {
   ZH_TW = 'zhTW',
 }
 
-/**
- * This service provides i18n and timezone / location features to other modules.
- */
 export class LocaleService extends Disposable {
   private readonly _currentLocale$ = new BehaviorSubject<LocaleType>(LocaleType.EN_US);
   readonly currentLocale$ = this._currentLocale$.asObservable();
@@ -52,29 +49,12 @@ export class LocaleService extends Disposable {
 
   /**
    * Load more locales after init.
-   *
-   * @param locales - Locale object
    */
   load(locales: ILocales) {
     this._locales = merge(this._locales ?? {}, locales);
   }
 
   /**
-   * Translate a key to the current locale
-   *
-   * @param {string} key the key to translate
-   * @param {string[]} args optional arguments to replace in the translated string
-   * @returns {string} the translated string
-   *
-   * @example
-   * const locales = {
-   *   [LocaleType.EN_US]: {
-   *     foo: {
-   *       bar: 'Hello'
-   *    }
-   * }
-   * t('foo.bar') => 'Hello'
-   *
    * @example
    * const locales = {
    *   [LocaleType.EN_US]: {

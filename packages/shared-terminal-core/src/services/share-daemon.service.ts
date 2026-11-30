@@ -25,63 +25,26 @@ interface IAttachedSession {
   readonly transport: RelayTransportService;
   readonly subscriptions: Subscription[];
   /**
-   * Seq counter for daemon-initiated frames emitted directly through this
-   * transport (errors on the Control channel, session_metadata on the
-   * SessionEvent channel). This is a SEPARATE namespace from PtyMultiplexer's
-   * per-runtime seq counters — mux owns its own seq stream for snapshot /
-   * driver_handover / participant_* events and writes them through this same
-   * transport but via mux.outbound$. Joiners therefore observe two
-   * monotonically-increasing seq streams on the SessionEvent channel
-   * (mux-originated and daemon-originated) that are NOT globally ordered.
-   * Today the joiner does not dedupe by (channel, seq) so the namespace
-   * split is benign; any future replay-protection on the joiner side must
-   * scope its dedup map by emitter id rather than assuming a single seq
-   * series per channel.
+   * Seq for daemon-originated frames; a SEPARATE namespace from the mux's seq,
+   * so joiners see two non-globally-ordered seq streams per channel. Any
+   * joiner-side replay protection must scope dedup by emitter.
    */
   daemonSeq: number;
   /**
-   * Candidate ECDH sharedKeys, one per active invite. `RelayTransport` calls
-   * back into `_resolveKeys` and we yield every entry — the transport then
-   * tries each in turn against an inbound ciphertext until one decrypts (or
-   * all fail, in which case the frame is dropped). The initial invite's key
-   * is seeded at attachSession time with `inviteId === '<initial>'`.
+   * One ECDH sharedKey per active invite, tried in turn on inbound frames. The
+   * initial invite's key is seeded under `'<initial>'`.
    */
   readonly candidateKeys: Map<string, ISharedKey>;
 }
 
 /**
- * ShareDaemonService — owner-side bridge between PtyMultiplexer and the relay.
- *
- * See @termlnk/shared-terminal/services/share-daemon.service for the contract +
- * architecture rationale.
- *
- * Lifecycle:
- *   PairingService.createInvite computes `sharedKey = ECDH(daemonPriv, ephPub)`
- *   and calls `attachSession(sid, sharedKey)`. This service:
- *     1. Opens a daemon-mode WebSocket to /v1/shared-terminal — uses sharedKey
- *        as the initial encryption key so it can decrypt the joiner's first
- *        `client_join` control frame (encrypted with the same sharedKey).
- *     2. On receiving client_join, calls mux.attachClient with the joiner's
- *        userPublicKey. mux generates the per-session symmetric key,
- *        wraps it via NaCl box for the joiner, and broadcasts the rekey
- *        control frame back through outbound$ — still encrypted with the OLD
- *        sharedKey because mux emits sessionKey$ only AFTER pushing the
- *        rekey frame (per ordering guarantee in pty-multiplexer.service.ts).
- *     3. When sessionKey$ emits the new key, we swap the transport's key via
- *        rekey() so subsequent PtyData uses the symmetric sessionKey.
- *     4. mux.outbound$ filtered by sessionId is forwarded to transport.send;
- *        transport.frames$ is forwarded into mux.handleInbound.
- *
- * Detach is symmetric: cancel subscriptions, disconnect transport.
+ * The rekey frame produced by `client_join` still goes out under the invite
+ * sharedKey because mux emits sessionKey$ only AFTER pushing it; the transport
+ * key is swapped on that emission.
  */
 export class ShareDaemonService extends Disposable implements IShareDaemonService {
   private readonly _attached = new Map<string, IAttachedSession>();
-  /**
-   * Per-session metadata cache (ownerLabel + visible title). pushSessionMetadata
-   * merges new values in and broadcasts; on client_join we unicast the cached
-   * entry back to the new joiner so they don't miss a previous owner-side
-   * update (the broadcast that originally fired may pre-date their attach).
-   */
+  /** Unicast to new joiners, whose attach may post-date the original broadcast. */
   private readonly _metadataCache = new Map<string, { ownerLabel?: string; title?: string }>();
 
   constructor(
@@ -110,9 +73,7 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
   registerCandidateKey(sessionId: string, inviteId: string, sharedKey: ISharedKey): void {
     const att = this._attached.get(sessionId);
     if (!att) {
-      // Session not yet attached — the next attachSession() call will seed
-      // the initial key. We deliberately don't buffer here because we don't
-      // know which sessionId belongs to which (yet-unmatched) ephPriv.
+      // attachSession() will seed the initial key.
       return;
     }
     att.candidateKeys.set(inviteId, sharedKey);
@@ -157,19 +118,12 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
 
     const subscriptions: Subscription[] = [];
     const candidateKeys = new Map<string, ISharedKey>();
-    // Seed the initial invite's sharedKey under a sentinel id. PairingService
-    // will additionally call registerCandidateKey(inviteId, ...) for every
-    // active invite; the seed is the "first invite that triggered attach" and
-    // covers the race where a joiner connects before any registerCandidateKey
-    // arrives.
+    // Covers a joiner connecting before PairingService's registerCandidateKey arrives.
     candidateKeys.set('<initial>', sharedKey);
 
-    // Hook the transport's per-frame decrypt to yield every candidate. The
-    // transport will additionally try its own _sessionKey after the resolver
-    // is exhausted, so single-invite sessions keep working unchanged.
+    // The transport falls back to its own session key once candidates are exhausted.
     transport.setKeyResolver(() => candidateKeys.values());
 
-    // 1. mux.outbound$ → transport.send
     subscriptions.push(this._mux.outbound$.subscribe(({ sessionId: sid, target, frame }) => {
       if (sid !== sessionId) {
         return;
@@ -181,8 +135,7 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
       }
     }));
 
-    // 2. mux.sessionKey$ → transport.rekey. Skip the BehaviorSubject's initial
-    //    null emission (no key yet) — rekey() requires 32 bytes and is daemon-only.
+    // rekey() requires 32 bytes, so skip null (no key yet).
     subscriptions.push(this._mux.sessionKey$(sessionId).subscribe((key) => {
       if (!key) {
         return;
@@ -192,16 +145,12 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
       });
     }));
 
-    // 3. transport.frames$ → mux.handleInbound (with client_join special-case)
     subscriptions.push(transport.frames$.subscribe((inbound) => {
       this._handleInboundFrame(sessionId, inbound.source, inbound.frame);
     }));
 
-    // 4. transport.peerLeft$ → mux.detachClient. The relay is the authoritative
-    //    source for joiner liveness; a peer_left lets us drop the participant
-    //    immediately instead of waiting for the heartbeat reaper. detachClient
-    //    is idempotent (no-op for an unknown clientId), so a later reap of the
-    //    same client is harmless.
+    // The relay is authoritative for joiner liveness, so don't wait for the heartbeat
+    // reaper; detachClient is idempotent, so a later reap is harmless.
     subscriptions.push(transport.peerLeft$.subscribe((connectionId) => {
       try {
         this._mux.detachClient(sessionId, connectionId);
@@ -232,9 +181,7 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
 
   private _handleInboundFrame(sessionId: string, source: string, frame: IFrame): void {
     if (frame.channel === FrameChannel.Control) {
-      // Inspect for client_join before delegating to mux. mux.handleInbound for
-      // an unknown clientId is a no-op, so without this branch the joiner can
-      // never register itself.
+      // mux.handleInbound ignores unknown clientIds, so joiners register here.
       const parsed = tryDecodeControl(frame.payload);
       if (parsed?.type === 'client_join') {
         const role = parsed.role as SharedTerminalRole;
@@ -248,9 +195,6 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
         const displayName = typeof parsed.displayName === 'string' ? parsed.displayName : undefined;
         try {
           this._mux.attachClient(sessionId, source, role, displayName, publicKey);
-          // Unicast the cached session_metadata to the new joiner so their tab
-          // title matches the owner immediately — without this they only see
-          // updates that happen AFTER their attach.
           this._sendMetadataToClient(sessionId, source);
         } catch (err) {
           // mux throws `unknown session` when the PTY hasn't been registered.
@@ -268,12 +212,7 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
     }
   }
 
-  /**
-   * Unicast a `{type:'error', reason}` Control frame back to a specific
-   * joiner. Used when attachClient fails (e.g. owner's PTY isn't registered
-   * yet) so the joiner's UI surfaces a real error instead of hanging in the
-   * Connecting state forever.
-   */
+  /** Without this the joiner's UI hangs in Connecting when attachClient fails. */
   private _sendErrorToClient(sessionId: string, clientId: string, reason: string): void {
     const att = this._attached.get(sessionId);
     if (!att) {
@@ -293,19 +232,12 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
   }
 
   pushSessionMetadata(sessionId: string, metadata: { ownerLabel?: string | null; title?: string | null }): void {
-    // `undefined` means "leave this field alone"; `null` means "the caller
-    // explicitly cleared this field" (e.g. owner signed out). We need both
-    // signals to make it across the wire so joiners can clear a previously
-    // shown label/title — the cache delete branches below implement the
-    // null semantics; the JSON serialiser drops `undefined` so the joiner
-    // only sees keys that the owner meant to set or clear.
+    // `undefined` = leave alone, `null` = explicitly cleared; both must reach the
+    // wire (JSON drops `undefined`) so joiners can clear a shown label/title.
     const ownerLabelTouched = metadata.ownerLabel !== undefined;
     const titleTouched = metadata.title !== undefined;
 
-    // Prime the cache even when the payload is empty: this lets callers seed
-    // an entry at attachSession time before ownerLabel/title is known, so the
-    // first new joiner sees a consistent "session exists, nothing to push
-    // yet" state rather than no entry at all. Wire send is gated separately.
+    // Prime the cache even for an empty payload so callers can seed an entry at attach time.
     const cached = this._metadataCache.get(sessionId) ?? {};
     const merged: { ownerLabel?: string; title?: string } = { ...cached };
     if (ownerLabelTouched) {
@@ -325,7 +257,6 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
     this._metadataCache.set(sessionId, merged);
 
     if (!ownerLabelTouched && !titleTouched) {
-      // Caller just wanted to prime the cache; no need to wake the relay.
       return;
     }
 
@@ -349,11 +280,6 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
     }
   }
 
-  /**
-   * Unicast the cached session_metadata to a single newly-joined client. Used
-   * inside client_join handling so the joiner's tab title reflects the owner's
-   * current state right away instead of waiting for the next title change.
-   */
   private _sendMetadataToClient(sessionId: string, clientId: string): void {
     const cached = this._metadataCache.get(sessionId);
     if (!cached || (cached.ownerLabel === undefined && cached.title === undefined)) {
@@ -365,9 +291,6 @@ export class ShareDaemonService extends Disposable implements IShareDaemonServic
     }
     const seq = att.daemonSeq;
     att.daemonSeq = (seq + 1) >>> 0;
-    // For new joiners we forward the cached values (never null — null is the
-    // "explicitly cleared" signal which only makes sense for already-attached
-    // clients that had the prior value).
     const payload = this._encodeMetadataPayload(sessionId, cached);
     try {
       att.transport.send(

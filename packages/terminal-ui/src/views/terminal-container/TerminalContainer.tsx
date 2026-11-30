@@ -68,7 +68,6 @@ export function TerminalContainer(): React.JSX.Element {
     [currentTheme, backgroundOpacity]
   );
 
-  // Inject/remove CSS transparency overrides when theme or opacity changes
   useEffect(() => {
     if (!currentTheme) {
       return;
@@ -194,7 +193,6 @@ export function TerminalContainer(): React.JSX.Element {
     }
   }, [sessions, workspaceSessionIds, restoreSessionHost]);
 
-  // Determine if active tab is a workspace
   const activeWorkspace = useMemo(
     () => workspaces.find((ws) => ws.id === activeTabItemId),
     [workspaces, activeTabItemId]

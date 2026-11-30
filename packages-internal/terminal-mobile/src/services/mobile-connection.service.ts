@@ -13,11 +13,8 @@
  * governing permissions and limitations under the License.
  */
 
-// Connection coordinator. Establishes the SSH transport for a host keyed by hostId and
-// exposes per-host status so the Hosts list can animate a row while it connects and the
-// terminal / SFTP screens can attach to the live session. It deliberately stops at the
-// transport: startShell() (needs the terminal-measured PTY size) and openSftp() stay with
-// the screen that knows the intent.
+// Establishes the SSH transport per hostId and exposes per-host status. Stops at the transport:
+// startShell() (needs the terminal-measured PTY size) and openSftp() stay with the screen.
 
 import type { ILogService } from '@termlnk/core';
 import type { IMobileHostRepository, IMobileIdentityRepository, IMobileSshKeyRepository } from '@termlnk/database-mobile';
@@ -47,9 +44,7 @@ export interface IMobileManualCredentials {
 export interface IMobileConnectionService {
   // Per-host connection state. The list subscribes to animate connecting rows.
   readonly connections$: Observable<ReadonlyMap<string, IHostConnectionState>>;
-  // Interactive events (host key verify, auth failure). The terminal screen subscribes
-  // and shows the appropriate sheet; each event carries a respond() callback that
-  // resumes the suspended connection handshake.
+  // Each event carries a respond() callback that resumes the suspended handshake.
   readonly event$: Observable<MobileSshSessionEvent>;
   // Resolve a vault credential and open the SSH transport. Idempotent: a connected host
   // returns its existing session, an in-flight connect returns the same promise, and a host

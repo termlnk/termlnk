@@ -22,69 +22,30 @@ export interface IExtensionChangeEvent {
   kind: 'installed' | 'activated' | 'deactivated' | 'uninstalled' | 'enabled' | 'disabled';
 }
 
-/**
- * Main orchestrator for the extension system.
- */
 export interface IExtensionService {
-  /**
-   * Initialize the extension system: scan, register contributions, and activate '*' extensions.
-   */
   initialize(): Promise<void>;
 
-  /**
-   * Activate extensions matching a specific activation event.
-   */
   activateByEvent(event: string): Promise<void>;
 
-  /**
-   * Get all known extension descriptions.
-   */
   getExtensions(): IExtensionDescription[];
 
-  /**
-   * Get a specific extension description by ID.
-   */
   getExtension(extensionId: string): IExtensionDescription | undefined;
 
-  /**
-   * Enable an extension.
-   */
   enableExtension(extensionId: string): Promise<void>;
 
-  /**
-   * Disable an extension.
-   */
   disableExtension(extensionId: string): Promise<void>;
 
-  /**
-   * Uninstall an extension.
-   */
   uninstallExtension(extensionId: string): Promise<void>;
 
-  /**
-   * Load a local development extension from an absolute path.
-   */
   loadLocalExtension(path: string): Promise<void>;
 
-  /**
-   * Install a remote extension from the npm registry. Downloads the package to
-   * the config directory, rescans, registers contributions, and activates.
-   */
   installRemoteExtension(input: { extensionId: string; npmPackage: string; version: string }): Promise<void>;
 
-  /**
-   * Remove a local development extension (does not delete files).
-   */
+  /** Does not delete files. */
   removeLocalExtension(extensionId: string): Promise<void>;
 
-  /**
-   * Reload an extension (deactivate → re-scan → re-activate).
-   */
   reloadExtension(extensionId: string): Promise<void>;
 
-  /**
-   * Observable of extension changes.
-   */
   readonly onChange$: Observable<IExtensionChangeEvent>;
 }
 

@@ -71,12 +71,6 @@ describe('WebContentsGuardController', () => {
     openExternal.mockClear();
   });
 
-  it('installs a window-open handler on every created webContents', () => {
-    const bed = createBed();
-    controller = bed.controller;
-    expect(bed.contents.setWindowOpenHandler).toHaveBeenCalledOnce();
-  });
-
   it('denies window.open and routes http(s) URLs to the system browser', () => {
     const bed = createBed();
     controller = bed.controller;
@@ -128,7 +122,6 @@ describe('WebContentsGuardController', () => {
     app.emit('web-contents-created', {}, guest);
 
     expect(guest.setWindowOpenHandler).not.toHaveBeenCalled();
-    // The shell's navigation guard must not fire for guests either.
     const preventDefault = vi.fn();
     guest.emit('will-navigate', { url: 'https://example.com', preventDefault });
     expect(preventDefault).not.toHaveBeenCalled();

@@ -203,7 +203,6 @@ export const SnippetsExplorer: FC = () => {
     ],
   });
 
-  // Rename request from context menu command
   useEffect(() => {
     const subscription = snippetContextService.packageRenameRequest$.subscribe((pkgId) => {
       const instance = tree.getItemInstance(pkgId);
@@ -216,7 +215,6 @@ export const SnippetsExplorer: FC = () => {
     return () => subscription.unsubscribe();
   }, [snippetContextService, tree]);
 
-  // Create package request from context menu command
   const addPackageRef = useRef<() => void>(() => {});
   useEffect(() => {
     const subscription = snippetContextService.createPackageRequest$.subscribe(() => {
@@ -225,7 +223,6 @@ export const SnippetsExplorer: FC = () => {
     return () => subscription.unsubscribe();
   }, [snippetContextService]);
 
-  // Mirror focused item to ISnippetContextService
   useEffect(() => {
     if (!focusedItem) {
       return;
@@ -263,8 +260,7 @@ export const SnippetsExplorer: FC = () => {
           }
         }
       }
-      // Always refresh root to guarantee tree consistency — the cost is one
-      // extra getChildren('root') call per batch, which is cheap.
+      // Always refresh root to guarantee tree consistency; one extra getChildren per batch.
       childrenToRefresh.add(DEFAULT_SNIPPET_ROOT);
       for (const id of dataToRefresh) {
         tree.getItemInstance(id)?.invalidateItemData();
@@ -349,7 +345,6 @@ export const SnippetsExplorer: FC = () => {
       onBlur={handleContainerBlur}
       onFocus={handleContainerFocus}
     >
-      {/* Header */}
       <div
         className={cn(`
           tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-[12px] tm:font-normal
@@ -385,7 +380,6 @@ export const SnippetsExplorer: FC = () => {
         </TooltipWrapper>
       </div>
 
-      {/* Content */}
       {treeEmpty && !creatingPackage
         ? (
           <div
@@ -448,8 +442,6 @@ export const SnippetsExplorer: FC = () => {
   );
 };
 
-// --- Tree item components ---
-
 interface ISnippetTreeItemProps {
   item: ItemInstance<SnippetItem>;
   focusedItemId: string | null;
@@ -496,8 +488,6 @@ function SnippetTreeItem({ item, focusedItemId, treeFocused, snippetDialog, supp
     />
   );
 }
-
-// --- Package row ---
 
 interface IPackageRowProps {
   item: ItemInstance<SnippetItem>;
@@ -555,8 +545,6 @@ function PackageRow({ item, pkg, focusedItemId, treeFocused, suppressSelectionSt
     </div>
   );
 }
-
-// --- Snippet row (card style) ---
 
 interface ISnippetRowProps {
   item: ItemInstance<SnippetItem>;
@@ -633,8 +621,6 @@ function SnippetRow({ item, snippet, focusedItemId, treeFocused, suppressSelecti
   );
 }
 
-// --- Renaming ---
-
 function SnippetTreeItemRenaming({ item }: { item: ItemInstance<SnippetItem> }) {
   return (
     <div
@@ -655,8 +641,6 @@ function SnippetTreeItemRenaming({ item }: { item: ItemInstance<SnippetItem> }) 
     </div>
   );
 }
-
-// --- Inline input for package create ---
 
 interface IInlinePackageInputProps {
   depth: number;

@@ -14,10 +14,7 @@
  */
 
 export enum AuthState {
-  // Startup default: a persisted session is being rehydrated (token refresh + /auth/me).
-  // We do not yet know whether the user is signed in, so auth-gated UIs must show a
-  // loading state rather than treating this as signed-out — otherwise a valid session
-  // flashes the login screen on every cold start before restore() resolves.
+  // Startup default; auth-gated UIs must show a loading state, not treat this as signed-out.
   Restoring = 'restoring',
   Unauthenticated = 'unauthenticated',
   Authenticating = 'authenticating',
@@ -25,30 +22,23 @@ export enum AuthState {
   Error = 'error',
 }
 
-// Encryption-key (vault) lifecycle, orthogonal to AuthState. Identity (who you are)
-// and the vault (the master key encrypting synced data) are decoupled: an OAuth
-// account is Authenticated immediately but its vault stays Locked/NeedsSetup until
-// the user supplies the encryption password. SRP accounts derive the key from the
-// login password, so they reach Unlocked at sign-in.
+// Orthogonal to AuthState: an OAuth account is Authenticated immediately but its vault stays
+// Locked/NeedsSetup until the user supplies the encryption password.
 export enum VaultState {
   // No vault context — logged out, or cloud not configured.
   Empty = 'empty',
-  // Authenticated, an encryption password was set before, but the key is not in
-  // memory here (new device or post-restart) — the user must enter it to unlock.
+  // Encryption password was set before, but the key is not in memory here.
   Locked = 'locked',
   // Authenticated but no encryption password has ever been set (first OAuth sign-in).
   NeedsSetup = 'needs_setup',
-  // encKey/indexKey are in memory; sync encryption is available.
   Unlocked = 'unlocked',
 }
 
 // Held by the main process only; never crosses IPC.
 export interface ITokenPair {
-  // Short-lived bearer for cloud RPCs (typically 15 minutes).
   accessToken: string;
-  // Long-lived (typically 30 days) used to mint new access tokens.
   refreshToken: string;
-  // Both expirations are ms-since-epoch.
+  // ms-since-epoch.
   accessTokenExpiresAt: number;
   refreshTokenExpiresAt: number;
 }
@@ -76,9 +66,7 @@ export interface IAuthError {
   message: string;
 }
 
-// Error class thrown by IAuthService implementations. `message` is a user-facing
-// string suitable for direct rendering; `code` is the machine-readable classifier
-// for callers that want to localize or branch on the failure reason.
+// `message` is user-facing; `code` is for callers that localize or branch on the reason.
 export class AuthError extends Error implements IAuthError {
   readonly code: AuthErrorCode;
 
@@ -89,8 +77,7 @@ export class AuthError extends Error implements IAuthError {
   }
 }
 
-// Which optional sign-in methods the configured cloud server actually mounted.
-// Lets the UI hide a "Continue with Google" button on a server without Google OAuth.
+// Optional sign-in methods the configured cloud server actually mounted.
 export interface IAuthCapabilities {
   googleOAuth: boolean;
 }

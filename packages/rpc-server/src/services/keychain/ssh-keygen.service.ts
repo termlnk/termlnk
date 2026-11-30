@@ -42,7 +42,7 @@ export interface IGeneratedKeyMaterial {
 
 export interface ISshKeygenService {
   generate(options: IGenerateKeyOptions): IGeneratedKeyMaterial;
-  /** Validate an imported private key and derive its public key + fingerprint. Throws on failure. */
+  /** Throws on an invalid key. */
   parseImported(privateKey: string, passphrase?: string): IGeneratedKeyMaterial;
 }
 

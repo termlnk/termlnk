@@ -18,43 +18,33 @@ export type NotificationSource = 'terminal' | 'system' | 'extension' | 'applicat
 export type NotificationPriority = 'low' | 'normal' | 'high' | 'urgent';
 
 export interface INotification {
-  /** Unique identifier */
   readonly id: string;
 
-  /** Notification title */
   readonly title: string;
 
-  /** Notification body/content */
   readonly body: string;
 
-  /** Notification type */
   readonly type: NotificationType;
 
-  /** Source of the notification */
   readonly source: NotificationSource;
 
-  /** Associated session/group ID (e.g., terminal session ID) */
+  /** e.g. terminal session ID */
   readonly groupId?: string;
 
-  /** Timestamp when notification was created */
   readonly timestamp: number;
 
-  /** Whether the notification has been read */
   read: boolean;
 
-  /** Priority level */
   readonly priority: NotificationPriority;
 
-  /** Whether to show desktop notification */
   readonly showDesktop: boolean;
 
   /** Not persisted to notification list */
   readonly transient: boolean;
 
-  /** Optional action to execute when notification is clicked */
+  /** Executed when the notification is clicked */
   readonly action?: INotificationAction;
 
-  /** Optional metadata for extensibility */
   readonly metadata?: Record<string, unknown>;
 }
 
@@ -67,34 +57,31 @@ export interface INotificationAction {
 }
 
 export interface ICreateNotificationParams {
-  /** Notification title (required) */
   title: string;
 
-  /** Notification body/content (optional, defaults to empty) */
+  /** Defaults to empty */
   body?: string;
 
-  /** Notification type (optional, defaults to 'info') */
+  /** Defaults to 'info' */
   type?: NotificationType;
 
-  /** Source of the notification (optional, defaults to 'application') */
+  /** Defaults to 'application' */
   source?: NotificationSource;
 
-  /** Associated session/group ID (optional) */
   groupId?: string;
 
-  /** Priority level (optional, defaults to 'normal') */
+  /** Defaults to 'normal' */
   priority?: NotificationPriority;
 
-  /** Whether to show desktop notification (optional, defaults to true) */
+  /** Defaults to true */
   showDesktop?: boolean;
 
-  /** Not persisted to notification list (optional, defaults to false) */
+  /** Not persisted to notification list. Defaults to false */
   transient?: boolean;
 
-  /** Optional action to execute when notification is clicked */
+  /** Executed when the notification is clicked */
   action?: INotificationAction;
 
-  /** Optional metadata for extensibility */
   metadata?: Record<string, unknown>;
 }
 
@@ -114,14 +101,8 @@ export interface INotificationStats {
   byType: Record<NotificationType, number>;
 }
 
-/**
- * Notification event type for observable streaming.
- */
 export type NotificationEventType = 'added' | 'transient' | 'updated' | 'removed' | 'cleared';
 
-/**
- * Notification event emitted by NotificationService.
- */
 export interface INotificationEvent {
   type: NotificationEventType;
   notification?: INotification;

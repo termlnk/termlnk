@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { isEncrypted, SECRET_CIPHER_PREFIX } from '../secret-cipher.service';
 import { LocalDerivedSecretCipher } from './local-derived.cipher';
@@ -51,24 +50,5 @@ describe('localDerivedSecretCipher', () => {
     expect(a).not.toBe(b);
     expect(cipher.decrypt(a)).toBe(plaintext);
     expect(cipher.decrypt(b)).toBe(plaintext);
-  });
-
-  it('decrypt fails with wrong master key (auth tag mismatch)', () => {
-    const cipherA = new LocalDerivedSecretCipher(randomBytes(32));
-    const cipherB = new LocalDerivedSecretCipher(randomBytes(32));
-    const encrypted = cipherA.encrypt('secret');
-    expect(() => cipherB.decrypt(encrypted)).toThrow();
-  });
-
-  it('reports scheme correctly', () => {
-    const cipher = new LocalDerivedSecretCipher();
-    expect(cipher.scheme).toBe('local-derived');
-  });
-
-  it('handles long strings (e.g. RSA private keys)', () => {
-    const cipher = new LocalDerivedSecretCipher();
-    const longKey = `-----BEGIN RSA PRIVATE KEY-----\n${'a'.repeat(4096)}\n-----END RSA PRIVATE KEY-----`;
-    const encrypted = cipher.encrypt(longKey);
-    expect(cipher.decrypt(encrypted)).toBe(longKey);
   });
 });

@@ -24,12 +24,8 @@ interface IPreferencesBootGateProps {
 }
 
 /**
- * Blocks the app tree until IMobilePreferencesService has finished its first
- * load from SQLite. Without this gate the BehaviorSubject briefly emits its
- * DEFAULT_PREFERENCES value, ThemeProvider mounts against defaults, and the
- * screen flashes to the persisted theme on the next tick. The placeholder view
- * uses the OS scheme's surface color so the gate matches auto-mode users'
- * expectations even before their stored preference lands.
+ * Blocks the tree until prefs finish their first SQLite load; otherwise ThemeProvider mounts
+ * against DEFAULT_PREFERENCES and the screen flashes to the persisted theme.
  */
 export function PreferencesBootGate({ children }: IPreferencesBootGateProps) {
   const prefsService = usePreferencesService();

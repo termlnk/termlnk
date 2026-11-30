@@ -98,9 +98,7 @@ describe('test "HTTPRetryInterceptor"', () => {
     });
 
     const request = httpService.get('http://example.com');
-    request.then(() => {
-            // done();
-    }).catch((error: HTTPResponseError) => {
+    request.catch((error: HTTPResponseError) => {
       expect(error.status).toBe(500);
       done();
     });

@@ -17,9 +17,6 @@ import type { ActivationEvent } from './activation-events';
 import type { IExtensionContributes } from './contribution-points';
 import { z } from 'zod';
 
-/**
- * Extension categories (for discoverability).
- */
 export type ExtensionCategory =
   | 'terminal'
   | 'ssh'
@@ -29,10 +26,6 @@ export type ExtensionCategory =
   | 'ai'
   | 'other';
 
-/**
- * Extension type — drives UI grouping and rendering conventions. Mirrors
- * Alma's plugin type taxonomy.
- */
 export type ExtensionType =
   | 'tool'
   | 'ui'
@@ -42,11 +35,7 @@ export type ExtensionType =
   | 'integration'
   | 'composite';
 
-/**
- * Permission identifiers declared in `manifest.permissions[]`.
- * The host verifies each entry and gates the matching API slice on the
- * `IExtensionContext`. Domain-scoped permissions use `network:domain:<host>`.
- */
+/** The host gates the matching `IExtensionContext` API slice on each declared permission. */
 export type ExtensionPermission =
   | 'notifications'
   | 'commands'
@@ -69,12 +58,7 @@ export type ExtensionPermission =
   | 'chat:read'
   | 'chat:write';
 
-/**
- * Extension manifest — parsed from a standalone `manifest.json` file at the
- * root of the extension directory. Alma-style flat layout: all extension
- * fields live at the top level instead of being nested under a `termlnk`
- * wrapper.
- */
+/** Parsed from `manifest.json` at the extension root; all fields live at the top level. */
 export interface IExtensionManifest {
   id: string;
   name: string;
@@ -94,10 +78,6 @@ export interface IExtensionManifest {
   contributes?: IExtensionContributes;
   extensionDependencies?: string[];
 }
-
-// ---------------------------------------------------------------------------
-// Zod schemas
-// ---------------------------------------------------------------------------
 
 const extensionContributesSchema = z.record(z.string(), z.unknown());
 
@@ -202,9 +182,6 @@ export const extensionManifestSchema = z.object({
   extensionDependencies: z.array(z.string()).optional(),
 });
 
-/**
- * Validate a raw parsed manifest.json object as an extension manifest.
- */
 export function validateManifest(raw: unknown): IExtensionManifest {
   return extensionManifestSchema.parse(raw) as IExtensionManifest;
 }

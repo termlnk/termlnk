@@ -121,8 +121,7 @@ export function createSSHSocket(id: string): ISSHSocket {
       return _status$.getValue();
     },
 
-    // config.hostVerifier is set by SSHSocketService.createConnectConfig, which owns
-    // host-key classification and known-hosts persistence.
+    // config.hostVerifier is set by SSHSocketService.createConnectConfig.
     connect: (config: ConnectConfig) => {
       _status$.next(SSHSocketStatus.CONNECTING);
       client.connect(config);
@@ -180,12 +179,7 @@ export function createSSHSocket(id: string): ISSHSocket {
       });
     },
 
-    /**
-     * Open a transparent TCP tunnel to (dstIP:dstPort) over this SSH connection.
-     * Returns a Duplex stream, not an ISSHChannel: forwarded channels are raw
-     * byte pipes with no PTY/signal/exit semantics, fed directly into the next
-     * hop's ssh2 ConnectConfig.sock.
-     */
+    /** Returns a raw Duplex rather than an ISSHChannel: it is fed directly into the next hop's ConnectConfig.sock. */
     forwardOut: (srcIP: string, srcPort: number, dstIP: string, dstPort: number): Promise<Duplex> => {
       return new Promise((resolve, reject) => {
         client.forwardOut(srcIP, srcPort, dstIP, dstPort, (err, channel) => {

@@ -39,23 +39,19 @@ export const TimelineNode = forwardRef<HTMLDivElement, ITimelineNodeProps>(funct
 
   return (
     <div ref={ref} className={cn('tm:relative tm:flex tm:items-stretch tm:gap-3', className)} style={style}>
-      {/* Left rail: connector lines + dot */}
       <div className="tm:relative tm:flex tm:w-4 tm:flex-none tm:justify-center">
-        {/* top connector */}
         <span
           className={cn(
             'tm:absolute tm:top-0 tm:left-1/2 tm:h-1/2 tm:w-px tm:-translate-x-1/2 tm:bg-line',
             { 'tm:hidden': !showTopConnector }
           )}
         />
-        {/* bottom connector */}
         <span
           className={cn(
             'tm:absolute tm:bottom-0 tm:left-1/2 tm:h-1/2 tm:w-px tm:-translate-x-1/2 tm:bg-line',
             { 'tm:hidden': !showBottomConnector }
           )}
         />
-        {/* dot */}
         <span
           className={cn(
             'tm:absolute tm:top-1/2 tm:left-1/2 tm:-translate-1/2',
@@ -64,7 +60,6 @@ export const TimelineNode = forwardRef<HTMLDivElement, ITimelineNodeProps>(funct
         />
       </div>
 
-      {/* Right content */}
       <div className="tm:min-w-0 tm:flex-1 tm:py-1">{children}</div>
     </div>
   );

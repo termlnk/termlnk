@@ -37,17 +37,12 @@ export interface IKnownHostUpsert {
   publicKey?: string | null;
 }
 
-// Deterministic id derived from the protocol-level natural key. SSH treats
-// (host, port, keyType) as the unique identity of a trust record; making that the id
-// lets two devices' sync streams converge on a single row instead of diverging into
-// duplicates. The 96-bit hex prefix is opaque on the wire and collision-free at any
-// realistic user scale.
+// Deterministic id from (host, port, keyType) so two devices' sync streams converge on one row.
 export function makeKnownHostId(host: string, port: number, keyType: string): string {
   return `kh_${createHash('sha256').update(`${host}|${port}|${keyType}`).digest('hex').slice(0, 24)}`;
 }
 
-// Pure TOFU decision, separated from data access so it can be unit-tested without a
-// native sqlite binding:
+// Pure TOFU decision, testable without a native sqlite binding:
 //   no record for host:port            -> unknown (first contact)
 //   a record with the same fingerprint -> trusted
 //   a record with same keyType but a different fingerprint -> changed (MITM alert)
@@ -100,15 +95,11 @@ export class KnownHostRepository extends Disposable implements IKnownHostSyncRep
       .where(and(eq(knownHostEntity.host, host), eq(knownHostEntity.port, port)));
   }
 
-  // TOFU classification (read-only). Decision logic lives in classifyKnownHost.
   async classify(host: string, port: number, keyType: string, fingerprint: string): Promise<IKnownHostMatchResult> {
     const candidates = await this.findByHostPort(host, port);
     return classifyKnownHost(candidates, keyType, fingerprint);
   }
 
-  // Inserts a new (host, port, keyType) record or refreshes an existing one's fingerprint.
-  // The id is derived from the natural key, so the same trust record on different devices
-  // gets the same id — sync converges instead of producing duplicate rows.
   async upsert(record: IKnownHostUpsert): Promise<string> {
     const now = new Date().toISOString();
     const id = makeKnownHostId(record.host, record.port, record.keyType);

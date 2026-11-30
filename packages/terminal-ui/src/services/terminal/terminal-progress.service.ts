@@ -22,11 +22,8 @@ import { DEFAULT_PROGRESS_STATE, isSameProgress, XTERM_PROGRESS_STATE } from '..
 import { ITerminalUIService } from './terminal-ui.service';
 
 /**
- * Per-session terminal progress reported via OSC 9;4.
- *
- * The terminal view owns the xterm instance that parses the sequence, but the
- * pane header and tab bar live outside it (the view is portalled into the pane
- * content area), so the state has to be lifted out of the component tree.
+ * OSC 9;4 progress, lifted out of the terminal view because the pane header and
+ * tab bar that render it live outside the view's component tree.
  */
 export interface ITerminalProgressService {
   /** Progress for one session. Emits immediately with the current value. */
@@ -40,10 +37,7 @@ export const ITerminalProgressService = createIdentifier<ITerminalProgressServic
   'terminal-ui.terminal-progress.service'
 );
 
-/**
- * A session in one of these states will never send its closing OSC 9;4;0, so
- * any progress it was reporting has to be cleared on its behalf.
- */
+/** These sessions never send their closing OSC 9;4;0, so progress is cleared on their behalf. */
 const TERMINATED_STATUSES: ReadonlySet<TerminalSessionStatus> = new Set<TerminalSessionStatus>([
   'closed',
   'error',
@@ -51,11 +45,7 @@ const TERMINATED_STATUSES: ReadonlySet<TerminalSessionStatus> = new Set<Terminal
 ]);
 
 export class TerminalProgressService extends Disposable implements ITerminalProgressService {
-  /**
-   * One subject per session rather than a single map-valued subject: a pane only
-   * cares about its own session, and a shared subject would re-render every pane
-   * on every keystroke-driven progress update from any of them.
-   */
+  /** One subject per session so an update doesn't re-render every pane. */
   private readonly _progress = new Map<string, BehaviorSubject<IXtermProgressState>>();
 
   constructor(

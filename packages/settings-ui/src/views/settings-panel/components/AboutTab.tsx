@@ -22,7 +22,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type UpdateState = 'idle' | 'checking' | 'available' | 'latest' | 'error';
 
-/** Status dot color classes keyed by UpdateState */
 const STATUS_DOT_CLASS: Record<UpdateState, string> = {
   idle: 'tm:bg-grey-fg',
   checking: 'tm:bg-blue tm:animate-pulse',
@@ -31,7 +30,6 @@ const STATUS_DOT_CLASS: Record<UpdateState, string> = {
   error: 'tm:bg-red',
 };
 
-/** Status text color classes keyed by UpdateState */
 const STATUS_TEXT_CLASS: Record<UpdateState, string> = {
   idle: 'tm:text-white',
   checking: 'tm:text-white',

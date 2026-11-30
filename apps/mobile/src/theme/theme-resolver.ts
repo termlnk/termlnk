@@ -31,10 +31,8 @@ export function resolveEffectiveMode(mode: ThemeMode, osScheme: 'dark' | 'light'
 }
 
 /**
- * Pure resolver from user preference + OS scheme to the effective theme name
- * that should feed base46ToXterm. Mirrors resolveEffectiveThemeName in
- * @termlnk/ui but stays inline here so the mobile subtree doesn't take an
- * extra dependency on the desktop ui package.
+ * Mirrors resolveEffectiveThemeName in @termlnk/ui; inlined so the mobile subtree does not
+ * depend on the desktop ui package.
  */
 export function resolveEffectiveThemeName(
   mode: ThemeMode,

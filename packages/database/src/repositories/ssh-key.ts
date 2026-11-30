@@ -97,10 +97,8 @@ export class SshKeyRepository extends Disposable implements ISshKeySyncRepositor
     this._changed$.next({ type: 'update', id });
   }
 
-  // Repository-level referential integrity: clears identity.keyId before the row
-  // disappears so neither UI router nor sync apply can leave dangling identity refs.
-  // host.credential references are JSON blobs and are not cleared here — the UI surfaces
-  // dangling host refs on the next edit.
+  // Clears identity.keyId so no caller can leave dangling identity refs. host.credential refs
+  // are JSON blobs and are not cleared here; the UI surfaces them on the next edit.
   async delete(id: string): Promise<void> {
     const referrers = await this._identityRepo.getReferrersByKeyId(id);
     for (const referrer of referrers) {

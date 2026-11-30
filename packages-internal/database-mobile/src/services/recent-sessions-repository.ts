@@ -84,9 +84,7 @@ export class RecentSessionsRepository extends Disposable implements IRecentSessi
         set: { lastUsedAt: now },
       })
       .run();
-    // Prune past the cap. Done inline because we keep the table tiny; the cost
-    // of a single DELETE-WHERE is negligible compared to the SELECT we already
-    // do on refresh.
+    // Prune past the cap.
     db.run(sql`DELETE FROM ${recentSessionEntity} WHERE rowid NOT IN (
       SELECT rowid FROM ${recentSessionEntity} ORDER BY ${recentSessionEntity.lastUsedAt} DESC LIMIT ${MAX_RECENTS}
     )`);

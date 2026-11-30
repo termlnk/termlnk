@@ -193,7 +193,7 @@ describe('TerminalOutputFlow', () => {
     flow.dispose();
   });
 
-  it('forwards source completion and errors to every consumer', () => {
+  it('forwards source completion to every consumer', () => {
     const sourceFixture = createSourceFixture();
     const firstSink = createSinkFixture();
     const secondSink = createSinkFixture();

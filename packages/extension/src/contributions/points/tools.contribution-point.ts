@@ -17,10 +17,8 @@ import type { IExtensionPointDescriptor } from '../../registry/extension-point';
 import { z } from 'zod';
 
 /**
- * A tool contributed by an extension. Tools are invoked by the AI agent — the
- * manifest declares the tool's id and metadata so the agent can discover it;
- * the extension later calls `ctx.tools.register(id, impl)` inside `activate()`
- * to provide the runtime handler.
+ * The manifest declares the tool's id and metadata; the extension calls
+ * `ctx.tools.register(id, impl)` inside `activate()` to provide the handler.
  */
 export interface IContributedTool {
   id: string;

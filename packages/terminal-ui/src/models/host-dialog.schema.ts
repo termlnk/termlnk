@@ -54,10 +54,8 @@ export const passwordCredentialSchema = z.object({
 export const rsaCredentialSchema = z.object({
   type: z.literal('rsa'),
   username: z.string().min(1, 'validation.usernameRequired'),
-  // Empty string is allowed: in EDIT mode the server's _mergeCredentialKeepingOldSecrets
-  // treats "" as "keep the existing private key". A CREATE-mode submit without a key
-  // still gets rejected server-side ("RSA credential changed type but no privateKey
-  // provided"); the renderer catches and surfaces that error.
+  // Empty is allowed: in EDIT mode the server treats "" as "keep the existing private key";
+  // a CREATE-mode submit without a key is rejected server-side.
   privateKey: z.string('validation.privateKeyRequired'),
 });
 

@@ -13,14 +13,12 @@
  * governing permissions and limitations under the License.
  */
 
-// Token surface used by HttpSyncTransportService is the ITokenManager contract
-// from @termlnk/auth — tests cast a minimal fake to it.
 import type { ITokenManager } from '@termlnk/auth';
 import type { ILogService, LogLevel } from '@termlnk/core';
 import type { ISyncMutation } from '@termlnk/sync';
 import type { HttpFetchFn, HttpWebSocketCtor, IHttpWebSocket } from '../services/http-transport.service';
 import { Buffer } from 'node:buffer';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { HttpSyncTransportService } from '../services/http-transport.service';
 
 class NoopLogService implements ILogService {
@@ -90,7 +88,6 @@ class FakeWebSocket implements IHttpWebSocket {
     this._listeners.set(type, list);
   }
 
-  // Test helpers
   _fire(type: string, event: unknown): void {
     for (const l of this._listeners.get(type) ?? []) {
       l(event);
@@ -105,10 +102,6 @@ describe('HttpSyncTransportService — JSON wire format', () => {
   beforeEach(() => {
     logService = new NoopLogService();
     tokenManager = new FakeTokenManager();
-  });
-
-  afterEach(() => {
-    // nothing
   });
 
   it('push serializes Uint8Array payloads as base64 and attaches Bearer auth', async () => {

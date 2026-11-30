@@ -47,27 +47,16 @@ export interface IRemoteSession {
   readonly status$: Observable<RemoteSessionStatus>;
   readonly data$: Observable<Uint8Array>;
   readonly event$: Observable<RemoteSessionEvent>;
-  /**
-   * Latest error string, or null when the session is healthy. Auto-cleared on
-   * a successful reconnect so the UI's red badge does not get stuck after a
-   * transient failure.
-   */
+  /** Cleared on successful reconnect so the UI error badge does not stick. */
   readonly error$: Observable<string | null>;
   /**
-   * Relay-assigned attachment id, mirrored from the underlying transport.
-   * Null while the relay handshake is in flight or after disconnect. Compare
-   * this against `driverId$` values the daemon emits — both live in the relay
-   * connection-id namespace.
+   * Relay-assigned attachment id; null during handshake or after disconnect.
+   * Shares the relay connection-id namespace with `driverId$`.
    */
   readonly connectionId$: Observable<string | null>;
   /** Current driver clientId observed via SessionEvent; null when no one drives. */
   readonly driverId$: Observable<string | null>;
-  /**
-   * Owner-decided input policy for this share. `view-only` means joiners must
-   * not be offered any keyboard-request affordance; `allow-input` enables the
-   * single-driver soft lock. Defaults to `allow-input` until the daemon pushes
-   * the first `input_policy` SessionEvent (matches legacy invite behaviour).
-   */
+  /** Defaults to `allow-input` until the daemon pushes the first `input_policy` event. */
   readonly inputPolicy$: Observable<ISharedSessionInputPolicy>;
 
   write(data: string | Uint8Array): Promise<void>;
@@ -77,11 +66,7 @@ export interface IRemoteSession {
   sendControl(message: object): Promise<void>;
 }
 
-/**
- * Joiner-side N-session container — sibling of ISSHSessionService and
- * IPTYSessionService. Renderer-side facade and main-process implementation
- * both implement this contract.
- */
+/** Joiner-side N-session container, sibling of ISSHSessionService / IPTYSessionService. */
 export interface IRemoteSessionService {
   readonly sessions$: Observable<readonly string[]>;
   readonly sessionCreated$: Observable<IRemoteSessionCreatedEvent>;

@@ -34,7 +34,6 @@ export const IRuleContextService = createIdentifier<IRuleContextService>('port-f
 /**
  * Holds the right-clicked rule so menu factories (DI layer) and the commands
  * they invoke can react without threading ruleId through static menu params.
- * Mirrors @termlnk/sftp-ui's FileContextService.
  */
 export class RuleContextService extends Disposable implements IRuleContextService {
   private readonly _target$ = new BehaviorSubject<IRuleContextTarget | null>(null);

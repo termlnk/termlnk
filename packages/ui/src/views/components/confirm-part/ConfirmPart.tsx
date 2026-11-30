@@ -19,12 +19,6 @@ import { Confirm, useDependency } from '@termlnk/design';
 import { useEffect, useState } from 'react';
 import { CustomWrapper } from '../custom-wrapper';
 
-/**
- * Subscribes to `IConfirmService.confirmOptions$` and renders one `Confirm`
- * per registered option. Locale-aware fields (`title`, `description`) go
- * through `CustomWrapper`, matching `DialogPart`'s approach so the design-
- * package `Confirm` stays locale-free.
- */
 export function ConfirmPart() {
   const confirmService = useDependency(IConfirmService) as IConfirmService<IConfirmPartOptions>;
 

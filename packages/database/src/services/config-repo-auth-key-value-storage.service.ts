@@ -19,15 +19,8 @@ import { Inject } from '@termlnk/core';
 import { ConfigRepository } from '../repositories/config';
 import { ISecretCipherService } from './secret-cipher.service';
 
-// Bridges IAuthKeyValueStorage onto ConfigRepository + ISecretCipherService for the
-// Electron main / web server processes. Values are wrapped in the secret-cipher prefix
-// before they land in SQLite, so disk inspection sees ciphertext only. Mobile binds a
-// SecureStore-backed adapter instead and never instantiates this class.
-//
-// Storage layout: AUTH_PLUGIN_CONFIG_KEY (`auth.config`) row → JSON value blob, the
-// `key` parameter becomes the JSON subKey under that row. Reusing the existing config
-// row keeps `setField` cheap (single UPSERT) and stays inside the
-// plugin-config-key-one-per-plugin rule.
+// Values are encrypted before landing in SQLite; each `key` is stored as a subKey of the
+// `auth.config` row.
 export class ConfigRepoAuthKeyValueStorage implements IAuthKeyValueStorage {
   constructor(
     @Inject(ConfigRepository) private readonly _configRepo: ConfigRepository,

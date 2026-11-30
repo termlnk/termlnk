@@ -21,10 +21,6 @@ import { Observable, Subject } from 'rxjs';
 import { HTTPService } from '../http.service';
 import { IHTTPImplementation } from '../implementations/implementation';
 
-/**
- * A mocked HTTP implementation service for testing purposes. Besides methods in the interface, it
- * provides several public methods to control the process of http request.
- */
 export class MockHTTPImplementation extends Disposable implements IHTTPImplementation {
   private readonly _newRequest$ = new Subject<HTTPRequest>();
   readonly newRequest$ = this._newRequest$.asObservable();
@@ -59,11 +55,6 @@ export class MockHTTPImplementation extends Disposable implements IHTTPImplement
     });
   }
 
-  /**
-   * Get a handler to interact with the request.
-   * @param uid the request's unique identifier
-   * @returns the handler for the request
-   */
   getHandler(uid: number): IMockHTTPHandler {
     const handler = this._handlers.get(uid);
     if (!handler) {
@@ -75,14 +66,7 @@ export class MockHTTPImplementation extends Disposable implements IHTTPImplement
 }
 
 export interface IMockHTTPHandler {
-  /**
-   * Emit a response event to the observer.
-   */
   emitResponse<T>(response: HTTPResponse<T>): void;
-
-  /**
-   * Emit an error event to the observer.
-   */
   emitError(error: HTTPResponseError): void;
 }
 

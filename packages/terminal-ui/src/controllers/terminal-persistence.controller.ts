@@ -50,8 +50,8 @@ export class TerminalPersistenceController extends Disposable {
         return;
       }
 
-      // Step 1: Pre-register UI tabs with saved state so SessionSyncController's
-      // addSession() is a no-op when backend events arrive.
+      // Pre-register UI tabs so SessionSyncController's addSession() is a no-op
+      // when backend events arrive.
       for (const saved of state.sessions) {
         this._terminalUIService.addSession({
           id: saved.id,
@@ -63,7 +63,6 @@ export class TerminalPersistenceController extends Disposable {
         });
       }
 
-      // Step 2: Recreate backend sessions (events are no-op since IDs already registered).
       for (const saved of state.sessions) {
         try {
           if (saved.type === 'ssh') {
@@ -83,7 +82,6 @@ export class TerminalPersistenceController extends Disposable {
         }
       }
 
-      // Step 3: Restore tab order and workspace layout.
       // tabItems$ ignores IDs that don't match any workspace or session.
       const tabItemOrder = state.tabItemOrder.length > 0
         ? state.tabItemOrder

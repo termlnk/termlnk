@@ -116,11 +116,8 @@ class FakeTransport implements ISyncTransportService {
   connectCalls = 0;
   disconnectCalls = 0;
   shouldRejectConnect = false;
-  // When false, connect() resolves without flipping connected$ — the test drives the
-  // transition manually so it can inspect state during the "waiting for first pull" window.
+  // When false, connect() resolves without flipping connected$; the test drives it manually.
   autoConnect = true;
-  // When set, push/pull will throw the error instead of returning a response — used to
-  // exercise lastError$ population and clearance.
   pushThrows: Error | null = null;
   pullThrows: Error | null = null;
 
@@ -420,8 +417,7 @@ describe('SyncService', () => {
     await bed.service.enable();
     await flushAsync(50);
 
-    // SYNC_RESOURCES = ['host', 'config', 'ai_provider', 'mcp_server', 'skill'] — only the
-    // registered ones get a transport pull (others are skipped silently)
+    // Only registered resources get a transport pull.
     expect(bed.transport.pullCalls.map((c) => c.resource).sort()).toEqual(['host', 'skill']);
   });
 
@@ -434,10 +430,8 @@ describe('SyncService', () => {
     expect(bed.transport.disconnectCalls).toBe(1);
     expect(await firstValue(bed.service.enabled$)).toBe(false);
 
-    // Push trigger should be ignored
     await bed.service.syncNow();
     await flushAsync();
-    // No additional push beyond the one in enable() — actually enable doesn't push (only pulls)
     expect(bed.transport.pushCalls.length).toBe(0);
   });
 
@@ -467,9 +461,7 @@ describe('SyncService', () => {
     expect(bed.transport.pushCalls.length).toBe(1);
     expect(bed.transport.pushCalls[0].mutations).toHaveLength(1);
     expect(bed.outbox.ackedIds.flat()).toContain(1);
-    // Push ack must route onPushAccepted to the matching synchroniser so it can write
-    // sync_row_meta with the server-assigned version. Without this, the next restart
-    // would re-enqueue this row (buildInitialSnapshot skips rows that already have meta).
+    // Without onPushAccepted the next restart would re-enqueue this row.
     expect(sk.pushAccepted).toEqual([
       { id: 1, resource: 'skill', entityId: 's1', version: 1 },
     ]);
@@ -482,8 +474,7 @@ describe('SyncService', () => {
     await flushAsync(50);
 
     bed.transport.pushCalls.length = 0;
-    // Simulate a server on the previous protocol: only the legacy `accepted` array, no
-    // acceptedDetails. The transport adapter exposes the field as [] (see http-transport).
+    // Older server: only `accepted`; the transport adapter exposes acceptedDetails as [].
     bed.transport.pushResponse = {
       accepted: [1],
       acceptedDetails: [],
@@ -500,9 +491,8 @@ describe('SyncService', () => {
     });
     await flushAsync(600);
 
-    // Outbox still gets acked from the legacy field so old servers keep working.
     expect(bed.outbox.ackedIds.flat()).toContain(1);
-    // No detail = no meta write; reconcile (PR4) will fix up later.
+    // No detail = no meta write; reconcile fixes it up later.
     expect(sk.pushAccepted).toEqual([]);
   });
 
@@ -659,9 +649,7 @@ describe('SyncService', () => {
     await bed.service.forceFullResync();
     await flushAsync(50);
 
-    // At least one pull was triggered.
     expect(bed.transport.pullCalls.length).toBeGreaterThan(0);
-    // That pull's cursor must be null — full resync starts from scratch.
     expect(bed.transport.pullCalls[0].cursor).toBeNull();
   });
 
@@ -677,7 +665,6 @@ describe('SyncService', () => {
     bed.transport.connected$.next(true);
     await flushAsync(50);
 
-    // Reconnect path triggered a pull; final state settles to idle once it completes
     expect(bed.transport.pullCalls.length).toBeGreaterThan(0);
     expect(await firstValue(bed.service.state$)).toBe('idle');
   });
@@ -698,14 +685,8 @@ describe('SyncService', () => {
     expect(sk.disposed).toBe(true);
   });
 
-  // Regression: enable() used to flip state straight to Idle while lastSyncedAt was
-  // still null, so the UI showed "Up to date / Never synced". State must hold Syncing
-  // until the first pull populates stats.lastSyncedAt.
+  // Regression: enable() flipped to Idle while lastSyncedAt was still null ("Up to date / Never synced").
   it('enable performs reconcile via HTTP pull so lastSyncedAt is set even before WS connects', async () => {
-    // reconcile() drives the initial full pull through HTTP (independent of the WS), so
-    // by the time enable() returns we already have an authoritative cursor + lastSyncedAt.
-    // The WS staying disconnected only impacts state (Offline) and live pokes — not the
-    // initial sync.
     bed.transport.autoConnect = false;
     bed.service.register(new FakeSynchroniser('skill'));
 
@@ -724,11 +705,8 @@ describe('SyncService', () => {
     expect(await firstValue(bed.service.state$)).toBe('idle');
   });
 
-  // Regression: push-only success used to light "Up to date" while lastSyncedAt was
-  // still 3-days-old (the reported "Up to date / 3 days ago" bug). With reconcile in
-  // place this is now a happy path; the test pins the inverse condition — reconcile
-  // *failing* must keep the push-only-Idle gate closed so we don't lie when the cursor
-  // is still uninitialised.
+  // Regression: push-only success lit "Up to date" while lastSyncedAt was days old. A failed
+  // reconcile must keep the push-only-Idle gate closed.
   it('push success after a failed reconcile still cannot flip state to Idle', async () => {
     bed.transport.autoConnect = false;
     bed.transport.pullThrows = new Error('reconcile boom');
@@ -749,17 +727,13 @@ describe('SyncService', () => {
     };
 
     await bed.service.enable();
-    // Drain the push debounce window so _runPush has a chance to complete.
     await flushAsync(700);
 
     expect(bed.transport.pushCalls.length).toBeGreaterThan(0);
-    // reconcile failed → _initialPullDone stays false → push success cannot flip Idle.
-    // (The actual state here is Error / Offline because reconcile + WS-down both happened.)
     expect(await firstValue(bed.service.state$)).not.toBe('idle');
   });
 
-  // Regression: lastError$ was only cleared on enable(); a transient pull failure left
-  // the red banner up forever, even after the next pull succeeded.
+  // Regression: a transient pull failure left the error banner up after the next pull succeeded.
   it('successful pull clears a previously surfaced lastError', async () => {
     bed.service.register(new FakeSynchroniser('skill'));
     bed.transport.pullThrows = new Error('boom');
@@ -791,8 +765,7 @@ describe('SyncService', () => {
     expect(await firstValue(bed.service.lastError$)).toBeNull();
   });
 
-  // Regression: persisted userEnabled is the single source AuthSyncBridgeController
-  // reads after restart — enable/disable must write it; stopRuntime must not.
+  // Persisted userEnabled is what AuthSyncBridgeController reads after restart.
   it('enable persists userEnabled=true to ConfigRepository', async () => {
     bed.service.register(new FakeSynchroniser('skill'));
     await bed.service.enable();
@@ -818,8 +791,6 @@ describe('SyncService', () => {
     expect(await bed.config.getField(SYNC_PLUGIN_CONFIG_KEY, SYNC_USER_ENABLED_FIELD)).toBe(true);
   });
 
-  // Reconcile: pulls cursor=null per registered resource and routes the patch through the
-  // synchroniser. This is the new "first pull" path that replaces the WS-triggered pull.
   it('reconcile pulls cursor=null per registered resource and applies the patch', async () => {
     const sk = new FakeSynchroniser('skill');
     bed.service.register(sk);
@@ -847,10 +818,6 @@ describe('SyncService', () => {
     expect((await bed.cursors.get('skill'))?.cursor).toBe('srv-cursor-skill');
   });
 
-  // Reconcile: passes the server-side authoritative entityId set to each synchroniser so
-  // that local meta pointing at server-side-deleted entityIds can be dropped. This is the
-  // core ghost-meta fix that unblocks buildInitialSnapshot for the mac-stuck-after-reset
-  // scenario.
   it('reconcile passes server entityId set to synchroniser.reconcileGhostMeta', async () => {
     const sk = new FakeSynchroniser('skill');
     bed.service.register(sk);
@@ -870,10 +837,8 @@ describe('SyncService', () => {
     expect([...sk.reconcileCalls[0]].sort()).toEqual(['live-1', 'tombstone-1']);
   });
 
-  // Regression for the silent-failure root cause: previously enable() would run the
-  // pipeline against a locked master key, every encrypt() would throw inside synchroniser
-  // try/catch blocks, and the UI would still report "synced". The gate must refuse to
-  // start the runtime and surface master_key_locked instead.
+  // Regression: with a locked master key every encrypt() failed silently and the UI still
+  // reported "synced".
   it('enable refuses to start when crypto.available is false and emits master_key_locked', async () => {
     const lockedBed = createTestBed({ cryptoAvailable: false });
     lockedBed.service.register(new FakeSynchroniser('skill'));
@@ -885,10 +850,8 @@ describe('SyncService', () => {
     const err = await firstValue(lockedBed.service.lastError$);
     expect(err?.code).toBe('master_key_locked');
     expect(err?.requiresUserAction).toBe(true);
-    // userEnabled is still persisted because the user's intent is unchanged — only the
-    // runtime is blocked until the key unlocks.
+    // The user's intent is unchanged; only the runtime is blocked.
     expect(await lockedBed.config.getField(SYNC_PLUGIN_CONFIG_KEY, SYNC_USER_ENABLED_FIELD)).toBe(true);
-    // No synchroniser was started, no transport connect, no client id generated.
     expect(lockedBed.transport.connectCalls).toBe(0);
     lockedBed.service.dispose();
   });
@@ -904,9 +867,7 @@ describe('SyncService', () => {
     synchroniser.status$.next(SynchroniserStatus.CryptoLocked);
     await new Promise((resolve) => setTimeout(resolve, 10));
 
-    // A successful pull triggered by enable() may clear lastError$ back to null moments
-    // later — we only need to verify that the error did surface on the stream, not that
-    // it stuck around.
+    // A later successful pull may clear lastError$; only check that it surfaced.
     const reported = seen.find((e) => e?.code === 'master_key_locked');
     expect(reported).toBeDefined();
     expect(reported?.requiresUserAction).toBe(true);
@@ -934,8 +895,7 @@ describe('SyncService — rekey lifecycle', () => {
     bed.service.dispose();
   });
 
-  // Regression: the old enabled-guard early return skipped the wipe entirely, leaving
-  // old-key ciphertext in the outbox/meta after a password change with sync paused.
+  // Regression: with sync paused, old-key ciphertext survived in the outbox/meta after a password change.
   it('rekeyAndResync wipes meta/cursors/outbox even when the runtime is disabled', async () => {
     bed.service.register(new FakeSynchroniser('host'));
     bed.rowMeta.set('host', 'h1', 3);
@@ -977,16 +937,14 @@ describe('SyncService — rekey lifecycle', () => {
     expect(bed.transport.connectCalls).toBe(1);
   });
 
-  // Race regression: a push already past the enabled gate used to write row meta and ack
-  // the outbox AFTER the rekey wipe, resurrecting old-key state. The epoch guard must
-  // short-circuit every write-back of the stale round.
+  // Race regression: a push already past the enabled gate wrote row meta and acked the
+  // outbox after the rekey wipe, resurrecting old-key state.
   it('a push in flight during rekey cannot resurrect meta or ack the outbox (epoch guard)', async () => {
     const sk = new FakeSynchroniser('skill');
     bed.service.register(sk);
     await bed.service.enable();
     await flushAsync(50);
 
-    // Deferred push: resolves only after the rekey has been initiated.
     let resolvePush: ((resp: IPushResponse) => void) | null = null;
     bed.transport.push = async (req) => {
       bed.transport.pushCalls.push(req);
@@ -1095,9 +1053,6 @@ describe('SyncService — prepareForRekey', () => {
     expect(result).toEqual({ ok: false, reason: 'network' });
   });
 
-  // Mobile-like partial registration: a client whose synchroniser set does not cover a
-  // resource the server already stores data for is treated as outdated — it cannot
-  // re-encrypt that data, so the rekey must be refused until the app is upgraded.
   it('returns client_outdated when an unregistered resource has server data', async () => {
     bed.service.register(new FakeSynchroniser('skill'));
     bed.transport.pullResponseFor.set('mcp_server', {
@@ -1125,7 +1080,6 @@ describe('SyncService — prepareForRekey', () => {
     const result = await bed.service.prepareForRekey();
 
     expect(result).toEqual({ ok: true });
-    // Every unregistered resource was probed from the stream start.
     const probed = bed.transport.pullCalls.filter((c) => c.resource === 'mcp_server');
     expect(probed).toEqual([{ clientId: expect.any(String), resource: 'mcp_server', cursor: null }]);
   });
@@ -1165,9 +1119,7 @@ describe('SyncService — tolerant applyPatch handling', () => {
     bed.service.dispose();
   });
 
-  // Regular pull path: a failing row is logged and skipped rather than aborting the batch,
-  // but the cursor must NOT move past it — an incremental pull asks for `version > cursor`,
-  // so advancing would make the row unreachable until a forceFullResync.
+  // The cursor must not move past a failed row: an incremental pull asks for `version > cursor`.
   it('holds the cursor back when the only patch row fails to apply', async () => {
     const sk = new FakeSynchroniser('skill');
     sk.applyPatchResult = { failures: [{ entityId: 's-bad', version: 3, error: 'decrypt failed' }] };
@@ -1182,10 +1134,7 @@ describe('SyncService — tolerant applyPatch handling', () => {
     await flushAsync(50);
 
     expect(sk.appliedPatches.length).toBeGreaterThan(0);
-    // Nothing applied → no safe forward position → cursor stays unset so the next pull
-    // re-delivers the row.
     expect(await bed.cursors.get('skill')).toBeNull();
-    // A poisoned row must not wedge the pipeline into an error state either.
     expect(await firstValue(bed.service.state$)).not.toBe('error');
   });
 

@@ -22,8 +22,6 @@ import { publicProcedure, router } from '../trpc';
 export type ChatRouter = typeof chatRouter;
 
 export const chatRouter = router({
-  // --- Queries ---
-
   listSessions: publicProcedure
     .query(async ({ ctx }) => {
       const repo = ctx.injector.get(ChatRepository);
@@ -43,8 +41,6 @@ export const chatRouter = router({
       const repo = ctx.injector.get(ChatRepository);
       return repo.getMessages(input.sessionId);
     }),
-
-  // --- Mutations ---
 
   deleteSession: publicProcedure
     .input(deleteSessionSchema)
@@ -90,8 +86,6 @@ export const chatRouter = router({
       const service = ctx.injector.get(IAIAgentService);
       return service.createNewSession();
     }),
-
-  // --- Subscriptions ---
 
   sessions$: publicProcedure
     .subscription(async function* ({ ctx }) {

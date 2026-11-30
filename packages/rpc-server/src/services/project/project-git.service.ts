@@ -47,10 +47,6 @@ import { ISSHSessionService } from '@termlnk/rpc';
 
 const execFileAsync = promisify(execFile);
 
-/**
- * Git operations for project panels.
- * Local: child_process. Remote: one-shot exec on an open SSH session's socket.
- */
 export class ProjectGitService extends Disposable implements IProjectGitService {
   constructor(
     @ILogService private readonly _logService: ILogService,

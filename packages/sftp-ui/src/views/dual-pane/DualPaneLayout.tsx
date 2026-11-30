@@ -23,12 +23,7 @@ interface IDualPaneLayoutProps {
   onUploadDrop?: (localPaths: string[], remoteTargetPath: string, sourceType: DragSourceType) => void;
   onDownloadDrop?: (remotePaths: string[], localTargetPath: string) => void;
   refreshTrigger?: number;
-  /**
-   * Hide the LocalFilePane and let the RemoteFilePane span the full width.
-   * Used by termlnk-web where "local" means the user's browser, not the
-   * server filesystem — IBrowserFileTransferService picks up the slack via
-   * the upload / download buttons embedded in RemoteFilePane.
-   */
+  /** Hide the LocalFilePane; used by termlnk-web, where "local" means the user's browser. */
   singlePane?: boolean;
 }
 
@@ -72,9 +67,6 @@ export function DualPaneLayout({ sessionId, onUploadDrop, onDownloadDrop, refres
   }, [isDragging]);
 
   if (singlePane) {
-    // Web shell: only the remote side. Browser uploads / downloads flow
-    // through IBrowserFileTransferService, surfaced as buttons inside
-    // RemoteFilePane.
     return (
       <div ref={containerRef} className="tm:flex tm:size-full tm:overflow-hidden">
         <div className="tm:size-full tm:overflow-hidden">
@@ -86,12 +78,10 @@ export function DualPaneLayout({ sessionId, onUploadDrop, onDownloadDrop, refres
 
   return (
     <div ref={containerRef} className="tm:flex tm:size-full tm:overflow-hidden">
-      {/* Left: Local */}
       <div style={{ width: `${splitRatio}%` }} className="tm:h-full tm:overflow-hidden tm:border-r tm:border-line">
         <LocalFilePane onDownloadDrop={onDownloadDrop} />
       </div>
 
-      {/* Resizer */}
       <div
         className={`
           tm:flex tm:h-full tm:w-1 tm:shrink-0 tm:cursor-col-resize tm:items-center tm:justify-center
@@ -100,7 +90,6 @@ export function DualPaneLayout({ sessionId, onUploadDrop, onDownloadDrop, refres
         onMouseDown={handleMouseDown}
       />
 
-      {/* Right: Remote */}
       <div style={{ width: `${100 - splitRatio}%` }} className="tm:h-full tm:overflow-hidden">
         <RemoteFilePane sessionId={sessionId} onUploadDrop={onUploadDrop} refreshTrigger={refreshTrigger} />
       </div>

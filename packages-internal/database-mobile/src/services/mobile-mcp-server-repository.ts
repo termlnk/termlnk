@@ -43,12 +43,9 @@ function decodeJsonColumn(value: unknown): unknown {
   }
 }
 
-// Mobile mirror of desktop's McpServerRepository sync surface (IMcpServerSyncRepository).
-// Same at-rest secret semantics as desktop: only env (stdio) / headers (http) VALUES in
-// `config` are encrypted — keys and every other column stay plaintext. Reads return
-// decrypted rows so the sync payload the engine stringifies matches desktop field-for-
-// field. mcp_oauth_token has no mobile counterpart: tokens are device-bound and excluded
-// from sync on desktop too.
+// Mobile mirror of desktop's McpServerRepository sync surface. As on desktop, only env (stdio) /
+// headers (http) values in `config` are encrypted at rest; reads return decrypted rows.
+// mcp_oauth_token is device-bound and excluded from sync.
 export class MobileMcpServerRepository extends Disposable implements IMcpServerSyncRepository {
   private readonly _changed$ = new Subject<ISyncRowChangeEvent>();
   readonly changed$: Observable<ISyncRowChangeEvent> = this._changed$.asObservable();
@@ -159,8 +156,6 @@ export class MobileMcpServerRepository extends Disposable implements IMcpServerS
       lastError: (row.lastError as string | null) ?? null,
     };
   }
-
-  // --- Config secret handling (mirrors desktop's encryptMcpConfig/decryptMcpConfig) ------
 
   private async _encryptConfigSecrets(config: unknown): Promise<unknown> {
     return this._mapConfigSecrets(config, (value) => this._encryptValue(value));

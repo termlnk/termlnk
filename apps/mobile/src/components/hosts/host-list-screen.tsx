@@ -145,7 +145,6 @@ export function HostListScreen({ parentId }: IHostListScreenProps) {
     router.push({ pathname: '/host/edit', params: { pid: parentId, kind: 'group' } });
   }, [router, parentId]);
 
-  // Navigate to terminal/sftp once connection reaches 'connected'.
   useEffect(() => {
     const sub = connectionService.connections$.subscribe((map) => {
       const nav = pendingNavigationRef.current;
@@ -184,7 +183,6 @@ export function HostListScreen({ parentId }: IHostListScreenProps) {
       }
       return;
     }
-    // Already pending for this host — don't re-trigger.
     if (pendingNavigationRef.current?.hostId === host.id) {
       return;
     }

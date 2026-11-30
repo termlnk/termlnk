@@ -30,7 +30,6 @@ export enum TerminalKeyIntent {
   SendControlSequence = 'SendControlSequence',
   /** Bypass xterm so the browser / IME can emit the actual character. */
   BypassToIME = 'BypassToIME',
-  /** Ignore — swallow the event. */
   Ignore = 'Ignore',
 }
 
@@ -41,7 +40,6 @@ export interface ITerminalInputEvent {
 }
 
 export interface ITerminalInputService extends IDisposable {
-  // From DOMEventObserver
   readonly onKeyDown$: EventSubject<KeyboardEvent>;
   readonly onKeyUp$: EventSubject<KeyboardEvent>;
   readonly onCompositionStart$: EventSubject<CompositionEvent>;
@@ -53,7 +51,6 @@ export interface ITerminalInputService extends IDisposable {
   readonly isComposing: boolean;
   readonly preeditText: string;
 
-  // Terminal-specific
   readonly onInput$: EventSubject<ITerminalInputEvent>;
   resolveKeyIntent(event: KeyboardEvent): TerminalKeyIntent;
   createTerminalBinding(terminal: Terminal, onData: (data: string) => void): IDisposable;
@@ -72,12 +69,10 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
   }
 
   resolveKeyIntent(event: KeyboardEvent): TerminalKeyIntent {
-    // Shift+Enter (no other modifiers, not composing) → SendText
     if (isShiftEnterKey(event) && !event.isComposing) {
       return TerminalKeyIntent.SendText;
     }
 
-    // Ctrl / Meta / Alt modifier → let xterm handle control sequences
     if (event.ctrlKey || event.metaKey || event.altKey) {
       return TerminalKeyIntent.SendControlSequence;
     }
@@ -103,7 +98,6 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
         originalEvent: event,
       };
 
-      // Try encoding policy first
       const encoded = this._encodingPolicy.encode(intent, event);
       if (encoded !== null) {
         inputEvent.data = encoded;
@@ -122,7 +116,6 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
         return false;
       }
 
-      // Control sequences → let xterm handle
       if (intent === TerminalKeyIntent.SendControlSequence) {
         this.onInput$.emitEvent(inputEvent);
         return true;
@@ -134,12 +127,10 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
         return false;
       }
 
-      // SendText / Ignore → let xterm handle normally
       this.onInput$.emitEvent(inputEvent);
       return true;
     });
 
-    // Bind composition events from the xterm textarea
     const textarea = terminal.textarea;
     const compositionDisposable = textarea
       ? this._bindCompositionEvents(textarea)

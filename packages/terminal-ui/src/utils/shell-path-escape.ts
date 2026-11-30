@@ -58,7 +58,6 @@ export function escapePathForShell(filePath: string, shellType: ShellType): stri
       return `'${escaped}'`;
     }
     case 'cmd': {
-      // cmd.exe: wrap in double quotes
       return `"${filePath}"`;
     }
   }

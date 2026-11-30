@@ -226,7 +226,6 @@ export function HostDialog() {
         onValueChange={(v) => setActiveTab(v as TabKey)}
         className="tm:flex-1 tm:gap-0 tm:overflow-hidden"
       >
-        {/* Left side tab navigation */}
         <TabsList
           orientation="vertical"
           className={cn(
@@ -264,7 +263,6 @@ export function HostDialog() {
           ))}
         </TabsList>
 
-        {/* Right side content area */}
         <div className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col tm:overflow-hidden">
           <div className="tm:flex-1 tm:overflow-y-auto tm:px-4 tm:py-3">
             <TabsContent value="basic" className="tm:m-0">

@@ -17,10 +17,7 @@ import type { HookInputOf, HookOutputOf } from './hook-contracts';
 import type { ExtensionHookName } from './hook-names';
 
 /**
- * Minimal host-facing hook bus interface.
- *
- * The extension UI layer provides the real `IHookService`; the shape is
- * re-declared here so host business code can call `invokeHook(...)` without
+ * Re-declared here so host business code can call `invokeHook(...)` without
  * importing `@termlnk/extension-ui` (which would invert the dep direction).
  */
 export interface IHookInvokable {
@@ -31,28 +28,6 @@ export interface IHookInvokable {
   ): Promise<TOutput>;
 }
 
-/**
- * Call site helper that wires a business code path into a well-known hook.
- *
- * Usage:
- *
- * ```ts
- * const out = await invokeHook(
- *   this._hookService,
- *   'chat.message.willSend',
- *   { threadId, content, model, providerId },
- *   { content: undefined, cancel: false },
- * );
- * if (out.cancel) {
- *   return;
- * }
- * const finalContent = out.content ?? content;
- * ```
- *
- * The strong `T extends ExtensionHookName` constraint guarantees that
- * `input` and `initialOutput` match the shape declared in
- * `HookContractOf<T>`, catching typos at compile time.
- */
 export function invokeHook<T extends ExtensionHookName>(
   hookService: IHookInvokable,
   name: T,

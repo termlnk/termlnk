@@ -22,24 +22,10 @@ import { DriverArbitrationService } from './driver-arbitration.service';
 import { SessionKeyService } from './session-key.service';
 import { SessionScrollback } from './session-scrollback';
 
-/** Lines of scrollback to include in a snapshot. */
 const DEFAULT_SNAPSHOT_SCROLLBACK_LINES = 1000;
 
-/**
- * Default input policy applied when a caller registers a PTY without
- * explicitly choosing one. Allow-input preserves the pre-policy behaviour so
- * legacy call sites (and untouched tests) keep working unchanged.
- */
 const DEFAULT_INPUT_POLICY: ISharedSessionInputPolicy = 'allow-input';
 
-/**
- * Per-session runtime state held by the mux.
- *
- * The mux is now an orchestrator: it owns the fanout subjects, the seq
- * counters, and the per-client metadata (role / displayName / publicKey /
- * joinedAt) — everything else (scrollback, driver arbitration, session keys)
- * is delegated to single-responsibility collaborators.
- */
 interface ISessionRuntime {
   readonly source: IPtySource;
   readonly scrollback: SessionScrollback;
@@ -66,20 +52,8 @@ interface IClientEntry {
 /**
  * PTY multiplexer — fans a single PTY out to multiple attached clients.
  *
- * Architecture (post-refactor):
- *   - PTY output → scrollback.write + outbound$ (PtyData, broadcast)
- *   - Inbound PtyData → only the current driver's bytes reach the PTY
- *   - Inbound Control → mux interprets driver_request/release/resize, ignores SessionEvent
- *   - Driver state + heartbeat reap → DriverArbitrationService (mux just forwards
- *     handover notifications as session_event frames)
- *   - Session key lifecycle + per-recipient wrap → SessionKeyService (mux turns
- *     wrap results into Control frames and enforces the rekey ordering: every
- *     wrap is queued under the OLD key, then commitRotation publishes the NEW)
- *   - Ring buffer + xterm-headless snapshot → SessionScrollback
- *
- * Mux is the single place that touches `seqCounters` and `outbound$`. Every
- * outbound frame on the wire flows through `_broadcast` / `_unicast` so seq
- * monotonicity is preserved per channel.
+ * The single place that touches `seqCounters` and `outbound$`; every outbound
+ * frame flows through `_broadcast` / `_unicast` so seq stays monotonic per channel.
  */
 export class PtyMultiplexerService extends Disposable implements IPtyMultiplexerService {
   private readonly _sessions = new Map<string, ISessionRuntime>();
@@ -121,10 +95,7 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
   inputPolicy$(sessionId: string): Observable<ISharedSessionInputPolicy> {
     const runtime = this._sessions.get(sessionId);
     if (!runtime) {
-      // Unknown session — emit the daemon-side default once and complete, so
-      // repeated callers do not accumulate uncompleted BehaviorSubjects.
-      // Mirrors how participants$ degrades for unknown sids, but without the
-      // resource cost of allocating a fresh Subject per call.
+      // Emit the default once and complete so repeated callers don't accumulate subjects.
       return of(DEFAULT_INPUT_POLICY);
     }
     return runtime.inputPolicySubject.asObservable();
@@ -152,10 +123,7 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
       error: (err) => this._logService.error(`[PtyMultiplexerService] PTY ${source.id} errored:`, err),
     });
 
-    // Owner-side PTY geometry is authoritative for both scrollback parsing and
-    // joiner xterm sizing. Without this subscription every owner-side window
-    // resize silently drifts runtime + scrollback out of sync with the live
-    // PTY, so joiners replay buffers parsed at a stale cols and zsh's
+    // Without this, joiners replay buffers parsed at a stale cols and zsh's
     // PROMPT_EOL_MARK clear-line escapes target the wrong cell.
     const resizeSub = source.resize$.subscribe({
       next: ({ cols, rows }) => this._handlePtySourceResize(source.id, cols, rows),
@@ -182,10 +150,7 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
     };
     this._sessions.set(source.id, runtime);
 
-    // Translate arbitration state into wire events. Handover → SessionEvent
-    // broadcast; client reap → just drop the participant (the disconnected
-    // socket is what the client sees; no need to spam them with a synthetic
-    // SessionEvent — the daemon already lost their attach).
+    // Reaped clients are just dropped; their socket is already gone.
     runtime.arbitrationSubs.push(
       this._driver.handovers$.subscribe((notice) => {
         if (notice.sessionId !== source.id) {
@@ -344,10 +309,7 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
     });
     this._driver.attachClient(runtime.source.id, clientId, role);
 
-    // Keyed-participant flow — make sure THIS specific joiner can decrypt
-    // frames encrypted under the per-session symmetric key. First keyed
-    // attach generates the key and broadcasts a wrapped copy; subsequent
-    // keyed attaches receive a unicast wrap (the key did NOT rotate).
+    // First keyed attach generates the key; later ones get a unicast wrap (no rotation).
     if (publicKey && this._keyService.isAvailable()) {
       const existingKey = this._keyService.getKey(runtime.source.id);
       if (!existingKey) {
@@ -371,23 +333,16 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
     this._refreshRuntimeState(runtime);
 
     const sessionId = runtime.source.id;
-    // Outbound ordering matters here. The joiner UI gates its keyboard-request
-    // affordance on `inputPolicy$`; if `input_policy` lands later than the
-    // first paint the joiner can momentarily see (and click) a button that
-    // shouldn't exist in view-only shares. We push it BEFORE scheduling the
-    // async snapshot so it is the first frame on the wire for this client.
+    // input_policy must be the first frame for this client, else view-only
+    // joiners can briefly see (and click) the keyboard-request button.
     this._sendSessionEventToClient(sessionId, clientId, {
       type: 'input_policy',
       sessionId,
       policy: runtime.inputPolicySubject.getValue(),
     });
-    // Snapshot serializes the headless terminal — that's async, so its frame
-    // intentionally lands AFTER input_policy. The joiner replays bytes onto
-    // xterm and does not depend on snapshot being first.
     this._sendSnapshot(sessionId, clientId).catch((err) => {
       this._logService.error(`[PtyMultiplexerService] snapshot to ${clientId} failed:`, err);
     });
-    // Broadcast participant_joined to all (including the new client).
     this._broadcastSessionEvent(sessionId, {
       type: 'participant_joined',
       sessionId,
@@ -399,12 +354,7 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
     this._publishParticipants(runtime);
   }
 
-  /**
-   * Common "client is gone" path (detach, kick, heartbeat reap). Drops the
-   * runtime entry, propagates to arbitration (driver clears if it was them),
-   * broadcasts participant_left, and rotates the key when the gone client
-   * held a wrapped copy (forward secrecy).
-   */
+  /** Shared by detach, kick and reap; rotates the key if the client held a wrap (forward secrecy). */
   private _handleClientGone(
     runtime: ISessionRuntime,
     clientId: string,
@@ -442,12 +392,10 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
       publicKey: entry.publicKey,
     }));
     const broadcast = await this._keyService.rotate(runtime.source.id, recipients, reason);
-    // Queue every wrap under the OLD key first (the daemon-side transport
-    // hasn't seen the new key yet because we haven't called commitRotation).
+    // Queue every wrap under the OLD key before commitRotation publishes the new one.
     for (const wrap of broadcast.wraps) {
       this._sendControlToClient(runtime.source.id, wrap.clientId, SessionKeyService.toControlPayload(wrap));
     }
-    // Publish the new key — daemon transport swaps its encryption key now.
     this._keyService.commitRotation(runtime.source.id);
     return {
       sessionId: broadcast.sessionId,
@@ -477,12 +425,7 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
     this._broadcast(sessionId, FrameChannel.PtyData, FrameFlag.None, chunk);
   }
 
-  /**
-   * Single entry point for PTY geometry changes — invoked whenever the
-   * owner-side PtySource emits resize$ (driver control frame or owner-local
-   * window resize alike). Keeps runtime, headless scrollback, and every
-   * joiner xterm in lockstep with the live PTY.
-   */
+  /** Single entry point for PTY geometry changes, from either driver frames or owner-local resizes. */
   private _handlePtySourceResize(sessionId: string, cols: number, rows: number): void {
     const runtime = this._sessions.get(sessionId);
     if (!runtime) {
@@ -528,10 +471,7 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
     }
     switch (parsed.type) {
       case 'driver_request':
-        // Session-wide policy gate: in view-only shares the keyboard never
-        // leaves the owner. Silently drop instead of `null`-returning further
-        // down so the daemon log stays clean (this is the expected path on a
-        // misbehaving client, not a fault).
+        // View-only: the keyboard never leaves the owner. Dropped silently (expected path).
         if (runtime.inputPolicySubject.getValue() === 'view-only') {
           break;
         }
@@ -551,11 +491,7 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
           && Number.isInteger(r.rows)
         ) {
           try {
-            // Single entry point: mutate the live PTY only. The owner-side
-            // session emits resize$ which we subscribe to in register(),
-            // so runtime/scrollback/broadcast updates flow from that one path
-            // regardless of whether the trigger was a driver control frame or
-            // an owner-local window resize.
+            // Mutate the live PTY only; updates flow back through resize$.
             runtime.source.resize(r.cols!, r.rows!);
           } catch (err) {
             this._logService.error('[PtyMultiplexerService] PTY resize failed:', err);
@@ -588,11 +524,6 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
     this._broadcast(sessionId, FrameChannel.SessionEvent, FrameFlag.None, payload);
   }
 
-  /**
-   * Unicast variant of `_broadcastSessionEvent`. Used when only one client
-   * needs the event (e.g. input_policy push on attach) so attached peers
-   * are not re-notified of state they already have.
-   */
   private _sendSessionEventToClient(sessionId: string, clientId: string, event: object): void {
     const runtime = this._sessions.get(sessionId);
     if (!runtime) {
@@ -682,7 +613,6 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
     for (const sub of runtime.arbitrationSubs) {
       sub.unsubscribe();
     }
-    // Notify all attached clients first; payload encode still uses the per-runtime seq counter.
     this._broadcastSessionEvent(sessionId, { type: 'session_closed', sessionId });
     runtime.state = SharedSessionState.Closed;
     runtime.scrollback.dispose();
@@ -704,9 +634,6 @@ export class PtyMultiplexerService extends Disposable implements IPtyMultiplexer
   }
 
   private _currentDriverId(sessionId: string): string | null {
-    // Delegate to the arbitration service's explicit sync getter — avoids the
-    // implicit "driverState$ is a BehaviorSubject" assumption that a previous
-    // version relied on via subscribe/unsubscribe.
     return this._driver.getDriverState(sessionId)?.driverId ?? null;
   }
 }

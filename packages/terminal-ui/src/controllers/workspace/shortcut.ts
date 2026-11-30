@@ -34,7 +34,6 @@ export const CloseActiveTabShortcut: IShortcutItem = {
   binding: KeyCode.W | MetaKeys.CTRL_COMMAND,
 };
 
-// Cmd/Ctrl + D splits the active pane to the right.
 export const SplitRightShortcut: IShortcutItem<ISplitSessionCommandParams> = {
   id: SplitSessionCommand.id,
   description: 'terminal-ui.shortcuts.split-right',
@@ -42,7 +41,6 @@ export const SplitRightShortcut: IShortcutItem<ISplitSessionCommandParams> = {
   staticParameters: { direction: 'horizontal' },
 };
 
-// Cmd/Ctrl + Shift + D splits the active pane downward.
 export const SplitDownShortcut: IShortcutItem<ISplitSessionCommandParams> = {
   id: SplitSessionCommand.id,
   description: 'terminal-ui.shortcuts.split-down',

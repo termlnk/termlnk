@@ -15,7 +15,6 @@
 
 import type { IAuthError, IAuthService, IMasterKey, IMasterKeyService, IUserAccount } from '@termlnk/auth';
 import type { ILogService, LogLevel } from '@termlnk/core';
-import type { Observable } from 'rxjs';
 import { AuthState, MasterKeyState, VaultState } from '@termlnk/auth';
 import { ConfigService } from '@termlnk/core';
 import { SYNC_PLUGIN_CONFIG_KEY, SYNC_USER_ENABLED_FIELD } from '@termlnk/sync';
@@ -65,8 +64,6 @@ class FakeAuthService implements IAuthService {
   async getServerCapabilities() { return { googleOAuth: false }; }
 }
 
-// Defaults to Unlocked so existing happy-path tests don't need to manually unlock.
-// Tests that exercise the locked path call setMasterKeyState(Locked) explicitly.
 class FakeMasterKeyService implements IMasterKeyService {
   private readonly _state$ = new BehaviorSubject<MasterKeyState>(MasterKeyState.Unlocked);
   readonly state$ = this._state$.asObservable();
@@ -158,21 +155,16 @@ describe('AuthSyncBridgeController — sign-in fallback (no persisted intent)', 
     bed?.controller.dispose();
   });
 
-  it('auto-enables on Authenticated when autoEnableOnLogin defaults to true', async () => {
-    bed = createBed();
+  it.each([
+    ['defaults to true', undefined],
+    ['is explicitly true', true],
+  ])('auto-enables on Authenticated when autoEnableOnLogin %s', async (_label, autoEnableOnLogin) => {
+    bed = createBed({ autoEnableOnLogin });
     await flushAsync();
     bed.auth.setState(AuthState.Authenticated);
     await flushAsync();
     expect(bed.sync.enableCalls).toBe(1);
     expect(bed.sync.disableCalls).toBe(0);
-  });
-
-  it('auto-enables on Authenticated when autoEnableOnLogin is explicitly true', async () => {
-    bed = createBed({ autoEnableOnLogin: true });
-    await flushAsync();
-    bed.auth.setState(AuthState.Authenticated);
-    await flushAsync();
-    expect(bed.sync.enableCalls).toBe(1);
   });
 
   it('does NOT enable when autoEnableOnLogin=false and no persisted intent', async () => {
@@ -250,9 +242,8 @@ describe('AuthSyncBridgeController — master key state coupling', () => {
     bed?.controller.dispose();
   });
 
-  // Without this gate sync would start the pipeline against a locked master key, every
-  // encrypt() would silently fail, and the UI would lie "synced". Regression for the bug
-  // where mac displayed "已同步" while the cloud had no host data.
+  // Regression: without this gate every encrypt() silently failed and the UI showed "synced"
+  // while the cloud had no host data.
   it('does NOT enable while master key is locked, even if signed in with intent persisted', async () => {
     bed = createBed({ persistedUserEnabled: true });
     bed.masterKey.setMasterKeyState(MasterKeyState.Locked);
@@ -276,7 +267,6 @@ describe('AuthSyncBridgeController — master key state coupling', () => {
 
   it('stops the runtime when the key locks while signed in (idle-lock scenario)', async () => {
     bed = createBed({ persistedUserEnabled: true });
-    // happy path first
     bed.auth.setState(AuthState.Authenticated);
     await flushAsync();
     expect(bed.sync.enableCalls).toBe(1);
@@ -372,6 +362,3 @@ describe('AuthSyncBridgeController — misc', () => {
     expect(bed.sync.enableCalls).toBe(1);
   });
 });
-
-// keep observable import referenced even if some tests don't bind it locally
-void (BehaviorSubject as unknown as Observable<unknown>);

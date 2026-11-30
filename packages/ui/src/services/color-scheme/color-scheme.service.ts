@@ -28,9 +28,7 @@ export interface IColorSchemeService {
 export const IColorSchemeService = createIdentifier<IColorSchemeService>('ui.color-scheme-service');
 
 /**
- * Reads the OS color scheme via CSS media query. Falls back to 'dark' when
- * running in an environment without matchMedia (SSR, jsdom without polyfill).
- * Follows the same lazy-window pattern as themes/utils/css-generator.ts.
+ * Falls back to 'dark' without matchMedia (SSR, jsdom without polyfill).
  */
 export class WebColorSchemeService extends Disposable implements IColorSchemeService {
   private readonly _scheme$: BehaviorSubject<OSColorScheme>;

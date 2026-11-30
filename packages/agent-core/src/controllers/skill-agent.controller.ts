@@ -34,7 +34,6 @@ export class SkillAgentController extends Disposable {
   }
 
   private _initialize(): void {
-    // Forward assembled prompt$ to AIAgentService
     this.disposeWithMe(
       this._systemPromptService.prompt$.subscribe((prompt) => {
         this._aiAgentService.setSystemPrompt(prompt);
@@ -65,7 +64,6 @@ export class SkillAgentController extends Disposable {
 
     const selectedSkillIds = await this._getSelectedSkillIds();
 
-    // Register skill index section
     const skillIndex = this._promptService.getSkillIndex(selectedSkillIds);
     if (skillIndex && skillIndex !== '<available_skills />') {
       const indexId = PROMPT_SECTION.SKILL_INDEX;
@@ -78,7 +76,6 @@ export class SkillAgentController extends Disposable {
       this._skillSectionIds.push(indexId);
     }
 
-    // Register auto-inject skill content sections
     const autoInjectSkills = this._promptService.getAutoInjectSkills(selectedSkillIds);
     for (const skill of autoInjectSkills) {
       const contentId = `${PROMPT_SECTION.SKILL_CONTENT_PREFIX}${skill.name}`;

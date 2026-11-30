@@ -20,11 +20,6 @@ interface IHeadersConstructorProps {
 // Header keys in `HTTPHeaders` should be in lower case.
 export const ApplicationJSONType = 'application/json';
 
-/**
- * Check if the content type is application/json
- * "application/json" or "application/json; charset=utf-8" or ["application/json"]
- * @param contentType
- */
 export function isApplicationJSONType(contentType: string | string[]): boolean {
   if (Array.isArray(contentType)) {
     return contentType.some((type) => type.includes(ApplicationJSONType));
@@ -32,9 +27,6 @@ export function isApplicationJSONType(contentType: string | string[]): boolean {
   return contentType.includes(ApplicationJSONType);
 }
 
-/**
- * It wraps headers of HTTP requests' and responses' headers.
- */
 export class HTTPHeaders {
   private readonly _headers: Map<string, string[]> = new Map();
 

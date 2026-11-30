@@ -16,28 +16,14 @@
 import type { ExtensionPermission } from '../manifest/extension-manifest';
 import type { IPermissionService } from './permission.service';
 
-/**
- * Per-method permission manifest for an API slice.
- *
- * Keys are method names on the target object; each value is the permission
- * (or list of permissions) the extension must hold to call that method.
- * Methods absent from the manifest are passed through untouched.
- */
+/** Methods absent from the manifest are passed through untouched. */
 export type PermissionManifest<T extends object> = {
   readonly [K in keyof T]?: ExtensionPermission | ReadonlyArray<ExtensionPermission>;
 };
 
 /**
- * Wrap `target` in a Proxy that invokes `permissionService.require(...)`
- * before delegating to each declared method.
- *
- * This reduces repeated `await this._permission.require(...)` boilerplate in
- * every API slice (commands, ui, tools, providers, …) to a single manifest
- * object per slice.
- *
- * The proxy only gates *function* properties listed in `manifest`. Every
- * other property read — including observables, ids, and paths — passes
- * through synchronously so the extension-facing shape is preserved.
+ * Wraps `target` in a Proxy that awaits `permissionService.require(...)` before
+ * each declared method. Non-function properties pass through synchronously.
  */
 export function createGatedAPI<T extends object>(
   target: T,

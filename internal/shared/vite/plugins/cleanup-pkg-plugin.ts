@@ -108,7 +108,6 @@ export function cleanupPkgPlugin(): Plugin {
         pkg.peerDependencies = sortKeys({ ...externalDeps, ...filteredDeps });
       }
 
-      // Remove the existing dependencies
       if (pkg?.dependencies) {
         for (const key of Object.keys(pkg.dependencies)) {
           if (isLocalPackage(key)) {

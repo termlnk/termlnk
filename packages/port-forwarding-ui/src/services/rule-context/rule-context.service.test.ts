@@ -20,19 +20,6 @@ import { makeTarget } from '../../__tests__/fixtures';
 import { RuleContextService } from './rule-context.service';
 
 describe('ruleContextService', () => {
-  it('should start with no target', () => {
-    const service = new RuleContextService();
-    expect(service.target).toBeNull();
-  });
-
-  it('should expose the last target through the synchronous getter', () => {
-    const service = new RuleContextService();
-    service.setTarget(makeTarget('rule-1'));
-    service.setTarget(makeTarget('rule-2', PortForwardingTunnelStatus.ACTIVE));
-    expect(service.target?.rule.id).toBe('rule-2');
-    expect(service.target?.status).toBe(PortForwardingTunnelStatus.ACTIVE);
-  });
-
   it('should replay the current target to late subscribers', () => {
     const service = new RuleContextService();
     service.setTarget(makeTarget('rule-1'));

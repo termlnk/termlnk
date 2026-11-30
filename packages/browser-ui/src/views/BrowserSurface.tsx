@@ -40,8 +40,7 @@ export interface IBrowserSurfaceProps {
 }
 
 /**
- * Sole component that touches the <webview> DOM API. Host logic is isolated
- * here so a future WebContentsView migration stays contained.
+ * Sole component that touches the <webview> DOM API.
  */
 export function BrowserSurface({ tabId, url, active }: IBrowserSurfaceProps) {
   const browser = useDependency(IBrowserService);
@@ -107,7 +106,6 @@ export function BrowserSurface({ tabId, url, active }: IBrowserSurfaceProps) {
     };
   }, [browser, tabId]);
 
-  // History commands the toolbar publishes for this tab.
   useEffect(() => {
     const sub = browser.navigationRequest$
       .pipe(filter((req) => req.tabId === tabId))

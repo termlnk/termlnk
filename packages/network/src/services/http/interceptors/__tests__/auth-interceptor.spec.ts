@@ -67,69 +67,33 @@ describe('test "HTTPAuthInterceptor"', () => {
     }));
   }
 
-  it('should pass though on success', () => new Promise<void>((done) => {
-    let error = false;
-
+  function registerAuthInterceptor() {
+    const onAuthError = vitest.fn();
     httpService.registerHTTPInterceptor({
       priority: 10,
-      interceptor: AuthInterceptorFactory({
-        errorStatusCodes: [401, 403],
-        onAuthError: () => {
-          error = true;
-        },
-      }),
+      interceptor: AuthInterceptorFactory({ errorStatusCodes: [401, 403], onAuthError }),
     });
+    return onAuthError;
+  }
 
+  it('should pass through on success', async () => {
+    const onAuthError = registerAuthInterceptor();
     const request = httpService.get('http://example.com');
-    request.then(() => {
-      expect(error).toBeFalsy();
-      done();
-    });
-
     emitSuccess(0);
-  }));
 
-  it('should pass though on other kind of errors', () => new Promise<void>((done) => {
-    let error = false;
+    await request;
+    expect(onAuthError).not.toHaveBeenCalled();
+  });
 
-    httpService.registerHTTPInterceptor({
-      priority: 10,
-      interceptor: AuthInterceptorFactory({
-        errorStatusCodes: [401, 403],
-        onAuthError: () => {
-          error = true;
-        },
-      }),
-    });
-
+  it.each([
+    [500, 0],
+    [401, 1],
+  ])('should call "onAuthError" only on auth error status codes (status %i)', async (status, calls) => {
+    const onAuthError = registerAuthInterceptor();
     const request = httpService.get('http://example.com');
-    request.catch(() => {
-      expect(error).toBeFalsy();
-      done();
-    });
+    emitError(0, status);
 
-    emitError(0, 500);
-  }));
-
-  it('should call "onAuthError" on error status codes', () => new Promise<void>((done) => {
-    let error = false;
-
-    httpService.registerHTTPInterceptor({
-      priority: 10,
-      interceptor: AuthInterceptorFactory({
-        errorStatusCodes: [401, 403],
-        onAuthError: () => {
-          error = true;
-        },
-      }),
-    });
-
-    const request = httpService.get('http://example.com');
-    request.catch(() => {
-      expect(error).toBeTruthy();
-      done();
-    });
-
-    emitError(0, 401);
-  }));
+    await expect(request).rejects.toMatchObject({ status });
+    expect(onAuthError).toHaveBeenCalledTimes(calls);
+  });
 });

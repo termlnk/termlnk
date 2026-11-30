@@ -135,12 +135,8 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
       align="start"
       sideOffset={6}
       className={cn('tm:w-[320px] tm:bg-black tm:p-3')}
-      // A non-modal popover dismisses itself on ANY focusin outside its content.
-      // When the picker is opened from the workspace context menu, the menu's
-      // teardown performs programmatic focus moves (react-menu refocuses its
-      // content on the synthesized pointerleave when the menu DOM is removed
-      // under the cursor, plus close-auto-focus), which are not user outside
-      // interactions. Close on pointer-down-outside and Escape only.
+      // The context menu's teardown moves focus programmatically, which would
+      // dismiss a non-modal popover; close on pointer-down-outside and Escape only.
       onFocusOutside={(event) => event.preventDefault()}
     >
       <IconPicker

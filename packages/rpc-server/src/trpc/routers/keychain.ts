@@ -24,7 +24,6 @@ import { publicProcedure, router } from '../trpc';
 export type KeychainRouter = typeof keychainRouter;
 
 export const keychainRouter = router({
-  // --- SSH keys ---------------------------------------------------------------
   listKeys: publicProcedure.query(async ({ ctx }) => {
     const repo = ctx.injector.get(SshKeyRepository);
     return sanitizeSshKeys(await repo.getList());
@@ -34,8 +33,7 @@ export const keychainRouter = router({
     const key = await repo.getById(input);
     return key ? sanitizeSshKey(key) : undefined;
   }),
-  // Returns the decrypted private-key PEM for user inspection/copy. This is the
-  // one path that exposes a secret to the renderer; gated to explicit reveal.
+  // The one path that exposes a secret to the renderer; gated to explicit reveal.
   revealPrivateKey: publicProcedure.input(z.string()).query(async ({ input, ctx }) => {
     const repo = ctx.injector.get(SshKeyRepository);
     const key = await repo.getById(input);
@@ -108,7 +106,6 @@ export const keychainRouter = router({
     yield* observableToAsyncGenerator(repo.changed$);
   }),
 
-  // --- Identities -------------------------------------------------------------
   listIdentities: publicProcedure.query(async ({ ctx }) => {
     const repo = ctx.injector.get(IdentityRepository);
     return sanitizeIdentities(await repo.getList());
@@ -153,7 +150,6 @@ export const keychainRouter = router({
     yield* observableToAsyncGenerator(repo.changed$);
   }),
 
-  // --- Known hosts ------------------------------------------------------------
   listKnownHosts: publicProcedure.query(async ({ ctx }) => {
     const repo = ctx.injector.get(KnownHostRepository);
     return repo.getList();

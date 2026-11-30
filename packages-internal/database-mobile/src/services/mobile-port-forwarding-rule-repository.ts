@@ -107,8 +107,6 @@ export class MobilePortForwardingRuleRepository extends Disposable implements IM
     this._changed$.next({ type: 'delete', id });
   }
 
-  // --- IPortForwardingRuleSyncRepository (sync engine path) ---
-
   async getList(): Promise<ISyncEntityRow[]> {
     const db = await this._adaptor.ready();
     return db.select().from(portForwardingRuleEntity).orderBy(asc(portForwardingRuleEntity.sort), asc(portForwardingRuleEntity.id)).all();
@@ -122,8 +120,6 @@ export class MobilePortForwardingRuleRepository extends Disposable implements IM
   async delete(id: string): Promise<void> {
     await this.deleteFromSync(id);
   }
-
-  // --- Internal ---
 
   async upsertFromSync(entity: IPortForwardingRuleEntity): Promise<void> {
     const db = await this._adaptor.ready();

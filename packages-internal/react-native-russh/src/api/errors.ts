@@ -88,9 +88,7 @@ export function normalizeError(err: unknown): unknown {
   return mapped ?? err;
 }
 
-// Same as `normalizeError` but guarantees a `RusshError` return. Use this at
-// boundaries that need a typed error in their return signature (e.g.
-// `validatePrivateKey`'s result discriminator).
+// Like `normalizeError` but always returns a `RusshError`.
 export function toRusshError(err: unknown): RusshError {
   if (err instanceof RusshError) {
     return err;

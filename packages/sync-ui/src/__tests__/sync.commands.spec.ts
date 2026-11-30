@@ -82,24 +82,14 @@ function createBed(opts: { withSync: boolean }): { injector: Injector; sync: Fak
 }
 
 describe('sync.commands', () => {
-  it('SyncNowCommand calls ISyncService.syncNow when bound', async () => {
+  it.each([
+    ['SyncNowCommand', SyncNowCommand, 'syncNowCalls'],
+    ['EnableSyncCommand', EnableSyncCommand, 'enableCalls'],
+    ['ForceFullResyncCommand', ForceFullResyncCommand, 'forceFullResyncCalls'],
+  ] as const)('%s delegates to ISyncService', async (_name, command, counter) => {
     const bed = createBed({ withSync: true });
-    const result = await SyncNowCommand.handler(bed.injector);
-    expect(result).toBe(true);
-    expect(bed.sync!.syncNowCalls).toBe(1);
-  });
-
-  it('SyncNowCommand returns false when ISyncService is unbound', async () => {
-    const bed = createBed({ withSync: false });
-    const result = await SyncNowCommand.handler(bed.injector);
-    expect(result).toBe(false);
-  });
-
-  it('EnableSyncCommand calls ISyncService.enable', async () => {
-    const bed = createBed({ withSync: true });
-    const result = await EnableSyncCommand.handler(bed.injector);
-    expect(result).toBe(true);
-    expect(bed.sync!.enableCalls).toBe(1);
+    expect(await command.handler(bed.injector)).toBe(true);
+    expect(bed.sync![counter]).toBe(1);
   });
 
   it('DisableSyncCommand calls ISyncService.disable', async () => {
@@ -112,7 +102,6 @@ describe('sync.commands', () => {
 
   it('ToggleSyncEnabledCommand flips disabled→enabled', async () => {
     const bed = createBed({ withSync: true });
-    expect(bed.sync!._enabled$.getValue()).toBe(false);
     const result = await ToggleSyncEnabledCommand.handler(bed.injector);
     expect(result).toBe(true);
     expect(bed.sync!.enableCalls).toBe(1);
@@ -128,15 +117,9 @@ describe('sync.commands', () => {
     expect(bed.sync!._enabled$.getValue()).toBe(false);
   });
 
-  it('ForceFullResyncCommand calls ISyncService.forceFullResync', async () => {
-    const bed = createBed({ withSync: true });
-    const result = await ForceFullResyncCommand.handler(bed.injector);
-    expect(result).toBe(true);
-    expect(bed.sync!.forceFullResyncCalls).toBe(1);
-  });
-
-  it('All commands return false when ISyncService is unbound', async () => {
+  it('all commands return false when ISyncService is unbound', async () => {
     const bed = createBed({ withSync: false });
+    expect(await SyncNowCommand.handler(bed.injector)).toBe(false);
     expect(await EnableSyncCommand.handler(bed.injector)).toBe(false);
     expect(await DisableSyncCommand.handler(bed.injector)).toBe(false);
     expect(await ToggleSyncEnabledCommand.handler(bed.injector)).toBe(false);

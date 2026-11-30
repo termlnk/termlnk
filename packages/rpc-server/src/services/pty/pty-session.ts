@@ -28,7 +28,6 @@ export interface IPTYSessionOptions {
   cwd?: string;
   shell?: string;
   restored?: boolean;
-  /** Terminal identity env vars, resolved by PTYSessionService from user config. */
   identityEnv?: Record<string, string>;
 }
 
@@ -43,10 +42,8 @@ export class PTYSession extends Disposable implements IDisposable {
     return this._status$.getValue();
   }
 
-  // Replay recent output to late-attaching consumers (a restored session's
-  // renderer subscribes after spawn). Eviction is bounded by bytes only — a
-  // wall-clock deadline would reintroduce the spawn-vs-subscribe race this
-  // buffer exists to absorb.
+  // A restored session's renderer subscribes after spawn. Bounded by bytes only: a wall-clock
+  // deadline would reintroduce the spawn-vs-subscribe race.
   private readonly _data$ = new ReplaySubject<Buffer>(PTY_REPLAY_BUFFER_LIMIT);
   readonly data$ = this._data$.asObservable();
 

@@ -19,14 +19,7 @@ import { DisposableCollection, ILogService, toDisposable } from '@termlnk/core';
 import { contributedKeybindingsSchema } from '@termlnk/extension';
 import { IShortcutService, KeyCode, MetaKeys } from '@termlnk/ui';
 
-/**
- * `keybindings` contribution point.
- *
- * Parses VS Code–style shortcut strings ("Ctrl+Shift+H", "Cmd+Alt+L") into
- * the numeric binding form used by `IShortcutService`, honoring per-platform
- * overrides (`mac`/`win`/`linux`). Invalid bindings are logged and skipped
- * rather than failing the entire contribution.
- */
+/** Invalid bindings are logged and skipped rather than failing the entire contribution. */
 export class KeybindingsPoint implements IContributionPoint<IContributedKeybinding[]> {
   readonly name = 'keybindings';
   readonly schema: z.ZodType<IContributedKeybinding[]> = contributedKeybindingsSchema;

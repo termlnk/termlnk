@@ -23,11 +23,7 @@ export function removeAt<T>(arr: T[], item: T): boolean {
 }
 
 /**
- * Asynchronous variant of `Array.find()`, returning the first element in
- * the array for which the predicate returns true.
- *
- * This implementation does not bail early and waits for all promises to
- * resolve before returning.
+ * Does not bail early: waits for all predicates to resolve before returning.
  */
 export async function findAsync<T>(array: readonly T[], predicate: (element: T, index: number) => Promise<boolean>): Promise<T | undefined> {
   const results = await Promise.all(array.map(
@@ -38,10 +34,7 @@ export async function findAsync<T>(array: readonly T[], predicate: (element: T, 
 }
 
 /**
- * Rotate an array without mutating the original array.
- * @param arr the array to be rotated
- * @param steps how many steps to rotate
- * @returns the rotated array, it is another array, the original array is not mutated.
+ * Does not mutate the original array.
  */
 export function rotate<T>(arr: Readonly<T[]>, steps: number): readonly T[] {
   if (arr.length === 0) {

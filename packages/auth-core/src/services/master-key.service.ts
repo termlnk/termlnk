@@ -20,13 +20,10 @@ import { Disposable, ILogService } from '@termlnk/core';
 import { BehaviorSubject } from 'rxjs';
 import { computeArgon2Salt, deriveSubKeys, zeroize } from '../crypto/kdf';
 
-// IAuthKeyValueStorage subKey under AUTH_PLUGIN_CONFIG_KEY. setString/getString is
-// already routed through ISecretCipherService (keystore-wrapped data key on desktop), so the
-// blob lands on disk encrypted.
+// IAuthKeyValueStorage encrypts at rest, so the blob never lands on disk in clear.
 const WRAPPED_KEY_STORAGE_KEY = 'wrappedMasterKey';
 
-// Serialised form of IMasterKey for at-rest storage. Uint8Array fields are base64-encoded
-// since IAuthKeyValueStorage is string-only.
+// Base64 fields because IAuthKeyValueStorage is string-only.
 interface IWrappedKeyBlob {
   email: string;
   authKey: string;
@@ -54,10 +51,7 @@ export class MasterKeyService extends Disposable implements IMasterKeyService {
     super.dispose();
   }
 
-  // Pure derivation: computes the sub keys and returns them without touching the active
-  // key, publishing state, or persisting anything. The caller owns the result — it must
-  // either activate() it after server confirmation or zeroize it on failure. This is what
-  // keeps credential flows transactional (a failed SRP verify leaves the vault untouched).
+  // Pure: the caller must activate() the result after server confirmation or zeroize it.
   async derive(password: string, material: IDerivationMaterial): Promise<IMasterKey> {
     if (!password) {
       throw new Error('[MasterKeyService] password must be a non-empty string');
@@ -82,8 +76,6 @@ export class MasterKeyService extends Disposable implements IMasterKeyService {
     }
   }
 
-  // Atomic activation: swap the active key, publish Unlocked, rewrite the persisted wrap.
-  // Ownership of `key` transfers here; the previous key is zeroized.
   async activate(key: IMasterKey): Promise<void> {
     if (!key?.email || !key.authKey?.length || !key.encKey?.length || !key.indexKey?.length) {
       throw new Error('[MasterKeyService] cannot activate an incomplete master key');
@@ -95,8 +87,7 @@ export class MasterKeyService extends Disposable implements IMasterKeyService {
     }
     this._state$.next(MasterKeyState.Unlocked);
     this._logService.log('[MasterKeyService] master key activated for', key.email);
-    // Persist the wrap *after* publishing Unlocked — a storage hiccup must not block
-    // the in-memory flow; the next launch simply falls back to "no auto-restore".
+    // Persist after publishing Unlocked so a storage hiccup cannot block the in-memory flow.
     await this._persistWrappedKey(key);
   }
 
@@ -122,8 +113,7 @@ export class MasterKeyService extends Disposable implements IMasterKeyService {
     try {
       blob = await this._storage.getString(WRAPPED_KEY_STORAGE_KEY);
     } catch (err) {
-      // Storage backend itself is broken (Keychain unavailable, etc.) — degrade silently;
-      // user can re-login to recover.
+      // Storage backend broken (Keychain unavailable, etc.); degrade silently.
       this._logService.warn('[MasterKeyService] wrapped key read failed:', err);
       return false;
     }
@@ -180,8 +170,7 @@ export class MasterKeyService extends Disposable implements IMasterKeyService {
     try {
       await this._storage.setString(WRAPPED_KEY_STORAGE_KEY, JSON.stringify(blob));
     } catch (err) {
-      // Persistence is best-effort: the user still has a working session in memory; the
-      // next restart will require re-login but no data is lost.
+      // Best-effort: the next restart requires re-login but no data is lost.
       this._logService.warn('[MasterKeyService] wrapped key persist failed:', err);
     }
   }

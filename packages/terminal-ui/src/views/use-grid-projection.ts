@@ -20,15 +20,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { estimateProjectedFontSize, MIN_PROJECTED_FONT_SIZE, PROJECTED_FONT_SIZE_STEP } from '../utils/grid-projection';
 import { invalidateXtermFontMetrics } from './hooks';
 
-/**
- * Grid projection is the inverse of FitAddon: the grid (cols/rows) is fixed
- * by a remote authority (e.g. the owner PTY of a shared session) and must
- * never change locally, so instead of recomputing cols/rows from the
- * container we recompute the FONT SIZE so the whole fixed grid fits the
- * local container — scaled down when the local window is smaller than the
- * remote one, scaled up (bounded) when it is larger.
- */
-
 // Cell metrics are a rounded, non-linear function of font size, so one
 // proportional estimate can land a step off — re-measure and re-estimate.
 const ESTIMATE_ITERATIONS = 4;
@@ -49,12 +40,7 @@ export interface IUseXtermGridProjectionOptions {
 }
 
 export interface IUseXtermGridProjectionResult {
-  /**
-   * Exact pixel size of the xterm mount element for the current projection,
-   * or undefined before the first successful projection (callers should
-   * fall back to filling the container). Centering the mount element inside
-   * the container yields the letterbox.
-   */
+  /** Undefined before the first successful projection; callers should fill the container. */
   gridStyle: CSSProperties | undefined;
   /** Re-run the projection; call after `term.resize()` from remote events. */
   refit: () => void;
@@ -167,9 +153,8 @@ export function useXtermGridProjection(options: IUseXtermGridProjectionOptions):
     };
   }, [enabled, containerRef, refit]);
 
-  // Re-project after web fonts load — the initial projection uses
-  // fallback-font cell metrics. Same caveat as useXterm's auto-fit path:
-  // xterm's CharSizeService cache must be invalidated first.
+  // The initial projection uses fallback-font cell metrics; xterm's
+  // CharSizeService cache must be invalidated before re-projecting.
   useEffect(() => {
     if (!enabled) {
       return undefined;
@@ -186,11 +171,9 @@ export function useXtermGridProjection(options: IUseXtermGridProjectionOptions):
     return () => disposable.dispose();
   }, [enabled, xtermRef, refit]);
 
-  // Re-project when appearance inputs change. This hook must be called
-  // AFTER useXterm in the component so useXterm's appearance effect (which
-  // restores the user-configured font size) runs first and the projection
-  // wins. Deferred a frame so the projection never sets state synchronously
-  // inside the effect.
+  // Must be called AFTER useXterm so its appearance effect (restoring the
+  // configured font size) runs first and the projection wins. Deferred a
+  // frame so the projection never sets state synchronously inside the effect.
   useEffect(() => {
     if (!enabled) {
       return undefined;

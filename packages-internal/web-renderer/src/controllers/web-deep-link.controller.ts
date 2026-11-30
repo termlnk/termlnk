@@ -19,15 +19,8 @@ import { IInviteService } from '@termlnk/shared-terminal';
 const INVITE_PATH = /\/(?:s|invite)\/[\w-]+/;
 
 /**
- * Browser-shell equivalent of the desktop DeepLinkController for collaboration
- * invites. The desktop hands off `termlnk://invite/...` URLs from the OS; the web
- * shell has none, so the "deep link" is just the SPA's own `window.location`. On
- * mount we read it once and, if it carries an invite (`/s/<id>#…` or
- * `/invite/<id>#…`), feed it to IInviteService so ParticipantJoinDialog can open.
- *
- * The fragment carries `ephPriv`; `ingestInviteUrl` keeps it renderer-side so it
- * never reaches the server. Google OAuth does NOT come through here — the web
- * sign-in launcher drives it via a popup and out-of-band polling.
+ * Web counterpart of the desktop DeepLinkController: the invite link is the SPA's
+ * own `window.location`. Its fragment carries `ephPriv`, which must stay renderer-side.
  */
 export class WebDeepLinkController extends Disposable {
   constructor(

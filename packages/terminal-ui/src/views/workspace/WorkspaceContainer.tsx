@@ -58,7 +58,6 @@ export function WorkspaceContainer({ workspaceId }: IWorkspaceContainerProps) {
   const effectiveActiveSessionId = workspace ? (workspace.activeSessionId ?? getFirstSessionId(workspace.layout)) : null;
   const [backdropVisible, setBackdropVisible] = useState(false);
 
-  // Esc to exit magnify
   const handleClearMagnify = useCallback(() => {
     workspaceService.clearMagnify();
   }, [workspaceService]);
@@ -91,7 +90,6 @@ export function WorkspaceContainer({ workspaceId }: IWorkspaceContainerProps) {
     return () => window.clearTimeout(timer);
   }, [isMagnified, backdropVisible]);
 
-  // Workspace-internal drag state
   const [dragState, setDragState] = useState<IWorkspaceDragState | null>(null);
   const [dragTarget, setDragTarget] = useState<IWorkspaceDropTarget | null>(null);
 

@@ -56,11 +56,8 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
 
   private _clientId: string | null = null;
 
-  // Bumped by rekeyAndResync(). Every push/pull round captures the epoch at start and
-  // re-checks it before each local write-back (meta upsert, outbox ack, cursor advance,
-  // applyPatch). A stale round that raced the rekey wipe therefore cannot resurrect
-  // old-key state. The awaited in-flight promises below are the primary defence; the
-  // epoch is the backstop for rounds not yet tracked when the wipe starts.
+  // Bumped by rekeyAndResync(). Every push/pull round re-checks it before each local
+  // write-back so a stale round that raced the rekey wipe cannot resurrect old-key state.
   private _epoch = 0;
 
   // Most recent push/pull round promises, awaited by rekeyAndResync so the wipe never
@@ -72,16 +69,11 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
   // badge while stats.lastSyncedAt is still null/stale.
   private _initialPullDone = false;
 
-  // After reconcile() has done its forced full pull, the transportSub's first
-  // connected$ → true emission would otherwise trigger a redundant second pull (the cursor
-  // is already at the server's tail). Set true at the end of reconcile() and consumed by
-  // the connected$ handler on its first true emit. Subsequent reconnects (WS dropped and
-  // came back) still pull, which is needed to catch up on anything missed while offline.
+  // Set at the end of reconcile() so the first connected$ → true emission skips a redundant
+  // pull (the cursor is already at the server tail). Later reconnects still pull.
   private _skipFirstConnectPull = false;
 
-  // Wall-clock of the most recent push round that drained the outbox to zero. Distinct
-  // from lastSyncedAt (which reflects the latest pull). The UI uses both to tell whether
-  // the user actually saw a successful round-trip — "Up to date" means both have advanced.
+  // Wall-clock of the most recent push round that drained the outbox to zero.
   private _lastPushedAt: number | null = null;
 
   // One-shot per process; subsequent sweeps would just be wasted disk I/O.
@@ -140,11 +132,8 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
       return;
     }
 
-    // Gate: crypto must be available before we start the pipeline. With a locked master key
-    // every encrypt() would throw inside synchroniser code and the failures get caught by
-    // local try/catch blocks — the pipeline would run but no mutation could ever leave the
-    // device. Refuse to enable instead, and surface the canonical error code so the UI can
-    // ask the user to sign in again.
+    // A locked master key makes every encrypt() fail inside synchronisers, so no mutation
+    // could leave the device. Refuse and surface the canonical error code instead.
     if (!this._cryptoService.available) {
       this._reportError(
         'master_key_locked',
@@ -162,8 +151,6 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
     this._state$.next(SyncState.Syncing);
     this._enabled$.next(true);
 
-    // Bind the runtime Subscription locally so add() calls below see a non-nullable
-    // type; the field is kept in sync so stopRuntime() can unsubscribe it.
     const runtimeSub = new Subscription();
     this._runtimeSub = runtimeSub;
 
@@ -317,12 +304,9 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
       }
       const epoch = this._epoch;
 
-      // Resources this platform never registered a synchroniser for (e.g. an older
-      // mobile build missing config/mcp_server/skill) cannot be re-encrypted by the
-      // rekey. If the server holds data for any of them, this client is effectively
-      // outdated: rekeying from here would strand that ciphertext under the old key and
-      // permanently block later rekeys with cipher_mismatch — probe the server through
-      // the raw transport and refuse until the app is upgraded.
+      // Resources this platform never registered a synchroniser for cannot be re-encrypted.
+      // If the server holds data for any of them, rekeying would strand that ciphertext under
+      // the old key, so refuse until the app is upgraded.
       for (const resource of SYNC_RESOURCES) {
         if (this._synchronisers.has(resource)) {
           continue;
@@ -413,9 +397,7 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
       if (epoch !== this._epoch) {
         return;
       }
-      // Mark the "outbox cleanly drained" wall-clock so the UI can distinguish "Up to
-      // date" (push + pull both flowed) from "Pulled only" (never had local changes to
-      // push, or push is still backed up).
+      // Lets the UI distinguish "Up to date" (push + pull both flowed) from "Pulled only".
       if (drainedEmpty && anyAccepted) {
         this._lastPushedAt = Date.now();
       }
@@ -479,9 +461,8 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
         break;
       }
 
-      // Prefer the detailed list for ack so id ordering matches the meta writes above;
-      // fall back to the legacy `accepted` array when the server hasn't shipped the new
-      // protocol yet.
+      // Prefer the detailed list so id ordering matches the meta writes above; older servers
+      // only send `accepted`.
       const idsToAck = resp.acceptedDetails.length > 0
         ? resp.acceptedDetails.map((d) => d.id)
         : [...resp.accepted];
@@ -506,11 +487,8 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
     return { drainedEmpty, anyAccepted };
   }
 
-  // Per-resource forced full pull (cursor=null) → apply patches → diff local meta against
-  // server's authoritative entityId set → clear ghost meta. Runs once per enable(); the
-  // network cost is one batch per resource and the data already needs to be on the device
-  // for the first authoritative snapshot anyway. Failures are logged and skipped; we'd
-  // rather start sync with partial reconciliation than block enable() outright.
+  // Forced full pull per resource, then clear ghost meta absent from the server's entityId
+  // set. Failures are logged and skipped rather than blocking enable().
   private async _reconcile(epoch: number): Promise<void> {
     if (!this._clientId) {
       return;
@@ -535,11 +513,8 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
 
         let cursor: string | null = fullPull.cursor;
         if (fullPull.patch.length > 0) {
-          // Apply with per-row tolerance: `put` rewrites the local row + writes meta;
-          // `del` tombstones cascade through the synchroniser's repository (and clear meta
-          // for that entityId). _applyingPatch flag in each synchroniser suppresses the
-          // changed$ self-echo that would otherwise loop back into the outbox. Failed rows
-          // are logged and skipped; the cursor is held back so the next pull retries them.
+          // Failed rows are logged and skipped; the cursor is held back so the next pull
+          // retries them.
           const result = await synchroniser.applyPatch([...fullPull.patch]);
           this._logApplyFailures(resource, result.failures);
           if (result.failures.length > 0) {
@@ -550,11 +525,8 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
           }
         }
 
-        // Authoritative server-side entityId set. Include both 'put' (still exists) and
-        // 'del' (tombstone) — both states are server-authoritative; meta pointing at a
-        // tombstone is fine because applyPatch already deleted the local row + meta. The
-        // ghost case is entityIds entirely absent from the pull, which indicates server-
-        // side wipe (e.g. dev reset of sync_objects).
+        // Both 'put' and 'del' are server-authoritative; ghosts are entityIds entirely
+        // absent from the pull (server-side wipe).
         const serverEntityIds = new Set<string>();
         for (const item of fullPull.patch) {
           if (item.entityId !== null) {
@@ -577,18 +549,13 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
           });
         }
       } catch (err) {
-        // Network down / repository write blew up — surface as a lastError so the UI can
-        // show a banner. Don't abort enable(): the regular connect-driven pull below will
-        // take over as the "first pull" attempt.
+        // Don't abort enable(): the connect-driven pull takes over as the first pull.
         anyFailed = true;
         this._logService.warn(`[SyncService] reconcile failed for ${resource}:`, err);
         this._reportError('network', `reconcile failed for ${resource}: ${(err as Error).message}`);
       }
     }
-    // Only mark the initial pull complete + suppress the connect-driven follow-up if every
-    // resource's reconcile succeeded. Partial failure means the transport-connected handler
-    // must still drive a fresh pull to backfill — preserving the pre-reconcile invariant
-    // "no push-only Idle before first pull".
+    // Partial failure leaves the connect-driven pull enabled so it can backfill.
     if (!anyFailed) {
       this._initialPullDone = true;
       this._skipFirstConnectPull = true;
@@ -667,11 +634,8 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
     }
   }
 
-  // Existence probe used only by prepareForRekey for resources with no local
-  // synchroniser. Pulls one page from the stream start via the raw transport — no
-  // decryption, and no cursor/outbox writes so the regular pull path stays untouched.
-  // Tombstones ('del'/'clear') carry no ciphertext, hence only 'put' rows count.
-  // Transport failures propagate to the caller's network handling.
+  // Existence probe for prepareForRekey on resources with no local synchroniser: raw
+  // transport, no decryption, no cursor/outbox writes. Only 'put' rows carry ciphertext.
   private async _remoteResourceHasData(resource: SyncResourceId): Promise<boolean> {
     if (!this._clientId) {
       return false;
@@ -731,14 +695,9 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
     return failedCount;
   }
 
-  // The cursor may only advance over rows we actually applied. Committing the server's
-  // tail cursor after a partial apply moves the stream past the failed rows, and the next
-  // incremental pull — which asks for `version > cursor` — can never see them again; those
-  // rows stay permanently stale until a forceFullResync. Park the cursor on the highest
-  // version applied *below* the earliest failure instead, so the next round re-delivers it.
-  //
-  // Returns null when not even the first row applied: there is no safe forward position,
-  // so the caller leaves the stored cursor untouched.
+  // The cursor may only advance over applied rows: a `version > cursor` pull never
+  // re-delivers rows skipped by a partial apply. Park it on the highest version applied below
+  // the earliest failure; null when not even the first row applied.
   private _safeCursorAfterPartialApply(
     patch: readonly { readonly version: number }[],
     failures: readonly { readonly version: number }[],
@@ -829,7 +788,6 @@ export class SyncService extends Disposable implements ISyncService, IVaultRekey
 
   // Translates SynchroniserStatus.CryptoLocked into a user-visible error. Without this,
   // synchroniser-level encrypt() failures would only show up in main-process logs.
-  // The runtime Subscription is owned by enable(); stopRuntime() unsubscribes it.
   private _subscribeSynchroniserStatuses(runtimeSub: Subscription): void {
     for (const s of this._synchronisers.values()) {
       runtimeSub.add(

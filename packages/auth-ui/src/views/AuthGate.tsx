@@ -36,8 +36,7 @@ export function AuthGate(props: IAuthGateProps) {
   const authClient = useDependency(IAuthService, Quantity.OPTIONAL);
   const logService = useDependency(ILogService);
   const localeService = useDependency(LocaleService);
-  // Per-shell sign-in flow (Electron system browser vs web popup+poll). OPTIONAL
-  // so a shell without a launcher simply hides the Google button.
+  // OPTIONAL: a shell without a launcher hides the Google button.
   const googleLauncher = useDependency(IGoogleSignInLauncher, Quantity.OPTIONAL);
 
   const currentUser = useObservable<IUserAccount | null>(
@@ -59,14 +58,12 @@ export function AuthGate(props: IAuthGateProps) {
 
   const [viewMode, setViewMode] = useState<ViewMode>('login');
   const [hideErrorOnSwitch, setHideErrorOnSwitch] = useState(false);
-  // Surfaces transport/route-level errors that bypass lastError$ (e.g. cloud unconfigured).
-  // lastError$ wins when both are present so we never show stale text.
+  // Errors that bypass lastError$; lastError$ wins when both are present.
   const [localError, setLocalError] = useState<string | null>(null);
   // setupEncryptionPassword/unlockVault don't drive authState$, so the vault views
   // track their own in-flight flag.
   const [vaultBusy, setVaultBusy] = useState(false);
-  // Only offer "Continue with Google" where the server actually mounted it; otherwise
-  // the button would just open a 404 in the browser. Probed once on mount.
+  // Only offer Google where the server mounted it; otherwise the button opens a 404.
   const [googleEnabled, setGoogleEnabled] = useState(false);
 
   useEffect(() => {
@@ -126,8 +123,7 @@ export function AuthGate(props: IAuthGateProps) {
   };
 
   if (currentUser) {
-    // Identity is established; the vault may still need the encryption password
-    // (OAuth accounts decouple identity from the encryption key).
+    // OAuth accounts may still need the encryption password.
     if (vaultState === VaultState.NeedsSetup || vaultState === VaultState.Locked) {
       const mode = vaultState === VaultState.NeedsSetup ? 'setup' : 'unlock';
       return (

@@ -16,14 +16,8 @@
 import type { ITokenPair } from '../models/session';
 import { createIdentifier } from '@termlnk/core';
 
-// Decouples the cloud /auth/refresh transport from the in-memory cache and refresh
-// scheduling. The HTTP implementation lives in @termlnk/auth-core; tests can inject a fake.
-//
-// Failure semantics:
-// - Refresh-token expired -> throw; caller wipes local state and triggers re-login.
-// - Network / server error -> throw; caller decides to retry or give up.
-// - Implementations must be idempotent: calling refresh twice with the same token must
-//   either return the same state or fail consistently.
+// Throws on any failure; the caller decides between wiping state and retrying. Must be
+// idempotent: refreshing twice with the same token returns the same state or fails consistently.
 export interface ITokenRefresher {
   refresh(refreshToken: string): Promise<ITokenPair>;
 }

@@ -36,7 +36,6 @@ export class AgentPlugin extends Plugin {
       this._config
     );
 
-    // Ensure MCP defaults are always present
     rest.mcp = merge({}, DEFAULT_MCP_CONFIG, rest.mcp);
 
     this._configService.setConfig(AGENT_PLUGIN_CONFIG_KEY, rest);

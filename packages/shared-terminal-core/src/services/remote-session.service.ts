@@ -27,15 +27,8 @@ import { RemoteSession } from './remote-session';
  * Joiner-side N-session container — structural twin of SSHSessionService /
  * PTYSessionService.
  *
- * Each `createSession(inviteUrl)` builds a `RemoteSession` against its own
- * relay transport (mirroring how SSH builds an `SSHSession` against its own
- * socket). Per-session subjects live inside `RemoteSession`; this service only
- * holds the map + the global `sessions$` / `sessionCreated$` / `sessionClosed$`
- * streams the bridge controller consumes.
- *
- * Dedup contract: concurrent `createSession` calls for the same parsed sid
- * (e.g. a double-click on Join, a tRPC retry) join the existing in-flight
- * promise so we never open a parallel transport.
+ * Concurrent `createSession` calls for the same sid (double-click, tRPC retry)
+ * join the in-flight promise so no parallel transport is opened.
  */
 export class RemoteSessionService extends Disposable implements IRemoteSessionService {
   private readonly _sessions = new Map<string, RemoteSession>();
@@ -166,14 +159,12 @@ export class RemoteSessionService extends Disposable implements IRemoteSessionSe
       throw new Error('shared-terminal: relayBaseUrl not configured (set ISharedTerminalPluginConfig.relayBaseUrl or deploy a relay).');
     }
 
-    // Anonymous join is supported: no access token means the collab claim
-    // below MUST succeed and MUST return a relay-claim token — that token is
-    // the joiner's only relay credential (no JWT bucket to fall back to).
+    // Without an access token the claim MUST succeed and return a relay-claim
+    // token, the joiner's only relay credential.
     const accountToken = await this._tokenManager?.getAccessToken();
     const anonymous = !accountToken;
 
-    // The claim needs nothing from the key derivation below, so run it first:
-    // every claim failure then rejects before any crypto work.
+    // Claim first so every claim failure rejects before any crypto work.
     let claimedConnectionId: string | undefined;
     let relayClaimToken: string | undefined;
     if (this._inviteTransport) {
@@ -190,13 +181,10 @@ export class RemoteSessionService extends Disposable implements IRemoteSessionSe
         if (anonymous) {
           this._logService.warn('[RemoteSessionService] anonymous invite claim failed:', err);
           if (isAnonymousClaimRefusedError(err)) {
-            // The server stated a policy (anonymous joining not admitted) —
-            // map to the structured code so the join dialog can localize it.
             throw new SharedTerminalError(SHARED_TERMINAL_ANONYMOUS_JOIN_UNAVAILABLE_ERROR_CODE, { cause: err });
           }
-          // Transient failure (5xx, network). No same-account fallback exists
-          // without a JWT, but this is not a policy statement — surface the
-          // real error so the user retries instead of being told to sign in.
+          // Transient (5xx, network): surface the real error so the user retries
+          // instead of being told to sign in.
           throw err;
         }
         this._logService.warn('[RemoteSessionService] invite claim failed; falling back to same-account attach:', err);
@@ -237,8 +225,7 @@ export class RemoteSessionService extends Disposable implements IRemoteSessionSe
         relayClaimToken,
       }, sharedKey);
     } catch (err) {
-      // Failure path: dispose without ever registering or emitting on _sessions$ —
-      // the renderer's bridge never sees a transient sid.
+      // Never register or emit, so the renderer's bridge never sees a transient sid.
       session.dispose();
       const message = err instanceof Error ? err.message : String(err);
       this._logService.error(`[RemoteSessionService] transport connect failed for ${sessionId}: ${message}`);
@@ -313,16 +300,12 @@ function isInactiveInviteClaimError(err: unknown): boolean {
   return err instanceof HttpRequestError && (err.status === 410 || err.serverCode === 'invite_not_active');
 }
 
-// The server signals "anonymous joining is not admitted" as a policy, not a
-// fault: 503 `anonymous_join_unavailable` when the relay-claim secret is not
-// configured (collab.service.ts server-side), or 401/403 from older
-// deployments whose claim route still requires auth. Anything else (5xx,
-// network) is transient and must NOT be classified as policy.
+// Policy refusals: 503 `anonymous_join_unavailable` (relay-claim secret not
+// configured) or 401/403 from older deployments whose claim route requires auth.
+// Anything else is transient and must NOT be classified as policy.
 function isAnonymousClaimRefusedError(err: unknown): boolean {
   return err instanceof HttpRequestError
     && (err.serverCode === 'anonymous_join_unavailable' || err.status === 401 || err.status === 403);
 }
 
-// Keep symbol exported for tests and DI plugin registration; the same identifier
-// is exported from `@termlnk/shared-terminal` so registering here is sufficient.
 export { RemoteSessionService as RemoteSessionServiceImpl };

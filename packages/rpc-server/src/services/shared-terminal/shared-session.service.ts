@@ -39,31 +39,15 @@ interface ISessionMeta {
   readonly hostId?: string;
 }
 
-/**
- * Owner-side control plane implementation — implements `ISharedSessionService`.
- *
- * Composes the per-process PtyMultiplexer (sessions / participants / driver
- * arbitration) with the share registration ledger (which SSH/PTY sessions are
- * exposed). Title sync forwards renderer-side title changes into the daemon's
- * `pushSessionMetadata` broadcast.
- */
 export class SharedSessionService extends Disposable implements ISharedSessionService {
   private readonly _registrations = new Map<string, ISharedRegistration>();
   private readonly _sessions = new Map<string, ISessionMeta>();
   private readonly _shareable$ = new BehaviorSubject<readonly IShareableSession[]>([]);
   readonly shareable$: Observable<readonly IShareableSession[]> = this._shareable$.asObservable();
 
-  /**
-   * Current owner display label (from IAuthService.currentUser$). Cached so we
-   * can push it on every shareXxxSession + react to user changes. Falls back to
-   * email when displayName is empty, then to `undefined` when not signed in.
-   */
+  /** displayName, falling back to email; undefined when signed out. */
   private _ownerLabel: string | undefined;
-  /**
-   * Titles set via setSessionTitle before the corresponding sessionCreated$
-   * event arrives. Drained when the meta lands so a tight share-then-rename
-   * race does not lose the renderer's first OSC-driven title push.
-   */
+  /** Titles set before sessionCreated$ arrives, so a share-then-rename race keeps the first OSC title. */
   private readonly _pendingTitles = new Map<string, string>();
 
   constructor(
@@ -95,10 +79,6 @@ export class SharedSessionService extends Disposable implements ISharedSessionSe
     this._shareable$.complete();
   }
 
-  // ---------------------------------------------------------------------------
-  // Sessions (mux passthrough)
-  // ---------------------------------------------------------------------------
-
   get sessions$(): Observable<readonly ISharedSession[]> {
     return this._mux?.sessions$ ?? EMPTY;
   }
@@ -118,10 +98,6 @@ export class SharedSessionService extends Disposable implements ISharedSessionSe
     return this._mux?.driverState$(sessionId) ?? EMPTY;
   }
 
-  // ---------------------------------------------------------------------------
-  // Driver arbitration
-  // ---------------------------------------------------------------------------
-
   async setDriver(sessionId: string, clientId: string | null): Promise<void> {
     this._requireMux().setDriver(sessionId, clientId);
   }
@@ -137,10 +113,6 @@ export class SharedSessionService extends Disposable implements ISharedSessionSe
   async kick(sessionId: string, clientId: string, reason?: string): Promise<void> {
     this._requireMux().kick(sessionId, clientId, reason);
   }
-
-  // ---------------------------------------------------------------------------
-  // Sharing lifecycle
-  // ---------------------------------------------------------------------------
 
   async listShareable(): Promise<readonly IShareableSession[]> {
     return this._shareable$.getValue();
@@ -212,13 +184,8 @@ export class SharedSessionService extends Disposable implements ISharedSessionSe
     }
     reg.source.dispose();
     this._registrations.delete(sessionId);
-    // Revoke every active invite for this session BEFORE detaching the daemon.
-    // Without this, a participant who cached the URL could re-claim it through
-    // /v1/collab/invite/:id/claim and reattach to a relay bucket where the
-    // daemon has already left — relay would happily accept the client and the
-    // joiner would see "Connected" with no terminal data forever. Each revoke
-    // is isolated so a transient failure on one invite (e.g. DB lock) does not
-    // strand the rest of the active set; revokeInvite itself is idempotent.
+    // Revoke invites before detaching the daemon, or a cached URL could re-claim into a relay
+    // bucket the daemon has left and show "Connected" with no data. Revokes are isolated per invite.
     if (this._pairingService) {
       const pairingService = this._pairingService;
       try {
@@ -233,11 +200,7 @@ export class SharedSessionService extends Disposable implements ISharedSessionSe
         this._logService.warn(`[SharedSessionService] listInvites for ${sessionId} failed:`, err);
       }
     }
-    // Tear down the daemon-mode relay socket associated with this session.
-    // Without this the WebSocket stays connected to the relay (server keeps
-    // the daemon slot occupied), and any re-share of the same sessionId
-    // would observe `isAttached(sid) === true` and silently drop the new
-    // sharedKey, breaking joiners.
+    // Otherwise a re-share of the same sessionId sees `isAttached(sid) === true` and drops the new sharedKey.
     if (this._shareDaemon) {
       try {
         await this._shareDaemon.detachSession(sessionId);
@@ -252,8 +215,6 @@ export class SharedSessionService extends Disposable implements ISharedSessionSe
   async setSessionTitle(sessionId: string, title: string): Promise<void> {
     const meta = this._sessions.get(sessionId);
     if (!meta) {
-      // sessionCreated$ hasn't fanned out for this sid yet — queue the title
-      // and apply on arrival.
       this._pendingTitles.set(sessionId, title);
       return;
     }
@@ -266,10 +227,6 @@ export class SharedSessionService extends Disposable implements ISharedSessionSe
       this._shareDaemon.pushSessionMetadata(sessionId, { title });
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // Internals
-  // ---------------------------------------------------------------------------
 
   private _init() {
     this.disposeWithMe(this._notifyService.sessionCreated$.subscribe((event) => {

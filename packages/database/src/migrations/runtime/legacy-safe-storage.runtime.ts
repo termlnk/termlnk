@@ -20,14 +20,9 @@ import { DEFAULT_DRIZZLE_MIGRATIONS_TABLE } from '../../config/migrations';
 import { SECRET_CIPHER_PREFIX } from '../../services/secret-cipher.service';
 import { LEGACY_SAFE_STORAGE_SCHEME, tryDecodeSecretPayload } from '../../services/secret-cipher/secret-payload';
 
-// TEMPORARY: one-time migration of per-field `safe-storage` payloads (sync Electron
-// safeStorage, removed in Electron 46) to the envelope scheme. Remove together with
-// LEGACY_SAFE_STORAGE_SCHEME once users have migrated.
-//
-// Platform-agnostic: it only scans every TEXT cell for `tmenc1:` tokens (plain columns and
-// JSON columns alike) and delegates the actual re-encryption to the injected `rewrap`.
-// Returning null from `rewrap` leaves the token untouched; it is retried on the next launch,
-// which is idempotent because migrated tokens no longer carry the legacy scheme.
+// TEMPORARY: one-time migration of `safe-storage` payloads (sync Electron safeStorage, removed
+// in Electron 46) to the envelope scheme. Remove together with LEGACY_SAFE_STORAGE_SCHEME.
+// Returning null from `rewrap` leaves the token untouched so it is retried on the next launch.
 export type LegacyTokenRewrap = (legacyToken: string) => Promise<string | null>;
 
 export interface ILegacySafeStorageMigrationResult {

@@ -37,10 +37,7 @@ import { ToggleSettingsShortcut } from './shortcut';
 
 export const SETTINGS_DIALOG_ID = 'settings-ui.settings.dialog';
 
-// Built-in tabs owned by settings-ui itself. Tabs that conceptually belong to
-// other packages (CHAT/AI_PROVIDER -> agent-ui, ACCOUNT
-// -> auth-ui, PLATFORM -> packages-internal/electron-renderer) are
-// registered by their owning packages via ISettingsTabRegistryService.
+// Tabs owned by other packages are registered by them via ISettingsTabRegistryService.
 const BUILTIN_TABS: ISettingsTabDescriptor[] = [
   {
     id: SettingsTab.APPEARANCE,
@@ -135,7 +132,7 @@ export class SettingsController extends Disposable {
       this._componentManagerService.register(SETTINGS_PANEL_COMPONENT_NAME, SettingsPanel)
     );
 
-    // Order 30: settings button stays at the bottom of the side tab bar.
+    // Keeps the settings button at the bottom of the side tab bar.
     this.disposeWithMe(
       this._uiPartsService.registerComponent(BuiltInUIPart.SIDE_TAB_BAR, () => SettingsButton, 30)
     );

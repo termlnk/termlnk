@@ -39,10 +39,6 @@ export class ChatRepository extends Disposable {
     return this._dbService.db;
   }
 
-  // ---------------------------------------------------------------------------
-  // Session CRUD
-  // ---------------------------------------------------------------------------
-
   async createSession(data: IChatSessionEntityInsert) {
     await this._db.insert(chatSessionEntity).values(data);
     this._changed$.next({ type: 'add', sessionId: data.id });
@@ -87,13 +83,8 @@ export class ChatRepository extends Disposable {
     this._changed$.next({ type: 'update', sessionId: id });
   }
 
-  // ---------------------------------------------------------------------------
-  // Message CRUD
-  // ---------------------------------------------------------------------------
-
   async addMessage(data: IChatMessageEntityInsert) {
     await this._db.insert(chatMessageEntity).values(data);
-    // Update session message count and accessed time
     await this._db
       .update(chatSessionEntity)
       .set({

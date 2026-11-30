@@ -23,21 +23,14 @@ import { IDatabaseMobileAdaptorService } from './expo-sqlite-adaptor.service';
 
 // Device-local app preferences (never synced). Backed by a single row in the `config`
 // table; the AI provider API key lives in expo-secure-store instead (see MobileAiService).
-//
-// Fields below the core set back Termius-style toggles whose behaviour is not yet
-// wired (keyboard/session experiments). They persist so the UI is honest across
-// relaunches; `_load` merges over DEFAULT_PREFERENCES so older rows stay valid.
+// `_load` merges over DEFAULT_PREFERENCES so older rows stay valid.
 export type TerminalCursorStyle = 'bar' | 'block' | 'underline';
 
 export type ThemeMode = 'auto' | 'dark' | 'light';
 
 export interface IMobilePreferences {
   readonly terminalFontSize: number;
-  /**
-   * Theme mode. Drives chrome (NativeWind LIGHT_VARS/DARK_VARS) and terminal
-   * (Base46 xterm palette) together — this is a mobile-wide preference, not
-   * terminal-specific.
-   */
+  /** Mobile-wide: drives both chrome (NativeWind vars) and the terminal (Base46 xterm palette). */
   readonly themeMode: ThemeMode;
   /** Base46 theme name applied when the resolved mode is 'dark'. */
   readonly darkThemeName: string;
@@ -179,13 +172,8 @@ export class MobilePreferencesService extends Disposable implements IMobilePrefe
 }
 
 /**
- * Idempotent migration from pre-mode `terminalThemeName` to the mode + dual-slot
- * model. Runs on every load but only fills in fields the stored row is missing.
- *   - If the stored row has any of the new mode fields, treat it as already
- *     migrated: no legacy overwrite. Preserves user choices across launches.
- *   - Otherwise infer the slot from the legacy theme's `type` and set the mode
- *     to that type (respects the user's prior explicit choice — do NOT jump to
- *     'auto' silently).
+ * Idempotent: a row with any new mode field is treated as migrated; otherwise the slot
+ * and mode are inferred from the legacy theme's `type` (never silently 'auto').
  */
 function migrateLegacyThemeName(merged: IMobilePreferences, raw: Partial<IMobilePreferences>): IMobilePreferences {
   const hasAnyNewField = raw.themeMode !== undefined

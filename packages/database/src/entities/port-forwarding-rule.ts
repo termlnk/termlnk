@@ -20,10 +20,8 @@ import { timestamps } from './base';
 export const PORT_FORWARDING_TYPES = ['local', 'remote', 'dynamic'] as const;
 export type PortForwardingType = typeof PORT_FORWARDING_TYPES[number];
 
-// hostId is intentionally not enforced as a foreign key. Sync convergence may
-// briefly reference a host that has not yet been pulled on this device; a hard
-// FK constraint would reject the row and diverge replicas. Orphaned rules
-// simply fail at start() time with a clear error.
+// hostId is intentionally not a foreign key: sync may briefly reference a host not yet pulled,
+// and a hard FK would reject the row and diverge replicas.
 export const portForwardingRuleEntity = sqliteTable('port_forwarding_rule', {
   id: text('id').primaryKey().notNull(),
   label: text('label').notNull().default(''),

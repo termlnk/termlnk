@@ -21,10 +21,7 @@ import { toDisposable } from '../../common/lifecycle';
 import { get, merge, set, unset } from '../../common/lodash';
 
 export interface IConfigOptions {
-  /**
-   * Whether to merge the configuration with the existing one.
-   * @default false
-   */
+  /** @default false */
   merge?: boolean;
 }
 
@@ -34,10 +31,8 @@ export interface IConfigService {
   getConfig<T>(id: string, defaultValue?: any): Nullable<T>;
   setConfig(id: string, value: unknown, options?: IConfigOptions): void;
   /**
-   * Register a config value that can be rolled back when the returned
-   * disposable is invoked. On dispose the previous value at `id` is restored
-   * (or the key is deleted if none existed). Intended for dynamic
-   * contributors such as extensions, whose side-effects must be undoable.
+   * On dispose the previous value at `id` is restored (or the key deleted if none existed),
+   * so dynamic contributors such as extensions can undo their side-effects.
    */
   registerConfig(id: string, value: unknown, options?: IConfigOptions): IDisposable;
   deleteConfig(id: string): boolean;

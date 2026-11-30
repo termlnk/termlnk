@@ -86,9 +86,7 @@ export class ExtensionHostService extends Disposable implements IExtensionHostSe
 
     this._activated.set(desc.id, record);
 
-    // Status transitions are owned by `ExtensionService` which holds the
-    // authoritative lifecycle model; the host service only loads/unloads
-    // modules and leaves state propagation to its caller.
+    // Status transitions are owned by `ExtensionService`; this service only loads/unloads modules.
 
     this._logService.log('[ExtensionHostService]', `Extension activated: ${desc.id}`);
     return record;
@@ -102,8 +100,7 @@ export class ExtensionHostService extends Disposable implements IExtensionHostSe
 
     this._logService.debug('[ExtensionHostService]', `Deactivating extension: ${extensionId}`);
 
-    // Prefer the activation handle returned from activate() over a legacy
-    // module.deactivate — Alma-style extensions return a `{ dispose }` object.
+    // Alma-style extensions return a `{ dispose }` handle from activate().
     if (activated.pluginActivation?.dispose) {
       try {
         await activated.pluginActivation.dispose();

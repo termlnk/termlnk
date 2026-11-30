@@ -40,8 +40,6 @@ export class SnippetRepository extends Disposable {
     return this._dbService.db;
   }
 
-  // --- Sync-engine adapter ---
-
   static toSyncRepository(repo: SnippetRepository): ISnippetSyncRepository {
     return {
       changed$: repo._changed$.pipe(
@@ -67,8 +65,6 @@ export class SnippetRepository extends Disposable {
       this._changed$.next({ type: eventType, action: 'add', id: row.id, pid: row.pid ?? DEFAULT_SNIPPET_ROOT });
     }
   }
-
-  // --- Read operations ---
 
   async getAllSnippets(): Promise<ISnippetEntity[]> {
     return this._db.select().from(snippetEntity).where(eq(snippetEntity.type, SnippetType.SNIPPET));
@@ -124,8 +120,6 @@ export class SnippetRepository extends Disposable {
         )
       );
   }
-
-  // --- Write operations ---
 
   async createSnippet(record: Omit<ISnippetEntityInsert, 'id' | 'type' | 'tree'> & { id?: string }): Promise<string> {
     const id = record.id || generateId();
@@ -234,8 +228,6 @@ export class SnippetRepository extends Disposable {
     return record.id;
   }
 
-  // --- Move ---
-
   async move(id: string, targetPid: string, targetSort: number): Promise<void> {
     const entity = await this.getSnippetById(id);
     if (!entity) {
@@ -260,8 +252,6 @@ export class SnippetRepository extends Disposable {
     const eventType = entity.type === SnippetType.PACKAGE ? 'package' : 'snippet';
     this._changed$.next({ type: eventType, action: 'move', id, pid: finalTargetPid, oldPid: sourcePid });
   }
-
-  // --- Expanded state ---
 
   async getExpandedPackageIds(): Promise<string[]> {
     const rows = await this._db
@@ -293,8 +283,6 @@ export class SnippetRepository extends Disposable {
     super.dispose();
     this._changed$.complete();
   }
-
-  // --- Private helpers ---
 
   private _buildTree(rows: ISnippetEntity[], root: string): SnippetTree[] {
     const roots: SnippetTree[] = [];

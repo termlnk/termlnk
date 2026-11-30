@@ -16,10 +16,7 @@
 import { BehaviorSubject, Subject } from 'rxjs';
 
 /**
- * Built-in tab ids registered by settings-ui itself. `activeTab` is an open
- * string union — other packages (agent-ui, auth-ui,
- * electron-renderer) register their tabs with their own literal ids via
- * ISettingsTabRegistryService and intentionally do not appear here.
+ * Built-in tab ids only; other packages register their own ids via ISettingsTabRegistryService.
  */
 export enum SettingsTab {
   APPEARANCE = 'appearance',
@@ -35,10 +32,7 @@ export enum SettingsTab {
 
 export interface ISettingsState {
   open: boolean;
-  /**
-   * Currently active tab id. String-typed because plugins/extensions can
-   * register tabs with arbitrary ids; built-in tabs use SettingsTab values.
-   */
+  /** String-typed because plugins/extensions can register tabs with arbitrary ids. */
   activeTab: string;
 }
 

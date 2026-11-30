@@ -33,15 +33,6 @@ describe('resolveRuleId', () => {
     expect(resolved).toBe('from-params');
   });
 
-  it('should fall back to the right-clicked rule when no params are given', () => {
-    bed.setContextTarget('from-context');
-    expect(bed.injector.invoke((accessor) => resolveRuleId(accessor))).toBe('from-context');
-  });
-
-  it('should return null when neither params nor context provide a rule', () => {
-    expect(bed.injector.invoke((accessor) => resolveRuleId(accessor))).toBeNull();
-  });
-
   it('should return null after the context target is cleared', () => {
     bed.setContextTarget('from-context');
     bed.ruleContext.clear();

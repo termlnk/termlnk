@@ -63,10 +63,8 @@ export interface IRemoteResizeEvent {
 }
 
 /**
- * Owner-pushed session metadata as the joiner sees it. RemoteSession merges
- * incoming deltas with its prior cache before emitting, so consumers always
- * observe the *current* metadata snapshot — never a partial delta. Missing
- * fields mean "the owner has not set this field".
+ * Merged with prior deltas before emitting, so consumers always see the full
+ * current metadata. Missing fields mean the owner has not set them.
  */
 export interface IRemoteSessionMetadataEvent {
   readonly type: 'session_metadata';
@@ -96,12 +94,7 @@ export interface IRemoteSessionClosedEvent {
   readonly type: 'session_closed';
 }
 
-/**
- * Daemon-pushed input policy for the session. Sent once right after attach so
- * joiner UI knows whether to surface the "request keyboard" affordance. Mode
- * is locked for the lifetime of the share, so this is effectively a one-shot
- * notification — re-sent only on rare daemon-side broadcasts (e.g. snapshot).
- */
+/** Sent right after attach; the policy is fixed for the lifetime of the share. */
 export interface IRemoteInputPolicyEvent {
   readonly type: 'input_policy';
   readonly policy: ISharedSessionInputPolicy;

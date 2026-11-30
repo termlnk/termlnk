@@ -114,12 +114,10 @@ describe('p7.1c — auth routes (login / logout / status, session cookie, idle t
 
   it('reports holder error before initialize when no source is configured', { timeout: 15000 }, async () => {
     bed = await setupBed();
-    // Holder has not been initialised yet — still pending.
     const status1 = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`).then((r) => r.json()) as any;
     expect(status1.holderStatus).toBe('pending');
     expect(status1.authenticated).toBe(false);
 
-    // Initialize: must fail because no env / literal supplied.
     await expect(bed.holder.initialize()).rejects.toThrow(/no master password source/);
 
     const status2 = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`).then((r) => r.json()) as any;
@@ -139,7 +137,6 @@ describe('p7.1c — auth routes (login / logout / status, session cookie, idle t
     expect(resp.status).toBe(401);
     const body: any = await resp.json();
     expect(body.error).toBe('invalid_password');
-    // No cookie was issued for a failed login.
     expect(resp.headers.get('set-cookie')).toBeNull();
   });
 
@@ -220,7 +217,6 @@ describe('p7.1c — auth routes (login / logout / status, session cookie, idle t
     });
     const cookie = extractSessionCookie(loginResp.headers.get('set-cookie')!);
 
-    // Wait past the idle timeout — `touch` rejects expired sessions on next request.
     await new Promise((r) => setTimeout(r, 150));
 
     const statusResp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`, {
@@ -235,9 +231,7 @@ describe('p7.1c — auth routes (login / logout / status, session cookie, idle t
     await bed.holder.initialize();
 
     const huge = 'x'.repeat(5000);
-    // Server's `req.destroy()` closes the socket mid-request; undici surfaces
-    // that as a SocketError. A graceful 400 is also acceptable. Either way,
-    // the oversize body must not produce a successful login.
+    // The server may reset the socket (undici SocketError) or answer non-200; either is a rejection.
     let socketClosed = false;
     let responseStatus: number | null = null;
     try {
@@ -251,10 +245,8 @@ describe('p7.1c — auth routes (login / logout / status, session cookie, idle t
         const body: any = await resp.json();
         expect(body.ok).not.toBe(true);
       }
-    } catch (err) {
-      // Socket reset / connection closed — server defended itself.
+    } catch {
       socketClosed = true;
-      expect(err).toBeDefined();
     }
     expect(socketClosed || (responseStatus !== null && responseStatus !== 200)).toBe(true);
   });
@@ -278,11 +270,9 @@ describe('p7.1c — auth routes (login / logout / status, session cookie, idle t
     const fileEnv = 'TERMLNK_TEST_PWD_NONEXISTENT_FILE';
     try {
       const secretPath = join(dir, 'master_password');
-      // Trailing newline mimics `printf '%s\n' pw > secret`; the holder must strip it.
-      // Prepend a UTF-8 BOM to verify the Windows-Notepad case is also stripped.
+      // Leading BOM and trailing newline must both be stripped.
       writeFileSync(secretPath, '﻿file-sourced-passphrase\n', 'utf8');
-      // setupBed pins masterPasswordEnv to TERMLNK_TEST_PWD_NONEXISTENT, so the
-      // file env the holder reads is that name plus the _FILE suffix.
+      // setupBed pins masterPasswordEnv to TERMLNK_TEST_PWD_NONEXISTENT; the holder reads `<env>_FILE`.
       process.env[fileEnv] = secretPath;
 
       bed = await setupBed();
@@ -291,7 +281,6 @@ describe('p7.1c — auth routes (login / logout / status, session cookie, idle t
       const status = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`).then((r) => r.json()) as any;
       expect(status.holderStatus).toBe('unlocked');
 
-      // BOM- and newline-stripped content is the valid access password.
       const resp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

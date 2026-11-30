@@ -125,7 +125,6 @@ function insertAtParentLevel(
     return { type: 'branch', direction, children, sizes: [50, 50] };
   }
 
-  // Check if any direct child contains the target
   for (let i = 0; i < node.children.length; i++) {
     const child = node.children[i];
     if (containsSession(child, targetSessionId)) {
@@ -223,19 +222,16 @@ export interface IWorkspaceService {
   readonly workspaces$: Observable<IWorkspace[]>;
   readonly beforeRemoveSessions$: Observable<string[]>;
 
-  // Tab operations
   setActiveTabItem(id: string): void;
   getActiveTabItemId(): string | null;
   removeTabItem(id: string): void;
   moveTabItem(sourceId: string, targetId: string, position: 'before' | 'after'): void;
 
-  // Workspace CRUD
   createWorkspace(sessionIds: string[], name?: string): string;
   dissolveWorkspace(workspaceId: string): void;
   getWorkspace(workspaceId: string): IWorkspace | undefined;
   getAllWorkspaces(): IWorkspace[];
 
-  // Appearance & pinning
   renameWorkspace(workspaceId: string, name: string): void;
   setWorkspaceIcon(workspaceId: string, icon: IIconPickerValue | null): void;
   setWorkspacePinned(workspaceId: string, pinned: boolean): void;
@@ -256,7 +252,6 @@ export interface IWorkspaceService {
   readonly iconPickerRequest$: Observable<string>;
   requestIconPicker(workspaceId: string): void;
 
-  // Merge operations
   mergeSessionIntoWorkspace(sessionId: string, workspaceId: string, targetSessionId: string, side: DropSide): void;
   mergeTwoSessions(sessionIdA: string, sessionIdB: string, side?: DropSide): string;
 
@@ -267,27 +262,22 @@ export interface IWorkspaceService {
    */
   splitSession(sourceSessionId: string, newSessionId: string, side: DropSide): void;
 
-  // Layout operations
   updatePanelSizes(workspaceId: string, branchPath: number[], sizes: number[]): void;
   setActiveSessionInWorkspace(workspaceId: string, sessionId: string): void;
   removeSessionFromWorkspace(workspaceId: string, sessionId: string): void;
   moveSessionInWorkspace(workspaceId: string, sessionId: string, targetSessionId: string, side: DropSide): void;
 
-  // Magnify
   toggleMagnify(workspaceId: string, sessionId: string): void;
   clearMagnify(): void;
 
-  // Pane-to-tab drag
   readonly paneToTabDrag$: Observable<IPaneToTabDragState | null>;
   setPaneToTabDrag(state: IPaneToTabDragState | null): void;
   extractSessionToTab(workspaceId: string, sessionId: string, targetTabId?: string, position?: 'before' | 'after'): void;
 
-  // Query
   getWorkspaceForSession(sessionId: string): IWorkspace | undefined;
   isSessionInWorkspace(sessionId: string): boolean;
   getSessionCountInWorkspace(workspaceId: string): number;
 
-  // Persistence helpers
   restoreWorkspaces(workspaces: IWorkspace[], tabItemOrder: string[], activeTabItemId: string | null): void;
   getTabItemOrder(): string[];
 }
@@ -330,7 +320,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
   ) {
     super();
 
-    // Compute tab items from tab order + workspaces + sessions
     this.tabItems$ = combineLatest([
       this._tabItemOrder$,
       this._workspaces$,
@@ -342,7 +331,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
         const standaloneSessions = sessions.filter((s) => !workspaceSessionIds.has(s.id));
         const standaloneMap = new Map(standaloneSessions.map((s) => [s.id, s]));
 
-        // Items that exist in the order
         const result: ITabItem[] = [];
         const seenIds = new Set<string>();
 
@@ -359,7 +347,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
           }
         }
 
-        // Append any new standalone sessions not in order
         for (const s of standaloneSessions) {
           if (!seenIds.has(s.id)) {
             result.push({ type: 'session', sessionId: s.id });
@@ -371,7 +358,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b))
     );
 
-    // Subscribe to session changes for auto-sync
     this.disposeWithMe(
       this._terminalUIService.sessions$.subscribe((sessions) => {
         this._syncWithSessions(sessions);
@@ -384,7 +370,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
         if (!sessionId) {
           return;
         }
-        // If the active session is standalone, sync
         if (!this.isSessionInWorkspace(sessionId)) {
           if (this._activeTabItemId$.value !== sessionId) {
             this._activeTabItemId$.next(sessionId);
@@ -399,7 +384,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
     const workspaces = this._workspaces$.value;
     const workspaceSessionIds = new Set(workspaces.flatMap((w) => collectSessionIds(w.layout)));
 
-    // Add new standalone sessions to tab order
     const order = [...this._tabItemOrder$.value];
     const orderSet = new Set(order);
     let orderChanged = false;
@@ -412,7 +396,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       }
     }
 
-    // Remove stale standalone sessions from tab order
     const workspaceIds = new Set(workspaces.map((w) => w.id));
     const filteredOrder = order.filter((id) => {
       if (workspaceIds.has(id)) {
@@ -428,7 +411,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       this._tabItemOrder$.next(filteredOrder);
     }
 
-    // Clean up workspaces: remove sessions that no longer exist
     let workspacesChanged = false;
     const updatedWorkspaces = workspaces.map((ws) => {
       const wsSessionIds = collectSessionIds(ws.layout);
@@ -442,7 +424,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       for (const id of removedIds) {
         const result = removeSessionFromNode(layout, id);
         if (!result) {
-          // All sessions removed
           return null;
         }
         layout = result;
@@ -471,14 +452,12 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
 
       this._workspaces$.next(finalWorkspaces);
 
-      // Update tab order: replace workspace IDs with session IDs for degraded workspaces
       if (degradedMap.size > 0) {
         const newOrder = this._tabItemOrder$.value.flatMap((id) => {
           if (degradedMap.has(id)) {
             const sessionId = degradedMap.get(id)!;
             return sessionId ? [sessionId] : [];
           }
-          // Remove workspace IDs that were dissolved
           const wsIds = new Set(finalWorkspaces.map((w) => w.id));
           if (!wsIds.has(id) && !sessionIds.has(id)) {
             return [];
@@ -487,7 +466,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
         });
         this._tabItemOrder$.next(newOrder);
 
-        // Update active tab item if needed
         const activeId = this._activeTabItemId$.value;
         if (activeId && degradedMap.has(activeId)) {
           const sessionId = degradedMap.get(activeId)!;
@@ -497,7 +475,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
           }
         }
 
-        // Clear magnify if workspace was dissolved
         const mag = this._magnifyState$.value;
         if (mag && degradedMap.has(mag.workspaceId)) {
           this._magnifyState$.next(null);
@@ -507,7 +484,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
 
     this._ensureValidActiveTab(sessions);
 
-    // Auto-select first tab if nothing is active
     if (!this._initialSyncDone && sessions.length > 0) {
       this._initialSyncDone = true;
     }
@@ -571,12 +547,10 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
     }
     this._activeTabItemId$.next(id);
 
-    // If it's a workspace, set the workspace's active session
     const ws = this.getWorkspace(id);
     if (ws?.activeSessionId) {
       this._terminalUIService.setActiveSession(ws.activeSessionId);
     } else if (!ws) {
-      // It's a standalone session
       this._terminalUIService.setActiveSession(id);
     }
   }
@@ -595,13 +569,11 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       // before React removes the underlying session components.
       this.dissolveWorkspace(id);
 
-      // Then remove all sessions that originally belonged to this workspace.
       for (const sid of sessionIds) {
         this._terminalUIService.removeSession(sid);
       }
     } else {
       this._beforeRemoveSessions$.next([id]);
-      // Remove standalone session
       this._terminalUIService.removeSession(id);
     }
   }
@@ -657,9 +629,8 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
   }
 
   /**
-   * Register a freshly-built branch layout as a new workspace: insert it into the tab order
-   * in place of the sessions it absorbs (keeping their earliest slot) and focus the given
-   * session. Shared by every code path that turns standalone sessions into a workspace.
+   * Insert a new workspace into the tab order in place of the sessions it absorbs
+   * (keeping their earliest slot) and focus the given session.
    */
   private _registerWorkspace(layout: IWorkspaceLayoutBranch, activeSessionId: string, name?: string): string {
     const sessionIds = collectSessionIds(layout);
@@ -667,8 +638,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
     const workspace: IWorkspace = { id, name: name ?? 'Workspace', layout, activeSessionId };
     this._workspaces$.next([...this._workspaces$.value, workspace]);
 
-    // Replace the absorbed sessions in the tab order with the workspace, anchored at the
-    // earliest slot they occupied.
     const order = this._tabItemOrder$.value;
     const anchorIndex = Math.min(...sessionIds.map((sid) => order.indexOf(sid)).filter((i) => i >= 0));
     const absorbed = new Set(sessionIds);
@@ -692,7 +661,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
     const sessionIds = collectSessionIds(ws.layout);
     this._workspaces$.next(this._workspaces$.value.filter((w) => w.id !== workspaceId));
 
-    // Replace workspace in tab order with its sessions
     const order = this._tabItemOrder$.value;
     const wsIndex = order.indexOf(workspaceId);
     if (wsIndex >= 0) {
@@ -701,7 +669,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       this._tabItemOrder$.next(newOrder);
     }
 
-    // Update active tab
     if (this._activeTabItemId$.value === workspaceId) {
       const activeSession = ws.activeSessionId ?? sessionIds[0];
       if (activeSession) {
@@ -710,7 +677,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       }
     }
 
-    // Clear magnify
     if (this._magnifyState$.value?.workspaceId === workspaceId) {
       this._magnifyState$.next(null);
     }
@@ -818,7 +784,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       this._workspaces$.value.map((w) => w.id === workspaceId ? updated : w)
     );
 
-    // Remove from standalone tab order
     const order = this._tabItemOrder$.value.filter((id) => id !== sessionId);
     this._tabItemOrder$.next(order);
   }
@@ -829,7 +794,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
     if (directWsB) {
       const directWsA = this.getWorkspace(sessionIdA);
       if (directWsA) {
-        // Both are workspaces → merge all sessions from A into B
         const workspaceId = this._mergeWorkspaces(directWsA, directWsB, side ?? 'right');
         this.setActiveTabItem(workspaceId);
         return workspaceId;
@@ -837,7 +801,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       // A is a session (standalone or in workspace), merge into B
       const wsA = this.getWorkspaceForSession(sessionIdA);
       if (wsA) {
-        // A is in a workspace → remove from that workspace first
         this._removeSessionFromLayout(wsA.id, sessionIdA);
       }
       const targetSession = directWsB.activeSessionId ?? collectSessionIds(directWsB.layout)[0];
@@ -853,7 +816,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
     if (wsB) {
       const directWsA = this.getWorkspace(sessionIdA);
       if (directWsA) {
-        // A is a workspace → merge all sessions from A into B's workspace
         const workspaceId = this._mergeWorkspaces(directWsA, wsB, side ?? 'right');
         this.setActiveTabItem(workspaceId);
         return workspaceId;
@@ -914,17 +876,14 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
   private _mergeWorkspaces(source: IWorkspace, target: IWorkspace, side: DropSide): string {
     const sourceSessionIds = collectSessionIds(source.layout);
 
-    // Dissolve the source workspace first (removes from tab order)
     this.dissolveWorkspace(source.id);
 
-    // Add each source session into the target workspace
     let currentTarget = target;
     for (const sid of sourceSessionIds) {
       const targetSession = currentTarget.activeSessionId ?? collectSessionIds(currentTarget.layout)[0];
       if (targetSession) {
         this.mergeSessionIntoWorkspace(sid, currentTarget.id, targetSession, side);
       }
-      // Update target reference after each merge
       currentTarget = this.getWorkspace(target.id) ?? currentTarget;
     }
 
@@ -939,14 +898,12 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
 
     const newLayout = removeSessionFromNode(ws.layout, sessionId);
     if (!newLayout) {
-      // Workspace is empty, dissolve
       this.dissolveWorkspace(workspaceId);
       return;
     }
 
     const remainingIds = collectSessionIds(newLayout);
     if (remainingIds.length <= 1) {
-      // Auto-degrade
       this.dissolveWorkspace(workspaceId);
       return;
     }
@@ -961,7 +918,6 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       )
     );
 
-    // Remove from tab order (it's now a standalone session)
     const order = this._tabItemOrder$.value;
     if (!order.includes(sessionId)) {
       this._tabItemOrder$.next([...order, sessionId]);
@@ -1037,13 +993,11 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       return;
     }
 
-    // Remove the session from its current position
     const layoutAfterRemove = removeSessionFromNode(ws.layout, sessionId);
     if (!layoutAfterRemove) {
       return;
     }
 
-    // Insert at the new position
     const newLayout = insertSessionIntoNode(layoutAfterRemove, targetSessionId, sessionId, side);
 
     this._workspaces$.next(
@@ -1088,17 +1042,14 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
       const order = [...this._tabItemOrder$.value];
       const wsIndex = order.indexOf(workspaceId);
 
-      // Remove workspace from order
       const newOrder = order.filter((id) => id !== workspaceId);
 
-      // Insert remaining session at workspace's old position
       const remainingSessionId = remainingIds[0];
       if (remainingSessionId) {
         const insertPos = Math.min(wsIndex >= 0 ? wsIndex : newOrder.length, newOrder.length);
         newOrder.splice(insertPos, 0, remainingSessionId);
       }
 
-      // Insert extracted session at the target position
       // If targetTabId was the dissolved workspace, use the remaining session as anchor
       const resolvedTargetId = targetTabId === workspaceId && remainingSessionId
         ? remainingSessionId
@@ -1107,12 +1058,10 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
 
       this._tabItemOrder$.next(newOrder);
 
-      // Clear magnify if workspace was dissolved
       if (this._magnifyState$.value?.workspaceId === workspaceId) {
         this._magnifyState$.next(null);
       }
     } else {
-      // Workspace survives — remove session from layout
       const newLayout = removeSessionFromNode(ws.layout, sessionId);
       if (!newLayout) {
         return;
@@ -1128,13 +1077,11 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
         )
       );
 
-      // Add session to tab order at the target position
       const order = [...this._tabItemOrder$.value];
       this._insertSessionIntoTabOrder(order, sessionId, targetTabId, position, workspaceId);
       this._tabItemOrder$.next(order);
     }
 
-    // Set the extracted session as active
     this._activeTabItemId$.next(sessionId);
     this._terminalUIService.setActiveSession(sessionId);
   }

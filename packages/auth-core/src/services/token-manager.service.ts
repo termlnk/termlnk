@@ -21,18 +21,12 @@ import { Disposable, ILogService } from '@termlnk/core';
 // drift plus typical RTT so concurrent callers do not race the deadline.
 const ACCESS_TOKEN_REFRESH_MARGIN_MS = 30_000;
 
-// Backoff after a *retryable* refresh failure. Without it every caller that asks for a
-// token re-fires the refresh immediately — and the sync transport's reconnect loop asks
-// every 1-30 s, which would hammer a server that is merely restarting.
+// Backoff after a retryable refresh failure so reconnect loops don't hammer a restarting server.
 const REFRESH_RETRY_BACKOFF_INITIAL_MS = 5_000;
 const REFRESH_RETRY_BACKOFF_MAX_MS = 5 * 60 * 1000;
 
-// True when the server definitively rejected the refresh token itself, i.e. retrying can
-// never succeed and the only way forward is a fresh sign-in.
-//
-// Everything else — offline, DNS failure, TLS error, 5xx, 429, malformed body — is
-// transient. Clearing on those used to mean a laptop waking from sleep before Wi-Fi
-// associated, or a server redeploy, permanently destroyed a 30-day session.
+// True only when the server definitively rejected the refresh token. Everything else
+// (offline, DNS, TLS, 5xx, 429, malformed body) is transient and must not clear the session.
 function isRefreshTokenRejected(err: unknown): boolean {
   if (!(err instanceof HttpRequestError)) {
     return false;
@@ -40,11 +34,8 @@ function isRefreshTokenRejected(err: unknown): boolean {
   return err.status === 401 || err.status === 403;
 }
 
-// In-memory cache + proactive refresh + single-flight coalescing.
-//
-// Failure handling splits by cause: a rejected refresh token clears local state (the UI
-// drives a re-login), while a transient failure keeps the tokens on disk and returns null
-// so callers degrade to "offline" and the next attempt — after a backoff — can recover.
+// A rejected refresh token clears local state; a transient failure keeps the tokens and
+// returns null so the next attempt, after a backoff, can recover.
 export class TokenManager extends Disposable implements ITokenManager {
   private _cache: ITokenPair | null = null;
   private _refreshPromise: Promise<ITokenPair> | null = null;
@@ -67,14 +58,8 @@ export class TokenManager extends Disposable implements ITokenManager {
     this._refreshPromise = null;
   }
 
-  // Returns null when the user is logged out, the refresh chain has broken, or the token
-  // is momentarily unrenewable (offline / server down). Callers cannot distinguish the
-  // last case here by design — they should treat null as "no authorized call right now";
-  // the session itself only ends when authState$ flips to Unauthenticated.
-  //
-  // An empty-string token is normalized to null: token values come verbatim from server
-  // responses / storage, and an empty bearer is unusable — callers branching on `!token`
-  // must never see a signed-in-but-empty state.
+  // Null means "no authorized call right now", not necessarily signed out; the session only
+  // ends when authState$ flips to Unauthenticated. An empty-string token is normalized to null.
   async getAccessToken(): Promise<string | null> {
     const tokens = await this._loadTokens();
     if (!tokens) {
@@ -92,9 +77,7 @@ export class TokenManager extends Disposable implements ITokenManager {
       return null;
     }
 
-    // Still inside a backoff window from an earlier transient failure. Returning the
-    // (possibly just-expired) cached token would only produce a 401 downstream, so report
-    // "no token" without spending a request.
+    // Inside a backoff window: a just-expired cached token would only 401 downstream.
     if (now < this._refreshBlockedUntil && this._refreshPromise === null) {
       return null;
     }
@@ -132,7 +115,7 @@ export class TokenManager extends Disposable implements ITokenManager {
     await this._storage.clear();
   }
 
-  // Test/debug accessor: returns the currently cached pair without triggering a refresh.
+  // Returns the cached pair without triggering a refresh.
   peekCached(): ITokenPair | null {
     return this._cache;
   }

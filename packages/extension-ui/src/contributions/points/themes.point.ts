@@ -23,12 +23,8 @@ import { IExtensionManagementService as IExtensionManagementServiceId } from '@t
 import { BehaviorSubject } from 'rxjs';
 
 /**
- * Registry that owns the themes contributed by **extensions only**.
- *
- * The settings UI subscribes to `themes$` to keep its theme picker in sync
- * with extension activation state. When an extension deactivates its entries
- * are removed here but **not** from `IThemeService` (the chosen theme is
- * sticky across extension reloads so the user's preference is preserved).
+ * Entries are removed on extension deactivation but not from `IThemeService`, so
+ * the user's chosen theme is preserved across extension reloads.
  */
 export interface IExtensionThemeRegistry {
   readonly themes$: import('rxjs').Observable<ReadonlyArray<ITheme>>;
@@ -66,14 +62,6 @@ export class ExtensionThemeRegistry extends Disposable implements IExtensionThem
   }
 }
 
-/**
- * `themes` contribution point.
- *
- * Loads the Base46-compatible JSON bundle described by each entry from the
- * extension's installed directory via the tRPC extension client, then stores
- * the parsed theme in `IExtensionThemeRegistry`. The registry is the source
- * of truth for the settings UI theme picker.
- */
 export class ThemesPoint implements IContributionPoint<IContributedTheme[]> {
   readonly name = 'themes';
   readonly schema: z.ZodType<IContributedTheme[]> = contributedThemesSchema;
@@ -85,9 +73,8 @@ export class ThemesPoint implements IContributionPoint<IContributedTheme[]> {
   ) {}
 
   apply(description: IExtensionDescription, themes: IContributedTheme[]): ReturnType<IContributionPoint<IContributedTheme[]>['apply']> {
-    // Theme loading is async; we track added keys in a plain array so the
-    // disposable returned below is synchronous and the caller's rollback is
-    // immediate even if a load is still in flight.
+    // Tracked in a plain array so the returned disposable rolls back synchronously even
+    // while a load is still in flight.
     const addedKeys: string[] = [];
 
     for (const theme of themes) {

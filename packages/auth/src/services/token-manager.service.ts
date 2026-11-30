@@ -16,14 +16,8 @@
 import type { ITokenPair } from '../models/session';
 import { createIdentifier } from '@termlnk/core';
 
-// In-memory access/refresh-token cache with proactive renewal. Other main-process
-// services (sync-core, shared-terminal-core) inject this to attach Authorization
-// headers without duplicating refresh logic. The HTTP implementation lives in
-// @termlnk/auth-core; tests inject a fake.
-//
-// Fail-soft semantics: when refresh fails, getAccessToken returns null so the
-// caller can render a degraded state and the UI drives re-login instead of an
-// inline RPC throw.
+// In-memory token cache with proactive renewal. Fail-soft: when refresh fails,
+// getAccessToken returns null instead of throwing.
 export interface ITokenManager {
   getAccessToken(): Promise<string | null>;
   setTokens(tokens: ITokenPair): Promise<void>;

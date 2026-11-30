@@ -24,16 +24,8 @@ interface IRegisteredHook<TInput = unknown, TOutput = unknown> {
 }
 
 /**
- * An event bus that carries both one-way events and interceptor hooks.
- *
- * - `.emit(event, payload)` notifies every registered listener in priority
- *   order. Listeners may return a Promise; execution is awaited sequentially
- *   so that an upstream listener can mutate `output` before the next runs.
- * - `.on(hookId, listener, { priority })` registers an interceptor; the input
- *   is immutable but the output object is mutable and its fields are visible
- *   to subsequent listeners plus the host caller.
- *
- * Mirrors Alma's `ctx.events.on(hook, (input, output) => ...)` model.
+ * Listeners run sequentially in priority order and may be async; `output` is
+ * mutable and visible to subsequent listeners plus the host caller.
  */
 export interface IHookService {
   on<TInput, TOutput>(

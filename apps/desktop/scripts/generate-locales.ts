@@ -31,9 +31,6 @@ const locales = [
   'zh-TW',
 ];
 
-/**
- * Generate locales files
- */
 async function generateLocales(pkgPath: string, output: string | Array<string>) {
   const pkg = fs.readJSONSync(pkgPath);
 
@@ -78,12 +75,10 @@ import { merge } from '@termlnk/core';
   }
 }
 
-// main
 const mainPkgPath = resolve(mainDir, './package.json');
 const mainOutput = resolve(mainDir, './src/locales.ts');
 generateLocales(mainPkgPath, mainOutput);
 
-// renderer
 const rendererPkgPath = resolve(rendererDir, './package.json');
 const rendererOutput = resolve(rendererDir, './src/components/locales.ts');
 generateLocales(rendererPkgPath, rendererOutput);

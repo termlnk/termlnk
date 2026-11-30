@@ -14,21 +14,8 @@
  */
 
 /**
- * Contribution point registry via TypeScript declaration merging.
- *
- * Each contribution point module augments `IExtensionContributesMap` with its own
- * key → value type. `IExtensionContributes` is derived automatically — adding a
- * new contribution point never requires touching this file.
- *
- * Example (in a contribution-point module):
- *
- * ```ts
- * declare module '@termlnk/extension' {
- *   interface IExtensionContributesMap {
- *     commands: IContributedCommand[];
- *   }
- * }
- * ```
+ * Each contribution point module augments `IExtensionContributesMap` via
+ * declaration merging; `IExtensionContributes` is derived automatically.
  */
 export interface IExtensionContributesMap {}
 

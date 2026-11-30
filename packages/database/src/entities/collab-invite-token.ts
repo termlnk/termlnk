@@ -16,20 +16,9 @@
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-/**
- * Owner-side persisted collaboration invite tokens (P5.5.2).
- *
- * Stores the full lifecycle of every cross-account invite the owner has minted: active,
- * consumed, revoked, expired. The cipher field holds the ephemeral X25519 private key
- * (URL-fragment material) encrypted via ISecretCipherService — losing the DB file must
- * not leak invite secrets.
- *
- * The PK is `invite_id` (base64url 24 bytes generated client-side) which mirrors the
- * same identifier surfaced to termlnk-server, so the lifecycle on either side can be
- * cross-referenced 1:1 without an opaque join column.
- */
+/** The ephemeral X25519 private key is encrypted so losing the DB file does not leak invite secrets. */
 export const collabInviteTokenEntity = sqliteTable('collab_invite_token', {
-  /** base64url-encoded 24-byte random id; identical to the invite identifier on the relay/server side. */
+  /** Identical to the invite identifier on the relay/server side. */
   inviteId: text('invite_id').primaryKey().notNull(),
   sessionId: text('session_id').notNull(),
   /** SharedTerminalRole — kept as text to stay forward-compatible with new roles. */
@@ -38,7 +27,6 @@ export const collabInviteTokenEntity = sqliteTable('collab_invite_token', {
   capabilityHash: text('capability_hash').notNull(),
   capabilityVersion: integer('capability_version').notNull(),
   capabilityNonce: text('capability_nonce').notNull(),
-  /** base64url-encoded ephemeral X25519 public key. */
   ephPubB64: text('eph_pub_b64').notNull(),
   /** SecretCipher-encrypted base64url ephemeral X25519 private key (`tmenc1:` prefix). */
   ephPrivCipher: text('eph_priv_cipher').notNull(),
@@ -47,7 +35,6 @@ export const collabInviteTokenEntity = sqliteTable('collab_invite_token', {
   singleUse: integer('single_use', { mode: 'boolean' }).notNull(),
   /** 'active' | 'consumed' | 'revoked' | 'expired' */
   status: text('status').notNull(),
-  /** Owner-supplied human label (optional). */
   note: text('note'),
   createdAt: integer('created_at').notNull(),
   consumedAt: integer('consumed_at'),

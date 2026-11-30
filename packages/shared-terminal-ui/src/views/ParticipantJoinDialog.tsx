@@ -28,16 +28,7 @@ interface IInvitePayload {
   rawUrl: string;
 }
 
-/**
- * Participant-side "you've been invited" dialog.
- *
- * Subscribes to IInviteService.inviteUrl$ (the OS deep-link router's `invite`
- * host route, through electron-main → tRPC) and parses incoming termlnk:// / https://
- * invite URLs. Displays the human-readable capability metadata so the
- * recipient can verify the session before opting in. Confirming routes
- * through IRemoteSessionService.createSession; failures surface inline so
- * the user is not left wondering why nothing happened.
- */
+/** Participant-side "you've been invited" dialog, driven by IInviteService.inviteUrl$. */
 export function ParticipantJoinDialog(): React.JSX.Element | null {
   const localeService = useDependency(LocaleService);
   const logService = useDependency(ILogService);
@@ -85,9 +76,7 @@ export function ParticipantJoinDialog(): React.JSX.Element | null {
     setBusy(true);
     setErrorMessage(null);
     try {
-      // Tell the bridge controller this attach is user-driven so the new tab
-      // becomes active. We mark BEFORE awaiting createSession because
-      // sessionCreated$ can land before the mutation resolves.
+      // Mark BEFORE awaiting: sessionCreated$ can land before the mutation resolves.
       bridge?.markUserInitiated(pending.capability.sid);
       await remoteService.createSession({ inviteUrl: pending.rawUrl });
       setPending(null);
@@ -233,8 +222,7 @@ function parseInviteUrl(url: string, logService: ILogService): IInvitePayload {
       payload.ephPriv = parsed.ephPriv;
       payload.capability = parsed.capability;
     }
-    // Pull a best-effort invite id from `/s/<id>` or `/invite/<id>` path segments
-    // so we still show something useful when the fragment is malformed.
+    // Best-effort id so something useful shows when the fragment is malformed.
     const pathMatch = url.match(/\/(?:s|invite)\/([\w_-]+)/);
     if (pathMatch) {
       payload.inviteId = pathMatch[1];

@@ -18,14 +18,12 @@ import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import * as React from 'react';
 import { cn } from '../../common/cn';
 
-/** Common interactive hover/focus/highlight states for all dropdown menu items */
 const ITEM_INTERACTIVE_STYLES = `
   tm:data-[highlighted]:bg-one-bg tm:data-[highlighted]:text-white
   tm:hover:bg-one-bg tm:hover:text-white
   tm:focus:bg-one-bg tm:focus:text-white
 `;
 
-/** Common SVG icon sizing and color styles for dropdown menu items */
 const ITEM_SVG_STYLES = `
   tm:[&_svg:not([class*='size-'])]:size-4 tm:[&_svg:not([class*='text-'])]:text-white/80
   tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0

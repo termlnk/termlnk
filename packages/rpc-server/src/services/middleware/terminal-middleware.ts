@@ -13,9 +13,4 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * The middleware interfaces live in @termlnk/rpc (a session handle exposes its
- * stack, so consumers outside this package need the shape). Re-exported here so
- * intra-package imports keep pointing at the middleware directory.
- */
 export type { ITerminalMiddleware, TerminalMiddlewareState } from '@termlnk/rpc';

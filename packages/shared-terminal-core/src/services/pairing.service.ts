@@ -23,18 +23,9 @@ import { computeCapabilityHash } from '../utils/capability-hash';
 import { bytesToBase64Url } from '../utils/encoding';
 
 /**
- * Owner-side invite lifecycle.
- *
- * State source of truth: the local SQLite collab_invite_token table. Server push is
- * a best-effort mirror so a separate device (or the same machine after re-install)
- * can reconcile its view via `GET /v1/collab/invite`. ephPriv NEVER hits the wire.
- *
- * Failure modes:
- *   - HTTP push fails: local row stays `serverSyncedAt = null`. A future syncNow
- *     hook drains these. Owner can still share the URL because the relay
- *     path validates the locally-signed envelope.
- *   - Invite expires while running: startup sweep + on-demand `_reconcileExpiry`
- *     transition active rows past `exp` to `expired`.
+ * Owner-side invite lifecycle. The local collab_invite_token table is the source of
+ * truth; server push is a best-effort mirror (failed pushes leave
+ * `serverSyncedAt = null`). ephPriv NEVER hits the wire.
  */
 export class PairingService extends Disposable implements IPairingService {
   private readonly _pairedDevices$ = new BehaviorSubject<readonly IPairedDevice[]>([]);
@@ -94,9 +85,8 @@ export class PairingService extends Disposable implements IPairingService {
     const inviteId = bytesToBase64Url(this._cryptoService.randomBytes(24));
     const eph = this._cryptoService.generateKeypair();
     const sessionId = options.sessionId ?? bytesToBase64Url(this._cryptoService.randomBytes(32));
-    // Daemon long-term X25519 public key — joiner uses it together with the fragment's
-    // ephPriv to derive the same sharedKey we will use on the owner side. Without this
-    // the joiner falls back to an all-zero key and every relay frame fails to open.
+    // Joiner combines daemonPub with the fragment's ephPriv to derive the sharedKey;
+    // without it every relay frame fails to open.
     const daemonKeypair = await this._daemonKeypairService.getOrCreate();
     const capability: ICapability = {
       v: SHARED_TERMINAL_CAPABILITY_VERSION,
@@ -159,28 +149,22 @@ export class PairingService extends Disposable implements IPairingService {
 
     await this._refresh();
 
-    // Owner-side relay attach. The sharedKey derived here is the same one the
-    // joiner will compute (ECDH(daemonPriv, ephPub) === ECDH(ephPriv, daemonPub)),
-    // so the daemon-mode WebSocket can decrypt the joiner's first client_join
-    // control frame. Without an attached daemon the URL is dead on arrival
-    // (no one will accept the joiner's relay frames), so attach failure must
-    // surface to the caller and roll back the just-inserted invite row.
+    // ECDH(daemonPriv, ephPub) === ECDH(ephPriv, daemonPub), so the daemon can decrypt
+    // the joiner's first client_join. Without an attached daemon the URL is dead on
+    // arrival, so attach failure rolls back the invite row and surfaces.
     if (this._shareDaemon) {
       const sharedKey: ISharedKey = this._cryptoService.deriveSharedKey(
         eph.publicKey,
         daemonKeypair.secretKey
       );
       if (this._shareDaemon.isAttached(sessionId)) {
-        // Same session already shared — this is a SECOND (or later) invite.
-        // Push the new sharedKey into the daemon's candidate-key map BEFORE
-        // returning the URL so the joiner can't race ahead of us.
+        // Later invite for an already-shared session: register BEFORE returning
+        // the URL so the joiner can't race ahead.
         this._shareDaemon.registerCandidateKey(sessionId, inviteId, sharedKey);
       } else {
         try {
           await this._shareDaemon.attachSession(sessionId, sharedKey);
-          // Also register under the explicit inviteId so revoke/consume can
-          // selectively prune it without affecting the seed key under
-          // '<initial>'. Idempotent.
+          // Also keyed by inviteId so revoke/consume can prune it without touching the seed key.
           this._shareDaemon.registerCandidateKey(sessionId, inviteId, sharedKey);
         } catch (err) {
           this._logService.warn(`[PairingService] ShareDaemonService.attachSession failed for ${sessionId}:`, err);
@@ -201,14 +185,11 @@ export class PairingService extends Disposable implements IPairingService {
       return;
     }
     if (row.status !== 'active') {
-      // Idempotent: nothing to do.
       return;
     }
     await this._repo.markRevoked(inviteId, Date.now());
 
-    // Prune the candidate sharedKey so the daemon stops trying to decrypt
-    // incoming frames with it (and so a revoked joiner can't quietly keep
-    // joining if they cached the URL).
+    // A revoked joiner must not keep joining with a cached URL.
     this._shareDaemon?.removeCandidateKey(row.sessionId, inviteId);
 
     if (this._transportService) {
@@ -228,29 +209,18 @@ export class PairingService extends Disposable implements IPairingService {
     return rows.map(toTokenState);
   }
 
-  /**
-   * Mark an invite as consumed when relay/daemon confirms a successful claim. Public so
-   * the relay-side claim handler can update lifecycle without
-   * crossing back into PairingService internals.
-   */
+  /** Called when relay/daemon confirms a successful claim. */
   async consumeInvite(inviteId: string): Promise<void> {
     const row = await this._repo.getById(inviteId);
     if (!row || row.status !== 'active') {
       return;
     }
     await this._repo.markConsumed(inviteId, Date.now());
-    // Single-use invites become unusable after consume; drop the candidate so
-    // no subsequent decrypt attempts spin on a key only the (now-completed)
-    // first joiner needs. Non-single-use invites get refreshed via re-create
-    // if needed.
     this._shareDaemon?.removeCandidateKey(row.sessionId, inviteId);
     await this._refresh();
   }
 
-  /**
-   * Drain known invites past their `exp`. Idempotent — safe to call repeatedly. Invoked
-   * at startup and whenever the caller wants to refresh derived UI state.
-   */
+  /** Idempotent; runs at startup and on demand. */
   async reconcileExpiry(now: number = Date.now()): Promise<void> {
     const expired = await this._repo.listExpiredActive(now);
     if (expired.length === 0) {
@@ -270,8 +240,7 @@ export class PairingService extends Disposable implements IPairingService {
   }
 
   private async _refresh(): Promise<void> {
-    // Coalesce concurrent refreshes. The repository is fast enough that a small
-    // run-while-busy loop is unnecessary — readers will pick up the next emission.
+    // Coalesce concurrent refreshes; readers pick up the next emission.
     if (this._refreshing) {
       return;
     }

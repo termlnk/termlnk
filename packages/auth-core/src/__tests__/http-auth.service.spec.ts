@@ -210,612 +210,23 @@ function createTestBed(): ITestBed {
   return { masterKey, srp, tokenManager, storage, authKv, userStorage };
 }
 
-describe('HttpAuthService — register', () => {
-  let bed: ITestBed;
-
-  beforeEach(() => {
-    bed = createTestBed();
-  });
-
-  afterEach(() => {
-    bed.tokenManager.dispose();
-  });
-
-  it('derives master key, builds SRP enrollment, and stores tokens on success', async () => {
-    const tokens = {
-      accessToken: 'a-1',
-      refreshToken: 'r-1',
-      accessTokenExpiresAt: Date.now() + 60_000,
-      refreshTokenExpiresAt: Date.now() + 86_400_000,
-    };
-    const { fetch, calls } = makeFakeFetch([
-      (call) => call.url.endsWith('/auth/register')
-        ? { status: 200, json: { user: TEST_USER, ...tokens } }
-        : null,
-    ]);
-
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    await auth.register({
-      email: 'alice@example.com',
-      password: 'correct-horse',
-      displayName: 'Alice',
-    });
-
-    expect(auth.getCurrentUser()).toEqual(TEST_USER);
-    expect(bed.userStorage.data).toEqual(TEST_USER);
-    expect(bed.masterKey.derivedFor?.password).toBe('correct-horse');
-    expect(bed.masterKey.derivedFor?.material.email).toBe('alice@example.com');
-    expect(bed.storage.data?.accessToken).toBe('a-1');
-
-    const body = JSON.parse(calls[0].init.body!);
-    expect(body.email).toBe('alice@example.com');
-    expect(body.displayName).toBe('Alice');
-    expect(typeof body.argon2SaltB64).toBe('string');
-    expect(body.argon2SaltB64.length).toBeGreaterThan(0);
-    expect(typeof body.srpSalt).toBe('string');
-    expect(typeof body.srpVerifier).toBe('string');
-
-    auth.dispose();
-  });
-
-  it('classifies 409 as email_already_registered', async () => {
-    const { fetch } = makeFakeFetch([
-      (call) => call.url.endsWith('/auth/register') ? { status: 409, text: 'taken' } : null,
-    ]);
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    let lastError: unknown = null;
-    auth.lastError$.subscribe((e) => {
-      lastError = e;
-    });
-
-    await expect(auth.register({ email: 'a@b.com', password: 'pw' })).rejects.toThrow();
-    expect((lastError as { code: string } | null)?.code).toBe('email_already_registered');
-    auth.dispose();
-  });
-});
-
-describe('HttpAuthService — login (full SRP6a round-trip with simulated server)', () => {
-  let bed: ITestBed;
-  /** Server-side memory of (email → enrollment) — populated when register's wire body is observed. */
-  let serverDb: Map<string, { argon2SaltB64: string; srpSalt: string; srpVerifier: string }>;
-
-  beforeEach(() => {
-    bed = createTestBed();
-    serverDb = new Map();
-  });
-
-  afterEach(() => {
-    bed.tokenManager.dispose();
-  });
-
-  it('register followed by login produces a matching session key on both sides', async () => {
-    const tokens = {
-      accessToken: 'after-login',
-      refreshToken: 'r-after',
-      accessTokenExpiresAt: Date.now() + 60_000,
-      refreshTokenExpiresAt: Date.now() + 86_400_000,
-    };
-
-    /** Server side state for the in-flight SRP exchange. */
-    let serverEphemeral: { secret: string; public: string } | null = null;
-
-    const { fetch } = makeFakeFetch([
-      // register: capture enrollment
-      (call) => {
-        if (!call.url.endsWith('/auth/register')) {
-          return null;
-        }
-        const body = JSON.parse(call.init.body!);
-        serverDb.set(body.email, {
-          argon2SaltB64: body.argon2SaltB64,
-          srpSalt: body.srpSalt,
-          srpVerifier: body.srpVerifier,
-        });
-        return { status: 200, json: { user: TEST_USER, accessToken: 'r-token', refreshToken: 'r-refresh', accessTokenExpiresAt: 0, refreshTokenExpiresAt: 0 } };
-      },
-      // login init: return stored salts + server ephemeral
-      (call) => {
-        if (!call.url.endsWith('/auth/srp/init')) {
-          return null;
-        }
-        const body = JSON.parse(call.init.body!);
-        const enrollment = serverDb.get(body.email);
-        if (!enrollment) {
-          return { status: 404, text: 'no such user' };
-        }
-        serverEphemeral = srpServer.generateEphemeral(enrollment.srpVerifier);
-        return {
-          status: 200,
-          json: {
-            argon2SaltB64: enrollment.argon2SaltB64,
-            srpSalt: enrollment.srpSalt,
-            srpServerEphemeralPublic: serverEphemeral.public,
-          },
-        };
-      },
-      // login verify: complete handshake on server side
-      (call) => {
-        if (!call.url.endsWith('/auth/srp/verify')) {
-          return null;
-        }
-        const body = JSON.parse(call.init.body!);
-        const enrollment = serverDb.get(body.email);
-        if (!enrollment || !serverEphemeral) {
-          return { status: 401, text: 'no session' };
-        }
-        const session = srpServer.deriveSession(
-          serverEphemeral.secret,
-          body.clientPublicEphemeral,
-          enrollment.srpSalt,
-          body.email,
-          enrollment.srpVerifier,
-          body.clientSessionProof
-        );
-        return {
-          status: 200,
-          json: {
-            serverSessionProof: session.proof,
-            user: TEST_USER,
-            ...tokens,
-          },
-        };
-      },
-    ]);
-
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    await auth.register({ email: 'alice@example.com', password: 'shared-secret' });
-    expect(serverDb.has('alice@example.com')).toBe(true);
-
-    await auth.login({ email: 'alice@example.com', password: 'shared-secret' });
-    expect(bed.storage.data?.accessToken).toBe('after-login');
-    expect(auth.getCurrentUser()).toEqual(TEST_USER);
-    expect(bed.userStorage.data).toEqual(TEST_USER);
-
-    auth.dispose();
-  }, 60_000);
-
-  it('login with wrong password is rejected by the simulated server (SRP M1 check)', async () => {
-    let serverEphemeral: { secret: string; public: string } | null = null;
-
-    const { fetch } = makeFakeFetch([
-      (call) => {
-        if (!call.url.endsWith('/auth/register')) {
-          return null;
-        }
-        const body = JSON.parse(call.init.body!);
-        serverDb.set(body.email, {
-          argon2SaltB64: body.argon2SaltB64,
-          srpSalt: body.srpSalt,
-          srpVerifier: body.srpVerifier,
-        });
-        return { status: 200, json: { user: TEST_USER, accessToken: 't', refreshToken: 't', accessTokenExpiresAt: 0, refreshTokenExpiresAt: 0 } };
-      },
-      (call) => {
-        if (!call.url.endsWith('/auth/srp/init')) {
-          return null;
-        }
-        const body = JSON.parse(call.init.body!);
-        const enrollment = serverDb.get(body.email)!;
-        serverEphemeral = srpServer.generateEphemeral(enrollment.srpVerifier);
-        return {
-          status: 200,
-          json: {
-            argon2SaltB64: enrollment.argon2SaltB64,
-            srpSalt: enrollment.srpSalt,
-            srpServerEphemeralPublic: serverEphemeral.public,
-          },
-        };
-      },
-      (call) => {
-        if (!call.url.endsWith('/auth/srp/verify')) {
-          return null;
-        }
-        const body = JSON.parse(call.init.body!);
-        const enrollment = serverDb.get(body.email)!;
-        try {
-          srpServer.deriveSession(
-            serverEphemeral!.secret,
-            body.clientPublicEphemeral,
-            enrollment.srpSalt,
-            body.email,
-            enrollment.srpVerifier,
-            body.clientSessionProof
-          );
-          return { status: 200, json: {} };
-        } catch {
-          return { status: 401, text: 'invalid SRP proof' };
-        }
-      },
-    ]);
-
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    await auth.register({ email: 'alice@example.com', password: 'right-pw' });
-
-    await expect(auth.login({ email: 'alice@example.com', password: 'wrong-pw' })).rejects.toThrow();
-    // Pure-derive contract: only the successful register activated a key; the failed
-    // login must not have activated (or locked) anything — the active key is untouched.
-    expect(bed.masterKey.activatedKeys).toHaveLength(1);
-    expect(bed.masterKey.current).toBe(bed.masterKey.activatedKeys[0]);
-    expect(bed.masterKey.lockCalls).toBe(0);
-    auth.dispose();
-  }, 60_000);
-});
-
-describe('HttpAuthService — logout', () => {
-  let bed: ITestBed;
-
-  beforeEach(() => {
-    bed = createTestBed();
-  });
-
-  afterEach(() => {
-    bed.tokenManager.dispose();
-  });
-
-  it('clears master key + tokens + currentUser even when server is unreachable', async () => {
-    // Pre-populate token storage so logout has something to clear
-    bed.storage.data = {
-      accessToken: 'live',
-      refreshToken: 'live-r',
-      accessTokenExpiresAt: Date.now() + 60_000,
-      refreshTokenExpiresAt: Date.now() + 60_000,
-    };
-
-    const { fetch } = makeFakeFetch([
-      (call) => call.url.endsWith('/auth/logout') ? { status: 500, text: 'server down' } : null,
-    ]);
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    bed.userStorage.data = { ...TEST_USER };
-
-    await auth.logout();
-
-    expect(bed.masterKey.lockCalls).toBeGreaterThan(0);
-    // logout MUST drop the persisted wrap; otherwise the next launch would auto-restore
-    // an authenticated session against the user's explicit will.
-    expect(bed.masterKey.clearPersistedCalls).toBeGreaterThan(0);
-    expect(bed.storage.data).toBeNull();
-    expect(bed.userStorage.data).toBeNull();
-    expect(auth.getCurrentUser()).toBeNull();
-    auth.dispose();
-  });
-
-  it('skips server call when no access token is stored', async () => {
-    const { fetch, calls } = makeFakeFetch([]);
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    await auth.logout();
-    expect(calls).toHaveLength(0); // no token → no server hit
-    auth.dispose();
-  });
-});
-
-describe('HttpAuthService — restore', () => {
-  let bed: ITestBed;
-
-  beforeEach(() => {
-    bed = createTestBed();
-  });
-
-  afterEach(() => {
-    bed.tokenManager.dispose();
-  });
-
-  function liveTokens() {
-    return {
-      accessToken: 'live-access',
-      refreshToken: 'live-refresh',
-      // Well outside the 30 s TokenManager refresh margin, so getAccessToken returns it as-is
-      // without exercising the refresher.
-      accessTokenExpiresAt: Date.now() + 600_000,
-      refreshTokenExpiresAt: Date.now() + 86_400_000,
-    };
-  }
-
-  it('emits cached user immediately and updates from /auth/me on success', async () => {
-    bed.storage.data = liveTokens();
-    bed.userStorage.data = { ...TEST_USER, displayName: 'stale name' };
-
-    const freshUser: IUserAccount = { ...TEST_USER, displayName: 'fresh name', emailVerified: false };
-    const { fetch, calls } = makeFakeFetch([
-      (call) => call.url.endsWith('/auth/me') && call.init.method === 'GET'
-        ? { status: 200, json: { user: freshUser } }
-        : null,
-    ]);
-
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    const userEmissions: Array<IUserAccount | null> = [];
-    const stateEmissions: AuthState[] = [];
-    const userSub = auth.currentUser$.subscribe((u) => userEmissions.push(u));
-    const stateSub = auth.authState$.subscribe((s) => stateEmissions.push(s));
-
-    await auth.restore();
-
-    expect(calls[0].init.headers?.Authorization).toBe('Bearer live-access');
-    expect(auth.getCurrentUser()).toEqual(freshUser);
-    expect(bed.userStorage.data).toEqual(freshUser);
-    // First emission is cached, last is fresh — proves the fast-path → self-heal sequence.
-    expect(userEmissions[1]).toEqual({ ...TEST_USER, displayName: 'stale name' });
-    expect(userEmissions[userEmissions.length - 1]).toEqual(freshUser);
-    expect(stateEmissions).toContain(AuthState.Authenticated);
-    // After a successful /auth/me, the master key restore path runs so sync can encrypt
-    // immediately without forcing a re-login.
-    expect(bed.masterKey.tryRestoreCalls).toBe(1);
-
-    userSub.unsubscribe();
-    stateSub.unsubscribe();
-    auth.dispose();
-  });
-
-  it('keeps cached user when /auth/me returns 404 (endpoint not deployed yet)', async () => {
-    bed.storage.data = liveTokens();
-    bed.userStorage.data = { ...TEST_USER };
-
-    const { fetch } = makeFakeFetch([
-      (call) => call.url.endsWith('/auth/me') ? { status: 404, text: 'not found' } : null,
-    ]);
-
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    await auth.restore();
-
-    expect(auth.getCurrentUser()).toEqual(TEST_USER);
-    expect(bed.userStorage.data).toEqual(TEST_USER);
-    expect(bed.storage.data?.accessToken).toBe('live-access');
-    auth.dispose();
-  });
-
-  it('keeps cached user when /auth/me throws a network error', async () => {
-    bed.storage.data = liveTokens();
-    bed.userStorage.data = { ...TEST_USER };
-
-    const failingFetch: HttpFetchFn = async () => {
-      throw new TypeError('fetch failed');
-    };
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: failingFetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    await auth.restore();
-
-    expect(auth.getCurrentUser()).toEqual(TEST_USER);
-    expect(bed.userStorage.data).toEqual(TEST_USER);
-    expect(bed.storage.data?.accessToken).toBe('live-access');
-    auth.dispose();
-  });
-
-  it('clears session when /auth/me returns 401 (server revoked the token)', async () => {
-    bed.storage.data = liveTokens();
-    bed.userStorage.data = { ...TEST_USER };
-
-    const { fetch } = makeFakeFetch([
-      (call) => call.url.endsWith('/auth/me') ? { status: 401, text: 'revoked' } : null,
-    ]);
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    await auth.restore();
-
-    expect(auth.getCurrentUser()).toBeNull();
-    expect(bed.userStorage.data).toBeNull();
-    expect(bed.storage.data).toBeNull();
-    expect(bed.masterKey.lockCalls).toBeGreaterThan(0);
-    // Server-revoked path must also nuke the persisted wrap so the next launch cannot
-    // auto-restore into a session the server no longer trusts.
-    expect(bed.masterKey.clearPersistedCalls).toBeGreaterThan(0);
-    auth.dispose();
-  });
-
-  it('fetches and persists user when token is live but no cached user exists', async () => {
-    bed.storage.data = liveTokens();
-    // userStorage.data stays null — simulates a partial-write scenario between releases.
-
-    const { fetch } = makeFakeFetch([
-      (call) => call.url.endsWith('/auth/me') ? { status: 200, json: { user: TEST_USER } } : null,
-    ]);
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    await auth.restore();
-
-    expect(auth.getCurrentUser()).toEqual(TEST_USER);
-    expect(bed.userStorage.data).toEqual(TEST_USER);
-    auth.dispose();
-  });
-
-  it('clears cached user when no token is present (fail-soft drop)', async () => {
-    // No tokens stored; TokenManager.getAccessToken returns null on first call.
-    bed.userStorage.data = { ...TEST_USER };
-
-    const { fetch, calls } = makeFakeFetch([]);
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    await auth.restore();
-
-    expect(calls).toHaveLength(0); // no /auth/me hit when there's no token
-    expect(auth.getCurrentUser()).toBeNull();
-    expect(bed.userStorage.data).toBeNull();
-    auth.dispose();
-  });
-
-  it('is a noop when neither cached user nor token exist', async () => {
-    const { fetch, calls } = makeFakeFetch([]);
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    const stateEmissions: AuthState[] = [];
-    const stateSub = auth.authState$.subscribe((s) => stateEmissions.push(s));
-
-    await auth.restore();
-
-    expect(calls).toHaveLength(0);
-    expect(auth.getCurrentUser()).toBeNull();
-    expect(bed.userStorage.data).toBeNull();
-    expect(stateEmissions).toEqual([AuthState.Restoring, AuthState.Unauthenticated]);
-    stateSub.unsubscribe();
-    auth.dispose();
-  });
-});
-
-describe('HttpAuthService — getAccessToken', () => {
-  it('forwards to TokenManager.getAccessToken', async () => {
-    const bed = createTestBed();
-    bed.storage.data = {
-      accessToken: 'forwarded-token',
-      refreshToken: 'r',
-      accessTokenExpiresAt: Date.now() + 60_000,
-      refreshTokenExpiresAt: Date.now() + 60_000,
-    };
-    const { fetch } = makeFakeFetch([]);
-    const auth = new HttpAuthService(
-      { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-      bed.masterKey,
-      bed.srp,
-      bed.tokenManager,
-      bed.authKv,
-      bed.userStorage,
-      new NoopLogService()
-    );
-
-    expect(await auth.getAccessToken()).toBe('forwarded-token');
-    auth.dispose();
-    bed.tokenManager.dispose();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// changePassword saga + crash resume
-// ---------------------------------------------------------------------------
-
-const PENDING_JOURNAL_KEY = 'pendingPasswordChange';
-
-class FakeRekeyHandler implements IVaultRekeyHandler {
-  prepareResult: IVaultRekeyPreparation = { ok: true };
-  prepareCalls = 0;
-  rekeyCalls = 0;
-  rekeyError: Error | null = null;
-
-  async prepareForRekey(): Promise<IVaultRekeyPreparation> {
-    this.prepareCalls++;
-    return this.prepareResult;
-  }
-
-  async rekey(): Promise<void> {
-    this.rekeyCalls++;
-    if (this.rekeyError) {
-      throw this.rekeyError;
-    }
-  }
+function createAuth(bed: ITestBed, fetchFn: HttpFetchFn, rekeyHandler?: IVaultRekeyHandler): HttpAuthService {
+  return new HttpAuthService(
+    { baseUrl: 'https://cloud.example/v1', fetchFn },
+    bed.masterKey,
+    bed.srp,
+    bed.tokenManager,
+    bed.authKv,
+    bed.userStorage,
+    new NoopLogService(),
+    undefined,
+    rekeyHandler
+  );
 }
 
 interface IServerEnrollment { argon2SaltB64: string; srpSalt: string; srpVerifier: string }
 
-// Minimal simulated cloud: register seeds the enrollment, srp/init + srp/verify run the
-// real SRP6a server side, password/change swaps the stored enrollment.
+// Simulated cloud running the real SRP6a server side; password/change swaps the stored enrollment.
 function makeCloud(serverDb: Map<string, IServerEnrollment>) {
   let serverEphemeral: { secret: string; public: string } | null = null;
   const counters = { init: 0, change: 0 };
@@ -886,8 +297,8 @@ function makeCloud(serverDb: Map<string, IServerEnrollment>) {
           json: {
             serverSessionProof: session.proof,
             user: TEST_USER,
-            accessToken: 'live-access',
-            refreshToken: 'live-refresh',
+            accessToken: 'login-access',
+            refreshToken: 'login-refresh',
             accessTokenExpiresAt: Date.now() + 600_000,
             refreshTokenExpiresAt: Date.now() + 86_400_000,
           },
@@ -919,6 +330,322 @@ function makeCloud(serverDb: Map<string, IServerEnrollment>) {
   return { handlers, counters, state };
 }
 
+describe('HttpAuthService — register', () => {
+  let bed: ITestBed;
+
+  beforeEach(() => {
+    bed = createTestBed();
+  });
+
+  afterEach(() => {
+    bed.tokenManager.dispose();
+  });
+
+  it('derives master key, builds SRP enrollment, and stores tokens on success', async () => {
+    const tokens = {
+      accessToken: 'a-1',
+      refreshToken: 'r-1',
+      accessTokenExpiresAt: Date.now() + 60_000,
+      refreshTokenExpiresAt: Date.now() + 86_400_000,
+    };
+    const { fetch, calls } = makeFakeFetch([
+      (call) => call.url.endsWith('/auth/register')
+        ? { status: 200, json: { user: TEST_USER, ...tokens } }
+        : null,
+    ]);
+    const auth = createAuth(bed, fetch);
+
+    await auth.register({
+      email: 'alice@example.com',
+      password: 'correct-horse',
+      displayName: 'Alice',
+    });
+
+    expect(auth.getCurrentUser()).toEqual(TEST_USER);
+    expect(bed.userStorage.data).toEqual(TEST_USER);
+    expect(bed.masterKey.derivedFor?.password).toBe('correct-horse');
+    expect(bed.masterKey.derivedFor?.material.email).toBe('alice@example.com');
+    expect(bed.storage.data?.accessToken).toBe('a-1');
+
+    const body = JSON.parse(calls[0].init.body!);
+    expect(body.email).toBe('alice@example.com');
+    expect(body.displayName).toBe('Alice');
+    expect(typeof body.argon2SaltB64).toBe('string');
+    expect(body.argon2SaltB64.length).toBeGreaterThan(0);
+    expect(typeof body.srpSalt).toBe('string');
+    expect(typeof body.srpVerifier).toBe('string');
+
+    auth.dispose();
+  });
+
+  it('classifies 409 as email_already_registered', async () => {
+    const { fetch } = makeFakeFetch([
+      (call) => call.url.endsWith('/auth/register') ? { status: 409, text: 'taken' } : null,
+    ]);
+    const auth = createAuth(bed, fetch);
+
+    let lastError: unknown = null;
+    auth.lastError$.subscribe((e) => {
+      lastError = e;
+    });
+
+    await expect(auth.register({ email: 'a@b.com', password: 'pw' })).rejects.toThrow();
+    expect((lastError as { code: string } | null)?.code).toBe('email_already_registered');
+    auth.dispose();
+  });
+});
+
+describe('HttpAuthService — login (full SRP6a round-trip with simulated server)', () => {
+  let bed: ITestBed;
+  let serverDb: Map<string, IServerEnrollment>;
+  let auth: HttpAuthService;
+
+  beforeEach(() => {
+    bed = createTestBed();
+    serverDb = new Map();
+    auth = createAuth(bed, makeFakeFetch(makeCloud(serverDb).handlers).fetch);
+  });
+
+  afterEach(() => {
+    auth.dispose();
+    bed.tokenManager.dispose();
+  });
+
+  it('register followed by login produces a matching session key on both sides', async () => {
+    await auth.register({ email: 'alice@example.com', password: 'shared-secret' });
+    expect(serverDb.has('alice@example.com')).toBe(true);
+
+    await auth.login({ email: 'alice@example.com', password: 'shared-secret' });
+    expect(bed.storage.data?.accessToken).toBe('login-access');
+    expect(auth.getCurrentUser()).toEqual(TEST_USER);
+    expect(bed.userStorage.data).toEqual(TEST_USER);
+  }, 60_000);
+
+  it('login with wrong password is rejected by the simulated server (SRP M1 check)', async () => {
+    await auth.register({ email: 'alice@example.com', password: 'right-pw' });
+
+    await expect(auth.login({ email: 'alice@example.com', password: 'wrong-pw' })).rejects.toThrow();
+    // Pure-derive contract: the failed login must not activate or lock anything.
+    expect(bed.masterKey.activatedKeys).toHaveLength(1);
+    expect(bed.masterKey.current).toBe(bed.masterKey.activatedKeys[0]);
+    expect(bed.masterKey.lockCalls).toBe(0);
+  }, 60_000);
+});
+
+describe('HttpAuthService — logout', () => {
+  let bed: ITestBed;
+
+  beforeEach(() => {
+    bed = createTestBed();
+  });
+
+  afterEach(() => {
+    bed.tokenManager.dispose();
+  });
+
+  it('clears master key + tokens + currentUser even when server is unreachable', async () => {
+    bed.storage.data = {
+      accessToken: 'live',
+      refreshToken: 'live-r',
+      accessTokenExpiresAt: Date.now() + 60_000,
+      refreshTokenExpiresAt: Date.now() + 60_000,
+    };
+
+    const { fetch } = makeFakeFetch([
+      (call) => call.url.endsWith('/auth/logout') ? { status: 500, text: 'server down' } : null,
+    ]);
+    const auth = createAuth(bed, fetch);
+
+    bed.userStorage.data = { ...TEST_USER };
+
+    await auth.logout();
+
+    expect(bed.masterKey.lockCalls).toBeGreaterThan(0);
+    // Otherwise the next launch would auto-restore a session the user explicitly ended.
+    expect(bed.masterKey.clearPersistedCalls).toBeGreaterThan(0);
+    expect(bed.storage.data).toBeNull();
+    expect(bed.userStorage.data).toBeNull();
+    expect(auth.getCurrentUser()).toBeNull();
+    auth.dispose();
+  });
+
+  it('skips server call when no access token is stored', async () => {
+    const { fetch, calls } = makeFakeFetch([]);
+    const auth = createAuth(bed, fetch);
+
+    await auth.logout();
+    expect(calls).toHaveLength(0);
+    auth.dispose();
+  });
+});
+
+describe('HttpAuthService — restore', () => {
+  let bed: ITestBed;
+
+  beforeEach(() => {
+    bed = createTestBed();
+  });
+
+  afterEach(() => {
+    bed.tokenManager.dispose();
+  });
+
+  function liveTokens() {
+    return {
+      accessToken: 'live-access',
+      refreshToken: 'live-refresh',
+      // Outside the 30 s TokenManager refresh margin, so the refresher is never hit.
+      accessTokenExpiresAt: Date.now() + 600_000,
+      refreshTokenExpiresAt: Date.now() + 86_400_000,
+    };
+  }
+
+  it('emits cached user immediately and updates from /auth/me on success', async () => {
+    bed.storage.data = liveTokens();
+    bed.userStorage.data = { ...TEST_USER, displayName: 'stale name' };
+
+    const freshUser: IUserAccount = { ...TEST_USER, displayName: 'fresh name', emailVerified: false };
+    const { fetch, calls } = makeFakeFetch([
+      (call) => call.url.endsWith('/auth/me') && call.init.method === 'GET'
+        ? { status: 200, json: { user: freshUser } }
+        : null,
+    ]);
+    const auth = createAuth(bed, fetch);
+
+    const userEmissions: Array<IUserAccount | null> = [];
+    const stateEmissions: AuthState[] = [];
+    const userSub = auth.currentUser$.subscribe((u) => userEmissions.push(u));
+    const stateSub = auth.authState$.subscribe((s) => stateEmissions.push(s));
+
+    await auth.restore();
+
+    expect(calls[0].init.headers?.Authorization).toBe('Bearer live-access');
+    expect(auth.getCurrentUser()).toEqual(freshUser);
+    expect(bed.userStorage.data).toEqual(freshUser);
+    // First emission is cached, last is fresh — proves the fast-path → self-heal sequence.
+    expect(userEmissions[1]).toEqual({ ...TEST_USER, displayName: 'stale name' });
+    expect(userEmissions[userEmissions.length - 1]).toEqual(freshUser);
+    expect(stateEmissions).toContain(AuthState.Authenticated);
+    // Master key restore runs so sync can encrypt without forcing a re-login.
+    expect(bed.masterKey.tryRestoreCalls).toBe(1);
+
+    userSub.unsubscribe();
+    stateSub.unsubscribe();
+    auth.dispose();
+  });
+
+  it.each<[string, HttpFetchFn]>([
+    [
+      '/auth/me returns 404 (endpoint not deployed yet)',
+      makeFakeFetch([(call) => call.url.endsWith('/auth/me') ? { status: 404, text: 'not found' } : null]).fetch,
+    ],
+    [
+      '/auth/me throws a network error',
+      async () => {
+        throw new TypeError('fetch failed');
+      },
+    ],
+  ])('keeps cached user when %s', async (_label, fetchFn) => {
+    bed.storage.data = liveTokens();
+    bed.userStorage.data = { ...TEST_USER };
+    const auth = createAuth(bed, fetchFn);
+
+    await auth.restore();
+
+    expect(auth.getCurrentUser()).toEqual(TEST_USER);
+    expect(bed.userStorage.data).toEqual(TEST_USER);
+    expect(bed.storage.data?.accessToken).toBe('live-access');
+    auth.dispose();
+  });
+
+  it('clears session when /auth/me returns 401 (server revoked the token)', async () => {
+    bed.storage.data = liveTokens();
+    bed.userStorage.data = { ...TEST_USER };
+
+    const { fetch } = makeFakeFetch([
+      (call) => call.url.endsWith('/auth/me') ? { status: 401, text: 'revoked' } : null,
+    ]);
+    const auth = createAuth(bed, fetch);
+
+    await auth.restore();
+
+    expect(auth.getCurrentUser()).toBeNull();
+    expect(bed.userStorage.data).toBeNull();
+    expect(bed.storage.data).toBeNull();
+    expect(bed.masterKey.lockCalls).toBeGreaterThan(0);
+    // The next launch must not auto-restore into a session the server no longer trusts.
+    expect(bed.masterKey.clearPersistedCalls).toBeGreaterThan(0);
+    auth.dispose();
+  });
+
+  it('fetches and persists user when token is live but no cached user exists', async () => {
+    bed.storage.data = liveTokens();
+
+    const { fetch } = makeFakeFetch([
+      (call) => call.url.endsWith('/auth/me') ? { status: 200, json: { user: TEST_USER } } : null,
+    ]);
+    const auth = createAuth(bed, fetch);
+
+    await auth.restore();
+
+    expect(auth.getCurrentUser()).toEqual(TEST_USER);
+    expect(bed.userStorage.data).toEqual(TEST_USER);
+    auth.dispose();
+  });
+
+  it('clears cached user when no token is present (fail-soft drop)', async () => {
+    bed.userStorage.data = { ...TEST_USER };
+
+    const { fetch, calls } = makeFakeFetch([]);
+    const auth = createAuth(bed, fetch);
+
+    await auth.restore();
+
+    expect(calls).toHaveLength(0);
+    expect(auth.getCurrentUser()).toBeNull();
+    expect(bed.userStorage.data).toBeNull();
+    auth.dispose();
+  });
+
+  it('is a noop when neither cached user nor token exist', async () => {
+    const { fetch, calls } = makeFakeFetch([]);
+    const auth = createAuth(bed, fetch);
+
+    const stateEmissions: AuthState[] = [];
+    const stateSub = auth.authState$.subscribe((s) => stateEmissions.push(s));
+
+    await auth.restore();
+
+    expect(calls).toHaveLength(0);
+    expect(auth.getCurrentUser()).toBeNull();
+    expect(bed.userStorage.data).toBeNull();
+    expect(stateEmissions).toEqual([AuthState.Restoring, AuthState.Unauthenticated]);
+    stateSub.unsubscribe();
+    auth.dispose();
+  });
+});
+
+const PENDING_JOURNAL_KEY = 'pendingPasswordChange';
+
+class FakeRekeyHandler implements IVaultRekeyHandler {
+  prepareResult: IVaultRekeyPreparation = { ok: true };
+  prepareCalls = 0;
+  rekeyCalls = 0;
+  rekeyError: Error | null = null;
+
+  async prepareForRekey(): Promise<IVaultRekeyPreparation> {
+    this.prepareCalls++;
+    return this.prepareResult;
+  }
+
+  async rekey(): Promise<void> {
+    this.rekeyCalls++;
+    if (this.rekeyError) {
+      throw this.rekeyError;
+    }
+  }
+}
+
 interface IChangePasswordBed extends ITestBed {
   auth: HttpAuthService;
   rekeyHandler: FakeRekeyHandler;
@@ -931,18 +658,7 @@ async function createChangePasswordBed(opts: { register?: boolean } = {}): Promi
   const serverDb = new Map<string, IServerEnrollment>();
   const cloud = makeCloud(serverDb);
   const rekeyHandler = new FakeRekeyHandler();
-  const { fetch } = makeFakeFetch(cloud.handlers);
-  const auth = new HttpAuthService(
-    { baseUrl: 'https://cloud.example/v1', fetchFn: fetch },
-    bed.masterKey,
-    bed.srp,
-    bed.tokenManager,
-    bed.authKv,
-    bed.userStorage,
-    new NoopLogService(),
-    undefined,
-    rekeyHandler
-  );
+  const auth = createAuth(bed, makeFakeFetch(cloud.handlers).fetch, rekeyHandler);
   if (opts.register !== false) {
     await auth.register({ email: TEST_USER.email, password: 'old-password' });
   }
@@ -984,8 +700,6 @@ describe('HttpAuthService — changePassword saga', () => {
     expect(bed.cloud.counters.change).toBe(0);
     expect(await readJournal(bed)).toBeNull();
     expect(bed.rekeyHandler.rekeyCalls).toBe(0);
-    // Server enrollment still belongs to the old password.
-    expect(bed.serverDb.get(TEST_USER.email)?.argon2SaltB64).toBeDefined();
   }, 60_000);
 
   it('prepareForRekey client_outdated: surfaces client_upgrade_required instead of sync_not_ready', async () => {
@@ -994,7 +708,6 @@ describe('HttpAuthService — changePassword saga', () => {
 
     await expect(bed.auth.changePassword('old-password', 'new-password-1')).rejects.toMatchObject({ code: 'client_upgrade_required' });
 
-    // Same zero-side-effect guarantees as any other step-2 refusal.
     expect(bed.cloud.counters.change).toBe(0);
     expect(await readJournal(bed)).toBeNull();
     expect(bed.rekeyHandler.rekeyCalls).toBe(0);
@@ -1011,7 +724,6 @@ describe('HttpAuthService — changePassword saga', () => {
     expect(await readJournal(bed)).toBeNull();
     // Rollback must not hit the network: exactly one srp/init (the step-1 proof) ran.
     expect(bed.cloud.counters.init).toBe(initCallsBeforeFailurePath + 1);
-    // The active (old) key was never switched.
     expect(bed.masterKey.activatedKeys.length).toBe(activationsBefore);
     expect(bed.rekeyHandler.rekeyCalls).toBe(0);
   }, 60_000);
@@ -1036,13 +748,12 @@ describe('HttpAuthService — changePassword saga', () => {
     expect(bed.cloud.counters.change).toBe(1);
     expect(bed.rekeyHandler.rekeyCalls).toBe(1);
     expect(await readJournal(bed)).toBeNull();
-    // register + changePassword each activated once; the last activation is the new key.
+    // register + changePassword each activated once.
     expect(bed.masterKey.activatedKeys.length).toBe(2);
     const newKey = bed.masterKey.activatedKeys[1];
     expect(bed.masterKey.current).toBe(newKey);
     // Fake hasher derives authKey from the password, so the swap is observable.
     expect(newKey.authKey).not.toEqual(bed.masterKey.activatedKeys[0].authKey);
-    // Server now holds the new enrollment (new argon2 salt).
     expect(bed.serverDb.get(TEST_USER.email)!.argon2SaltB64).toBe(bed.masterKey.derivedFor!.material.saltB64);
   }, 60_000);
 

@@ -28,10 +28,7 @@ type BackupActionStatus =
   | { kind: 'success-import'; result: IBackupImportFileResult }
   | { kind: 'error'; message: string };
 
-// Encrypted backup export/import card. Returns null when IBackupFileService is unbound;
-// disables buttons until the user is authenticated (master key is required to seal/open
-// the backup). Backup bytes never cross IPC — the renderer only sees a path + summary.
-// Import currently uses `replace` mode; `merge` is gated on the LWW engine.
+// Backup bytes never cross IPC — the renderer only sees a path + summary.
 export function BackupCard() {
   const localeService = useDependency(LocaleService);
   const logService = useDependency(ILogService);

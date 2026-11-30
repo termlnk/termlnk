@@ -18,14 +18,7 @@ import type { HTTPRequest } from '../request';
 import type { HTTPEvent } from '../response';
 import { createIdentifier } from '@termlnk/core';
 
-/**
- * HTTP service could be implemented differently on platforms.
- */
 export interface IHTTPImplementation {
-  /**
-   * Send a request. The result would be returned in an observable for possible stream response.
-   * @param request the request to be sent
-   */
   send(request: HTTPRequest): Observable<HTTPEvent<any>>;
 }
 export const IHTTPImplementation = createIdentifier<IHTTPImplementation>('network.http-implementation');

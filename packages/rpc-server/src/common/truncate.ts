@@ -13,19 +13,12 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * Truncation utilities for tool outputs.
- * Inspired by @earendil-works/pi-coding-agent truncation patterns.
- *
- * Based on two limits -- whichever is hit first wins:
- * - Line limit (default: 2000 lines)
- * - Byte limit (default: 50KB)
- */
+/** Inspired by @earendil-works/pi-coding-agent; whichever of the line / byte limits is hit first wins. */
 
 import { Buffer } from 'node:buffer';
 
 export const DEFAULT_MAX_LINES = 2000;
-export const DEFAULT_MAX_BYTES = 50 * 1024; // 50KB
+export const DEFAULT_MAX_BYTES = 50 * 1024;
 
 export interface TruncationResult {
   content: string;
@@ -45,10 +38,6 @@ export function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
 
-/**
- * Truncate content keeping the first N lines/bytes (head).
- * Suitable for file reads where you want to see the beginning.
- */
 export function truncateHead(
   content: string,
   maxLines: number = DEFAULT_MAX_LINES,

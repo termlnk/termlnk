@@ -31,7 +31,6 @@ export function TabItem(props: IDisplayMenuItem<IMenuItem>) {
 
   const tooltipTitle = localeService.t(tooltip ?? '') + (shortcut ? ` (${shortcut})` : '');
   const activated = useObservable(activated$, false);
-  // const _disabled = useObservable(disabled$, false);
   const expand = useObservable(resizableService.getExpand$('left'), false);
 
   const icon$ = useMemo(() => {

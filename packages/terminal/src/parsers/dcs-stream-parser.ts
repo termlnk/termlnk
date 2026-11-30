@@ -16,17 +16,10 @@
 export interface IDcsSequence {
   /** The raw data between DCS introducer and ST */
   data: string;
-  /** The intermediates/prefix bytes if any */
   intermediates: string;
 }
 
-/**
- * Stateful DCS sequence parser for raw terminal output streams.
- *
- * Extracts DCS sequences delimited by:
- * - Start: ESC P
- * - End: ST (ESC \) or BEL
- */
+/** Extracts DCS sequences delimited by ESC P ... ST (ESC \) or BEL. */
 export class DcsStreamParser {
   private _state: 'ground' | 'escape' | 'dcs-data' | 'dcs-escape' = 'ground';
   private _data = '';
@@ -88,7 +81,6 @@ export class DcsStreamParser {
           } else if (ch === '\x1B') {
             // Another ESC - stay in dcs-escape
           } else {
-            // Not a valid terminator, add ESC and char to data
             if (this._data.length < this._maxPayloadLength) {
               this._data += '\x1B';
               this._data += ch;

@@ -20,9 +20,6 @@ import { Button, cn, InputGroup, InputGroupAddon, InputGroupInput, Toggle } from
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/**
- * Search decoration colors based on Base46/base16 terminal accent colors.
- */
 export function buildSearchDecorations(theme?: ITerminalOptions['theme']): ISearchDecorationOptions {
   const match = normalizeHex(theme?.yellow)
     || normalizeHex(theme?.brightYellow)
@@ -74,7 +71,6 @@ export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, on
   const panelRef = useRef<HTMLDivElement>(null);
   const hasQuery = searchText.trim().length > 0;
 
-  // Focus input when opened
   useEffect(() => {
     if (!isOpen) {
       return;

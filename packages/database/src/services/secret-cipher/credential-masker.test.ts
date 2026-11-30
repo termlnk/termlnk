@@ -41,7 +41,7 @@ describe('credentialMasker', () => {
       const original = { type: 'password' as const, username: 'root', password: 'hunter2' };
       const encrypted = encryptCredential(original, cipher)!;
       expect(encrypted.type).toBe('password');
-      expect((encrypted as any).username).toBe('root'); // username stays plaintext
+      expect((encrypted as any).username).toBe('root');
       expect((encrypted as any).password).not.toBe('hunter2');
       expect(isEncrypted((encrypted as any).password)).toBe(true);
 

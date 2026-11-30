@@ -18,8 +18,7 @@ import { createIdentifier, Disposable } from '@termlnk/core';
 import { Subject } from 'rxjs';
 
 /**
- * One-shot UI intent bus for the explorer panel: commands publish, the view
- * consumes. Keeps ⌘F wiring inside IShortcutService instead of having commands
+ * One-shot UI intent bus: commands publish, the view consumes, so commands never
  * reach into the DOM for an input element.
  */
 export interface IProjectExplorerService {

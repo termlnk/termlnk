@@ -20,14 +20,9 @@ import { DAEMON_KEYPAIR_CONFIG_SUBKEY, ISharedTerminalCryptoService, SHARED_TERM
 import { base64UrlToBytes, bytesToBase64Url } from '../utils/encoding';
 
 /**
- * Owner-side daemon long-term keypair manager.
- *
- * Persistence path: `config[SHARED_TERMINAL_PLUGIN_CONFIG_KEY].daemonKeypair`. The secret key
- * is wrapped by ISecretCipherService (`tmenc1:` prefix) inside that JSON, the public key is
- * stored verbatim. ConfigRepository handles the JSON+upsert; we just plug encryption on top.
- *
- * Concurrency: the first lazy generate is serialised through a single _pending Promise so
- * concurrent callers cannot race two keygens against each other.
+ * Persisted at `config[SHARED_TERMINAL_PLUGIN_CONFIG_KEY].daemonKeypair`; the secret key is
+ * wrapped by ISecretCipherService. The first lazy generate is serialised through `_pending`
+ * so concurrent callers cannot race two keygens.
  */
 export class DaemonKeypairService extends Disposable implements IDaemonKeypairService {
   private _cached: IKeypair | null = null;

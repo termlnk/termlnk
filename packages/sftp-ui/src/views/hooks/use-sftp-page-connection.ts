@@ -122,7 +122,6 @@ export function useSFTPPageConnection(hostId: string | null) {
 
   useEffect(() => {
     if (!hostId) {
-      // Disconnect old session when host changes to null
       if (backendSessionIdRef.current) {
         sftpService.closeSession(backendSessionIdRef.current).catch((err) => logService.error(err));
         backendSessionIdRef.current = null;
@@ -133,7 +132,6 @@ export function useSFTPPageConnection(hostId: string | null) {
 
     disposedRef.current = false;
 
-    // Disconnect old session when host changes
     if (backendSessionIdRef.current) {
       sftpService.closeSession(backendSessionIdRef.current).catch((err) => logService.error(err));
       backendSessionIdRef.current = null;

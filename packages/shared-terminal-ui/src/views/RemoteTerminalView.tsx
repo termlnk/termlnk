@@ -24,23 +24,10 @@ import { EMPTY } from 'rxjs';
 import { DriverChangeOverlay } from './DriverChangeOverlay';
 
 /**
+/**
  * Joiner-side terminal view — structural twin of `TerminalView` (SSH) and
- * `LocalTerminalView` (PTY). Same `useXterm` hook, same theme/font/render
- * engine config, same search / progress overlays.
- *
- * Per-session subscriptions:
- *   - `data$(sid)` → `term.write(bytes)`
- *   - `event$(sid)` → `snapshot` hydrates the buffer (term.reset + write)
- *   - `status$(sid)` → gate `sendInput` while not connected
- *   - `term.onData` → `remoteService.write(sid, data)`
- *
- * Driver/observer affordances (role badge, request/release keyboard,
- * connection state, last error) live in the tab's `RemoteTabAdornment`.
- *
- * Geometry: the owner PTY's cols/rows are authoritative and never change
- * locally. When the local window differs from the owner's, the grid is
- * PROJECTED into it via `useXtermGridProjection` — the font size scales so
- * the full grid stays visible, centered with letterboxing.
+ * `LocalTerminalView` (PTY). The owner PTY's cols/rows are authoritative and
+ * never change locally.
  */
 export function RemoteTerminalView(props: ITerminalViewProps): React.JSX.Element | null {
   const { sessionId, theme, allowTransparency } = props;
@@ -56,8 +43,7 @@ export function RemoteTerminalView(props: ITerminalViewProps): React.JSX.Element
 
   const stateObservable = remoteService?.status$(sessionId) ?? EMPTY;
   const connectionState = useObservable<RemoteSessionStatus>(stateObservable, RemoteSessionStatus.IDLE);
-  // Keep a ref view so the onData closure (rebuilt only when sessionId
-  // changes) reads the latest status without needing a re-render to refresh.
+  // The onData closure is rebuilt only when sessionId changes.
   useEffect(() => {
     connectedRef.current = connectionState === RemoteSessionStatus.CONNECTED;
   }, [connectionState]);
@@ -73,11 +59,8 @@ export function RemoteTerminalView(props: ITerminalViewProps): React.JSX.Element
     progressState,
   } = useXterm({
     enabled: globalAppearance.isReady,
-    // Joiner xterm cols/rows must match the owner's PTY exactly — only then
-    // can clear-line / cursor-positioning escapes in the live PtyData stream
-    // (e.g. zsh's PROMPT_EOL_MARK clear sequence) target the same cell the
-    // owner intended. Auto-fit to the local DOM container would silently
-    // recompute cols and break that invariant.
+    // cols/rows must match the owner's PTY exactly or clear-line / cursor escapes
+    // (e.g. zsh's PROMPT_EOL_MARK) target the wrong cell; auto-fit would break that.
     autoFit: false,
     onData: useCallback((data: string) => {
       if (!remoteService || !connectedRef.current) {
@@ -88,10 +71,7 @@ export function RemoteTerminalView(props: ITerminalViewProps): React.JSX.Element
       });
     }, [remoteService, sessionId, logService]),
     onResize: useCallback((_rows: number, _cols: number) => {
-      // Joiners must not resize the owner's PTY; owner-side resize$ is the
-      // sole authority for joiner geometry. With autoFit disabled this never
-      // fires from the local container anyway, but keep the no-op so the
-      // hook signature stays satisfied.
+      // Joiners must not resize the owner's PTY.
     }, []),
     shouldFocusOnOpen: activeSessionId === sessionId,
     theme,
@@ -108,11 +88,7 @@ export function RemoteTerminalView(props: ITerminalViewProps): React.JSX.Element
 
   useReportTerminalProgress(sessionId, progressState);
 
-  // The owner PTY fixes the grid; project it into the local window instead
-  // of resizing it — the font size scales so the full grid always fits, and
-  // the centered mount element letterboxes the leftover space. Must be
-  // called after useXterm so its appearance effect runs first and the
-  // projected font size wins over the user-configured one.
+  // Must run after useXterm so the projected font size wins over the configured one.
   const { gridStyle, refit } = useXtermGridProjection({
     enabled: globalAppearance.isReady,
     xtermRef,
@@ -157,7 +133,6 @@ export function RemoteTerminalView(props: ITerminalViewProps): React.JSX.Element
     return () => sub.unsubscribe();
   }, [remoteService, sessionId, xtermRef, globalAppearance.isReady, logService, refit]);
 
-  // Stream inbound PTY bytes into the terminal.
   useEffect(() => {
     if (!remoteService || !globalAppearance.isReady) {
       return undefined;

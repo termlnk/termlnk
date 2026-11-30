@@ -18,8 +18,7 @@ import type { Dependency, DependencyIdentifier, DependencyItem } from '../../com
 export type NullableDependencyPair<T> = [DependencyIdentifier<T>, DependencyItem<T> | null];
 
 /**
- * Overrides the dependencies defined in the plugin. Only dependencies that are identified by `IdentifierDecorator` can be overridden.
- * If you override a dependency with `null`, the original dependency will be removed.
+ * Only dependencies identified by `IdentifierDecorator` can be overridden; `null` removes the original.
  */
 export type DependencyOverride = NullableDependencyPair<any>[];
 

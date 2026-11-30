@@ -20,10 +20,8 @@ export const SYNC_CORE_PLUGIN_CONFIG_KEY = 'sync-core.config';
 export interface ISyncCorePluginConfig {
   override?: DependencyOverride;
 
-  // Cloud root with version prefix (e.g. `https://cloud.termlnk.io/v1`). When set the
-  // HTTP transport replaces the default Noop binding. With no URL, SyncService.enable()
-  // immediately transitions to Offline; backup / import still work because they do not
-  // depend on the network.
+  // Cloud root with version prefix (e.g. `https://cloud.termlnk.io/v1`). When unset the Noop
+  // transport stays bound and enable() goes Offline; backup / import still work.
   cloudBaseUrl?: string;
 
   // Fetch used for sync push/pull. Defaults to globalThis.fetch, which bypasses the

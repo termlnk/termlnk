@@ -22,16 +22,7 @@ import { CrownIcon, EyeIcon, KeyboardIcon, LockIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EMPTY } from 'rxjs';
 
-/**
- * Right-side adornment for a remote-session tab. Renders a keyboard icon
- * button whose popover surfaces the driver/observer role, connection state,
- * the request/release-keyboard action, and the most recent connection error.
- *
- * Mounted by `TerminalTabItem` via `ITerminalViewRegistry.getTabAdornment`
- * — instances are scoped to a single tab/sessionId and subscribe only to the
- * per-session streams on `IRemoteSessionService`, so two remote tabs render
- * independently with no cross-talk.
- */
+/** Right-side keyboard-control adornment for a remote-session tab, scoped to one sessionId. */
 export function RemoteTabAdornment(props: ITabAdornmentProps): React.JSX.Element | null {
   const { sessionId } = props;
   const localeService = useDependency(LocaleService);
@@ -72,9 +63,7 @@ export function RemoteTabAdornment(props: ITabAdornmentProps): React.JSX.Element
   const inputPolicy = useObservable<ISharedSessionInputPolicy>(inputPolicyObservable, 'allow-input');
 
   const isDriver = useMemo(
-    // First clause guards the idle case where BOTH driverId and myClientId
-    // are null. Without it `null === null` would erroneously promote a
-    // not-yet-connected observer to "driver".
+    // Guards `null === null` promoting a not-yet-connected observer to driver.
     () => driverId !== null && driverId === myClientId,
     [driverId, myClientId]
   );
@@ -175,14 +164,11 @@ export function RemoteTabAdornment(props: ITabAdornmentProps): React.JSX.Element
             }
           )}
           aria-label={localeService.t('shared-terminal-ui.remote.popover.aria-label')}
-          // The button lives inside a tab whose outer div listens for
-          // pointerdown to arm drag-init and click to select the tab. Stop
-          // here so opening the popover doesn't start a drag or switch tabs.
+          // The tab listens for pointerdown (drag) and click (select).
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
         >
           <KeyboardIcon size={12} strokeWidth={1.5} />
-          {/* Persistent driver-status dot, suppressed before the relay handshake. */}
           {isConnected && (
             <span
               className={cn(

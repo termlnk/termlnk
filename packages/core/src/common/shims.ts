@@ -15,9 +15,6 @@
 
 const glob = typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : window;
 
-/**
- * Polyfill for requestIdleCallback and cancelIdleCallback
- */
 function installRequestIdleCallback() {
   const TIME_WINDOW = 50;
 
@@ -59,9 +56,6 @@ function installRequestIdleCallback() {
   }
 }
 
-/**
- * Polyfill for Array.prototype.findLastIndex and Array.prototype.findLast
- */
 function installArrayFindLastIndex() {
   if (typeof glob.Array.prototype.findLastIndex !== 'function') {
     glob.Array.prototype.findLastIndex = function findLastIndex(callback: (value: any, index: number, array: any[]) => boolean, thisArg?: any): number {
@@ -89,9 +83,6 @@ function installArrayFindLastIndex() {
   }
 }
 
-/**
- * Polyfill for String.prototype.at
- */
 function installStringAt() {
   if (typeof glob.String.prototype.at !== 'function') {
     glob.String.prototype.at = function at(index: number): string | undefined {

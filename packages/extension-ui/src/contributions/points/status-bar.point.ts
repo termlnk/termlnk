@@ -19,13 +19,6 @@ import { DisposableCollection, toDisposable } from '@termlnk/core';
 import { contributedStatusBarSchema } from '@termlnk/extension';
 import { IStatusBarService } from '@termlnk/ui';
 
-/**
- * `statusBar` contribution point.
- *
- * Each item is forwarded to the host `IStatusBarService`, namespacing ids
- * under `ext.<extension>.<id>` to prevent collisions between extensions
- * and between extensions and built-in plugins.
- */
 export class StatusBarPoint implements IContributionPoint<IContributedStatusBarItem[]> {
   readonly name = 'statusBar';
   readonly schema: z.ZodType<IContributedStatusBarItem[]> = contributedStatusBarSchema;

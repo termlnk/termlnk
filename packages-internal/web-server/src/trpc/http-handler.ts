@@ -23,31 +23,15 @@ import { createHTTPHandler } from '@trpc/server/adapters/standalone';
 export interface ICreateTRPCStandaloneHandlerOptions {
   readonly router: AnyRouter;
   readonly injector: Injector;
-  /**
-   * URL prefix. `/trpc` resolves to `/trpc/{procedurePath}`. tRPC requires the
-   * basePath to end with a slash; this helper adds one when missing.
-   */
+  /** A trailing slash, which tRPC requires, is added when missing. */
   readonly basePath: string;
   /**
-   * Optional gate evaluated on every HTTP query / mutation. Returning `false`
-   * forces a `TRPCError({ code: 'UNAUTHORIZED' })`, which `createHTTPHandler`
-   * surfaces to the wire as `401 UNAUTHORIZED`. Designed for the cookie-based
-   * session check the WebServerService applies at the transport layer — keeping
-   * authentication out of business procedures avoids leaking web-only
-   * `sessionId` into the protocol-shared `IRPCContext`. When omitted, every
-   * request is accepted (suits unit tests and Electron IPC parity).
+   * Returning `false` yields a 401. Kept at the transport layer so web-only
+   * `sessionId` never leaks into the shared `IRPCContext`.
    */
   readonly authenticate?: (req: IncomingMessage) => boolean;
 }
 
-/**
- * Adapt the `@termlnk/rpc-server` appRouter to a Node http RequestListener.
- *
- * Sibling of `createIPCHandler` in `packages/electron-main/src/controllers/rpc.controller.ts`:
- * the transport differs (HTTP vs Electron IPC), but both produce an IRPCContext
- * carrying the same injector. The `authenticate` callback is the one piece
- * unique to HTTP (Electron IPC is implicitly trusted same-process).
- */
 export function createTRPCStandaloneHandler(opts: ICreateTRPCStandaloneHandlerOptions): (req: IncomingMessage, res: ServerResponse) => void {
   const basePath = opts.basePath.endsWith('/') ? opts.basePath : `${opts.basePath}/`;
 

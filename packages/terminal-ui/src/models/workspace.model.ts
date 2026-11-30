@@ -16,21 +16,18 @@
 import type { IIconPickerValue } from '@termlnk/ui';
 import type { TerminalSessionStatus } from '../services/terminal/terminal-ui.service';
 
-// Layout direction
 export type WorkspaceLayoutDirection = 'horizontal' | 'vertical';
 
-// Drop side (9-zone detection)
+// 9-zone drop detection
 export type DropSide = 'left' | 'right' | 'top' | 'bottom'
   | 'outer-left' | 'outer-right' | 'outer-top' | 'outer-bottom'
   | 'center';
 
-// Leaf node: single session pane
 export interface IWorkspaceLayoutLeaf {
   type: 'leaf';
   sessionId: string;
 }
 
-// Branch node: split container
 export interface IWorkspaceLayoutBranch {
   type: 'branch';
   direction: WorkspaceLayoutDirection;
@@ -40,7 +37,6 @@ export interface IWorkspaceLayoutBranch {
 
 export type IWorkspaceLayoutNode = IWorkspaceLayoutLeaf | IWorkspaceLayoutBranch;
 
-// Workspace entity
 export interface IWorkspace {
   id: string;
   name: string;
@@ -52,7 +48,6 @@ export interface IWorkspace {
   pinned?: boolean;
 }
 
-// Tab item union types for tab bar rendering
 export interface ISingleSessionTabItem {
   type: 'session';
   sessionId: string;
@@ -65,13 +60,11 @@ export interface IWorkspaceTabItem {
 
 export type ITabItem = ISingleSessionTabItem | IWorkspaceTabItem;
 
-// Magnify state
 export interface IMagnifyState {
   workspaceId: string;
   sessionId: string;
 }
 
-// Pane-to-tab drag state (workspace pane → tab bar extraction)
 export interface IPaneToTabDragState {
   sessionId: string;
   workspaceId: string;
@@ -85,7 +78,6 @@ export interface IPaneToTabDragState {
  */
 export type IWorkspaceTabMeta = Pick<IWorkspace, 'id' | 'name' | 'icon' | 'pinned'>;
 
-// Tab bar display item (unified rendering interface)
 export interface ITabDisplayItem {
   id: string;
   tabType: 'session' | 'workspace';

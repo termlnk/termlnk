@@ -29,23 +29,11 @@ export interface INetworkProxyConfig {
 }
 
 export interface INetworkConfig {
-  /**
-   * Use fetch instead of XMLHttpRequest.
-   */
   useFetchImpl?: boolean;
 
-  /**
-   * Build in dependencies that can be overridden:
-   *
-   * - {@link HTTPService}
-   * - {@link IHTTPImplementation}
-   */
   override?: DependencyOverride;
 
-  /**
-   * Force to use a new instance of {@link HTTPService} and {@link IHTTPImplementation} even if
-   * an ancestor injector already has them registered.
-   */
+  /** Register new instances even if an ancestor injector already has them. */
   forceUseNewInstance?: boolean;
 
   proxy?: INetworkProxyConfig;

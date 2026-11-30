@@ -16,9 +16,6 @@
 import { Disposable, ICommandService } from '@termlnk/core';
 import { SYNC_COMMANDS } from '../commands/sync.commands';
 
-// Registers sync.command.* with ICommandService and undoes registration on dispose.
-// Command bodies live in sync.commands.ts; each resolves ISyncService via Quantity.OPTIONAL
-// so an unconfigured cloud cannot crash the app.
 export class SyncUIController extends Disposable {
   constructor(
     @ICommandService private readonly _commandService: ICommandService

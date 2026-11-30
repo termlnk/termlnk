@@ -16,24 +16,16 @@
 import type { ITheme } from '../types';
 
 /**
- * 从 ITheme 生成 CSS 变量字符串
  * Tailwind v4 使用 color-mix() 处理透明度，因此颜色值直接使用 hex 格式
- * 例如: --tm-blue: #61afef;
- *
- * @param theme - 主题对象
- * @param prefix - CSS 变量前缀，默认 '--tm'
- * @returns CSS 变量字符串
  */
 export function generateCSSVariables(theme: ITheme, prefix = '--tm'): string {
   const lines: string[] = [];
 
-  // base_30 颜色，key 中的下划线转为连字符
   for (const [key, value] of Object.entries(theme.base_30)) {
     const cssKey = key.replace(/_/g, '-');
     lines.push(`${prefix}-${cssKey}: ${value};`);
   }
 
-  // base_16 颜色
   for (const [key, value] of Object.entries(theme.base_16)) {
     lines.push(`${prefix}-${key}: ${value};`);
   }
@@ -41,7 +33,6 @@ export function generateCSSVariables(theme: ITheme, prefix = '--tm'): string {
   return lines.join('\n');
 }
 
-/** 主题样式元素的 ID */
 const THEME_STYLE_ID = 'tm-theme-variables';
 
 export function injectThemeToDOM(theme: ITheme, prefix = '--tm'): void {
@@ -73,26 +64,20 @@ export function removeThemeFromDOM(): void {
   }
 }
 
-/** 透明度覆盖样式元素的 ID */
 const TRANSPARENCY_STYLE_ID = 'tm-transparency-override';
 
 /** 需要添加 alpha 通道的背景色 key */
 const BG_COLOR_KEYS = ['black', 'darker_black', 'black2', 'one_bg', 'one_bg2', 'one_bg3', 'statusline_bg', 'lightbg', 'pmenu_bg'];
 
 /**
- * 向 DOM 注入透明度覆盖 CSS，将背景色变量替换为带 alpha 的版本。
  * 前景色（文字、边框等）不受影响，保持完全不透明。
- *
- * @param theme - 当前主题
  * @param opacity - 背景不透明度 (0.0 - 1.0)
- * @param prefix - CSS 变量前缀
  */
 export function injectTransparencyToDOM(theme: ITheme, opacity: number, prefix = '--tm'): void {
   if (typeof document === 'undefined') {
     return;
   }
 
-  // opacity >= 1 时移除覆盖
   if (opacity >= 1) {
     removeTransparencyFromDOM();
     return;
@@ -125,9 +110,6 @@ export function injectTransparencyToDOM(theme: ITheme, opacity: number, prefix =
   styleEl.textContent = css;
 }
 
-/**
- * 移除透明度覆盖 CSS，恢复原始主题颜色。
- */
 export function removeTransparencyFromDOM(): void {
   if (typeof document === 'undefined') {
     return;

@@ -25,36 +25,14 @@ import { RemoteTerminalView } from '../views/RemoteTerminalView';
 
 export const REMOTE_SESSION_TYPE = 'remote';
 
-/**
- * How long after `markUserInitiated(sid)` we still treat the sessionCreated$
- * arrival as user-initiated. Bigger than any realistic createSession round
- * trip so a slow relay handshake still gets the active-tab focus, but small
- * enough that a stale mark doesn't hijack focus minutes later when the same
- * sid happens to surface for a different reason.
- */
+/** Longer than any realistic createSession round trip, short enough that a stale mark can't hijack focus later. */
 const USER_INITIATED_TTL_MS = 30_000;
 
-/**
- * Bridges the joiner-side `IRemoteSessionService` with `ITerminalUIService` so
- * each successful join shows up as a `'remote'` tab and each disconnect/close
- * cleans up symmetrically.
- *
- * Wiring uses the symmetric `sessionCreated$` / `sessionClosed$` event streams
- * — sibling of the SSHService pattern in `agent-session-sync.controller`.
- * Failing tabs that the user closes call `closeSession`; the main process
- * tears down its session and re-emits `sessionClosed$`, which we react to.
- */
+/** Shows each joined remote session as a `'remote'` tab and cleans up symmetrically. */
 export class RemoteSessionBridgeController extends RxDisposable {
-  /** Sessions we have created a tab for. */
   private readonly _ownedTabs = new Set<string>();
-  /** Per-session subscription groups (status$, event$). */
   private readonly _perSessionSubs = new Map<string, Subscription[]>();
-  /**
-   * SessionIds the user explicitly chose to join via ParticipantJoinDialog.
-   * Consulted by _addRemoteTab to decide whether to setActiveSession — that
-   * way an automatic reattach (server-pushed, reconnect, or a second device)
-   * does NOT steal focus from a tab the user is currently typing in.
-   */
+  /** Only user-initiated joins take focus; automatic reattaches must not steal it. */
   private readonly _pendingUserInitiated = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
@@ -99,17 +77,7 @@ export class RemoteSessionBridgeController extends RxDisposable {
     this._perSessionSubs.clear();
   }
 
-  /**
-   * Called by ParticipantJoinDialog right before it dispatches `createSession`.
-   * Marks `sessionId` so that when it later arrives on `sessionCreated$`,
-   * `_addRemoteTab` calls `setActiveSession`. Without this signal, focus
-   * stays on whatever tab the user was on — necessary because the stream
-   * also fires for non-user-driven attaches (server-pushed reattach, second
-   * device flows).
-   *
-   * Auto-expires after USER_INITIATED_TTL_MS so a never-arrived sid (relay
-   * timeout, claim rejected) doesn't hijack focus minutes later.
-   */
+  /** Call before `createSession`; the mark auto-expires after USER_INITIATED_TTL_MS. */
   markUserInitiated(sessionId: string): void {
     if (this._disposed) {
       return;
@@ -130,15 +98,8 @@ export class RemoteSessionBridgeController extends RxDisposable {
   }
 
   /**
-   * Reconcile the tab list against `sessions$`:
-   *   - sid newly present → addRemoteTab
-   *   - sid newly absent  → removeRemoteTab
-   *
-   * Using `sessions$` (shareReplay'd, current-state observable) rather than
-   * the pair of `sessionCreated$ / sessionClosed$` events keeps the bridge
-   * correct on late mount: HMR or plugin re-instantiation gives the fresh
-   * subscriber the current snapshot, so already-attached sessions still show
-   * up as tabs without needing to have observed the original create event.
+   * Reconciles against the current-state `sessions$` rather than create/close
+   * events so a late mount (HMR, plugin re-instantiation) still shows existing sessions.
    */
   private _wireSessionLifecycle(remote: IRemoteSessionService): void {
     remote.sessions$
@@ -158,12 +119,7 @@ export class RemoteSessionBridgeController extends RxDisposable {
       });
   }
 
-  /**
-   * Watch the tab list. When a remote tab we own disappears, drive
-   * `closeSession` on the backend so the daemon sees us leave promptly.
-   * Idempotent at the main-process end — no exponential backoff needed,
-   * matches SSH `closeSession` semantics.
-   */
+  /** Closing an owned remote tab drives `closeSession` so the daemon sees us leave promptly. */
   private _wireUserClose(remote: IRemoteSessionService): void {
     this._terminalUIService.sessions$
       .pipe(takeUntil(this.dispose$))
@@ -217,7 +173,6 @@ export class RemoteSessionBridgeController extends RxDisposable {
       })
     );
 
-    // Title sync: react to session_metadata events.
     subs.push(remote.event$(sessionId)
       .pipe(takeUntil(this.dispose$))
       .subscribe((event: RemoteSessionEvent) => {
@@ -276,10 +231,6 @@ interface IBuildTabTitleMetadata {
 }
 
 function buildTabTitle(metadata: IBuildTabTitleMetadata, fallbackName: string, sessionId: string): string {
-  // Priority matches the owner UX expectation:
-  //   1. owner-visible title (local PTY OSC + manual rename land here)
-  //   2. ownerLabel (display name from daemon) — falls back when title is empty
-  //   3. generic "Shared Session #abc12345" as a last resort
   if (metadata.title && metadata.title.length > 0) {
     return metadata.title;
   }

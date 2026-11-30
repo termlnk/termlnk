@@ -39,13 +39,9 @@ import { syncOutboxEntity } from '../entities/sync-outbox';
 import { syncRowMetaEntity } from '../entities/sync-row-meta';
 import { IDatabaseMobileAdaptorService } from './expo-sqlite-adaptor.service';
 
-// Drizzle-backed implementations of the sync engine's bookkeeping repositories. They
-// mirror @termlnk/database's desktop entities row-for-row so the platform-agnostic
-// engine (@termlnk/sync-engine) behaves identically on both ends. The `payload` BLOB
-// column is declared with a Uint8Array-native customType (see ../entities/base.ts);
-// avoid `mode: 'buffer'` here because Hermes lacks the Node `Buffer` global.
-
-// --- Outbox ------------------------------------------------------------------------------
+// Mirror @termlnk/database's desktop entities row-for-row. The `payload` BLOB uses a
+// Uint8Array-native customType (see ../entities/base.ts); avoid `mode: 'buffer'` because
+// Hermes lacks the Node `Buffer` global.
 
 export class MobileSyncOutboxRepository extends Disposable implements ISyncOutboxRepository {
   private readonly _adaptor: IDatabaseMobileAdaptorService;
@@ -189,8 +185,6 @@ export class MobileSyncOutboxRepository extends Disposable implements ISyncOutbo
   }
 }
 
-// --- Row meta ----------------------------------------------------------------------------
-
 export class MobileSyncRowMetaRepository extends Disposable implements ISyncRowMetaRepository {
   private readonly _adaptor: IDatabaseMobileAdaptorService;
 
@@ -238,8 +232,6 @@ export class MobileSyncRowMetaRepository extends Disposable implements ISyncRowM
     db.delete(syncRowMetaEntity).where(eq(syncRowMetaEntity.resource, resource)).run();
   }
 }
-
-// --- Field meta --------------------------------------------------------------------------
 
 export class MobileSyncFieldMetaRepository extends Disposable implements ISyncFieldMetaRepository {
   private readonly _adaptor: IDatabaseMobileAdaptorService;
@@ -303,8 +295,6 @@ export class MobileSyncFieldMetaRepository extends Disposable implements ISyncFi
   }
 }
 
-// --- Cursor ------------------------------------------------------------------------------
-
 export class MobileSyncCursorRepository extends Disposable implements ISyncCursorRepository {
   private readonly _adaptor: IDatabaseMobileAdaptorService;
 
@@ -339,8 +329,6 @@ export class MobileSyncCursorRepository extends Disposable implements ISyncCurso
     db.delete(syncCursorEntity).where(eq(syncCursorEntity.resource, resource)).run();
   }
 }
-
-// --- Config (key/subKey JSON) ------------------------------------------------------------
 
 // Minimal key/subKey config store backing the field-level LWW `config` resource. The sync
 // engine also persists its own state here (clientId / lastClientMutId / userEnabled) under

@@ -44,23 +44,12 @@ interface IRelayEnvelope {
 
 const DEFAULT_WEBSOCKET_CTOR: RelayWebSocketCtor = globalThis.WebSocket as unknown as RelayWebSocketCtor;
 
-/**
- * Caller-supplied resolver that returns the decryption key to use for an
- * inbound frame from `sourceConnectionId`. If it returns null the transport
- * will try a chain of fallbacks (`sessionKey`, then candidates the resolver
- * surfaces). Used by ShareDaemonService to pick the correct sharedKey for
- * multi-invite sessions where the daemon must hold N candidate keys.
- */
 export type KeyResolver = (
   sourceConnectionId: string,
   ciphertext: Uint8Array
 ) => Iterable<ISharedKey>;
 
-/**
- * Close-code emitted by the relay when the owner ends the share. The relay
- * sends this on every client socket so joiners stop reconnecting and surface
- * an error in the UI. 4xxx is the application-domain range per RFC 6455.
- */
+/** Relay close code for owner-ended shares; joiners must stop reconnecting. */
 export const RELAY_CLOSE_OWNER_LEFT = 4002;
 
 export class RelayTransportService extends Disposable implements ISharedTerminalTransportService {
@@ -71,36 +60,21 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
   readonly frames$ = this._frames$.asObservable();
 
   /**
-   * Relay-assigned connection id, the same value the daemon side sees as
-   * `envelope.source` on every inbound frame. Authoritative ID of "who am I
-   * to the relay" — joiner-side code should compare this against IDs the
-   * daemon emits (driver, participant lists) rather than the invite id, which
-   * lives in a different namespace.
-   *
-   * Null when the relay has not yet ack'd the upgrade with a `ready` envelope
-   * or the transport has been disconnected.
+   * Relay-assigned connection id (the daemon's `envelope.source`). Compare it,
+   * not the invite id, against driver/participant ids. Null before `ready` or
+   * after disconnect.
    */
   private readonly _connectionId$ = new BehaviorSubject<string | null>(null);
   readonly connectionId$: Observable<string | null> = this._connectionId$.asObservable();
 
   /**
-   * Fires when the relay tears the joiner connection down for a reason we
-   * treat as terminal (currently: close code 4002 'owner_left', or a
-   * `{type:'error', reason}` envelope received before the close lands). The
-   * surrounding RemoteSession listens to this to flip status -> ERROR and
-   * stop the heartbeat — without it the transport's reconnect loop would
-   * spin forever against a relay bucket that no longer has a daemon.
+   * Terminal relay tear-down (4xxx close or a relay `error` envelope). Without
+   * it the reconnect loop would spin against a bucket with no daemon.
    */
   private readonly _terminalError$ = new Subject<{ code: number; reason: string }>();
   readonly terminalError$: Observable<{ code: number; reason: string }> = this._terminalError$.asObservable();
 
-  /**
-   * Fires when the relay reports that a participant connection closed (after
-   * the relay's grace window). Carries the relay-assigned connectionId of the
-   * departed peer. Daemon-side ShareDaemonService subscribes to detach the
-   * participant from the mux immediately, instead of waiting for the heartbeat
-   * reaper. Joiner-mode transports never receive this envelope.
-   */
+  /** Relay-assigned connectionId of a departed participant. Daemon mode only. */
   private readonly _peerLeft$ = new Subject<string>();
   readonly peerLeft$: Observable<string> = this._peerLeft$.asObservable();
 
@@ -139,15 +113,11 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
 
   async connect(options: ITransportConnectOptions, sharedKey: ISharedKey): Promise<void> {
     if (options.mode === 'daemon' && !options.accountToken) {
-      // The relay identifies the owner's bucket by the Bearer JWT; a daemon
-      // socket without one can never be routed. The type allows the absence
-      // only for anonymous client-mode joins, so enforce the daemon invariant
-      // here at the boundary.
+      // The relay routes daemon sockets to the owner's bucket by Bearer JWT only.
       throw new Error('[RelayTransportService] daemon mode requires accountToken');
     }
     if (!options.accountToken && !options.relayClaimToken) {
-      // The relay accepts either credential but not neither; fail fast here
-      // instead of surfacing an opaque WS upgrade rejection later.
+      // Fail fast instead of surfacing an opaque WS upgrade rejection later.
       throw new Error('[RelayTransportService] connect requires accountToken or relayClaimToken');
     }
     this._options = options;
@@ -160,11 +130,8 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
   }
 
   async disconnect(): Promise<void> {
-    // Owner-initiated tear-down: tell the relay we're leaving on purpose so it
-    // can evict the joiners immediately. A bare socket close looks identical
-    // to a network blip from the server's vantage point, so without this
-    // explicit signal the relay would keep clients attached waiting for a
-    // daemon reconnect that will never come.
+    // A bare close looks like a network blip to the relay, which would keep
+    // joiners waiting for a daemon reconnect that never comes.
     if (this._options?.mode === 'daemon' && this._ws) {
       try {
         this._ws.send(JSON.stringify({ type: 'shutdown' }));
@@ -193,13 +160,8 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
   }
 
   async rekey(newSessionKey: Uint8Array): Promise<void> {
-    // Local-only key swap: both daemon and client transports update their
-    // `_sessionKey` so subsequent encrypt/decrypt uses the new symmetric key.
-    // The wire never sees a 'rekey' broadcast from this method — for the
-    // daemon, the mux is the actual initiator that delivers a 'rekey' Control
-    // frame to every attached client; for the client, the new key arrives
-    // pre-wrapped inside that Control frame and is fed back into this method
-    // so the same socket can decrypt the next inbound frame.
+    // Local-only key swap; the mux delivers the wrapped 'rekey' Control frame,
+    // and clients feed the unwrapped key back through here.
     this._sessionKey = { bytes: new Uint8Array(newSessionKey) };
   }
 
@@ -211,16 +173,8 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
   }
 
   /**
-   * Register a callback that returns candidate decryption keys for an inbound
-   * frame from `sourceConnectionId`. The transport tries each yielded key in
-   * order until one decrypts. This is the mechanism daemon-side bridges
-   * (ShareDaemonService) use to support multi-invite sessions where every
-   * joiner has a distinct ECDH sharedKey but all eventually swap to one
-   * symmetric sessionKey.
-   *
-   * The transport's own `_currentKey()` is appended after the resolver yields,
-   * so callers that only need single-key behavior (client mode) can leave the
-   * resolver unset.
+   * Candidate decryption keys for multi-invite daemon sessions, tried in order
+   * before the transport's current key.
    */
   setKeyResolver(resolver: KeyResolver | null): void {
     this._keyResolver = resolver;
@@ -236,15 +190,10 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
         : TransportState.Connecting
     );
 
-    // The returned promise resolves on first 'open' and rejects if 'close' fires
-    // before 'open' (the server's typical signal for upgrade rejection — e.g. 401
-    // from createWsBearerAuthMiddleware). Steady-state 'close' after a successful
-    // open feeds _scheduleReconnect; settled is the guard between these phases.
+    // Rejects if 'close' fires before 'open' (upgrade rejection, e.g. 401); a
+    // 'close' after open feeds _scheduleReconnect.
     return new Promise<void>((resolve, reject) => {
-      // Credentials ride sec-websocket-protocol: `Bearer.<jwt>` when signed in,
-      // plus `RelayToken.<token>` when the caller holds a relay-claim token
-      // (cross-account joiner). Anonymous joiners present ONLY the RelayToken —
-      // the server routes them into the owner's bucket off the token alone.
+      // Anonymous joiners present ONLY the RelayToken; the server routes them by it alone.
       const subprotocols: string[] = [];
       if (this._options!.accountToken) {
         subprotocols.push(`Bearer.${this._options!.accountToken}`);
@@ -270,16 +219,9 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
         this._ws = null;
         const code = typeof event?.code === 'number' ? event.code : 1006;
         const reason = typeof event?.reason === 'string' ? event.reason : '';
-        // 4xxx is the application-domain close range. The relay uses 4002 to
-        // signal owner-initiated tear-down; treat it as terminal so the
-        // joiner doesn't keep retrying against a session that no longer has
-        // a daemon. Other 4xxx codes are reserved for future use but follow
-        // the same "don't reconnect" policy. Classify BEFORE the !settled
-        // branch so a 4xxx close that arrives during the initial upgrade
-        // (e.g. joiner attaches a cached URL after the owner left) still
-        // surfaces a structured terminalError$ event — without this the
-        // pre-open path would reject with a generic message and the actual
-        // code/reason would be lost.
+        // Any 4xxx close is terminal. Classify BEFORE the !settled branch so a
+        // 4xxx during the initial upgrade (cached URL after the owner left)
+        // still surfaces a structured terminalError$.
         const isTerminal = code >= 4000 && code < 5000;
         if (isTerminal) {
           this._stopped = true;
@@ -328,9 +270,6 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
       return;
     }
     if (envelope.type === 'peer_left' && envelope.connectionId) {
-      // Relay tells the daemon a participant's connection closed (after its
-      // grace window). Surface the connectionId so ShareDaemonService detaches
-      // the participant from the mux immediately.
       this._peerLeft$.next(envelope.connectionId);
       return;
     }
@@ -338,12 +277,8 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
       return;
     }
     if (envelope.type === 'error') {
-      // Plain-text relay error (not an encrypted control frame). Currently
-      // emitted as `{type:'error', reason:'daemon_unavailable'}` when a
-      // joiner sends a frame after the daemon has left. The 4002 close
-      // usually arrives right after, but the relay may opt to keep the
-      // socket open for diagnostics in some edge cases — surface the error
-      // either way so the UI doesn't silently sit on a half-broken tab.
+      // Plaintext relay error (e.g. daemon_unavailable). The 4002 close may not
+      // follow, so surface it either way.
       this._terminalError$.next({ code: 0, reason: envelope.reason ?? 'relay error' });
       return;
     }
@@ -353,11 +288,7 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
 
     const cipher = this._base64ToBytes(envelope.payload);
     const sourceId = envelope.source ?? (this._options?.mode === 'daemon' ? 'client' : 'daemon');
-    // Try candidate keys from the resolver first (multi-invite daemon case),
-    // then fall back to the current key. This matters when the daemon holds
-    // multiple ECDH sharedKeys (one per active invite) plus the symmetric
-    // sessionKey, and an inbound client_join is encrypted with the joiner's
-    // own sharedKey rather than the current sessionKey.
+    // A client_join is encrypted with the joiner's invite sharedKey, not the sessionKey.
     const candidates: ISharedKey[] = [];
     if (this._keyResolver) {
       for (const key of this._keyResolver(sourceId, cipher)) {
@@ -429,9 +360,7 @@ export class RelayTransportService extends Disposable implements ISharedTerminal
     );
     this._reconnectTimer = setTimeout(() => {
       this._reconnectTimer = null;
-      // Reconnect runs fire-and-forget; swallow the rejection so a transient failure
-      // doesn't escalate to an unhandled promise. Failure handling already runs
-      // through the 'close' listener which schedules the next retry.
+      // Retries are scheduled by the 'close' listener; avoid an unhandled rejection.
       this._openSocket().catch(() => undefined);
     }, delay);
   }

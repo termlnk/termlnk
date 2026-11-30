@@ -17,9 +17,8 @@ import { ILogService, RxDisposable } from '@termlnk/core';
 import { IAIAgentMessagingService, IProviderConfigService } from '@termlnk/rpc-client';
 import { distinctUntilChanged, filter, takeUntil } from 'rxjs';
 
-// Forwards model selection (providerId / modelId) to the main process when the user
-// switches models. apiKey sync runs in the main process (AIKeySyncController), so the
-// renderer never sees plaintext credentials.
+// apiKey sync runs in the main process (AIKeySyncController), so the renderer never
+// sees plaintext credentials.
 export class AIAgentController extends RxDisposable {
   constructor(
     @IAIAgentMessagingService private readonly _aiAgentService: IAIAgentMessagingService,

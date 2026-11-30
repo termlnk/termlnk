@@ -17,46 +17,22 @@ import type { Observable } from 'rxjs';
 import type { ITerminalSuggestConfig, ITerminalSuggestion, ITerminalSuggestionPhaseEvent } from '../models/terminal-suggest';
 import { createIdentifier } from '@termlnk/core';
 
-/**
- * Coordinates inline AI suggestions for terminal sessions:
- *   - subscribes to ICommandBlockService.query$ for `# <query>` natural-language input
- *   - subscribes to ICommandBlockService.blockFinished$ for failed commands
- *   - calls the LLM via ILLMProviderService (bypass — no chat-history pollution)
- *   - injects the resulting command into the PTY/SSH stdin (single-line, with
- *     a `Ctrl+U` clear prefix; never appends `\r` so the user must confirm)
- */
+/** Injected commands get a `Ctrl+U` prefix and never a trailing `\r`, so the user must confirm. */
 export interface ITerminalSuggestService {
-  /** Stream of every suggestion produced (for UI surfacing — toasts, logs). */
   readonly suggestion$: Observable<ITerminalSuggestion>;
 
-  /**
-   * Stream of suggestion lifecycle phase transitions (pending → cleared).
-   * Emitted around each NL2Cmd / errorFix request so renderers can show
-   * inline progress indicators. `cleared` is always emitted from a finally
-   * block — including on abort, timeout, and session close.
-   */
+  /** `cleared` is always emitted, including on abort, timeout, and session close. */
   readonly phase$: Observable<ITerminalSuggestionPhaseEvent>;
 
-  /** Read the current resolved suggest config (synchronous, never throws). */
+  /** Never throws. */
   getConfig(): ITerminalSuggestConfig;
 
-  /**
-   * Cancel any in-flight suggestion requests for the given session.
-   * Aborts the underlying LLM stream and emits `phase: cleared`.
-   * Safe to call when nothing is in flight (no-op).
-   */
+  /** Aborts the underlying LLM stream and emits `phase: cleared`; no-op when nothing is in flight. */
   cancelInflight(sessionId: string): void;
 
   /**
-   * Apply the most recent error-fix suggestion for the given session.
-   * Writes the stored command to the session's PTY (Ctrl+U + command,
-   * with \n appended only for non-dangerous commands so dangerous ones
-   * still require an explicit user Enter).
-   *
-   * Returns true if a suggestion was found and the write was issued;
-   * false if there's no current suggestion for the session (caller can
-   * surface a "nothing to apply" notice). Safe to call repeatedly —
-   * applies the same suggestion until a fresh error-fix supersedes it.
+   * Writes Ctrl+U + command; `\n` is appended only for non-dangerous commands so dangerous ones still need Enter.
+   * Returns false when the session has no current suggestion.
    */
   applyLastErrorFix(sessionId: string): boolean;
 }

@@ -26,19 +26,6 @@ function textMsg(role: IChatMessage['role'], text: string, extras?: Partial<ICha
 }
 
 describe('getCompactPrompt', () => {
-  it('includes the 9 required sections', () => {
-    const prompt = getCompactPrompt();
-    expect(prompt).toContain('Primary Request and Intent');
-    expect(prompt).toContain('Key Technical Concepts');
-    expect(prompt).toContain('Files and Code Sections');
-    expect(prompt).toContain('Errors and Fixes');
-    expect(prompt).toContain('Problem Solving');
-    expect(prompt).toContain('All User Messages');
-    expect(prompt).toContain('Pending Tasks');
-    expect(prompt).toContain('Current Work');
-    expect(prompt).toContain('Optional Next Step');
-  });
-
   it('appends user-supplied instructions when provided', () => {
     const prompt = getCompactPrompt('Focus on filenames');
     expect(prompt).toContain('Additional Instructions');

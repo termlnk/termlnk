@@ -14,15 +14,8 @@
  */
 
 /**
- * trzsz CJS shim for ESM environments.
- *
- * The `trzsz` library detects a Node.js environment via `require.resolve("fs")`.
- * When bundled into an ESM output by Vite, `require` is not available (or shadowed
- * by a later `const require` declaration from other dependencies like zod, causing
- * a TDZ error). This makes trzsz fall back to browser APIs (`window.showOpenFilePicker`)
- * which don't exist in Node.js.
- *
- * This shim loads trzsz via CJS `require()` at runtime so the detection works correctly.
+ * trzsz detects Node via `require.resolve("fs")`, which fails in Vite's ESM bundle (`require`
+ * missing or TDZ-shadowed), making it fall back to browser APIs. Loading via createRequire fixes it.
  */
 import { createRequire } from 'node:module';
 

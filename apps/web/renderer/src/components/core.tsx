@@ -63,12 +63,8 @@ interface IBootUIConfig {
 }
 
 /**
- * Fetches persisted UI config from the web server's `/boot/ui-config` endpoint
- * and picks the initial theme before Core is constructed. Mirrors the
- * Electron preload IPC (`__TERMLNK_BOOT__.getUIConfig`) — same purpose, HTTP
- * transport. Fails soft: if the fetch errors (e.g. server slow to boot), we
- * fall back to matchMedia + built-in defaults so first paint is still correct
- * for auto-mode users.
+ * Web counterpart of the Electron boot IPC: fetches `/boot/ui-config` to pick the initial theme
+ * before Core is constructed. Fails soft to matchMedia + built-in defaults.
  */
 async function seedInitialTheme() {
   const bootConfig = await fetchBootConfig();

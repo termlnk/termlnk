@@ -69,7 +69,6 @@ export class TransferHistoryService extends Disposable implements ITransferHisto
       next = [...current, task];
     }
 
-    // Trim to max history
     if (next.length > MAX_HISTORY) {
       // Remove oldest terminal entries first
       const terminalIndices: number[] = [];
@@ -81,7 +80,6 @@ export class TransferHistoryService extends Disposable implements ITransferHisto
       while (next.length > MAX_HISTORY && terminalIndices.length > 0) {
         const removeIdx = terminalIndices.shift()!;
         next.splice(removeIdx, 1);
-        // Adjust remaining indices
         for (let j = 0; j < terminalIndices.length; j++) {
           if (terminalIndices[j] > removeIdx) {
             terminalIndices[j]--;
@@ -121,7 +119,6 @@ export class TransferHistoryService extends Disposable implements ITransferHisto
   private async _loadHistory(): Promise<void> {
     const stored = await this._configManager.get<ISFTPTransferTask[]>(STORAGE_KEY);
     if (stored && Array.isArray(stored)) {
-      // Only load terminal (completed/failed/cancelled) records
       const history = stored.filter((t) => isTerminal(t.status));
       this._transfers$.next(history);
     }

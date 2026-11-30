@@ -17,16 +17,7 @@ import type { SyncResourceId } from '@termlnk/sync';
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-/**
- * Server-issued pull cursor, one row per resource type.
- *
- * `cursor` is an opaque server token (base64) the client echoes back for
- * incremental pulls; it is never parsed. `lastPulledAt` is local epoch ms,
- * used for UI display and stale-detection.
- *
- * Force-full-resync = delete the row for that resource (missing cursor = pull
- * from scratch).
- */
+/** `cursor` is an opaque server token; deleting a resource's row forces a full resync. */
 export const syncCursorEntity = sqliteTable('sync_cursor', {
   resource: text('resource').primaryKey().notNull().$type<SyncResourceId>(),
   cursor: text('cursor').notNull(),

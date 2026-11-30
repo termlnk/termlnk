@@ -19,23 +19,14 @@ export type DeepReadonly<T> = {
   readonly [P in keyof T]: DeepReadonly<T[P]>;
 };
 
-/**
- * @returns whether the provided parameter is a JavaScript String or not.
- */
 export function isString(str: unknown): str is string {
   return (typeof str === 'string');
 }
 
-/**
- * @returns whether the provided parameter is a JavaScript Array and each element in the array is a string.
- */
 export function isStringArray(value: unknown): value is string[] {
   return isArrayOf(value, isString);
 }
 
-/**
- * @returns whether the provided parameter is a JavaScript Array and each element in the array satisfies the provided type guard.
- */
 export function isArrayOf<T>(value: unknown, check: (item: unknown) => item is T): value is T[] {
   return Array.isArray(value) && value.every(check);
 }
@@ -65,53 +56,34 @@ export function isTypedArray(obj: unknown): obj is object {
 }
 
 /**
- * In **contrast** to just checking `typeof` this will return `false` for `NaN`.
- * @returns whether the provided parameter is a JavaScript Number or not.
+ * Unlike a plain `typeof` check, returns `false` for `NaN`.
  */
 export function isNumber(obj: unknown): obj is number {
   return (typeof obj === 'number' && !isNaN(obj));
 }
 
-/**
- * @returns whether the provided parameter is an Iterable, casting to the given generic
- */
 export function isIterable<T>(obj: unknown): obj is Iterable<T> {
   return !!obj && typeof (obj as any)[Symbol.iterator] === 'function';
 }
 
-/**
- * @returns whether the provided parameter is a JavaScript Boolean or not.
- */
 export function isBoolean(obj: unknown): obj is boolean {
   return (obj === true || obj === false);
 }
 
-/**
- * @returns whether the provided parameter is undefined.
- */
 export function isUndefined(obj: unknown): obj is undefined {
   return (typeof obj === 'undefined');
 }
 
-/**
- * @returns whether the provided parameter is defined.
- */
 export function isDefined<T>(arg: T | null | undefined): arg is T {
   return !isUndefinedOrNull(arg);
 }
 
-/**
- * @returns whether the provided parameter is undefined or null.
- */
 export function isUndefinedOrNull(obj: unknown): obj is undefined | null {
   return (isUndefined(obj) || obj === null);
 }
 
 const hasOwnProperty = Object.prototype.hasOwnProperty;
 
-/**
- * @returns whether the provided parameter is an empty JavaScript Object or not.
- */
 export function isEmptyObject(obj: unknown): obj is object {
   if (!isObject(obj)) {
     return false;
@@ -126,16 +98,10 @@ export function isEmptyObject(obj: unknown): obj is object {
   return true;
 }
 
-/**
- * @returns whether the provided parameter is a JavaScript Function or not.
- */
 export function isFunction(obj: unknown): obj is Function {
   return (typeof obj === 'function');
 }
 
-/**
- * @returns whether the provided parameters is are JavaScript Function or not.
- */
 export function areFunctions(...objects: unknown[]): boolean {
   return objects.length > 0 && objects.every(isFunction);
 }

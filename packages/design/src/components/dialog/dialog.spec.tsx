@@ -191,7 +191,6 @@ describe('Dialog', () => {
 
     renderDialog(true);
 
-    // No document-level drag listeners while merely open (not dragging).
     expect(addSpy.mock.calls.some(([type]) => type === 'mousemove')).toBe(false);
     expect(MockResizeObserver.instances.length).toBeGreaterThan(0);
     for (const instance of MockResizeObserver.instances) {

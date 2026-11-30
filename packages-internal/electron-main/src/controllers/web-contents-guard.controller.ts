@@ -18,20 +18,9 @@ import { Disposable, ILogService, toDisposable } from '@termlnk/core';
 import { app, shell } from 'electron';
 
 /**
- * Enforces the shell's navigation invariant: renderer content never leaves
- * the app window.
- *
- * A renderer can escape the shell in two ways — `window.open()` (xterm's
- * default OSC 8 link handler, notification action URLs, ...) and main-frame
- * navigations (anchor clicks, `location` changes). Both would otherwise
- * create or hijack top-level windows the IWindowManagerService never tracks,
- * producing windows with no close control and no lifecycle management.
- * External content belongs to the system browser, so both paths are denied
- * here and safe URLs are handed to the OS instead.
- *
- * Webview guests are exempt: in-app navigation is their entire purpose and
- * BrowserWebviewController installs their policy instead. Attachment is gated
- * there, so any webview reaching this point is already a managed guest.
+ * Keeps renderer content inside the app window: `window.open()` and main-frame navigations
+ * would create windows IWindowManagerService never tracks, so both are denied and safe URLs
+ * go to the system browser. Webview guests are exempt; BrowserWebviewController owns their policy.
  */
 export class WebContentsGuardController extends Disposable {
   constructor(
@@ -49,9 +38,6 @@ export class WebContentsGuardController extends Disposable {
   }
 
   private readonly _onWebContentsCreated = (_event: Event, contents: WebContents): void => {
-    // Browser guests navigate by design; their policy lives in
-    // BrowserWebviewController, which is also the gate that decides whether a
-    // webview may exist at all.
     if (contents.getType() === 'webview') {
       return;
     }

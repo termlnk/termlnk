@@ -24,15 +24,9 @@ const RESOURCE_ID = 'skill' as const;
 const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder();
 
-// Row-level LWW for ISkillEntity. The skill files themselves are not synced — users
-// manage those via git / dotfiles; SkillDiscoveryService repairs `path` on next scan
-// and `checksum` lets it decide whether to re-parse. While applyPatch runs we ignore
-// changed$ to avoid the self-reflection loop (server pull → local write → push back).
-//
-// Built-in skills (source === 'builtin') are part of the app binary and re-seeded on
-// every boot by SkillDiscoveryService. They must never enter the sync stream — pushing
-// them wastes outbox slots and pulling them from another device's binary would clobber
-// local rows on the next discovery pass.
+// Row-level LWW for ISkillEntity; skill files themselves are not synced. Built-in skills
+// (source === 'builtin') are re-seeded from the app binary on every boot and must never enter
+// the sync stream, or pulls from another device would clobber local rows.
 export class SkillSynchroniser extends RxDisposable implements IResourceSynchroniser {
   readonly resourceId = RESOURCE_ID;
 
@@ -86,8 +80,6 @@ export class SkillSynchroniser extends RxDisposable implements IResourceSynchron
     this._status$.next(SynchroniserStatus.ApplyingPatch);
     this._applyingPatch = true;
     try {
-      // Per-item tolerance: one bad row (stale ciphertext, malformed payload) must not
-      // block the rest of the batch. The caller decides how to treat the failures.
       return await applyPatchItems(patch, RESOURCE_ID, (item) => this._applyOne(item));
     } finally {
       this._applyingPatch = false;
@@ -195,8 +187,7 @@ export class SkillSynchroniser extends RxDisposable implements IResourceSynchron
         this._builtinIds.add(id);
         return;
       }
-      // Defensive: ensure a previously-built-in id can be re-classified if discovery
-      // ever moves a skill between sources (no current path does, but cheap to guard).
+      // Defensive: lets a previously-built-in id be re-classified if discovery moves a skill.
       this._builtinIds.delete(id);
 
       const meta = await this._rowMetaRepo.get(RESOURCE_ID, id);

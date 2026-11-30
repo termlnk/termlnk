@@ -40,8 +40,6 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-// --- Identity ----------------------------------------------------------------------------
-
 export interface IMobileIdentityRepository extends IIdentitySyncRepository {
   readonly identities$: Observable<readonly IMobileIdentity[]>;
   ready(): Promise<void>;
@@ -248,8 +246,6 @@ export class MobileIdentityRepository extends Disposable implements IMobileIdent
     }
   }
 }
-
-// --- SSH key -----------------------------------------------------------------------------
 
 interface ISshKeyWire {
   id: string;
@@ -501,8 +497,6 @@ export class MobileSshKeyRepository extends Disposable implements IMobileSshKeyR
     }
   }
 }
-
-// --- Known host --------------------------------------------------------------------------
 
 export interface IMobileKnownHostRepository extends IKnownHostSyncRepository {
   readonly knownHosts$: Observable<readonly IMobileKnownHost[]>;

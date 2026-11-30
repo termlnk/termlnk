@@ -51,9 +51,7 @@ export function LocalTerminalView(props: ITerminalViewProps) {
   const terminalScopeRef = useRef<HTMLDivElement>(null);
   const [shellPath, setShellPath] = useState<string | null>(null);
 
-  // notifyUserInput from useSuggestionSpinner is captured by ref so the
-  // onData callback (built before the spinner hook runs because it needs
-  // xtermRef from useXterm) can reach the latest version.
+  // onData is built before useSuggestionSpinner runs (it needs xtermRef), so reach it via ref.
   const notifyUserInputRef = useRef<() => void>(() => {});
 
   const { terminalRef, xtermRef, write, fit, focus, getSize, serialize, findNext, findPrevious, clearSearchDecorations, searchResult, progressState } = useXterm({
@@ -127,7 +125,6 @@ export function LocalTerminalView(props: ITerminalViewProps) {
     onWriteInput: writeInput,
   });
 
-  // Wire up OSC 633 callback after terminal is ready
   useEffect(() => {
     if (!globalAppearance.isReady) {
       return;
@@ -151,7 +148,6 @@ export function LocalTerminalView(props: ITerminalViewProps) {
     return () => disposable.dispose();
   }, [globalAppearance.isReady, xtermRef, onOsc633, lastCwdService]);
 
-  // Wire up XTVERSION (CSI > q) response after terminal is ready
   useEffect(() => {
     if (!globalAppearance.isReady) {
       return;
@@ -179,7 +175,6 @@ export function LocalTerminalView(props: ITerminalViewProps) {
     return () => disposable.dispose();
   }, [globalAppearance.isReady, xtermRef, ptyService, sessionId]);
 
-  // Register serializer for persistence
   useEffect(() => {
     if (!globalAppearance.isReady) {
       return;
@@ -205,7 +200,6 @@ export function LocalTerminalView(props: ITerminalViewProps) {
     let closeTabTimeout: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
 
-    // Restore persisted buffer if available
     const restoreData = persistenceService.getRestoreData(sessionId);
     if (restoreData) {
       write(restoreData.serializedBuffer);

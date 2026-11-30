@@ -20,10 +20,7 @@ import { Disposable, ILogService } from '@termlnk/core';
 import { IFrameCodecService, TransportState } from '@termlnk/shared-terminal';
 import { BehaviorSubject, Subject } from 'rxjs';
 
-// RTCPeerConnection / RTCSessionDescriptionInit / RTCIceCandidateInit are
-// declared loosely so this module compiles in Node main process as well
-// (where @roamhq/wrtc provides the polyfill). We only depend on the subset
-// of the W3C interface that we actually use.
+// Declared loosely so this compiles in the Node main process too (@roamhq/wrtc polyfill).
 declare const RTCPeerConnection: { new (config?: any): IPeerConnection } | undefined;
 
 interface IRTCSessionDescriptionInit {
@@ -80,16 +77,7 @@ interface IReadyMessage {
 /** WebRTC signaling channel constants matching the server's `/v1/multiplayer/signal`. */
 const DATA_CHANNEL_LABEL = 'tmst1';
 
-/**
- * Per-remote-peer leg of the WebRTC mesh.
- *
- * Each joiner that's online for a given session has its own RTCPeerConnection +
- * DataChannel on the daemon. Multi-joiner fan-out is the natural broadcast:
- * `send({target:'broadcast'})` walks every entry and writes the same encrypted
- * wire bytes; `send({target:<peerId>})` writes to one. The relay-mode envelope
- * `target: 'daemon'` (from joiners) is irrelevant here because each leg's
- * remote IS the daemon's view of one peer.
- */
+/** Per-remote-peer leg of the WebRTC mesh: one RTCPeerConnection + DataChannel per joiner. */
 interface IPeerLeg {
   readonly peerId: string;
   readonly pc: IPeerConnection;
@@ -107,32 +95,12 @@ interface IRelayWebSocket {
 }
 
 /**
- * WebRTC transport.
+ * WebRTC transport. Signaling via `/v1/multiplayer/signal`; joiners are the
+ * caller, the daemon is the callee per peer.
  *
- * Lifecycle (daemon side):
- *   1. `connect()` opens a WS to `/v1/multiplayer/signal?sessionId&peerId`
- *      using the joiner's JWT as the Bearer subprotocol.
- *   2. Server sends `ready` with our peerId + the list of peers ALREADY on the
- *      session + the ICE server list. Daemon uses these ICE servers; we record
- *      our own peerId for envelope `from` and create one IPeerLeg per remote.
- *   3. For each remote peer the daemon plays the *callee* role — it waits for
- *      an `offer` from the joiner, replies with `answer`, trickles ICE.
- *
- * Lifecycle (client side):
- *   1. Same WS open + `ready`.
- *   2. Joiner is the *caller*: it picks the FIRST peer in `peers[]` (i.e. the
- *      daemon), creates a RTCPeerConnection + DataChannel(label='tmst1'),
- *      generates an offer, sends it; receives answer; trickles ICE.
- *   3. On `datachannel.open` → state$ = Connected; outbound `send(frame)`
- *      encrypts via _currentKey and pushes onto the DataChannel.
- *
- * Frame format on DataChannel: identical to the relay wire — `tmst1:`(6) +
- * nonce(24) + secretbox(plaintext). Encryption identical so `frames$` is
- * indistinguishable from the relay's. Application-layer E2EE is preserved
- * even though DTLS already encrypts the channel.
- *
- * Failure semantics: any negotiation error or DataChannel close before open
- * rejects `connect()` so CompositeTransportService can fall back to relay.
+ * DataChannel frames use the same `tmst1:` E2EE wire format as the relay, kept
+ * on top of DTLS. Any negotiation error or close before open rejects
+ * `connect()` so CompositeTransportService can fall back to relay.
  */
 export class WebRTCTransportService extends Disposable implements ISharedTerminalTransportService {
   private readonly _state$ = new BehaviorSubject<TransportState>(TransportState.Idle);
@@ -141,7 +109,6 @@ export class WebRTCTransportService extends Disposable implements ISharedTermina
   private readonly _frames$ = new Subject<IInboundFrame>();
   readonly frames$: Observable<IInboundFrame> = this._frames$.asObservable();
 
-  /** All currently negotiated peer legs, keyed by remote peerId. */
   private readonly _legs = new Map<string, IPeerLeg>();
   private _ws: Nullable<IRelayWebSocket> = null;
   private _myPeerId: Nullable<string> = null;
@@ -165,22 +132,15 @@ export class WebRTCTransportService extends Disposable implements ISharedTermina
     this._frames$.complete();
   }
 
-  /**
-   * Whether the runtime exposes RTCPeerConnection. Renderer = always true
-   * (Chromium); main process = only when @roamhq/wrtc is installed and
-   * polyfills the global. Used by CompositeTransportService to decide
-   * whether attempting WebRTC is worth the bother.
-   */
+  /** Main process only has RTCPeerConnection when @roamhq/wrtc polyfills it. */
   isSupported(): boolean {
     return typeof RTCPeerConnection !== 'undefined' && typeof WebSocket !== 'undefined';
   }
 
   async connect(options: ITransportConnectOptions, sharedKey: ISharedKey): Promise<void> {
     if (!options.accountToken) {
-      // The signaling endpoint (`/multiplayer/signal`) authenticates via
-      // createWsBearerAuthMiddleware — Bearer JWT only, no RelayToken support.
-      // Anonymous joins are relay-only; fail fast so CompositeTransportService
-      // falls back to relay immediately instead of sending `Bearer.undefined`.
+      // Signaling accepts Bearer JWT only; fail fast so anonymous joins fall back
+      // to relay instead of sending `Bearer.undefined`.
       throw new Error('[WebRTCTransportService] signaling requires accountToken; anonymous joins are relay-only');
     }
     this._options = options;
@@ -215,13 +175,11 @@ export class WebRTCTransportService extends Disposable implements ISharedTermina
     }
     const wire = this._codecService.encrypt(frame, key);
     if (options.target === 'broadcast' || options.target === 'daemon' || !options.target) {
-      // Fan-out: daemon broadcasts to every connected joiner; joiner has only
-      // one leg (the daemon) and target='daemon' is functionally identical.
+      // A joiner has only the daemon leg, so 'daemon' is equivalent to broadcast.
       for (const leg of this._legs.values()) {
         this._writeToChannel(leg, wire);
       }
     } else {
-      // Targeted: pick the specific peer leg.
       const leg = this._legs.get(options.target);
       if (leg) {
         this._writeToChannel(leg, wire);
@@ -255,38 +213,18 @@ export class WebRTCTransportService extends Disposable implements ISharedTermina
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Negotiation
-  // ---------------------------------------------------------------------------
-
   private async _negotiate(options: ITransportConnectOptions): Promise<void> {
-    // Step 1: open the signaling WebSocket. Auth via Bearer subprotocol; the
-    // relay-base URL is the cloud origin (`wss://cloud.termlnk.com/v1`) which
-    // also hosts the signaling endpoint at `/v1/multiplayer/signal`.
     const myPeerId = base64UrlRandom(16);
     this._myPeerId = myPeerId;
     const ws = await this._openSignalingSocket(options, myPeerId);
     this._ws = ws;
 
-    // Step 2: wait for `ready` from server (peerId echo + peer list + ICE servers).
     const ready = await this._awaitReady(ws);
     this._iceServers = ready.iceServers ?? [];
 
-    // Step 3: role depends on whether anyone was already on the channel.
-    //   - daemon ("share owner") joins FIRST → other peers' offers will arrive
-    //     async; we play CALLEE per peer.
-    //   - client (joiner) joins LATER → we pick the daemon (first peer) and
-    //     play CALLER ourselves to initiate.
     if (ready.peers.length === 0) {
-      // Nobody else here yet (daemon-first or sole-peer case). Stay in Connecting
-      // until either a peer connects (we get an offer) OR the caller times out
-      // upstream. CompositeTransportService's 5s WebRTC timeout will reap us.
       this._installPassiveListeners(ws);
-      // For daemon mode this is the steady-state — we return successfully so
-      // CompositeTransportService treats WebRTC as "ready for joiners"; the
-      // FIRST actual DataChannel.open flips state$ → Connected.
-      // For client mode this is a misconfiguration (no daemon present yet);
-      // surface as a connect failure so the composite can fall back.
+      // Daemon: steady state, ready for joiners. Client: no daemon present, so fail.
       if (options.mode === 'client') {
         throw new Error('[WebRTCTransportService] no daemon peer on signaling channel — cannot establish');
       }
@@ -296,22 +234,17 @@ export class WebRTCTransportService extends Disposable implements ISharedTermina
 
     this._installPassiveListeners(ws);
     if (options.mode === 'daemon') {
-      // Multiple peers may already be here from a prior reconnect race.
-      // Initiate a call to each so the channel is bidirectional.
+      // Peers may already be here from a prior reconnect race.
       for (const remoteId of ready.peers) {
         await this._initiateCall(remoteId);
       }
     } else {
-      // Joiner: only the daemon should be on the channel; if multiple peers
-      // are listed (server bug?) we pick the first one.
       const daemonPeerId = ready.peers[0]!;
       await this._initiateCall(daemonPeerId);
     }
   }
 
   private async _openSignalingSocket(options: ITransportConnectOptions, myPeerId: string): Promise<IRelayWebSocket> {
-    // The shared-terminal relay base is `<host>/v1`; the signaling endpoint
-    // lives under the same versioned prefix at `/v1/multiplayer/signal`.
     const base = options.relayBaseUrl.replace(/\/+$/, '');
     const url = new URL(`${base}/multiplayer/signal`);
     url.searchParams.set('sessionId', options.sessionId);
@@ -405,7 +338,6 @@ export class WebRTCTransportService extends Disposable implements ISharedTermina
       return;
     }
     if (envelope.type === 'offer') {
-      // Daemon-side: a new joiner is initiating. Answer it.
       const sdp = decodePayload(envelope.payload) as IRTCSessionDescriptionInit;
       let leg = this._legs.get(fromPeer);
       if (!leg) {
@@ -413,7 +345,6 @@ export class WebRTCTransportService extends Disposable implements ISharedTermina
       }
       await leg.pc.setRemoteDescription(sdp);
       leg.remoteDescriptionSet = true;
-      // Drain any ICE we buffered before the remote description landed.
       for (const cand of leg.pendingIce) {
         try {
           await leg.pc.addIceCandidate(cand);
@@ -428,7 +359,6 @@ export class WebRTCTransportService extends Disposable implements ISharedTermina
       return;
     }
     if (envelope.type === 'answer') {
-      // We initiated; finish setting up.
       const leg = this._legs.get(fromPeer);
       if (!leg) {
         return;
@@ -502,9 +432,7 @@ export class WebRTCTransportService extends Disposable implements ISharedTermina
     pc.oniceconnectionstatechange = () => {
       const s = pc.iceConnectionState;
       if (s === 'failed' || s === 'closed') {
-        // Close the pc so the failed leg releases its native resources.
-        // pc.close() is idempotent per spec; the guard covers non-compliant
-        // implementations when teardown already closed it.
+        // Release native resources; the guard covers non-idempotent close() implementations.
         try {
           pc.close();
         } catch {
@@ -548,9 +476,7 @@ export class WebRTCTransportService extends Disposable implements ISharedTermina
       }
     };
     channel.onclose = () => {
-      // Peer leg closed; drop it from the registry AND close the pc — deleting
-      // the leg here means _teardown() will never see it, so skipping close()
-      // would leak the RTCPeerConnection. Composite handles fallback.
+      // Once deleted, _teardown() never sees the leg, so skipping close() would leak the pc.
       leg.channel = null;
       try {
         leg.pc.close();

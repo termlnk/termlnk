@@ -95,7 +95,6 @@ export function ExtensionExplorer() {
 
   return (
     <div className="tm:flex tm:h-full tm:flex-col tm:bg-black2">
-      {/* Header */}
       <div
         className={`
           tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-[12px] tm:font-normal

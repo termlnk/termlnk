@@ -28,15 +28,6 @@ import { argon2id } from 'hash-wasm';
 import { BehaviorSubject } from 'rxjs';
 import { WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
 
-/**
- * Lifecycle status of the in-process master key.
- *
- * - `pending`: not yet initialised (server still starting).
- * - `unlocked`: master key + access verifier are in memory; tRPC procedures
- *   that need the master key can run.
- * - `error`: master password could not be sourced or KDF failed; the server
- *   refuses to expose business RPC. Caller (UI / log) reads `errorMessage`.
- */
 export type MasterKeyStatus = 'pending' | 'unlocked' | 'error';
 
 export interface IMasterKeyStateSnapshot {
@@ -47,12 +38,8 @@ export interface IMasterKeyStateSnapshot {
 const INITIAL_STATE: IMasterKeyStateSnapshot = { status: 'pending', errorMessage: null };
 
 /**
- * Verifier shape returned by `getAccessVerifier`. Stored in process memory only;
- * never persisted in the v1 design — restart re-derives from env / file.
- *
- * `salt` and `verifier` are 32 bytes each; the salt is fresh per process boot
- * so an attacker that ever got hold of an old verifier byte-stream cannot
- * mount an offline check against future logins.
+ * Memory-only; the salt is fresh per process boot so a leaked old verifier
+ * cannot be used offline against future logins.
  */
 export interface IAccessVerifier {
   readonly salt: Uint8Array;
@@ -62,39 +49,21 @@ export interface IAccessVerifier {
 export interface IMasterKeyHolderService {
   readonly state$: Observable<IMasterKeyStateSnapshot>;
 
-  /** Synchronous snapshot for non-reactive callers. */
   getState(): IMasterKeyStateSnapshot;
 
-  /**
-   * Run the boot-time master-password handshake:
-   *   1. Resolve plaintext password from masterPassword > env.
-   *   2. Derive master key (Argon2id with shared MASTER_KEY_DERIVATION params).
-   *   3. Derive sub-keys (auth / enc / index) with HKDF-SHA256.
-   *   4. Compute access verifier (independent Argon2id with a fresh per-boot salt).
-   *   5. Wipe the plaintext password buffer.
-   *   6. Flip state to `unlocked`.
-   * On failure flips state to `error` with a clear message.
-   */
   initialize(): Promise<void>;
 
-  /** Returns true once `unlocked`. Useful for guarding RPC procedures. */
   isUnlocked(): boolean;
 
-  /** Master key (32 bytes). Throws when not unlocked. */
+  /** Throws when not unlocked. */
   getMasterKey(): Uint8Array;
 
-  /** Sub-keys derived via HKDF (auth / enc / index). Throws when not unlocked. */
+  /** Throws when not unlocked. */
   getSubKeys(): { authKey: Uint8Array; encKey: Uint8Array; indexKey: Uint8Array };
 
-  /** Access verifier (salt + Argon2id hash). Throws when not unlocked. */
+  /** Throws when not unlocked. */
   getAccessVerifier(): IAccessVerifier;
 
-  /**
-   * Verify a candidate password supplied via the browser login endpoint.
-   * Constant-time on the digest comparison; the Argon2id call dwarfs any
-   * timing leak in a `=== `-style check anyway, but we still go through
-   * `timingSafeEqual` for hygiene.
-   */
   verifyAccess(candidate: string): Promise<boolean>;
 }
 
@@ -102,19 +71,9 @@ export const IMasterKeyHolderService = createIdentifier<IMasterKeyHolderService>
   'web-server.master-key-holder.service'
 );
 
-/**
- * Salt used to lift the deployer's password into a 32-byte master key. Single
- * tenant per termlnk-web instance, so no per-account separation is needed —
- * a fixed salt is fine for v1. The string is intentionally domain-tagged so
- * leaking it cannot speed up dictionary attacks against a different KDF use.
- */
+// Fixed salt is acceptable: one tenant per termlnk-web instance.
 const MASTER_KEY_FIXED_SALT = new TextEncoder().encode('termlnk-web/v1/master-key');
 
-/**
- * Domain tag for the access verifier KDF. Re-uses MASTER_KEY_DERIVATION
- * parameters (Argon2id m=64MiB t=3 p=4) so deriving + verifying are equally
- * GPU-resistant; the salt rolls per process boot.
- */
 const ACCESS_VERIFIER_DOMAIN = new TextEncoder().encode('termlnk-web/v1/access-verifier');
 
 const SALT_LEN = 32;
@@ -202,8 +161,7 @@ export class MasterKeyHolderService extends Disposable implements IMasterKeyHold
       this._logService.error(`[MasterKeyHolderService] initialize failed: ${message}`);
       throw err;
     } finally {
-      // Best-effort wipe of the JS string. V8 may have copied it elsewhere
-      // already, but we drop our own reference immediately.
+      // Best-effort only: V8 may hold other copies of the string.
       password = null;
     }
   }
@@ -234,10 +192,7 @@ export class MasterKeyHolderService extends Disposable implements IMasterKeyHold
     }
     const envName = cfg.masterPasswordEnv ?? 'TERMLNK_MASTER_PASSWORD';
 
-    // Docker/k8s secrets convention: `<ENV>_FILE` points at a mounted file
-    // (e.g. /run/secrets/master_password) so the password never lands in the
-    // container's environment or `docker inspect` output. Takes precedence over
-    // the inline env var when both are set.
+    // Docker/k8s secrets convention; takes precedence over the inline env var.
     const fromFile = await this._readPasswordFile(`${envName}_FILE`);
     if (fromFile) {
       return fromFile;
@@ -267,9 +222,7 @@ export class MasterKeyHolderService extends Disposable implements IMasterKeyHold
         `[MasterKeyHolderService] cannot read master password file "${filePath}" (from ${fileEnvName}): ${reason}`
       );
     }
-    // Strip UTF-8 BOM (silent corruption on Windows-edited secrets) and a single
-    // trailing newline (`echo > secret` adds one). Other whitespace could be a
-    // deliberate part of the passphrase, so preserve it.
+    // Strip only BOM and one trailing newline; other whitespace may be part of the passphrase.
     const password = raw.replace(/^\uFEFF/, '').replace(/\r?\n$/, '');
     if (password.length === 0) {
       throw new Error(
@@ -290,8 +243,7 @@ export class MasterKeyHolderService extends Disposable implements IMasterKeyHold
 
   private async _deriveAccessVerifier(password: string): Promise<IAccessVerifier> {
     const saltSeed = new Uint8Array(randomBytes(SALT_LEN));
-    // Mix in a domain tag so a leaked verifier cannot be cross-replayed against
-    // any other Argon2id usage in the system that might share salt material.
+    // Domain tag prevents cross-replay against other Argon2id uses sharing salt material.
     const salt = new Uint8Array(saltSeed.length + ACCESS_VERIFIER_DOMAIN.length);
     salt.set(saltSeed, 0);
     salt.set(ACCESS_VERIFIER_DOMAIN, saltSeed.length);

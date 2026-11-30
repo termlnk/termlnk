@@ -16,7 +16,7 @@
 import type { IConfigService, ILogService, LogLevel } from '@termlnk/core';
 import type { CollabInviteTokenRepository, ICollabInviteTokenEntity, ICollabInviteTokenEntityInsert } from '@termlnk/database';
 import type { ICollabInviteCreateInput, ICollabInviteTransportService, IDaemonKeypairService, IKeypair } from '@termlnk/shared-terminal';
-import { ConfigService, IConfigService as IConfigServiceId, Injector } from '@termlnk/core';
+import { ConfigService } from '@termlnk/core';
 import { SHARED_TERMINAL_PLUGIN_CONFIG_KEY, SharedTerminalRole } from '@termlnk/shared-terminal';
 import { firstValueFrom, skipWhile } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,10 +51,6 @@ class NoopLogService implements ILogService {
   setLogLevel(_level: LogLevel): void {}
 }
 
-/**
- * In-memory fake — exercises business behaviour (status transitions, refresh) without
- * spinning up better-sqlite3. The real repo's SQL semantics are Drizzle's responsibility.
- */
 class FakeCollabInviteTokenRepository {
   rows = new Map<string, ICollabInviteTokenEntity>();
 
@@ -158,9 +154,7 @@ function buildService(transport: ICollabInviteTransportService | undefined = und
   repo: FakeCollabInviteTokenRepository;
   config: IConfigService;
 } {
-  const injector = new Injector();
   const config = new ConfigService();
-  injector.add([IConfigServiceId, { useValue: config }]);
   config.setConfig(SHARED_TERMINAL_PLUGIN_CONFIG_KEY, {
     relayBaseUrl: 'wss://relay.example.test/v1/',
     inviteBaseUrl: 'https://invite.example.test',
@@ -178,7 +172,6 @@ function buildService(transport: ICollabInviteTransportService | undefined = und
   return { service, repo, config };
 }
 
-/** Wait for the next non-empty outstandingInvites emission after `op` runs. */
 async function awaitOutstanding(service: PairingService, expectedCount: number): Promise<void> {
   await firstValueFrom(
     service.outstandingInvites$.pipe(skipWhile((items) => items.length !== expectedCount))
@@ -251,7 +244,6 @@ describe('PairingService', () => {
     await service.revokeInvite(invite.inviteId);
     const revokedAt = (await repo.getById(invite.inviteId))?.revokedAt;
     await service.revokeInvite(invite.inviteId);
-    // Second revoke must not stamp a new revokedAt.
     expect((await repo.getById(invite.inviteId))?.revokedAt).toBe(revokedAt);
   });
 

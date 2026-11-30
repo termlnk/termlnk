@@ -13,8 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-// Public type surface for @termlnk/react-native-russh.
-
 export type TerminalType =
   | 'Vanilla'
   | 'Vt100'

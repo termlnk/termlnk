@@ -23,7 +23,6 @@ import { useThemeColors } from '../../theme/theme-provider';
 const AnimatedLine = Animated.createAnimatedComponent(Line);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-// ─── Layout constants ────────────────────────────────────────────────────
 const CANVAS_H = 120;
 const NODE_SIZE = 42;
 const FIREWALL_W = 34;
@@ -34,14 +33,13 @@ const RAIL_OFFSET = 3;
 const HOST_ANCHOR_X = 22;
 const HOST_EDGE_GAP = 12;
 
-// ─── Animation timing (matches desktop) ──────────────────────────────────
+// Animation timing matches desktop.
 const BLOCKED_DUR = 1200;
 const RAIL_DRAW_DUR = 600;
 const RAIL_START = BLOCKED_DUR;
 const ENTRANCE_TOTAL = RAIL_START + RAIL_DRAW_DUR * 2;
 const FLOW_SPEED = 150;
 
-// ─── Type-specific accent colors ─────────────────────────────────────────
 const ACCENT_COLORS: Record<PortForwardingType, string> = {
   local: '#61afef',
   remote: '#d19a66',
@@ -50,7 +48,6 @@ const ACCENT_COLORS: Record<PortForwardingType, string> = {
 
 const FIREWALL_COLOR = '#e06c75';
 
-// ─── Node definitions ────────────────────────────────────────────────────
 interface IDiagramNode {
   role: string;
   icon: 'smartphone' | 'firewall' | 'server' | 'cloud';
@@ -136,8 +133,6 @@ const FLOW_PATHS: Record<PortForwardingType, string[][]> = {
   ],
 };
 
-// ─── Geometry helpers ────────────────────────────────────────────────────
-
 function toPixels(pct: IPoint, w: number): IPoint {
   return { x: (pct.x / 100) * w, y: (pct.y / 100) * CANVAS_H };
 }
@@ -208,8 +203,6 @@ function buildFlowPoints(waypoints: string[], positions: Record<string, IPoint>,
   }
   return pts;
 }
-
-// ─── Icon renderer ───────────────────────────────────────────────────────
 
 function NodeIcon({ icon, color }: { icon: IDiagramNode['icon']; color: string }) {
   switch (icon) {
@@ -416,8 +409,6 @@ function DataFlowPath({ d, totalLen, delay, accentColor }: {
   );
 }
 
-// ─── Main component ──────────────────────────────────────────────────────
-
 interface IDiagramFigureProps {
   readonly type: PortForwardingType;
 }
@@ -444,7 +435,6 @@ export function DiagramFigure({ type }: IDiagramFigureProps) {
     >
       {canvasWidth > 0 && (
         <View style={{ width: canvasWidth, height: CANVAS_H + NODE_SIZE }}>
-          {/* SVG connections layer */}
           <Svg
             width={canvasWidth}
             height={CANVAS_H}
@@ -459,7 +449,6 @@ export function DiagramFigure({ type }: IDiagramFigureProps) {
             />
           </Svg>
 
-          {/* Node icons layer */}
           {nodes.map((node) => {
             const pos = POSITIONS[type][node.role];
             if (!pos) {

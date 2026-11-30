@@ -17,9 +17,6 @@ import type { IFrame, IFrameCodecService, ISharedKey } from '@termlnk/shared-ter
 import { FrameChannel, ISharedTerminalCryptoService, SHARED_TERMINAL_FRAME_PREFIX, SHARED_TERMINAL_FRAME_VERSION } from '@termlnk/shared-terminal';
 
 /**
- * Wire frame layout — see architecture §5.2 and the `IFrameCodecService`
- * header comment in the contract package.
- *
  * Plaintext (about to enter secretbox):
  *   ver(1) | ch(1) | flags(1) | seq(4 LE u32) | payload(N)   ← 7-byte header
  *
@@ -49,7 +46,6 @@ export class FrameCodecService implements IFrameCodecService {
     out[0] = SHARED_TERMINAL_FRAME_VERSION;
     out[1] = frame.channel;
     out[2] = frame.flags & 0xFF;
-    // 32-bit LE seq.
     out[3] = frame.seq & 0xFF;
     out[4] = (frame.seq >>> 8) & 0xFF;
     out[5] = (frame.seq >>> 16) & 0xFF;

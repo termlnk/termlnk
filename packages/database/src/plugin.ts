@@ -87,13 +87,8 @@ export class DatabasePlugin extends Plugin {
 
     const dependencies: Dependency[] = [
       [IDBAdaptorService, { useClass: dbAdaptor }],
-      // Default to the cross-platform fallback; apps/desktop/main overrides this with
-      // the keystore-backed envelope cipher via plugin config.
+      // apps/desktop/main overrides this with the keystore-backed envelope cipher.
       [ISecretCipherService, { useClass: LocalDerivedSecretCipher }],
-      // Auth-core's TokenStorageService persists tokens via IAuthKeyValueStorage. The
-      // database plugin owns this binding on Electron main / web server because we have
-      // ConfigRepository + SecretCipher already wired here. React Native binds an
-      // expo-secure-store adapter inside its own plugin chain.
       [IAuthKeyValueStorage, { useClass: ConfigRepoAuthKeyValueStorage }],
       [BackupRepository, { useClass: BackupRepository }],
       [ConfigRepository, { useClass: ConfigRepository }],
@@ -115,9 +110,7 @@ export class DatabasePlugin extends Plugin {
       [SyncRowMetaRepository, { useClass: SyncRowMetaRepository }],
       [TerminalSessionBackupRepository, { useClass: TerminalSessionBackupRepository }],
 
-      // Sync-engine repository contracts (@termlnk/sync) aliased to the Drizzle classes
-      // above via useExisting so the platform-agnostic engine injects interfaces while a
-      // single instance backs both the concrete-class token and the interface token.
+      // useExisting so a single instance backs both the concrete-class and interface tokens.
       [IBackupRepository, { useExisting: BackupRepository }],
       [ISyncConfigRepository, { useExisting: ConfigRepository }],
       [IHostSyncRepository, { useExisting: HostRepository }],

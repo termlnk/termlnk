@@ -61,19 +61,8 @@ export interface IPluginContextOptions {
 }
 
 /**
- * The plugin-facing context object. All APIs available to an extension hang
- * off `context` — there is no free-standing `termlnk.xxx` namespace.
- *
- * Every API slice is a thin adapter onto an existing host service; the
- * adapter adds extension-id scoping, logger prefixing, and automatic
- * disposable tracking. Every disposable returned from any API slice is
- * registered into the extension's `ExtensionDisposableScope`, so deactivation
- * reliably rolls back **all** host-side side-effects even if the extension
- * author forgot to track them manually.
- *
- * The legacy `subscriptions` array is preserved for Alma-style extensions
- * that prefer explicit push-based cleanup; disposables placed there are
- * cascaded through the scope on `dispose()` as well.
+ * Every disposable returned from any API slice is registered into the extension's
+ * `ExtensionDisposableScope`, so deactivation rolls back all host-side side-effects.
  */
 export class PluginContext implements IExtensionContext {
   readonly subscriptions: IDisposable[] = [];
@@ -139,10 +128,7 @@ export class PluginContext implements IExtensionContext {
     return createGatedAPI(raw, manifest, this._permissionService, this.extensionId);
   }
 
-  /**
-   * Expose the scope so the host (ExtensionHostService) can force-dispose
-   * in the rare case the extension's `dispose()` hangs or throws.
-   */
+  /** Exposed so the host can force-dispose if the extension's `dispose()` hangs or throws. */
   get scope(): ExtensionDisposableScope {
     return this._scope;
   }
@@ -153,8 +139,6 @@ export class PluginContext implements IExtensionContext {
     }
     this._disposed = true;
 
-    // Drain the legacy subscriptions array first so extension-authored
-    // resources (not returned from context APIs) also get cleaned up.
     for (const sub of this.subscriptions.splice(0)) {
       try {
         sub.dispose();
@@ -163,19 +147,12 @@ export class PluginContext implements IExtensionContext {
       }
     }
 
-    // Cascade all scope-tracked disposables.
     this._scope.dispose();
 
-    // Belt-and-suspenders: host-level registries that shard by extensionId
-    // should also be swept, in case anything slipped past the scope (e.g. a
-    // future API that forgot to call `scope.track`).
+    // Sweep extensionId-sharded host registries in case anything slipped past the scope.
     this._injector.get(IHookService).unregisterAllFor(this.extensionId);
     this._injector.get(IToolRegistryService).unregisterAllFor(this.extensionId);
   }
-
-  // ---------------------------------------------------------------------------
-  // Commands
-  // ---------------------------------------------------------------------------
 
   private _createCommandsAPI(): IPluginCommandsAPI {
     const injector = this._injector;
@@ -204,10 +181,6 @@ export class PluginContext implements IExtensionContext {
       },
     };
   }
-
-  // ---------------------------------------------------------------------------
-  // UI
-  // ---------------------------------------------------------------------------
 
   private _createUIAPI(): IPluginUIAPI {
     const injector = this._injector;
@@ -268,8 +241,7 @@ export class PluginContext implements IExtensionContext {
         });
         const progress: IProgress = {
           report: (_update) => {
-            // Notification payload is readonly; future work can surface progress
-            // via a dedicated host UI. For now we drop increments.
+            // Notification payload is readonly; progress increments are dropped.
           },
         };
         try {
@@ -295,9 +267,7 @@ export class PluginContext implements IExtensionContext {
 
       registerComponent(options: IComponentRegistration) {
         const partsService = injector.get(IUIPartsService);
-        // `IUIPartsService.registerComponent` receives a synchronous factory
-        // that returns a React component class; the extension contract uses
-        // `unknown` to stay framework-agnostic, so we funnel the cast here.
+        // The extension contract types `component` as `unknown` to stay framework-agnostic.
         type ReactLikeComponent = Parameters<typeof partsService.registerComponent>[1];
         const factory = options.component as ReactLikeComponent;
         return scope.track(partsService.registerComponent(options.part, factory));
@@ -305,19 +275,12 @@ export class PluginContext implements IExtensionContext {
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // Events / Hooks
-  // ---------------------------------------------------------------------------
-
   private _createEventsAPI(): IPluginEventsAPI {
     const injector = this._injector;
     const extensionId = this.extensionId;
     const scope = this._scope;
 
-    // `on` is overloaded in IPluginEventsAPI (strongly-typed ExtensionHookName
-    // variant + generic fallback). Implement via an untyped inner function
-    // and expose it through the overloaded interface via assertion — TS
-    // cannot infer variance across the two overloads otherwise.
+    // TS cannot infer variance across the two `on` overloads, so implement untyped and assert.
     const onImpl = (hookId: string, listener: (input: any, output: any) => void | Promise<void>, options?: { priority?: number }): IDisposable => {
       const hookService = injector.get(IHookService);
       return scope.track(hookService.on(hookId, listener as (input: unknown, output: unknown) => void | Promise<void>, { ...options, extensionId }));
@@ -331,10 +294,6 @@ export class PluginContext implements IExtensionContext {
       },
     };
   }
-
-  // ---------------------------------------------------------------------------
-  // Tools
-  // ---------------------------------------------------------------------------
 
   private _createToolsAPI(): IPluginToolsAPI {
     const injector = this._injector;
@@ -351,10 +310,6 @@ export class PluginContext implements IExtensionContext {
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // Providers (LLM providers contributed at runtime)
-  // ---------------------------------------------------------------------------
-
   private _createProvidersAPI(): IPluginProvidersAPI {
     const injector = this._injector;
     const extensionId = this.extensionId;
@@ -362,9 +317,7 @@ export class PluginContext implements IExtensionContext {
 
     return {
       register: (definition: IPluginProviderDefinition): IDisposable => {
-        // The provider registry lives in `@termlnk/agent-ui`; if the agent
-        // subsystem is absent (headless/tests) report the miss via the log
-        // stream and return a no-op disposable so extensions do not crash.
+        // Agent subsystem may be absent (headless/tests); return a no-op disposable.
         if (!injector.has(IProviderRegistryService)) {
           const logger = injector.get(ILogService);
           logger.warn(
@@ -378,10 +331,6 @@ export class PluginContext implements IExtensionContext {
       },
     };
   }
-
-  // ---------------------------------------------------------------------------
-  // Settings (namespaced: ext.<id>.<key>)
-  // ---------------------------------------------------------------------------
 
   private _createSettingsAPI(): IPluginSettingsAPI {
     const injector = this._injector;
@@ -413,10 +362,6 @@ export class PluginContext implements IExtensionContext {
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // Workspace (extension-scoped paths)
-  // ---------------------------------------------------------------------------
-
   private _createWorkspaceAPI(): IPluginWorkspaceAPI {
     const extensionPath = this.extensionPath;
     const storagePath = this._storagePath;
@@ -429,10 +374,6 @@ export class PluginContext implements IExtensionContext {
     };
   }
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 export function createExtensionLogger(extensionId: string, logService: ILogService): IExtensionLogger {
   const tag = `[ext:${extensionId}]`;

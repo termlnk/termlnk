@@ -21,12 +21,9 @@ import { Disposable, ILogService as ILogServiceId, Inject, Optional } from '@ter
 import { combineLatest, distinctUntilChanged } from 'rxjs';
 import { IMobileSyncService as IMobileSyncServiceId } from '../services/mobile-sync.service';
 
-// Mobile counterpart of sync-core's AuthSyncBridgeController. The desktop bridge lives in
-// @termlnk/sync-core and injects @termlnk/database's ConfigRepository (better-sqlite3) to
-// read persisted sync intent — neither is available under React Native, so mobile drives
-// the lightweight IMobileSyncService facade instead. Without this controller nothing calls
-// pull()/enable() on startup, so the vault renders an empty local DB until a screen happens
-// to trigger a manual pull.
+// Mobile counterpart of sync-core's AuthSyncBridgeController, whose ConfigRepository
+// (better-sqlite3) is unavailable under React Native. Without it nothing calls
+// pull()/enable() on startup.
 export class MobileAuthSyncBridgeController extends Disposable {
   // Field-declaration + body-assignment form avoids parameter-property syntax, which
   // babel-plugin-parameter-decorator cannot pair with parameter decorators.

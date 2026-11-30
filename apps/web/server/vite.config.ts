@@ -45,14 +45,8 @@ export default defineConfig({
   resolve: {
     conditions: ['node', 'import'],
     alias: [
-      // @xterm/headless and @xterm/addon-serialize ship both CJS and ESM
-      // bundles but their package.json "main" points at the CJS file (and
-      // @xterm/headless's "module" field even points at a path that doesn't
-      // exist). Vite's resolver picks CJS by default; under the SSR
-      // ModuleRunner, named imports against that CJS bundle fail because
-      // cjs-module-lexer can't statically see `module.exports.Terminal`
-      // (the IIFE assigns it at runtime). Bypass the broken metadata and
-      // point straight at the ESM build so ESM-to-ESM named imports work.
+      // Their package.json `main` points at CJS (and @xterm/headless's `module` path doesn't
+      // exist); named imports from that CJS fail under the SSR ModuleRunner, so use the ESM build.
       {
         find: /^@xterm\/headless$/,
         replacement: '@xterm/headless/lib-headless/xterm-headless.mjs',

@@ -61,12 +61,11 @@ export class AgentToolPermissionService extends Disposable implements IAgentTool
   }
 
   async guard(input: IGuardInput): Promise<IGuardResult> {
-    // D1 — User-initiated invokes bypass approval.
+    // User-initiated invokes bypass approval.
     if (input.userInitiated) {
       return { decision: 'allow', via: 'user' };
     }
 
-    // Pre-aborted signal short-circuits.
     if (input.signal?.aborted) {
       return { decision: 'deny', via: 'user', reason: 'Aborted before guard' };
     }
@@ -91,7 +90,6 @@ export class AgentToolPermissionService extends Disposable implements IAgentTool
       return { decision: 'deny', via: 'rule', reason: `Denied by rule: ${ruleLabel}` };
     }
 
-    // Risk evaluation + mode×risk matrix.
     const risk = this._riskService.assess(
       input.toolName,
       input.input,
@@ -106,7 +104,6 @@ export class AgentToolPermissionService extends Disposable implements IAgentTool
       return { decision: 'deny', via: 'mode', reason: `Denied by mode: ${mode}` };
     }
 
-    // ask → push request and wait for user response.
     return this._waitForUserDecision(input, risk);
   }
 
@@ -122,7 +119,6 @@ export class AgentToolPermissionService extends Disposable implements IAgentTool
     const request = current.find((r) => r.id === response.requestId);
     this._pendingRequests$.next(current.filter((r) => r.id !== response.requestId));
 
-    // Persist rule when scope is user/session.
     if (response.rule && response.scope !== 'once') {
       if (response.scope === 'user') {
         void this._ruleService.addUserRule(response.rule);

@@ -36,7 +36,6 @@ export default {
       simpleDescription: '调整 4 个关键颜色，快速自定义主题外观',
       uiColors: 'UI 颜色',
       syntaxColors: '语法颜色',
-      // 简单模式颜色
       colors: {
         background: '背景色',
         backgroundDesc: '主要背景颜色',
@@ -47,13 +46,11 @@ export default {
         border: '边框色',
         borderDesc: '分隔线、边框颜色',
       },
-      // UI 颜色组
       colorGroups: {
         neutral: '中性色',
         semantic: '语义色',
         ui: 'UI 专用',
       },
-      // base_30 颜色标签
       base30: {
         white: '白色',
         black: '黑色',
@@ -87,7 +84,6 @@ export default {
         pmenu_bg: '菜单背景',
         folder_bg: '文件夹背景',
       },
-      // base_16 颜色标签
       base16: {
         base00: '默认背景',
         base01: '浅背景',

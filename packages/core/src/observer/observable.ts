@@ -16,18 +16,14 @@
 import type { Observer as RxObserver, Subscription } from 'rxjs';
 import { Observable, Subject } from 'rxjs';
 
-/**
- * A class serves as a medium between the observable and its observers
- */
 export class EventState {
   /**
-   * An WorkBookObserver can set this property to true to prevent subsequent observers of being notified
+   * An observer can set this to true to prevent subsequent observers from being notified.
    */
   skipNextObservers = false;
 
   /**
-   * This will be populated with the return value of the last function that was executed.
-   * If it is the first function in the callback chain it will be the event data.
+   * Return value of the last executed observer; the event data before the first one runs.
    */
   lastReturnValue?: unknown;
 
@@ -39,7 +35,6 @@ export class EventState {
 }
 
 interface INotifyObserversReturn {
-  /** If the event has been handled by any event handler. */
   handled: boolean;
   lastReturnValue: unknown;
   stopPropagation: boolean;
@@ -52,9 +47,7 @@ export interface IEventObserver<T> extends Partial<RxObserver<[T, EventState]>> 
 }
 
 /**
- * This is a custom implementation of RxJS subject. It handles events on canvas elements.
- * In addition to the event, it also emits a state object that can be used to controls the
- * propagation of the event.
+ * A Subject that also emits an EventState to let prioritized observers control propagation.
  */
 export class EventSubject<T> extends Subject<[T, EventState]> {
   private _sortedObservers: IEventObserver<T>[] = [];

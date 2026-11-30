@@ -19,13 +19,7 @@ import type { ThemeMode } from './theme-resolver';
 import { createIdentifier } from '@termlnk/core';
 
 /**
- * Renderer-local service that owns the theme *mode* state (auto/dark/light)
- * and the two theme-slot preferences (dark slot / light slot). It fans in from
- * OS scheme + user prefs and pushes the resolved ITheme to IThemeService.
- *
- * Contract identifier lives in @termlnk/ui (no rpc-client / extension-ui
- * dependency); the concrete implementation lives in @termlnk/settings-ui,
- * which already owns the config-manager wiring.
+ * Implemented in @termlnk/settings-ui, which owns the config-manager wiring.
  */
 export interface IThemeModeService {
   readonly mode$: Observable<ThemeMode>;

@@ -60,18 +60,8 @@ interface IClientLiveness {
 }
 
 /**
- * Driver arbitration + client liveness reaper, extracted from PtyMultiplexer.
- *
- * Owns:
- *  - Per-session `IDriverState` (`driverId`, `lastHeartbeatAt`, `locked`)
- *  - Per-client `lastHeartbeatAt` (used for liveness eviction)
- *  - Two notification streams (`handovers$`, `reaped$`) so the mux can fan
- *    out the corresponding wire events (SessionEvent / Control frames) at
- *    its own seq counter.
- *
- * Pure state machine: this class does NOT touch the wire or any other service.
- * Callers (PtyMultiplexer) are responsible for translating state transitions
- * into outbound frames.
+ * Driver arbitration + client liveness reaper. Pure state machine: does NOT
+ * touch the wire; PtyMultiplexer translates `handovers$` / `reaped$` into frames.
  */
 export class DriverArbitrationService extends Disposable {
   private readonly _sessions = new Map<string, ISessionState>();
@@ -137,11 +127,7 @@ export class DriverArbitrationService extends Disposable {
     this._sessions.delete(sessionId);
   }
 
-  /**
-   * Returns an Observable of the per-session driver state. Empty for unknown
-   * session ids — matches the leniency the renderer relies on (see notes in
-   * the original pty-multiplexer.service.ts).
-   */
+  /** Empty for unknown session ids; the renderer relies on that leniency. */
   driverState$(sessionId: string): Observable<IDriverState> {
     const state = this._sessions.get(sessionId);
     if (!state) {
@@ -155,11 +141,6 @@ export class DriverArbitrationService extends Disposable {
     return state.subject.asObservable();
   }
 
-  /**
-   * Sync snapshot of the current driver state, or null if the session is not
-   * registered. Used by mux to compose `ISharedSession.driverId` without
-   * subscribing to its own observable.
-   */
   getDriverState(sessionId: string): IDriverState | null {
     return this._sessions.get(sessionId)?.subject.getValue() ?? null;
   }

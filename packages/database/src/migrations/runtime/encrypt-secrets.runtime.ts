@@ -26,9 +26,7 @@ import { isEncrypted } from '../../services/secret-cipher.service';
 import { encryptCredential, encryptIfNeeded, encryptMcpConfig, encryptProxy } from '../../services/secret-cipher/credential-masker';
 import { isLegacySafeStorageValue } from '../../services/secret-cipher/secret-payload';
 
-// Idempotent runtime migration: re-encrypt rows whose sensitive fields are still plaintext.
-// Runs outside a transaction so a single bad row cannot block the rest; safe to re-run on
-// every startup because the prefix probe (`isEncrypted`) skips already-encrypted values.
+// Runs outside a transaction so a single bad row cannot block the rest.
 export interface IEncryptSecretsResult {
   hostsEncrypted: number;
   hostsScanned: number;
@@ -59,9 +57,8 @@ export async function runEncryptSecretsRuntimeMigration(
     sanitized: 0,
   };
 
-  // Phase 1: clear fields encrypted with a stale key (e.g. hostname-derived key from a
-  // previous Docker container). The original plaintext is unrecoverable; clearing them
-  // lets the app serve rows without crashing and lets users re-enter credentials.
+  // Clear fields encrypted with a stale key (e.g. from a previous Docker container); the
+  // plaintext is unrecoverable and users must re-enter credentials.
   result.sanitized = await _sanitizeCorruptedFields(db, cipher);
 
   const hosts = await db.select().from(hostEntity);

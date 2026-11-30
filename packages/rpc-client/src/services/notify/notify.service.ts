@@ -20,10 +20,6 @@ import { Disposable, INotificationService, toDisposable } from '@termlnk/core';
 import { trpcSubscriptionToObservable } from '@termlnk/rpc';
 import { IRPCClientService } from '../rpc-client.service';
 
-/**
- * Client-side RPC notification bus.
- * Subscribes to tRPC notification streams and forwards to Core's INotificationService.
- */
 export class NotifyService extends Disposable implements INotifyService {
   notifications$: Observable<INotification[]>;
   unreadCount$: Observable<number>;
@@ -82,10 +78,6 @@ export class NotifyService extends Disposable implements INotifyService {
     return this._notificationService.getStats();
   }
 
-  /**
-   * Subscribe to server-side notification events via tRPC.
-   * Forwards received notifications to Core's INotificationService for UI display.
-   */
   private _subscribeToServerEvents(): void {
     const serverEvent$ = trpcSubscriptionToObservable<INotificationEvent>(
       (opts) => this._client.event$.subscribe(undefined, opts)

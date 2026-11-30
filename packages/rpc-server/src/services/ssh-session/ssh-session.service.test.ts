@@ -166,12 +166,13 @@ describe('SSHSessionService session lifecycle', () => {
 
     const sessionId = await service.createSession('host-1', { sessionId: 's-dup' });
     expect(sessionId).toBe('s-dup');
-    expect(service.getSession('s-dup')).toBeDefined();
+    const live = service.getSession('s-dup');
+    expect(live).toBeDefined();
 
     await expect(service.createSession('host-1', { sessionId: 's-dup' }))
       .rejects
       .toThrow('Session s-dup already exists');
-    expect(service.getSession('s-dup')).toBeDefined();
+    expect(service.getSession('s-dup')).toBe(live);
 
     service.dispose();
   });
@@ -200,7 +201,6 @@ describe('SSHSessionService session lifecycle', () => {
     const sessionId = await service.createSession('host-1', { sessionId: 's-1' });
     await flushMicrotasks();
 
-    // Chain build failed: exactly one release for the acquired socket
     expect(releaseSocket).toHaveBeenCalledTimes(1);
 
     // Retry without a chain: the old binding was already released, so the

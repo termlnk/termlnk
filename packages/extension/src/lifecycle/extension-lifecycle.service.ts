@@ -17,9 +17,6 @@ import type { ExtensionStatus } from '../models/extension-status';
 import { createIdentifier, Disposable } from '@termlnk/core';
 import { BehaviorSubject, distinctUntilChanged, filter, map, Observable, Subject } from 'rxjs';
 
-/**
- * Event payload emitted every time an extension changes status.
- */
 export interface IExtensionStatusChange {
   readonly extensionId: string;
   readonly previous: ExtensionStatus | undefined;
@@ -28,36 +25,21 @@ export interface IExtensionStatusChange {
 }
 
 /**
- * Tracks the live status of every extension known to the host. This service
- * is the single source of truth for "is extension X currently active?" and is
- * consumed by UI surfaces (extension explorer), the extension activator, and
- * contribution adapters that need to react to lifecycle events.
- *
- * Unlike `ILifecycleService` (which describes the *application* lifecycle in
- * fixed stages), this service describes *per-extension* state that can cycle
- * arbitrarily many times during one application session.
+ * Per-extension status; unlike `ILifecycleService`, it can cycle arbitrarily many
+ * times during one application session.
  */
 export interface IExtensionLifecycleService {
-  /**
-   * All known extension status entries. Emits the full map on subscribe and on
-   * every change — consumers can derive per-extension Observables via
-   * `watch(extensionId)` to avoid re-rendering on unrelated changes.
-   */
+  /** Emits the full map on subscribe and on every change; prefer `watch(extensionId)` to avoid unrelated re-renders. */
   readonly state$: Observable<ReadonlyMap<string, ExtensionStatus>>;
 
-  /**
-   * Granular status change stream; fires exactly once per transition.
-   */
+  /** Fires exactly once per transition. */
   readonly change$: Observable<IExtensionStatusChange>;
 
   getStatus(extensionId: string): ExtensionStatus | undefined;
   setStatus(extensionId: string, status: ExtensionStatus, error?: string): void;
   remove(extensionId: string): void;
 
-  /**
-   * Per-extension status stream filtered to `extensionId`. Emits the current
-   * status immediately on subscribe (if known) and on every subsequent change.
-   */
+  /** Emits the current status immediately on subscribe (if known). */
   watch(extensionId: string): Observable<ExtensionStatus>;
 }
 

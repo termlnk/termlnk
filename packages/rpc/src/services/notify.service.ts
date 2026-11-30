@@ -18,46 +18,21 @@ import type { Observable } from 'rxjs';
 import { createIdentifier } from '@termlnk/core';
 
 /**
- * RPC notification bus service.
- *
- * Server side: wraps Core's INotificationService, exposes observables for tRPC streaming.
- * Client side: subscribes to tRPC streams, forwards notifications to Core's INotificationService.
+ * Server side wraps Core's INotificationService for tRPC streaming; client side
+ * forwards tRPC streams into Core's INotificationService.
  */
 export interface INotifyService {
-  /** Stream of notification events (for tRPC subscription) */
   readonly notificationEvent$: Observable<INotificationEvent>;
-
-  /** Stream of all current notifications */
   readonly notifications$: Observable<INotification[]>;
-
-  /** Stream of unread count */
   readonly unreadCount$: Observable<number>;
-
-  /** Create a notification */
   notify(params: ICreateNotificationParams): INotification;
-
-  /** Mark a notification as read */
   markAsRead(id: string): void;
-
-  /** Mark all notifications as read */
   markAllAsRead(): void;
-
-  /** Mark all notifications in a group as read */
   markGroupAsRead(groupId: string): void;
-
-  /** Remove a notification */
   remove(id: string): void;
-
-  /** Clear all notifications */
   clearAll(): void;
-
-  /** Clear read notifications */
   clearRead(): void;
-
-  /** Get notifications with optional filter */
   getNotifications(filter?: INotificationFilter): INotification[];
-
-  /** Get notification statistics */
   getStats(): INotificationStats;
 }
 

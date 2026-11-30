@@ -28,10 +28,7 @@ export interface ILocales {
 type MergeLocalesInput = Record<string, any>;
 
 /**
- * Merges multiple locale objects into a single locale object.
- * It can accept either multiple locale objects as arguments or a single array of locale objects.
- * @param locales - An array of locale objects or multiple locale objects.
- * @returns A merged locale object containing all key-value pairs from the input locales.
+ * Accepts either multiple locale objects or a single array of them.
  */
 export function mergeLocales(...locales: (MergeLocalesInput | MergeLocalesInput[])[]): MergeLocalesInput {
   let mergedLocales: MergeLocalesInput[];

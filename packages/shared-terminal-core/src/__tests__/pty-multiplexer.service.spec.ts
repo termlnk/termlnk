@@ -53,9 +53,7 @@ function createSource(id: string, opts: { cols?: number; rows?: number } = {}): 
     output$: output$.asObservable(),
     resize$: resize$.asObservable(),
     write: (data) => { writes.push(data); },
-    // Mirror the real adapter contract: a successful resize on the underlying
-    // session emits on resize$ so the mux can update runtime + scrollback +
-    // broadcast through the single entry point in `register`.
+    // Mirrors the real adapter: a successful resize emits on resize$.
     resize: (cols, rows) => {
       resizes.push({ cols, rows });
       resize$.next({ cols, rows });
@@ -148,7 +146,6 @@ describe('PtyMultiplexerService', () => {
     output$.next(new TextEncoder().encode('hello '));
     output$.next(new TextEncoder().encode('world'));
 
-    // attach later — snapshot should contain the printed text within the ANSI replay sequence
     mux.attachClient('s1', 'clientA', SharedTerminalRole.CoPilot);
     const snap = await mux.snapshot('s1');
     expect(snap.serialized).toContain('hello world');
@@ -162,9 +159,7 @@ describe('PtyMultiplexerService', () => {
 
     mux.attachClient('s1', 'clientA', SharedTerminalRole.CoPilot, 'Alice');
 
-    // attach now emits multiple unicast SessionEvent frames (snapshot,
-    // input_policy). Locate the snapshot explicitly so the assertion does
-    // not depend on whichever happens to be flushed first.
+    // Attach emits several unicast SessionEvents; don't depend on flush order.
     const snapshotFrame = await waitFor(() => outbound.find((f) => {
       if (f.target !== 'clientA' || f.frame.channel !== FrameChannel.SessionEvent) {
         return false;
@@ -179,9 +174,7 @@ describe('PtyMultiplexerService', () => {
   });
 
   it('only driver clientId can write stdin to PTY; others are ignored', () => {
-    const { source } = createSource('s1');
     const ts = createSource('s1');
-    Object.assign(source, ts.source);
     mux.register(ts.source);
     mux.attachClient('s1', 'driver', SharedTerminalRole.CoPilot);
     mux.attachClient('s1', 'observer', SharedTerminalRole.Observer);
@@ -274,7 +267,6 @@ describe('PtyMultiplexerService', () => {
 
     mux.handleInbound('s1', 'b', controlFrame({ type: 'driver_request' }));
 
-    // No handover event should leave the daemon — driver stays unset.
     const handover = outbound.find((f) => {
       if (f.frame.channel !== FrameChannel.SessionEvent) {
         return false;
@@ -359,23 +351,14 @@ describe('PtyMultiplexerService', () => {
     expect(participants.map((p) => p.connectionId)).toEqual(['b']);
   });
 
-  it('resize from driver propagates to PTY source', () => {
-    const ts = createSource('s1');
-    mux.register(ts.source);
-    mux.attachClient('s1', 'a', SharedTerminalRole.CoPilot);
-    mux.setDriver('s1', 'a');
-
-    mux.handleInbound('s1', 'a', controlFrame({ type: 'resize', cols: 100, rows: 30 }));
-    expect(ts.resizes).toEqual([{ cols: 100, rows: 30 }]);
-  });
-
-  it('resize from driver also updates headless session size in snapshot', async () => {
+  it('resize from driver propagates to PTY source and headless session size', async () => {
     const ts = createSource('s1');
     mux.register(ts.source);
     mux.attachClient('s1', 'a', SharedTerminalRole.CoPilot);
     mux.setDriver('s1', 'a');
 
     mux.handleInbound('s1', 'a', controlFrame({ type: 'resize', cols: 120, rows: 40 }));
+    expect(ts.resizes).toEqual([{ cols: 120, rows: 40 }]);
 
     const snap = await mux.snapshot('s1');
     expect(snap.cols).toBe(120);

@@ -20,13 +20,7 @@ import { BehaviorSubject, debounceTime, map, Observable, ReplaySubject, take, ta
 type CallbackFn<T extends readonly unknown[]> = (cb: (...args: T) => void) => IDisposable;
 
 /**
- * Creates an observable from a callback function.
- *
- * @param callback The callback function that will be called when the observable is subscribed to. **Please not that the
- * if the callback function has `this` context, it will be lost when the callback is called. So you probably
- * should bind the callback to the correct context.**
- *
- * @returns The observable that will emit when the callback function gets called.
+ * The callback's `this` context is lost when it is called, so bind it first.
  */
 export function fromCallback<T extends readonly unknown[]>(callback: CallbackFn<T>): Observable<T> {
   return new Observable((subscriber) => {
@@ -36,15 +30,14 @@ export function fromCallback<T extends readonly unknown[]>(callback: CallbackFn<
 }
 
 /**
- * An operator that would complete the stream once a condition is met. Consider it as a shortcut of `takeUntil`.
+ * Completes the stream once a condition is met, emitting the matching value.
  */
 export function takeAfter<T>(callback: (value: T) => boolean) {
   return function completeAfter(source: Observable<T>) {
     return new Observable<T>((subscriber) => {
-      // Return the source subscription as the teardown so the source gets
-      // unsubscribed on downstream unsubscribe, complete and error alike.
-      // RxJS runs the teardown immediately if the subscriber is already
-      // closed (e.g. the condition matched on a synchronous source).
+      // Returning the source subscription as teardown unsubscribes the source on
+      // downstream unsubscribe, complete and error; RxJS runs it immediately if
+      // the subscriber is already closed (e.g. a synchronous source matched).
       return source.subscribe({
         next: (v) => {
           subscriber.next(v);

@@ -66,9 +66,7 @@ export class SQLiteAdaptor extends Disposable implements IDBAdaptorService {
     this._sqlite = new BetterSqlite3(this._options.filename);
     this._sqlite.pragma('journal_mode = WAL');
     this._sqlite.pragma('foreign_keys = ON');
-    // Brand-new databases adopt this immediately (must be set before any table is
-    // created); legacy databases keep auto_vacuum=NONE until the next VACUUM
-    // rewrites the file per the configured mode.
+    // Only applies to new databases; legacy ones switch on the next VACUUM.
     this._sqlite.pragma('auto_vacuum = INCREMENTAL');
 
     this._db = drizzle({
@@ -108,12 +106,8 @@ export class SQLiteAdaptor extends Disposable implements IDBAdaptorService {
     }
   }
 
-  // Reclaim space when the SQLite freelist has grown disproportionate to live
-  // data. Without this, deleting rows or recreating large blobs (e.g. the
-  // singleton terminal_session_backup row) leaves freelist pages behind that
-  // never shrink the file. Threshold guards against pointless VACUUMs on small
-  // or healthy databases — VACUUM rewrites the whole file and needs up to 2x
-  // disk space.
+  // Threshold guards against pointless VACUUMs: VACUUM rewrites the whole file and needs up to
+  // 2x disk space.
   private _compactIfBloated(): void {
     const sqlite = this._sqlite;
     if (!sqlite) {
@@ -147,8 +141,6 @@ export class SQLiteAdaptor extends Disposable implements IDBAdaptorService {
 
     const startedAt = Date.now();
     try {
-      // VACUUM honors the auto_vacuum pragma set above, so legacy
-      // auto_vacuum=NONE databases are flipped to INCREMENTAL on the same pass.
       sqlite.exec('VACUUM');
       this._logService?.log(`[SQLiteAdaptor] VACUUM finished in ${Date.now() - startedAt}ms.`);
     } catch (error) {

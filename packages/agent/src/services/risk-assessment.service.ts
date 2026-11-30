@@ -30,12 +30,9 @@ export interface IRiskAssessment {
 
 export interface IRiskAssessmentService {
   /**
-   * Evaluates risk based on tool metadata + input.
-   *
-   * Strategy:
    *  - termlnk_terminal_run: per-command evaluation (preserves SSH critical-command rule)
    *  - other built-in: isDestructive ? dangerous : isReadOnly ? safe : caution
-   *  - mcp_*: trusts user configuration → safe by default (Q5=C decision)
+   *  - mcp_*: trusts user configuration → safe by default
    *  - skill_*: caution by default
    */
   assess(
@@ -45,10 +42,9 @@ export interface IRiskAssessmentService {
     metadata?: IGuardMetadata
   ): IRiskAssessment;
 
-  /** True when the tool is read-only (used by plan-mode). */
+  /** Used by plan-mode. */
   isReadOnly(toolName: string, category: AgentToolCategory, metadata?: IGuardMetadata): boolean;
 
-  /** Generates "Allow always" suggestion list for a given call. */
   generateSuggestedRules(
     toolName: string,
     input: unknown,

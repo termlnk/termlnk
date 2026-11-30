@@ -14,19 +14,8 @@
  */
 
 /**
- * Build a loadable module URL for an extension-contributed JS file.
- *
- * The renderer dynamic-imports extension code directly; the main process
- * registers a `termlnk-ext://` protocol that reads files from the extension's
- * installed or dev directory. Packing into a URL keeps the extension system
- * decoupled from the absolute filesystem layout and works identically in dev
- * mode and in packaged builds.
- *
- * Examples:
- *   resolveExtensionModuleUrl('foo.bar', './dist/index.js')
- *     → 'termlnk-ext://foo.bar/dist/index.js'
- *   resolveExtensionModuleUrl('foo.bar', 'views/panel.js')
- *     → 'termlnk-ext://foo.bar/views/panel.js'
+ * The main process registers a `termlnk-ext://` protocol that reads files from the
+ * extension's installed or dev directory, so dev and packaged builds behave identically.
  */
 export function resolveExtensionModuleUrl(extensionId: string, relativePath: string): string {
   const trimmed = relativePath

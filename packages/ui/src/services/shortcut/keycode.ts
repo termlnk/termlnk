@@ -170,7 +170,6 @@ export const KeyCodeToChar: { [key: number]: string } = {
   [KeyCode.BACK_SLASH]: '\\',
 };
 
-/** Define meta key numbers. */
 export enum MetaKeys {
   SHIFT = 1 << 10,
     /** Option key on MacOS. Alt key on other systems. */

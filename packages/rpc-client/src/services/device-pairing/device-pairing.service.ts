@@ -20,11 +20,6 @@ import { trpcSubscriptionToObservable } from '@termlnk/rpc';
 import { shareReplay } from 'rxjs';
 import { IRPCClientService } from '../rpc-client.service';
 
-/**
- * Renderer-side facade over the tRPC `devicePairing` router. Same-account
- * cross-device shared session discovery — the renderer-side "From other
- * devices" list reads this.
- */
 export class DevicePairingService extends Disposable implements IDevicePairingService {
   constructor(
     @IRPCClientService private readonly _rpcClientService: IRPCClientService

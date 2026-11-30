@@ -209,7 +209,6 @@ describe('BackupService', () => {
     expect(summary.mode).toBe('replace');
     expect(bed.backupRepo.imported).not.toBeNull();
     expect(bed.backupRepo.imported!.mode).toBe('replace');
-    // Snapshot should round-trip lossless through JSON
     expect(bed.backupRepo.imported!.snapshot).toEqual(original);
   }, 60_000);
 
@@ -230,7 +229,6 @@ describe('BackupService', () => {
     bed.backupRepo.exported = makeSampleSnapshot();
     const { payload } = await bed.service.exportEncryptedBackup();
 
-    // Flip a bit in the inner ciphertext (after tmbak1: + tmsync1: + nonce)
     const tampered = new Uint8Array(payload);
     const tamperOffset = PREFIX_BYTES.length + 'tmsync1:'.length + 24; // skip both prefixes + nonce
     tampered[tamperOffset] ^= 0x01;
@@ -243,7 +241,6 @@ describe('BackupService', () => {
     bed.backupRepo.exported = makeSampleSnapshot();
     const { payload } = await bed.service.exportEncryptedBackup();
 
-    // Re-derive with a different password
     await bed.masterKeyService.activate(await bed.masterKeyService.derive('different-pw', { email: TEST_EMAIL, saltB64: TEST_SALT_B64 }));
 
     await expect(bed.service.importEncryptedBackup(payload, 'replace')).rejects.toThrow();
@@ -263,7 +260,7 @@ describe('BackupService', () => {
     bed.backupRepo.exported = makeEmptySnapshot();
     const { payload } = await bed.service.exportEncryptedBackup();
 
-    // The fake repo doesn't enforce mode; assert the service forwards mode unmodified
+    // The fake repo doesn't enforce mode; assert the service forwards it unmodified.
     const summary = await bed.service.importEncryptedBackup(payload, 'merge');
     expect(summary.mode).toBe('merge');
     expect(bed.backupRepo.imported!.mode).toBe('merge');

@@ -76,7 +76,6 @@ export function ColorSchemeTab() {
 
   return (
     <div className="tm:flex tm:flex-col tm:gap-6">
-      {/* Mode selector */}
       <Card>
         <CardHeader>
           <h3 className="tm:text-base tm:font-semibold tm:text-white">
@@ -109,7 +108,6 @@ export function ColorSchemeTab() {
         </CardHeader>
       </Card>
 
-      {/* Dark themes */}
       <Card className="tm:gap-0 tm:py-0">
         <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
           <div className="tm:flex tm:items-center tm:gap-2">
@@ -131,7 +129,6 @@ export function ColorSchemeTab() {
         </CardContent>
       </Card>
 
-      {/* Light themes */}
       <Card className="tm:gap-0 tm:py-0">
         <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
           <div className="tm:flex tm:items-center tm:gap-2">

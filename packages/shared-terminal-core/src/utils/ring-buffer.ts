@@ -14,23 +14,8 @@
  */
 
 /**
- * Byte-level ring buffer — `PtyMultiplexer` uses it to retain raw scrollback.
- *
- * See cloud-sync-architecture.md §5.3 / legacy spec D9 (2 MiB ring buffer).
- *
- * Responsibilities:
- * - Accept PTY output bytes in O(n) writes; old bytes are overwritten once
- *   `capacity` is exceeded.
- * - `snapshot()` returns all currently-retained bytes in chronological order
- *   (oldest → newest).
- * - Complements xterm-headless serialize: serialize emits "semantic state"
- *   (cursor, SGR); the ring buffer emits the raw byte stream. On attach, a
- *   client can restore the visual state from serialize and replay the most
- *   recent N KB of output from raw bytes.
- *
- * Out of scope:
- * - Line-aware truncation — the buffer counts in bytes.
- * - Concurrency. Used single-threaded in the main process.
+ * Byte-level ring buffer retaining raw PTY scrollback; complements the
+ * semantic xterm-headless state. Counts bytes, not lines.
  */
 export class RingBuffer {
   private readonly _buffer: Uint8Array;
@@ -70,7 +55,6 @@ export class RingBuffer {
 
     const headroom = this.capacity - this._writePos;
     if (data.length <= headroom) {
-      // No wrap needed.
       this._buffer.set(data, this._writePos);
       this._writePos = (this._writePos + data.length) % this.capacity;
     } else {
@@ -83,10 +67,7 @@ export class RingBuffer {
     this._length = Math.min(this._length + data.length, this.capacity);
   }
 
-  /**
-   * Return all retained bytes (oldest → newest). The result is a freshly
-   * allocated copy; callers may hold on to it safely.
-   */
+  /** Oldest → newest, as a fresh copy. */
   snapshot(): Uint8Array {
     if (this._length === 0) {
       return new Uint8Array(0);

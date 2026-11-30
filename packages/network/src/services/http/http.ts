@@ -19,11 +19,7 @@ export const SuccessStatusCodeLowerBound = 200;
 
 export const ErrorStatusCodeLowerBound = 300;
 
-/**
- * Http status codes.
- *
- * https://www.iana.org/assignments/http-status-codes/http-status-codes.xhtml
- */
+/** https://www.iana.org/assignments/http-status-codes/http-status-codes.xhtml */
 export enum HTTPStatusCode {
   Continue = 100,
   SwitchingProtocols = 101,

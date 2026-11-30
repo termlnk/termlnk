@@ -17,15 +17,8 @@ import type { IConfirmVariant } from '@termlnk/design';
 import type { ICustomWrapperProps } from '../custom-wrapper';
 
 /**
- * Wire-format for a confirm dialog parameter. Wraps the design package's
- * `IConfirmProps` so that `title` and `description` can carry locale keys —
- * `ConfirmPart` resolves them via CustomWrapper, the same way `DialogPart`
- * does for dialogs. Keeps the design component locale-free.
- *
- * For interpolated strings (e.g. `'Foo {0}'`), call `localeService.t(key, …)`
- * at the caller and pass the resolved string as `{ title: '<resolved>' }` —
- * the unresolved string falls through CustomWrapper unchanged (see how
- * `LocaleService.t` returns the key when no match is found).
+ * `title` and `description` may be locale keys. For interpolated strings, resolve with
+ * `localeService.t(key, …)` at the caller and pass the result.
  */
 export interface IConfirmPartOptions {
   id: string;
@@ -39,8 +32,7 @@ export interface IConfirmPartOptions {
   confirmVariant?: IConfirmVariant;
 
   /**
-   * Controlled visibility. The service flips this when `confirm()` / `open()`
-   * resolves — call sites should leave it unset.
+   * Set by the service; call sites should leave it unset.
    */
   visible?: boolean;
 

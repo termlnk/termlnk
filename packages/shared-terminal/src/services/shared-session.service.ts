@@ -33,11 +33,6 @@ export interface IShareableSession {
   readonly inputPolicy: ISharedSessionInputPolicy | null;
 }
 
-/**
- * Options accepted by `shareSshSession` / `sharePtySession`. Kept as an
- * interface so the binding stays a session-level decision and new toggles
- * (recording, banner text, ...) can land without breaking existing callers.
- */
 export interface IShareSessionOptions {
   /** Defaults to `allow-input` when omitted. */
   readonly inputPolicy?: ISharedSessionInputPolicy;
@@ -47,10 +42,6 @@ export interface IShareSessionOptions {
  * Owner-side control plane: which local sessions are being broadcast, who has
  * joined them, and which joiner holds the keyboard. Renderer code uses this to
  * render the MultiplayerControl popover and to forward title updates.
- *
- * One contract, two implementations — main process implements against
- * PtyMultiplexer + ShareSession services; renderer routes each call through
- * the matching tRPC procedure.
  */
 export interface ISharedSessionService {
   // Currently broadcast sessions (as seen by the daemon)
@@ -72,11 +63,7 @@ export interface ISharedSessionService {
   sharePtySession(sessionId: string, options?: IShareSessionOptions): Promise<void>;
   stopSharing(sessionId: string): Promise<void>;
 
-  /**
-   * Renderer-driven title sync. When the owner-side terminal tab title changes
-   * (e.g. OSC update), the renderer forwards the new title here; the daemon
-   * pushes a session_metadata SessionEvent to every joiner.
-   */
+  /** Owner tab title changes are forwarded here and pushed to joiners as session_metadata. */
   setSessionTitle(sessionId: string, title: string): Promise<void>;
 }
 

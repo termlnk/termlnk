@@ -24,12 +24,9 @@ import { createIdentifier } from '@termlnk/core';
  *     base64url-encoded plaintext wrapped by ISecretCipherService (`tmenc1:` prefix).
  *   - public key: stored unencrypted (it's intended for invitees to see).
  *
- * Lazy semantics: the first call to `getOrCreate()` triggers a keygen + persist.
- * Subsequent reads come from an in-memory cache. The service is renderer-aware
- * via DI but only the main process is expected to instantiate it (better-sqlite3).
+ * Keygen is lazy on first `getOrCreate()`. Main process only (better-sqlite3).
  */
 export interface IDaemonKeypairService {
-  /** Generate the keypair on first use; reuse persisted bytes on subsequent calls. */
   getOrCreate(): Promise<IKeypair>;
 
   /** Just the public half — safe to expose anywhere (including the renderer). */

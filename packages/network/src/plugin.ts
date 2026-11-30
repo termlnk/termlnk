@@ -33,7 +33,6 @@ export class NetworkPlugin extends Plugin {
   ) {
     super();
 
-    // Manage the plugin configuration.
     const { ...rest } = merge(
       {},
       defaultPluginConfig,
@@ -61,10 +60,6 @@ export class NetworkPlugin extends Plugin {
     registerDependencies(this._injector, mergeOverrideWithDependencies([
       [HTTPService],
       [IHTTPImplementation, { useClass: impl }],
-      // DefaultFetchProvider forwards to globalThis.fetch. Node-only deployers
-      // (electron main, web-server) override IFetchProvider via NetworkPlugin's
-      // override config to inject a proxy-aware fetch implementation without
-      // pulling undici / socks into this package.
       [IFetchProvider, { useClass: DefaultFetchProvider }],
     ], this._config?.override));
   }

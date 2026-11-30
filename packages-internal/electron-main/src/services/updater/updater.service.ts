@@ -168,19 +168,7 @@ export class UpdaterService extends Disposable implements IUpdaterService {
     return best.info;
   }
 
-  // ---------------------------------------------------------------------------
-  // Channel orchestration
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Query each channel sequentially and return the candidate with the highest
-   * semver version (per `semver.gt`). Returns `null` if no channel surfaces a
-   * newer version than `currentVersion`.
-   *
-   * Version algebra (prerelease ordering, cross-channel compare, etc.) is
-   * delegated to the `semver` package — the same one electron-updater uses
-   * internally — so this service never hand-rolls version comparisons.
-   */
+  /** Returns the highest-semver candidate newer than `currentVersion`, or `null`. */
   private async _pickBestAcrossChannels(
     channels: string[],
     currentVersion: string
@@ -203,11 +191,7 @@ export class UpdaterService extends Disposable implements IUpdaterService {
     }
   }
 
-  /**
-   * Fetch a single channel's manifest and return a candidate iff its version
-   * is strictly greater than `currentVersion`. Errors (network, 404, invalid
-   * yml) are swallowed so one missing channel cannot break the other.
-   */
+  /** Errors (network, 404, invalid yml) are swallowed so one missing channel cannot break the other. */
   private async _checkChannel(channel: string, currentVersion: string): Promise<IUpdateCandidate | null> {
     this._setChannel(channel);
     try {
@@ -231,19 +215,13 @@ export class UpdaterService extends Disposable implements IUpdaterService {
   }
 
   /**
-   * Point electron-updater at `channel`. Setting `channel` via the setter
-   * implicitly flips `allowDowngrade` to `true` (see AppUpdater.ts upstream);
-   * we force it back to `false` so beta users are never silently rolled back
-   * to an older stable than they are currently running.
+   * The `channel` setter implicitly flips `allowDowngrade` to `true`; force it back so
+   * beta users are never silently rolled back to an older stable.
    */
   private _setChannel(channel: string): void {
     autoUpdater.channel = channel;
     autoUpdater.allowDowngrade = false;
   }
-
-  // ---------------------------------------------------------------------------
-  // Lifecycle
-  // ---------------------------------------------------------------------------
 
   private _startAutoCheck(): void {
     if (!app.isPackaged) {
@@ -259,10 +237,6 @@ export class UpdaterService extends Disposable implements IUpdaterService {
       ).subscribe()
     );
   }
-
-  // ---------------------------------------------------------------------------
-  // Download cache hygiene
-  // ---------------------------------------------------------------------------
 
   /** Mirrors electron-updater's `getAppCacheDir()`; Electron typings dropped `'cache'` from PathName so we resolve manually. */
   private _getPendingCacheDir(): string {
@@ -376,24 +350,7 @@ export class UpdaterService extends Disposable implements IUpdaterService {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Pure helpers (no DI, stateless, unit-testable)
-// ---------------------------------------------------------------------------
-
-/**
- * Extract the prerelease channel name from a semver string.
- *
- * Delegates to `semver.prerelease()` so behavior matches electron-updater's
- * own `hasPrereleaseComponents()` check. Returns `null` for stable releases,
- * and the first identifier (e.g. `"beta"`, `"alpha"`) otherwise.
- *
- * Examples:
- *   "0.0.1-beta.0"  -> "beta"
- *   "1.0.0-rc.1"    -> "rc"
- *   "1.0.0"         -> null
- *   "0.0.0"         -> null
- *   "invalid"       -> null
- */
+/** First prerelease identifier (e.g. "0.0.1-beta.0" -> "beta"), or `null` for stable/invalid versions. */
 function extractPrereleaseChannel(version: string): string | null {
   const parts = semverPrerelease(version);
   if (!parts || parts.length === 0) {

@@ -27,6 +27,5 @@ export class SidebarService extends Disposable {
   }
 
   private _init() {
-    // this.disposeWithMe(this._componentManagerService.register(''));
   }
 }

@@ -19,15 +19,7 @@ import type { z } from 'zod';
 import { contributedMenusSchema } from '@termlnk/extension';
 import { IMenuManagerService, MenuItemType } from '@termlnk/ui';
 
-/**
- * `menus` contribution point.
- *
- * Each top-level key is a menu position (matches `MenuPosition` on the host)
- * and its value is an array of items that should appear there. The point
- * translates the declarative spec into a `MenuSchemaType` and calls
- * `mergeMenu()` — the disposable returned by the menu manager performs the
- * exact rollback when this extension deactivates.
- */
+/** Each top-level key is a menu position (matches `MenuPosition` on the host). */
 export class MenusPoint implements IContributionPoint<Record<string, IContributedMenuItem[]>> {
   readonly name = 'menus';
   readonly schema: z.ZodType<Record<string, IContributedMenuItem[]>> = contributedMenusSchema;

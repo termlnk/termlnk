@@ -20,14 +20,7 @@ import { trpcSubscriptionToObservable } from '@termlnk/rpc';
 import { shareReplay } from 'rxjs';
 import { IRPCClientService } from '../rpc-client.service';
 
-/**
- * Renderer-side facade over the tRPC `sharedSession` router.
- *
- * Owner control plane — sessions / participants / driver arbitration / share
- * lifecycle / title sync. Global Observable streams use shareReplay(1) so the
- * MultiplayerControl popover + TitleSync controller don't open redundant tRPC
- * subscriptions for the same datastream.
- */
+/** Global streams use shareReplay(1) so multiple consumers don't open redundant tRPC subscriptions. */
 export class SharedSessionService extends Disposable implements ISharedSessionService {
   constructor(
     @IRPCClientService private readonly _rpcClientService: IRPCClientService

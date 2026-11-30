@@ -22,12 +22,7 @@ import { createIdentifier } from '@termlnk/core';
  * OS-level blocker via reference counting across `acquire()` calls.
  */
 export interface IKeepAwakeService {
-  /**
-   * Acquire a hold to keep the display awake. Reference-counted: the OS
-   * blocker stays active until every returned handle is disposed.
-   *
-   * @param reason Debug label included in log output.
-   */
+  /** @param reason Debug label included in log output. */
   acquire(reason: string): IDisposable;
 }
 

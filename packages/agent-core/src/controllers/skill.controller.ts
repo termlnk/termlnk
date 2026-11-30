@@ -28,7 +28,6 @@ export class SkillController extends Disposable {
 
   private async _initialize(): Promise<void> {
     try {
-      // Discover and refresh state
       // Bundled skills sync is handled by bootstrap before plugin init
       await this._stateService.refresh();
 

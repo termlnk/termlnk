@@ -33,8 +33,5 @@ export interface IRender {
    */
   deactivate(): void;
 
-  /**
-   * Activate the render unit, means the render unit would be updated and rendered.
-   */
   activate(): void;
 }

@@ -34,12 +34,6 @@ interface IQueuedSetter {
   readonly reject: (err: Error) => void;
 }
 
-/**
- * Owns theme mode + dual-slot preferences, resolves the effective theme from
- * (mode, OS scheme, dark slot, light slot), and pushes it through
- * IThemeService. Persistence goes through IConfigManagerService with explicit
- * failure surfacing (INotificationService) — no silent catch.
- */
 export class ThemeModeService extends Disposable implements IThemeModeService {
   private readonly _mode$ = new BehaviorSubject<ThemeMode>('auto');
   readonly mode$: Observable<ThemeMode> = this._mode$.asObservable();
@@ -186,13 +180,8 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
   }
 
   /**
-   * Read persisted preferences, merge with legacy fields, seed subjects, then
-   * wire the effective-theme subscription. Order matters:
-   *   1) update BehaviorSubjects synchronously with resolved values
-   *   2) skip setTheme if the current IThemeService.currentTheme is already
-   *      the resolved theme (boot config already seeded Core with it)
-   *   3) subscribe effectiveTheme$ -> IThemeService.setTheme
-   *   4) flip _initialized and flush queued setters
+   * Order matters: seed subjects, skip setTheme if boot config already applied the theme,
+   * subscribe effectiveTheme$, then flip _initialized and flush queued setters.
    */
   private async _initFromConfig(): Promise<void> {
     try {
@@ -233,7 +222,6 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
       await this._flushPending();
     } catch (err) {
       this._logService.error('[ThemeModeService]', 'initFromConfig failed', err);
-      // Even on failure, unblock queued setters with an error so callers see it.
       this._initialized = true;
       this._initResolve();
       for (const pending of this._pendingSetters.splice(0)) {
@@ -258,8 +246,7 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
   }
 
   private _migrateAndFill(stored: IStoredPreferences): IResolvedPreferences {
-    // Priority (per plan): new fields > ui.config.theme (legacy) > localStorage['ui-theme'].
-    // Idempotency: any new field present => already migrated; do NOT let legacy overwrite.
+    // Any new field present means already migrated: legacy must not overwrite.
 
     const hasAnyNewField = stored.mode !== null || stored.darkThemeName !== null || stored.lightThemeName !== null;
 
@@ -268,8 +255,6 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
     let lightName = stored.lightThemeName ?? DEFAULT_LIGHT_THEME_NAME;
 
     if (hasAnyNewField) {
-      // Validate stored values; fall back with a warn (once per boot) if the
-      // stored theme is missing OR wrong type for its slot.
       if (stored.darkThemeName !== null) {
         darkName = this._validateSlot(stored.darkThemeName, 'dark', DEFAULT_DARK_THEME_NAME);
       }
@@ -283,7 +268,6 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
       return { mode, darkThemeName: darkName, lightThemeName: lightName };
     }
 
-    // No new fields — attempt legacy migration.
     if (stored.legacyTheme) {
       const legacy = this._themeRegistry.resolveTheme(stored.legacyTheme);
       if (legacy) {
@@ -331,17 +315,13 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
     if (theme) {
       return theme;
     }
-    // Stored slot unavailable (e.g. extension theme disabled). Fall back
-    // WITHOUT overwriting the stored slot — extension re-activation will
-    // pick up the sticky preference.
+    // Do not overwrite the stored slot: extension re-activation picks up the sticky preference.
     const fallbackName = scheme === 'dark' ? DEFAULT_DARK_THEME_NAME : DEFAULT_LIGHT_THEME_NAME;
     return this._themeRegistry.resolveTheme(fallbackName);
   }
 
   /**
-   * Write back only the fields that were missing at read time. Never overwrites
-   * existing user preferences. Best-effort — failures are logged but not
-   * surfaced to the user (migration is silent unless explicit).
+   * Writes only fields missing at read time; best-effort, failures are logged only.
    */
   private async _writeMigratedFieldsIfNeeded(
     stored: IStoredPreferences,

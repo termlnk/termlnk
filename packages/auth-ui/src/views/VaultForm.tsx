@@ -27,18 +27,12 @@ export interface IVaultFormProps {
   readonly mode: VaultFormMode;
   // 'setup' derives + uploads a new verifier; 'unlock' verifies against the stored one.
   readonly onSubmit: (password: string) => Promise<void> | void;
-  // The signed-in account this vault belongs to — shown for context.
   readonly email?: string;
   readonly errorMessage?: string;
   readonly busy?: boolean;
 }
 
-/**
- * Encryption-password form for OAuth accounts, where identity (Google) and the
- * end-to-end encryption key are decoupled. `setup` is the first-time path (with a
- * confirmation field + irreversibility warning); `unlock` re-derives the key on a
- * device that already has a password set.
- */
+/** Encryption-password form for OAuth accounts, whose identity and E2E key are decoupled. */
 export function VaultForm(props: IVaultFormProps) {
   const localeService = useDependency(LocaleService);
   const isSetup = props.mode === 'setup';

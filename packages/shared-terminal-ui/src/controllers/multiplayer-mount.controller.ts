@@ -18,12 +18,7 @@ import { connectInjector } from '@termlnk/design';
 import { BuiltInUIPart, IUIPartsService } from '@termlnk/ui';
 import { MultiplayerGlobalMount } from '../views/MultiplayerGlobalMount';
 
-/**
- * Mounts the multiplayer overlay components (join dialog + remote terminal
- * viewer) at the workbench GLOBAL slot so they are always alive — necessary
- * because the join dialog is triggered by OS deep links that may arrive
- * before any settings UI is open.
- */
+/** Mounted at the GLOBAL slot because OS deep links may arrive before any settings UI is open. */
 export class MultiplayerMountController extends Disposable {
   constructor(
     @Inject(Injector) private readonly _injector: Injector,

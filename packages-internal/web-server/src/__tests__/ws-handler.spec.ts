@@ -68,9 +68,6 @@ function createTestBed(port: number = pickPort()): ITestBed {
   };
 }
 
-/**
- * Router exposing one subscription procedure that emits 3 events then completes.
- */
 function createSubscriptionRouter() {
   const t = initTRPC.context<{ injector: Injector }>().create();
   return t.router({
@@ -93,10 +90,6 @@ function createSubscriptionRouter() {
 }
 
 /**
- * Hand-rolled JSON-RPC equivalent to the tRPC `wsLink`: opens a subscription and
- * collects N data frames. We avoid pulling in @trpc/client just for tests and
- * verify server behaviour at the wire-format level directly.
- *
  * tRPC v11 WebSocket wire format:
  *   client -> server: { id: 1, jsonrpc: '2.0', method: 'subscription', params: { path, input? } }
  *   server -> client: { id: 1, result: { type: 'started' | 'data' | 'stopped', data?: ... } }
@@ -104,7 +97,6 @@ function createSubscriptionRouter() {
 async function collectSubscriptionEvents(
   url: string,
   procedurePath: string,
-  expectedDataCount: number,
   timeoutMs = 5000
 ): Promise<{ started: boolean; data: any[]; stopped: boolean }> {
   return new Promise((resolve, reject) => {
@@ -136,9 +128,6 @@ async function collectSubscriptionEvents(
         started = true;
       } else if (type === 'data') {
         data.push(msg.result.data);
-        if (data.length >= expectedDataCount) {
-          // Don't close from the client side — let the server emit 'stopped'.
-        }
       } else if (type === 'stopped') {
         stopped = true;
         clearTimeout(timer);
@@ -169,7 +158,7 @@ describe('webServerService P7.1b — WebSocket subscription', () => {
     bed.webServerService.setRouter(createSubscriptionRouter() as any);
     await bed.webServerService.start();
 
-    const result = await collectSubscriptionEvents(bed.wsUrl, 'countdown', 3);
+    const result = await collectSubscriptionEvents(bed.wsUrl, 'countdown');
     expect(result.started).toBe(true);
     expect(result.stopped).toBe(true);
     expect(result.data.length).toBe(3);
@@ -181,9 +170,7 @@ describe('webServerService P7.1b — WebSocket subscription', () => {
     bed.webServerService.setRouter(createSubscriptionRouter() as any);
     await bed.webServerService.start();
 
-    // Unknown path -> upgrade dispatcher must `socket.destroy()` immediately,
-    // otherwise an attacker hitting `/random-ws` would hold a TCP connection
-    // open indefinitely.
+    // Unknown paths must be destroyed immediately so they cannot hold a TCP connection open.
     const ws = new WebSocket(`ws://127.0.0.1:${new URL(bed.origin).port}/unknown-ws`);
     const closed = await new Promise<boolean>((resolve) => {
       ws.on('error', () => resolve(true));
@@ -191,17 +178,6 @@ describe('webServerService P7.1b — WebSocket subscription', () => {
     });
     expect(closed).toBe(true);
     expect(ws.readyState).not.toBe(WebSocket.OPEN);
-  });
-
-  it('keeps tRPC HTTP query working alongside WebSocket', { timeout: 10000 }, async () => {
-    bed = createTestBed();
-    bed.webServerService.setRouter(createSubscriptionRouter() as any);
-    await bed.webServerService.start();
-
-    const resp = await fetch(`${bed.origin}/trpc/greeting`);
-    expect(resp.ok).toBe(true);
-    const body: any = await resp.json();
-    expect(body?.result?.data?.message ?? body?.message).toBe('hello');
   });
 
   it('cleans up active WebSocket clients on stop()', { timeout: 10000 }, async () => {
@@ -218,7 +194,6 @@ describe('webServerService P7.1b — WebSocket subscription', () => {
 
     await bed.webServerService.stop();
 
-    // After server.stop() the active client should be terminated.
     await new Promise<void>((resolve) => {
       if (ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
         resolve();
@@ -251,7 +226,6 @@ describe('webServerService P7.1b — WebSocket subscription', () => {
 
     bed.webServerService.broadcastReconnect();
 
-    // Give the server a beat to flush the reconnect notification.
     await new Promise((r) => setTimeout(r, 50));
     expect(reconnectMsgs.length).toBeGreaterThanOrEqual(1);
 

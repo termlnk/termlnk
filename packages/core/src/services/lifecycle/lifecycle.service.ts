@@ -22,8 +22,7 @@ import { ILogService } from '../log/log.service';
 import { LifecycleNameMap, LifecycleStages } from './lifecycle';
 
 /**
- * An error that indicates a lifecycle stage will never be reached, mostly due to the termlnk instance is
- * disposed.
+ * A lifecycle stage will never be reached, usually because the instance is disposed.
  */
 export class LifecycleUnreachableError extends Error {
   constructor(stage: LifecycleStages) {
@@ -42,11 +41,6 @@ export interface ILifecycleService {
 }
 export const ILifecycleService = createIdentifier<ILifecycleService>('core.lifecycle-service');
 
-/**
- * This service controls the lifecycle of a termlnk instance. Other modules can
- * inject this service to read the current lifecycle stage or subscribe to
- * lifecycle changes.
- */
 export class LifecycleService extends Disposable implements ILifecycleService {
   private readonly _lifecycle$ = new BehaviorSubject<LifecycleStages>(LifecycleStages.Starting);
   readonly lifecycle$ = this._lifecycle$.asObservable();
@@ -86,13 +80,8 @@ export class LifecycleService extends Disposable implements ILifecycleService {
   }
 
   /**
-   * Wait for a specific lifecycle stage to be reached.
-   * @param stage The lifecycle stage to wait for.
-   * If the current stage is already at or beyond the specified stage, it will
-   * resolve immediately.
-   * If the specified stage is unreachable, it will reject with a
-   * `LifecycleUnreachableError`.
-   * @returns A promise that resolves when the specified stage is reached.
+   * Resolves immediately if already at or beyond `stage`; rejects with
+   * `LifecycleUnreachableError` if it is unreachable.
    */
   onStage(stage: LifecycleStages): Promise<void> {
     return firstValueFrom(this.lifecycle$.pipe(
@@ -109,9 +98,7 @@ export class LifecycleService extends Disposable implements ILifecycleService {
   }
 
   /**
-   * Subscribe to lifecycle changes and all previous stages and the current
-   * stage will be emitted immediately.
-   * @returns An observable that emits the lifecycle stages, including the current
+   * All previous stages and the current stage are emitted immediately.
    */
   subscribeWithPrevious(): Observable<LifecycleStages> {
     return merge(

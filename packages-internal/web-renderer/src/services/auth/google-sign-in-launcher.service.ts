@@ -26,11 +26,8 @@ function delay(ms: number): Promise<void> {
 }
 
 /**
- * Web implementation of the Google sign-in launcher. The browser can't receive a
- * `termlnk://` deep link and its domain can't be registered with Google, so the
- * relay code is delivered out-of-band: open the authorize URL in a popup, then
- * poll the BFF (which polls our server by device code) until the session is
- * claimed in place. Sign-in completion surfaces through IAuthService.authState$.
+ * The browser cannot receive a `termlnk://` deep link, so the authorize URL opens
+ * in a popup and the BFF is polled by device code until the session is claimed.
  */
 export class WebGoogleSignInLauncher extends Disposable implements IGoogleSignInLauncher {
   private _cancelled = false;
@@ -43,9 +40,7 @@ export class WebGoogleSignInLauncher extends Disposable implements IGoogleSignIn
   }
 
   async launch(): Promise<void> {
-    // Open the popup synchronously while still inside the click gesture, then
-    // navigate it once beginGoogleWebSignIn resolves. Opening it after the await
-    // (outside the gesture) is what popup blockers reject — notably on Safari.
+    // Must open synchronously inside the click gesture or popup blockers (Safari) reject it.
     const popup = window.open('', 'termlnk-google-signin', POPUP_FEATURES);
     if (!popup) {
       throw new Error('Could not open the Google sign-in window. Allow popups for this site and try again.');
@@ -74,20 +69,17 @@ export class WebGoogleSignInLauncher extends Disposable implements IGoogleSignIn
         continue;
       }
       if (status === 'complete' || status === 'expired' || status === 'error') {
-        // 'error' already surfaced the reason via authState$/lastError$; just stop.
+        // 'error' was already surfaced via authState$/lastError$.
         popup.close();
         return;
       }
-      // status === 'pending': if the user closed the popup before finishing, stop.
       if (popup.closed) {
         this._logService.log('[WebGoogleSignInLauncher] popup closed before completion');
         return;
       }
     }
     popup.close();
-    // Hitting the deadline (rather than a cancel or a user-closed popup) means the
-    // sign-in never completed — surface it so AuthGate reports an error instead of
-    // silently leaving the user at the sign-in form.
+    // Deadline reached: surface it so AuthGate does not leave the user silently at the form.
     if (!this._cancelled) {
       throw new Error('Google sign-in timed out. Please try again.');
     }

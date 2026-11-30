@@ -19,17 +19,6 @@ import { Disposable } from '@termlnk/core';
 import { IPairingService as IPairingServiceId } from '@termlnk/shared-terminal';
 import { IDeepLinkRouterService } from '../deep-link/deep-link-router.service';
 
-/**
- * Owner-side invite lifecycle + deep-link inflow. Implements `IInviteService`
- * by composing `IPairingService` (invite CRUD + paired devices) with the
- * process-local `IDeepLinkRouterService` (OS-level termlnk:// URLs forwarded
- * from electron-main).
- *
- * Separation rationale: `IPairingService` lives in shared-terminal-core (no
- * Electron dependency); `IDeepLinkRouterService` lives in rpc-server because the
- * electron-main DeepLinkController emits into it. Composing them here keeps
- * the contract surface clean for the renderer.
- */
 export class InviteService extends Disposable implements IInviteService {
   constructor(
     @IPairingServiceId private readonly _pairing: IPairingService,
@@ -59,11 +48,7 @@ export class InviteService extends Disposable implements IInviteService {
   }
 
   ingestInviteUrl(): void {
-    // Renderer-shell affordance only: the web shell has no OS deep link and feeds
-    // the URL it read from `window.location` into its renderer-side InviteService.
-    // The main process always receives invites through the OS deep-link router
-    // (inviteUrl$ above), so reaching here is a wiring mistake — fail loudly rather
-    // than re-parse the URL through emit() and risk mis-routing an https invite host.
+    // Reaching here is a wiring mistake; re-parsing through emit() could mis-route an https invite host.
     throw new Error('[InviteService] ingestInviteUrl is renderer-shell only; the main process receives invites via the OS deep-link router');
   }
 

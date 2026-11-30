@@ -16,11 +16,8 @@
 import type { SVGProps } from 'react';
 import { forwardRef, useId } from 'react';
 
-// Brand logo inlined as JSX instead of imported from a .svg file. The ambient
-// *.svg type is inconsistent across packages (vite/client resolves it to `string`,
-// each package's vite-env override is program-scoped), so an svg-loader import
+// Inlined as JSX: the ambient *.svg type differs across packages, so an svg-loader import
 // loses its component type when downstream packages compile design's source.
-// A plain typed component keeps the type self-contained and correct everywhere.
 export const LogoIcon = forwardRef<SVGSVGElement, SVGProps<SVGSVGElement>>(
   function LogoIcon(props, ref) {
     // Unique gradient ids so multiple rendered instances never collide.

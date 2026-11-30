@@ -31,10 +31,7 @@ export interface IShadowedRule {
 export interface IPermissionRuleService {
   readonly rules$: Observable<IPermissionRule[]>;
 
-  /**
-   * Highest-priority rule for (toolName, input, sessionId), or null if none matches.
-   * Priority: user-deny > session-deny > user-allow > session-allow.
-   */
+  /** Priority: user-deny > session-deny > user-allow > session-allow. */
   match(toolName: string, input: unknown, sessionId: string): IPermissionRule | null;
 
   /** Persists to agent.config.permissionRules (subKey). */
@@ -43,16 +40,14 @@ export interface IPermissionRuleService {
   /** In-memory only, keyed by sessionId. */
   addSessionRule(sessionId: string, input: Omit<IPermissionRuleInput, 'scope'>): IPermissionRule;
 
-  /** Removes a rule by id (handles both scopes). */
   removeRule(ruleId: string): Promise<void>;
 
   /** Lists rules in declaration order; if scope omitted returns user ∪ all-sessions. */
   listRules(scope?: ToolPermissionScope): IPermissionRule[];
 
-  /** Clears every session-scope rule belonging to the given chat session. */
   clearSessionRules(sessionId: string): void;
 
-  /** PR4: detects rules masked by broader tool-wide rules. */
+  /** Detects rules masked by broader tool-wide rules. */
   detectShadowedRules(): IShadowedRule[];
 }
 

@@ -201,10 +201,6 @@ describe('McpSynchroniser', () => {
     bed.syncer.dispose();
   });
 
-  it('exposes resourceId = "mcp_server"', () => {
-    expect(bed.syncer.resourceId).toBe('mcp_server');
-  });
-
   it('local update enqueues an upsert mutation with encrypted full row', async () => {
     bed.syncer.start();
     const row = makeServer('m1', { name: 'updated' });

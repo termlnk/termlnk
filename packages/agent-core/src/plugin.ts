@@ -72,7 +72,6 @@ export class AgentCorePlugin extends Plugin {
       mcp: merge({}, DEFAULT_MCP_CONFIG, agentConfig.mcp, config.mcp),
     });
 
-    // Set Skill config using the skill contract layer's key
     this._configService.setConfig(SKILL_CONFIG_KEY, {
       bundledSkillsDir: config.bundledSkillsDir,
       userSkillsDir: config.userSkillsDir,
@@ -81,30 +80,25 @@ export class AgentCorePlugin extends Plugin {
 
   override onStarting(): void {
     const dependencies: Dependency[] = [
-      // Agent core services
       [IAIAgentService, { useClass: AIAgentService }],
       [ILLMProviderService, { useClass: LLMProviderService }],
       [ISystemPromptService, { useClass: SystemPromptService }],
       [IPlatformContextService, { useClass: PlatformContextService }],
 
-      // Permission system
       [IPermissionRuleService, { useClass: PermissionRuleService }],
       [IRiskAssessmentService, { useClass: RiskAssessmentService }],
       [IAgentToolPermissionService, { useClass: AgentToolPermissionService }],
 
-      // MCP services
       [IAgentToolRegistryService, { useClass: AgentToolRegistryService }],
       [IMyMcpService, { useClass: MyMcpService }],
       [IMcpService, { useClass: McpService }],
       [IMcpRegistryService, { useClass: McpRegistryService }],
 
-      // Skill services
       [ISkillDiscoveryService, { useClass: SkillDiscoveryService }],
       [ISkillStateService, { useClass: SkillStateService }],
       [ISkillPromptService, { useClass: SkillPromptService }],
       [ISkillInstallerService, { useClass: SkillInstallerService }],
 
-      // Controllers
       [LegacyAgentHookCleanupController],
       [AIKeySyncController],
       [MyMcpController],

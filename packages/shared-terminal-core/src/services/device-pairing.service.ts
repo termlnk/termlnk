@@ -24,18 +24,8 @@ import { BehaviorSubject } from 'rxjs';
 const POLL_INTERVAL_MS = 60_000;
 
 /**
- * Same-account multi-device discovery client.
- *
- * Each device:
- *   - POSTs `/v1/multiplayer/announce` whenever it starts sharing a session.
- *     Body includes `deviceId` (matches the same id AuthCorePlugin persists for
- *     login) + `deviceClock` so the server can route same-account fan-out.
- *   - DELETEs `/v1/multiplayer/announce/:sessionId` on stopSharing.
- *   - Polls `GET /v1/multiplayer/sessions` every 60 s to refresh the index.
- *
- * Until the cloud endpoint is deployed, `_baseUrl` returns null and every call
- * is a no-op that resolves successfully — the renderer's "From other devices"
- * list stays empty without surfacing errors.
+ * Same-account multi-device discovery client. Without a configured
+ * `cloudBaseUrl` every call is a silent no-op.
  */
 export class DevicePairingService extends Disposable implements IDevicePairingService {
   private readonly _remoteSessions$ = new BehaviorSubject<readonly IRemoteAnnouncedSession[]>([]);
@@ -170,10 +160,8 @@ export class DevicePairingService extends Disposable implements IDevicePairingSe
   }
 
   /**
-   * Returns the persisted auth device id so server-side `delete-all-by-device` lines up
-   * with the AuthCorePlugin registration on /auth/srp/verify. If the auth storage isn't
-   * registered (e.g. unit tests / mobile minimal core), we surface null instead of
-   * minting a fresh id — that would silently fragment server-side announcement rows.
+   * Must reuse the auth device id so server-side `delete-all-by-device` lines up. Returns
+   * null rather than minting a fresh id, which would fragment server-side announcement rows.
    */
   private async _deviceId(): Promise<string | null> {
     if (this._deviceIdCache) {

@@ -22,11 +22,7 @@ import { publicProcedure, router } from '../trpc';
 
 export type RemoteSessionRouter = typeof remoteSessionRouter;
 
-/**
- * Joiner-side N-session container — structural twin of `sshRouter` /
- * `ptyRouter`. Every procedure delegates to `IRemoteSessionService`; the
- * router only handles wire serialisation (base64 for PtyData bytes).
- */
+/** Joiner-side twin of `sshRouter` / `ptyRouter`. */
 export const remoteSessionRouter = router({
   createSession: publicProcedure
     .input(createRemoteSessionInputSchema)
@@ -79,11 +75,7 @@ export const remoteSessionRouter = router({
       yield* observableToAsyncGenerator(ctx.injector.get(IRemoteSessionService).sessionClosed$);
     }),
 
-  /**
-   * Per-session PTY byte stream. Coalesced over a small window (8 ms) and
-   * base64-encoded over the wire — same shape as `sshRouter.data$`, so the
-   * renderer-side facade uses the shared `decodeBase64Utf8Stream`.
-   */
+  /** Same wire shape as `sshRouter.data$` so the renderer can share `decodeBase64Utf8Stream`. */
   data$: publicProcedure
     .input(sessionIdSchema)
     .subscription(async function* ({ ctx, input }) {

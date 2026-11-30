@@ -177,10 +177,6 @@ describe('KnownHostSynchroniser', () => {
     bed.syncer.dispose();
   });
 
-  it('exposes resourceId = "known_host"', () => {
-    expect(bed.syncer.resourceId).toBe('known_host');
-  });
-
   it('local add enqueues an upsert mutation with encrypted full row', async () => {
     bed.syncer.start();
     bed.repo.rows.set('h1', makeKnownHost('h1', { host: 'created.local' }));

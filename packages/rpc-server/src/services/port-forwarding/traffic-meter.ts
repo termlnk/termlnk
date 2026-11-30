@@ -23,15 +23,9 @@ export interface ITrafficSnapshot {
   bytesOutRate: number;
 }
 
-// EMA-smoothed throughput meter. The tunnel runner calls `snapshot(now)` on a
-// 250ms tick — each tick reuses the accumulators since the previous tick to
-// compute an instantaneous rate, then folds it into the running EMA so the
-// rate curve never jitters on connection-burst arrivals.
+// EMA-smoothed so the rate curve does not jitter on connection-burst arrivals.
 export class TrafficMeter {
-  // Inbound = bytes arriving at our local listener side from the user agent;
-  // outbound = bytes leaving our local listener side toward the user agent.
-  // The reasoning is end-user oriented: "I just downloaded N bytes" → bytesIn.
-  // The TrafficMeter is symmetric: it inverts both ends consistently.
+  // End-user oriented: "I just downloaded N bytes" → bytesIn.
   private _bytesIn = 0;
   private _bytesOut = 0;
   private _sinceSampleIn = 0;
@@ -44,12 +38,7 @@ export class TrafficMeter {
     this._lastSampledAt = initialTime;
   }
 
-  // Wraps a pair of streams with PassThroughs that count bytes flowing in each
-  // direction. Returns the wrapped pair the caller should pipe through.
-  //
-  // Direction convention:
-  //   local   → upstream  (write side):  bytesOut += chunk.length
-  //   upstream → local    (read side):   bytesIn  += chunk.length
+  // local → upstream counts as bytesOut; upstream → local counts as bytesIn.
   attach(local: Duplex, upstream: Duplex): { localSide: Duplex; upstreamSide: Duplex } {
     const localToUpstream = new PassThrough();
     const upstreamToLocal = new PassThrough();
@@ -61,8 +50,6 @@ export class TrafficMeter {
       this._bytesIn += chunk.length;
       this._sinceSampleIn += chunk.length;
     });
-    // Compose: local.read → localToUpstream → upstream.write
-    //          upstream.read → upstreamToLocal → local.write
     local.pipe(localToUpstream).pipe(upstream);
     upstream.pipe(upstreamToLocal).pipe(local);
     return { localSide: local, upstreamSide: upstream };
@@ -72,8 +59,7 @@ export class TrafficMeter {
     const dtSec = Math.max(0.001, (now - this._lastSampledAt) / 1000);
     const sampleInRate = this._sinceSampleIn / dtSec;
     const sampleOutRate = this._sinceSampleOut / dtSec;
-    // EMA: 0.7 history + 0.3 sample — converges in ~3 samples to a step
-    // change while smoothing single-tick spikes.
+    // Converges to a step change in ~3 samples while smoothing single-tick spikes.
     this._bytesInRate = 0.7 * this._bytesInRate + 0.3 * sampleInRate;
     this._bytesOutRate = 0.7 * this._bytesOutRate + 0.3 * sampleOutRate;
     this._sinceSampleIn = 0;

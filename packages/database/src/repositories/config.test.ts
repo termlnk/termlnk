@@ -25,11 +25,7 @@ interface IFakeConfigRow {
   updatedAt: string;
 }
 
-/**
- * Extracts the bound value from a drizzle `eq(column, value)` condition.
- * The condition is an SQL object whose queryChunks contain a Param
- * carrying the value alongside its encoder.
- */
+// Extracts the bound value from a drizzle `eq(column, value)` condition.
 function extractEqValue(condition: unknown): string {
   const chunks = (condition as { queryChunks?: unknown[] }).queryChunks ?? [];
   for (const chunk of chunks) {
@@ -41,16 +37,9 @@ function extractEqValue(condition: unknown): string {
 }
 
 /**
- * In-memory fake mirroring the two drizzle execution modes ConfigRepository
- * relies on. The workspace better-sqlite3 binary is compiled for Electron and
- * cannot load under Node, so real SQL semantics stay Drizzle's responsibility
- * (same approach as pairing.service.spec.ts).
- *
- * - Awaited queries resolve on a microtask, like drizzle's thenable queries.
- *   This is what made the original read-modify-write interleave and lose
- *   sibling fields.
- * - `transaction(cb)` runs synchronously and exposes `.all()` / `.run()`,
- *   matching the better-sqlite3 sync transaction the fix depends on.
+ * The workspace better-sqlite3 binary is compiled for Electron and cannot load under Node.
+ * Awaited queries resolve on a microtask (so unsynchronized read-modify-write interleaves);
+ * `transaction(cb)` runs synchronously like better-sqlite3.
  */
 class FakeConfigDb {
   readonly rows = new Map<string, IFakeConfigRow>();
@@ -128,8 +117,7 @@ describe('ConfigRepository field operations', () => {
   });
 
   it('does not lose sibling fields when different sub-keys are written concurrently', async () => {
-    // Fire all writers without awaiting in between: the old read-modify-write
-    // implementation read a stale row snapshot and rolled back sibling fields.
+    // Fire all writers without awaiting in between so a stale read would roll back siblings.
     await Promise.all([
       repository.setField('auth.config', 'tokens', { access: 'a' }),
       repository.setField('auth.config', 'wrappedMasterKey', 'wmk'),

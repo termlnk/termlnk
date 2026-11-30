@@ -13,8 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-// Public facade for @termlnk/react-native-russh. Consumers import from here.
-
 import { connect, generateKeyPair, uniffiInitAsync, validatePrivateKey } from './ssh';
 
 export { RusshError } from './errors';

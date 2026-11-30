@@ -23,7 +23,6 @@ describe('sharedTerminalCryptoService', () => {
     const kp = crypto.generateKeypair();
     expect(kp.publicKey).toHaveLength(32);
     expect(kp.secretKey).toHaveLength(32);
-    // not all zeros
     expect(kp.publicKey.some((b) => b !== 0)).toBe(true);
     expect(kp.secretKey.some((b) => b !== 0)).toBe(true);
   });

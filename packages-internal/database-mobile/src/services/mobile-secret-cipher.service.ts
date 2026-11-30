@@ -40,9 +40,7 @@ export interface IMobileSecretCipherService {
 export const IMobileSecretCipherService = createIdentifier<IMobileSecretCipherService>('mobile.secret-cipher.service');
 
 export class MobileSecretCipherService implements IMobileSecretCipherService {
-  // In-memory DEK cache. Lifetime = process lifetime, since the DEK is unconditionally
-  // device-bound (no master-key gating). React Native garbage-collects on app kill;
-  // backgrounded apps keep the cache hot for instant resume.
+  // Process-lifetime cache: the DEK is device-bound (no master-key gating).
   private _dek: Uint8Array | null = null;
   private _dekPromise: Promise<Uint8Array> | null = null;
 
@@ -111,7 +109,6 @@ export class MobileSecretCipherService implements IMobileSecretCipherService {
     crypto.getRandomValues(bytes);
     await setItemAsync(DEK_KEY, bytesToBase64(bytes), {
       keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-      // Set requireAuthentication: true to gate every DEK read on Touch ID / Face ID.
     });
     this._dek = bytes;
     return bytes;

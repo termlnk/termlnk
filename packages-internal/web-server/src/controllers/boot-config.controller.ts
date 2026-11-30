@@ -21,14 +21,9 @@ import { IWebServerService } from '../services/web-server.service';
 const BOOT_CONFIG_PATH = '/boot/ui-config';
 
 /**
- * Serves the persisted `ui.config` row as JSON so the SPA can pick the initial
- * theme (mode + dark/light slots) before Core is constructed. Mirrors the
- * Electron preload IPC channel `termlnk:boot-ui-config` — same purpose, same
- * response shape, different transport.
- *
- * Unauthenticated by design: the payload is purely UI preference (mode + theme
- * names), no secrets. Keeps the login page rendering under the user's chosen
- * mode even before the session cookie exists.
+ * Web counterpart of the Electron preload channel `termlnk:boot-ui-config`.
+ * Unauthenticated by design: the payload holds only theme preferences, so the
+ * login page can render in the user's chosen mode.
  */
 export class BootConfigController extends Disposable {
   constructor(

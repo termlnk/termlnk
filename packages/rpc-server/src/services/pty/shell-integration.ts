@@ -24,32 +24,18 @@ import {
   getZshIntegrationScript,
 } from '../shell-integration/scripts';
 
-/**
- * Delay (in ms) before injecting the bash integration source command.
- * Bash does not support a clean startup-time injection mechanism like ZDOTDIR (zsh)
- * or --init-command (fish), so we wait briefly for the shell to finish initializing
- * before writing the source command to the PTY.
- */
+/** Bash has no startup hook like ZDOTDIR (zsh) or --init-command (fish), so the source command is written after a delay. */
 export const BASH_INJECTION_DELAY_MS = 100;
 
 export interface IShellIntegrationSetup {
-  /** Extra arguments to append to the shell spawn args. */
   extraArgs: string[];
-  /** Environment variables to set before spawn. Maps key to value. */
   envOverrides: Record<string, string>;
-  /** Environment variable keys to restore after spawn (key -> original value or undefined). */
   envToRestore: Record<string, string | undefined>;
-  /** If non-null, a script path to inject via PTY write after a delay (bash only). */
+  /** Bash only: script path written to the PTY after a delay. */
   postSpawnInjection: string | null;
 }
 
-/**
- * Prepare shell integration for the given shell.
- * Writes integration scripts to disk and returns setup instructions
- * for the caller to apply before/after PTY spawn.
- *
- * Returns null if the shell is unsupported or file creation fails.
- */
+/** Returns null if the shell is unsupported or file creation fails. */
 export function prepareShellIntegration(shellName: string, configPath: string): IShellIntegrationSetup | null {
   const siDir = ensureShellIntegrationFiles(shellName, configPath);
   if (!siDir) {
@@ -81,20 +67,13 @@ export function prepareShellIntegration(shellName: string, configPath: string): 
   return setup;
 }
 
-/**
- * Apply environment overrides from the shell integration setup.
- * Must be called before PTY spawn.
- */
 export function applyEnvOverrides(setup: IShellIntegrationSetup): void {
   for (const [key, val] of Object.entries(setup.envOverrides)) {
     process.env[key] = val;
   }
 }
 
-/**
- * Restore environment variables that were overridden before spawn.
- * Must be called after PTY spawn (the child process has already captured them at fork time).
- */
+/** Safe after spawn: the child already captured the env at fork time. */
 export function restoreEnvOverrides(setup: IShellIntegrationSetup): void {
   for (const [key, val] of Object.entries(setup.envToRestore)) {
     if (val !== undefined) {
@@ -105,14 +84,6 @@ export function restoreEnvOverrides(setup: IShellIntegrationSetup): void {
   }
 }
 
-// ---------------------------------------------------------------------------
-// File generation
-// ---------------------------------------------------------------------------
-
-/**
- * Write shell integration scripts to ~/.config/termlnk/shell-integration/ and return the base directory.
- * Returns null if the shell is unsupported or file creation fails.
- */
 function ensureShellIntegrationFiles(shellName: string, configPath: string): string | null {
   if (!['bash', 'zsh', 'fish'].includes(shellName)) {
     return null;

@@ -89,9 +89,7 @@ export class ExtensionInstallService extends Disposable implements IExtensionIns
   }
 
   async showOpenDirectoryDialog(title?: string): Promise<{ canceled: boolean; path: string | null }> {
-    // This will be called via the injector which provides IFileDialogService at runtime
-    // For now, return a stub — the actual implementation is wired via the tRPC router
-    // which has access to IFileDialogService from electron-main
+    // Stub: the real dialog is wired via the tRPC router, which has `IFileDialogService`.
     return { canceled: true, path: null };
   }
 

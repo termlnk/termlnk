@@ -22,11 +22,7 @@ export const TERMLNK_WIDGET_RENDERER_TOOL = 'termlnk_widget_renderer';
 export const TERMLNK_PIE_CHART_TOOL = 'termlnk_pie_chart';
 export const TERMLNK_BAR_CHART_TOOL = 'termlnk_bar_chart';
 
-/**
- * Tools that participate in the Generative UI Block protocol.
- * The host (`mcp.controller`) bypasses session-level tool selection for these names so
- * the LLM always has them available.
- */
+/** `mcp.controller` bypasses session-level tool selection for these, so the LLM always has them. */
 export const WIDGET_TOOL_NAMES = [
   TERMLNK_WIDGET_README_TOOL,
   TERMLNK_WIDGET_RENDERER_TOOL,

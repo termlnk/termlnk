@@ -23,20 +23,13 @@ import type {
 import type { AgentToolCategory } from '../models/tool';
 import { createIdentifier } from '@termlnk/core';
 
-/**
- * Per-call metadata used by RiskAssessmentService.
- * Populated by the caller (typically McpController during tool wrap).
- */
 export interface IGuardMetadata {
   /** Terminal-only: whether the target session is SSH or local PTY. */
   terminalSessionType?: 'ssh' | 'local';
   /** Mirrored from MCP tool annotations.readOnlyHint. */
   readOnlyHint?: boolean;
-  /** Mirrored from IAgentTool.isReadOnly. */
   isReadOnly?: boolean;
-  /** Mirrored from IAgentTool.isDestructive. */
   isDestructive?: boolean;
-  /** Mirrored from IAgentTool.label. */
   toolDisplayName?: string;
 }
 
@@ -48,7 +41,7 @@ export interface IGuardInput {
   input: unknown;
   signal?: AbortSignal;
   metadata?: IGuardMetadata;
-  /** Set to true for user-initiated invokes (D1 — bypasses approval). */
+  /** User-initiated invokes bypass approval. */
   userInitiated?: boolean;
 }
 

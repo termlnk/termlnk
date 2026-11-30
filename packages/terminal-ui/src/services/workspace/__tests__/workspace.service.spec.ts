@@ -120,9 +120,7 @@ describe('workspaceService.moveTabItem pinned clamping', () => {
 
     workspaceService.moveTabItem('s3', wsA, 'before');
 
-    const order = workspaceService.getTabItemOrder();
-    expect(order).toEqual([wsA, 's3', 's4']);
-    expect(order.indexOf(wsA)).toBeLessThan(order.indexOf('s3'));
+    expect(workspaceService.getTabItemOrder()).toEqual([wsA, 's3', 's4']);
     workspaceService.dispose();
   });
 

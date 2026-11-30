@@ -55,10 +55,6 @@ function createTestBed(): ITestBed {
   injector.add([ILogServiceId, { useClass: NoopLogService }]);
   injector.add([IConfigService, { useClass: ConfigService }]);
   injector.add([IStaticFileService, { useClass: StaticFileService }]);
-  // 'cookie-required' mirrors the production WebSessionService contract:
-  // accept exactly the cookie value our tests will plant, reject everything
-  // else. That's the only way to verify the gate without standing up the full
-  // Argon2id login flow.
   injector.add([IWebSessionService, { useValue: new FakeWebSessionService('cookie-required') }]);
   injector.add([ITerminalOutputStreamService, { useClass: FakeTerminalOutputStreamService }]);
   injector.add([IWebServerService, { useClass: WebServerService }]);
@@ -105,23 +101,15 @@ describe('webServerService P7.5 — cookie-based transport authentication', () =
     }
   });
 
-  it('rejects /trpc HTTP query with 401 when no session cookie is present', { timeout: 10000 }, async () => {
+  it.each([
+    ['no session cookie', {}],
+    ['a wrong cookie', { cookie: 'termlnk-web-sid=stolen-or-stale' }],
+  ])('rejects /trpc HTTP query with 401 given %s', { timeout: 10000 }, async (_label, headers) => {
     bed = createTestBed();
     bed.webServerService.setRouter(createTestRouter() as any);
     await bed.webServerService.start();
 
-    const resp = await fetch(`${bed.origin}/trpc/greeting`);
-    expect(resp.status).toBe(401);
-  });
-
-  it('rejects /trpc HTTP query with 401 when the cookie is wrong', { timeout: 10000 }, async () => {
-    bed = createTestBed();
-    bed.webServerService.setRouter(createTestRouter() as any);
-    await bed.webServerService.start();
-
-    const resp = await fetch(`${bed.origin}/trpc/greeting`, {
-      headers: { cookie: 'termlnk-web-sid=stolen-or-stale' },
-    });
+    const resp = await fetch(`${bed.origin}/trpc/greeting`, { headers });
     expect(resp.status).toBe(401);
   });
 
@@ -138,14 +126,15 @@ describe('webServerService P7.5 — cookie-based transport authentication', () =
     expect(body?.result?.data?.message ?? body?.message).toBe('authorized hello');
   });
 
-  it('rejects WebSocket subscription upgrade without a session cookie', { timeout: 10000 }, async () => {
+  it.each([
+    ['tRPC subscription', (b: ITestBed) => b.wsUrl],
+    ['terminal output', (b: ITestBed) => b.terminalOutputWSUrl],
+  ])('rejects %s WebSocket upgrade without a session cookie', { timeout: 10000 }, async (_label, url) => {
     bed = createTestBed();
     bed.webServerService.setRouter(createTestRouter() as any);
     await bed.webServerService.start();
 
-    // The factory writes a 401 status line then destroys the socket; the `ws`
-    // client treats that as a handshake error and emits `error`.
-    const ws = new WebSocket(bed.wsUrl);
+    const ws = new WebSocket(url(bed));
     const opened = await new Promise<boolean>((resolve) => {
       ws.on('error', () => resolve(false));
       ws.on('open', () => resolve(true));
@@ -166,7 +155,6 @@ describe('webServerService P7.5 — cookie-based transport authentication', () =
     });
     expect(opened).toBe(true);
 
-    // And the subscription should actually flow data, not just hang half-open.
     const messages = await new Promise<any[]>((resolve, reject) => {
       const seen: any[] = [];
       const timer = setTimeout(() => reject(new Error('subscription timeout')), 5000);
@@ -192,21 +180,6 @@ describe('webServerService P7.5 — cookie-based transport authentication', () =
 
     const dataFrames = messages.filter((m) => m.result?.type === 'data');
     expect(dataFrames.map((m) => m.result.data.value)).toEqual([1, 2]);
-  });
-
-  it('rejects terminal output WebSocket upgrades without a session cookie', { timeout: 10000 }, async () => {
-    bed = createTestBed();
-    bed.webServerService.setRouter(createTestRouter() as any);
-    await bed.webServerService.start();
-
-    const ws = new WebSocket(bed.terminalOutputWSUrl);
-    const opened = await new Promise<boolean>((resolve) => {
-      ws.on('error', () => resolve(false));
-      ws.on('open', () => resolve(true));
-    });
-
-    expect(opened).toBe(false);
-    expect(ws.readyState).not.toBe(WebSocket.OPEN);
   });
 
   it('accepts terminal output WebSocket upgrades with a valid session cookie', { timeout: 10000 }, async () => {

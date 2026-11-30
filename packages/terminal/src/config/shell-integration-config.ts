@@ -13,54 +13,32 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * Shell integration configuration — controls OSC 633 auto-injection behavior
- * and heuristic fallback for AI agent command-block tracking.
- *
- * Written by the settings UI, read by rpc-server services (SSH session,
- * AI terminal tools). Persisted via ConfigRepository under
- * TERMINAL_PLUGIN_CONFIG_KEY ('terminal.config') / subKey 'shellIntegration'.
- */
+/** Persisted under TERMINAL_PLUGIN_CONFIG_KEY / subKey 'shellIntegration'. */
 
 export interface ISSHShellIntegrationConfig {
-  /**
-   * If true, auto-inject OSC 633 hooks into remote shells on SSH session ready.
-   * Affects bash/zsh on the remote host. Default: true.
-   */
+  /** Auto-inject OSC 633 hooks into remote bash/zsh on SSH session ready. */
   autoInject: boolean;
 
   /**
-   * If true, when shell integration is not active (unsupported shell, disabled,
-   * or injection failed) the AI `termlnk_terminal_run` tool falls back to a
-   * timeout-based heuristic (write + wait + ANSI-strip). Exit code is reported
-   * as null in that mode. Default: true.
+   * When shell integration is inactive, `termlnk_terminal_run` falls back to a
+   * timeout-based heuristic (write + wait + ANSI-strip) with a null exit code.
    */
   fallbackHeuristic: boolean;
 }
 
 export interface IShellIntegrationConfig {
   /**
-   * Global switch:
-   * - 'auto': behave as configured (sub-options below apply).
-   * - 'disabled': never inject, never attach command tracker. AI tools fall
-   *   back to the legacy byte-stream drain behavior of `termlnk_terminal_execute`
-   *   + `termlnk_terminal_get_output`.
-   * Default: 'auto'.
+   * 'disabled': never inject, never attach command tracker. AI tools fall back
+   * to the byte-stream drain of `termlnk_terminal_execute` + `termlnk_terminal_get_output`.
    */
   mode: 'auto' | 'disabled';
 
   ssh: ISSHShellIntegrationConfig;
 
-  /**
-   * Maximum bytes of raw output to retain per command block before truncating.
-   * Applied inside CommandBlockTracker. Default: 524288 (512KB).
-   */
+  /** Per command block, applied inside CommandBlockTracker. */
   maxCommandOutputBytes: number;
 
-  /**
-   * If true, command blocks retain the raw (ANSI-laden) output in addition to
-   * the cleaned output. Costs roughly 2–3x the memory per block. Default: false.
-   */
+  /** Retain raw ANSI output alongside cleaned output; costs roughly 2–3x memory per block. */
   keepRawAnsi: boolean;
 }
 
@@ -74,7 +52,6 @@ export const DEFAULT_SHELL_INTEGRATION_CONFIG: IShellIntegrationConfig = {
   keepRawAnsi: false,
 };
 
-/** Merge persisted config (possibly partial / legacy) with safe defaults. */
 export function normalizeShellIntegrationConfig(value: Partial<IShellIntegrationConfig> | null | undefined): IShellIntegrationConfig {
   if (!value) {
     return { ...DEFAULT_SHELL_INTEGRATION_CONFIG, ssh: { ...DEFAULT_SHELL_INTEGRATION_CONFIG.ssh } };

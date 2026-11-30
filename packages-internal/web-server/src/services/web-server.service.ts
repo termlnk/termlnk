@@ -36,14 +36,12 @@ import { createTRPCWSHandler } from '../trpc/ws-handler';
 import { IStaticFileService } from './static-file.service';
 import { IWebSessionService } from './web-session.service';
 
-/** Lifecycle status of the web server. */
 export type WebServerStatus = 'stopped' | 'starting' | 'running' | 'error';
 
 export interface IWebServerStateSnapshot {
   readonly status: WebServerStatus;
-  /** Origin string (`<protocol>://<host>:<port>`) while running, otherwise null. */
+  /** `<protocol>://<host>:<port>` while running. */
   readonly origin: string | null;
-  /** Error message while in error state, otherwise null. */
   readonly errorMessage: string | null;
 }
 
@@ -53,44 +51,24 @@ const INITIAL_STATE: IWebServerStateSnapshot = {
   errorMessage: null,
 };
 
-// Node http/https + tRPC HTTP/WS adapters. Dispatches /trpc/* to the standalone handler,
-// /trpc-ws upgrades to the WS handler, everything else to IStaticFileService. Custom
-// handlers can be mounted via mountRouteHandler without modifying this service.
 export interface IWebServerService {
   readonly state$: Observable<IWebServerStateSnapshot>;
 
-  /** Synchronous snapshot for callers that need state without subscribing. */
   getState(): IWebServerStateSnapshot;
 
   /**
-   * Start the server. `setRouter` must be called first; otherwise `start`
-   * throws and the state stays `stopped` (caller misuse, not a runtime error).
-   * Calling `start` while `running` or `starting` is a no-op.
+   * Throws without changing state if `setRouter` was not called. No-op while
+   * `running` or `starting`.
    */
   start(): Promise<void>;
 
-  /** Stop the server. No-op when `stopped`. Resolves once the server is fully closed. */
   stop(): Promise<void>;
 
-  /**
-   * Inject the tRPC router. Typically wired in `WebServerController.onReady`
-   * with the same appRouter desktop already exposes via Electron IPC
-   * (`@termlnk/rpc-server`). Must be called before `start`.
-   */
   setRouter(router: AnyRouter): void;
 
-  /**
-   * Mount a custom HTTP handler under a given path prefix. Handlers run in
-   * registration order before tRPC / static SPA. Returning `true` short-circuits
-   * the chain; `false` lets the request fall through.
-   */
+  /** Handlers run in registration order before tRPC / static SPA; returning `true` short-circuits. */
   mountRouteHandler(prefix: string, handler: IRouteHandler): void;
 
-  /**
-   * Tell every active WebSocket client to reconnect. Useful when the server
-   * config changed mid-flight (SRP session invalidated, router upgraded).
-   * No-op while stopped.
-   */
   broadcastReconnect(): void;
 }
 
@@ -171,11 +149,6 @@ export class WebServerService extends Disposable implements IWebServerService {
     try {
       this._server = await this._listen(config, requestListener);
 
-      // tRPC subscription over WebSocket — single shared port with HTTP.
-      // Same router across both transports: query/mutation -> HTTP, subscription -> WS.
-      // The cookie gate at upgrade time prevents unauthenticated peers from
-      // even establishing a WebSocket; touch the session on each upgrade so
-      // the act of opening a long-lived WS itself counts as activity.
       this._wsHandle = createTRPCWSHandler({
         router: this._router!,
         injector: this._injector,
@@ -185,9 +158,7 @@ export class WebServerService extends Disposable implements IWebServerService {
       });
       this._terminalOutputWSHandle = createTerminalOutputWSHandler(this._terminalOutputStreamService);
 
-      // Single upgrade dispatcher: route /trpc-ws to the tRPC WS handler;
-      // everything else is rejected immediately so unmatched upgrades don't
-      // hang the socket (e.g. someone hitting an unknown path with `wscat`).
+      // Unmatched upgrades are destroyed immediately so they cannot hang the socket.
       this._upgradeListener = (req, socket, head) => {
         const pathname = (req.url ?? '').split('?')[0];
         if (pathname === TRPC_WS_PATH) {
@@ -232,10 +203,8 @@ export class WebServerService extends Disposable implements IWebServerService {
     this._terminalOutputWSHandle = null;
     this._upgradeListener = null;
 
-    // Order matters: detach upgrade listener first so no new WS connections
-    // race against teardown; then drop active WS clients; finally close HTTP.
-    // Plain `server.close()` only stops new HTTP connections, it does not
-    // touch upgraded WebSocket connections.
+    // Order matters: `server.close()` does not touch upgraded WebSocket
+    // connections, so detach the upgrade listener and close WS clients first.
     if (upgradeListener) {
       server.removeListener('upgrade', upgradeListener);
     }
@@ -273,7 +242,6 @@ export class WebServerService extends Disposable implements IWebServerService {
       try {
         const pathname = this._extractPathname(req.url ?? '/');
 
-        // 1. Custom mounted handlers.
         for (const route of this._customRoutes) {
           if (this._pathMatchesPrefix(pathname, route.prefix)) {
             const handled = await route.handler(req, res);
@@ -283,19 +251,16 @@ export class WebServerService extends Disposable implements IWebServerService {
           }
         }
 
-        // 2. tRPC HTTP (query / mutation).
         if (this._pathMatchesPrefix(pathname, '/trpc')) {
           await this._trpcHandler!(req, res);
           return;
         }
 
-        // 3. Static SPA (with history fallback).
         const staticHandled = await this._staticFileService.handle(req, res);
         if (staticHandled) {
           return;
         }
 
-        // 4. 404 fallback.
         res.statusCode = 404;
         res.setHeader('Content-Type', 'text/plain; charset=utf-8');
         res.end('Not Found');
@@ -342,9 +307,6 @@ export class WebServerService extends Disposable implements IWebServerService {
     }
 
     return new Promise<Server | HttpsServer>((resolve, reject) => {
-      // `once()` is one-shot already — each handler removes itself on fire.
-      // We only need to remove the *other* handler when one fires, to avoid
-      // a late-arriving event leaving a dangling listener.
       function onListening(this: Server | HttpsServer): void {
         server.removeListener('error', onError);
         resolve(server);

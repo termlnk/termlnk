@@ -34,18 +34,8 @@ export interface IDriverChangeOverlayProps {
 }
 
 /**
- * Transient floating notice that surfaces driver-change events to the joiner.
- *
- * Sits inside the xterm container as an absolute-positioned card. Stays out of
- * sight until `driverId$` actually transitions; then renders for `OVERLAY_TTL_MS`
- * (or until the user presses any key — handled by the parent view, not us).
- * Three flavours:
- *   - self-acquired   → "you've got remote control"
- *   - released        → "keyboard is free"
- *   - taken-by-other  → "someone else is driving"
- *
- * Owner-side tabs do not host this overlay (RemoteTerminalView is joiner-only);
- * owners watch the tab status-dot on `MultiplayerControl` instead.
+ * Transient joiner-side notice shown for `OVERLAY_TTL_MS` after each `driverId$`
+ * transition (key-press dismissal is handled by the parent view).
  */
 export function DriverChangeOverlay({ sessionId }: IDriverChangeOverlayProps): React.JSX.Element | null {
   const localeService = useDependency(LocaleService);
@@ -62,16 +52,11 @@ export function DriverChangeOverlay({ sessionId }: IDriverChangeOverlayProps): R
   const driverId = useObservable<string | null>(driverObservable, null);
   const myClientId = useObservable<string | null>(connectionObservable, null);
 
-  // Strictly monotonic key for the rendered toast — guarantees React re-mounts
-  // the card on every transition (so the slide-in/fade-in animations replay).
-  // Date.now() collides when two transitions land in the same millisecond.
+  // Monotonic key so the card re-mounts (and animations replay) on every transition;
+  // Date.now() collides within the same millisecond.
   const toastKeyRef = useRef(0);
-  // Tracks the last driver value we *processed*. Separate from `seenFirstRef`
-  // because we still need to know what the previous driver was to decide
-  // which toast kind to render.
   const previousDriverRef = useRef<string | null>(null);
-  // Skips the very first effect invocation — `useObservable` seeds with null
-  // before any real handover lands, so a card on first paint would be noise.
+  // `useObservable` seeds with null, so skip the first invocation.
   const seenFirstRef = useRef(false);
   const [toast, setToast] = useState<IToastSpec | null>(null);
 
@@ -92,10 +77,7 @@ export function DriverChangeOverlay({ sessionId }: IDriverChangeOverlayProps): R
     } else if (driverId === null) {
       kind = 'released';
     } else {
-      // Only surface 'taken-by-other' to the participant who *lost* the
-      // keyboard. Without this guard every joiner sees the same toast on
-      // every null → X first claim and every A → B intra-joiner handover,
-      // which is just noise to everyone except the previous driver.
+      // Only the participant who lost the keyboard sees 'taken-by-other'.
       if (previous !== myClientId) {
         return;
       }

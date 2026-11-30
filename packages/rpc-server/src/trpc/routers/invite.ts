@@ -20,16 +20,8 @@ import { publicProcedure, router } from '../trpc';
 
 export type InviteRouter = typeof inviteRouter;
 
-/**
- * Invite lifecycle + deep-link inflow.
- *
- * `inviteUrl$` is the OS-deep-link router's `invite` host route — the renderer
- * subscribes and pops the JoinDialog when a `termlnk://invite/<id>#...` URL
- * arrives. OAuth callbacks (`termlnk://auth/...`) are dispatched elsewhere and
- * never reach this stream.
- */
+/** `inviteUrl$` only carries `termlnk://invite/...` deep links; OAuth callbacks are dispatched elsewhere. */
 export const inviteRouter = router({
-  // Owner-side invite lifecycle
   createInvite: publicProcedure
     .input(createInviteInputSchema)
     .mutation(async ({ ctx, input }) => ctx.injector.get(IInviteService).createInvite(input)),
@@ -58,7 +50,6 @@ export const inviteRouter = router({
       yield* observableToAsyncGenerator(ctx.injector.get(IInviteService).inviteClaims$);
     }),
 
-  // Paired devices
   pairedDevices$: publicProcedure
     .subscription(async function* ({ ctx }) {
       yield* observableToAsyncGenerator(ctx.injector.get(IInviteService).pairedDevices$);
@@ -70,7 +61,6 @@ export const inviteRouter = router({
       await ctx.injector.get(IInviteService).revokeDevice(input);
     }),
 
-  // Deep link intake
   inviteUrl$: publicProcedure
     .subscription(async function* ({ ctx }) {
       yield* observableToAsyncGenerator(ctx.injector.get(IInviteService).inviteUrl$);

@@ -31,32 +31,17 @@ const DEFAULT_IME_STATE: IIMEState = {
   lastCommitText: '',
 };
 
-/**
- * Generic DOM event observer base class.
- *
- * Provides EventSubject streams for keyboard, composition (IME) and focus
- * events, along with built-in IME state tracking. Bind to a concrete
- * HTMLElement via `bindElement()` — unbinding is automatic when the returned
- * disposable is disposed.
- *
- * This is a reusable base class (not a DI singleton), following the same
- * pattern as BaseObject for canvas events.
- */
 export class DOMEventObserver extends Disposable {
-  // Keyboard events
   readonly onKeyDown$ = new EventSubject<KeyboardEvent>();
   readonly onKeyUp$ = new EventSubject<KeyboardEvent>();
 
-  // Composition (IME) events
   readonly onCompositionStart$ = new EventSubject<CompositionEvent>();
   readonly onCompositionUpdate$ = new EventSubject<CompositionEvent>();
   readonly onCompositionEnd$ = new EventSubject<CompositionEvent>();
 
-  // Focus events
   readonly onFocus$ = new EventSubject<FocusEvent>();
   readonly onBlur$ = new EventSubject<FocusEvent>();
 
-  // IME state (RxJS stream)
   private readonly _imeState$ = new BehaviorSubject<IIMEState>(DEFAULT_IME_STATE);
   readonly imeState$: Observable<IIMEState> = this._imeState$.asObservable();
 
@@ -72,10 +57,6 @@ export class DOMEventObserver extends Disposable {
     return this._imeState$.value.lastCommitText;
   }
 
-  /**
-   * Bind all event listeners to the given DOM element. Returns an
-   * `IDisposable` — call `.dispose()` to unbind.
-   */
   bindElement(element: HTMLElement): IDisposable {
     const d1 = fromEvent(element, 'keydown', (e) => this.triggerKeyDown(e));
     const d2 = fromEvent(element, 'keyup', (e) => this.triggerKeyUp(e));

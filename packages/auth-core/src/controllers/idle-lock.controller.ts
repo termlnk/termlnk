@@ -82,20 +82,13 @@ export class IdleLockController extends RxDisposable {
     }
   }
 
-  // Auto-lock guards the VAULT, not the identity session. It drops the in-memory master
-  // key and the persisted wrap, so the encryption password is required again — while the
-  // access/refresh tokens stay put.
-  //
-  // This deliberately does NOT call IAuthService.logout(): that revokes the session
-  // server-side, and /auth/logout revokes every session on the account. On mobile
-  // (autoLockIdleMinutes=5, idle == "app in the background") a phone sitting in a pocket
-  // would sign the user out of every device they own.
+  // Locks the vault, not the identity session. Must not call IAuthService.logout():
+  // /auth/logout revokes every session on the account, signing the user out of all devices.
   private async _performLock(): Promise<void> {
     try {
       await this._masterKeyService.clearPersistedKey();
     } catch (err) {
-      // Best-effort: locking the in-memory key below still protects this session. A stale
-      // wrap only matters on the next cold start, which re-derives from the keystore anyway.
+      // Best-effort: locking the in-memory key below still protects this session.
       this._logService.warn('[IdleLockController] failed to clear the persisted master key:', err);
     }
     this._masterKeyService.lock();

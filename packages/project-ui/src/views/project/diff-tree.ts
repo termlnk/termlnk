@@ -15,7 +15,6 @@
 
 import type { GitFileStatusCode } from '@termlnk/project';
 
-/** One changed file as the Changes view needs it: status plus line counts. */
 export interface IDiffFile {
   path: string;
   origPath?: string;

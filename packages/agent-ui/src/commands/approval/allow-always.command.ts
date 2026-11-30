@@ -21,7 +21,6 @@ export interface IAllowAlwaysParams {
   suggestion: ISuggestedRule;
 }
 
-/** Persists an "allow always" rule for the current approval target. */
 export const AllowAlwaysCommand: ICommand<IAllowAlwaysParams> = {
   id: 'agent-ui.command.approval.allow-always',
   handler: (accessor: IAccessor, params: IAllowAlwaysParams) => {

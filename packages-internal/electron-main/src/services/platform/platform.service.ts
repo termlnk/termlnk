@@ -22,7 +22,6 @@ export interface IPlatformService {
   /** Get app data root directory (configPath) */
   getAppDataPath(): string;
 
-  /** Ensure directory exists */
   ensureDir(path: string): Promise<void>;
 
   getPlatform(): Platform;

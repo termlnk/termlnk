@@ -14,13 +14,8 @@
  */
 
 /**
- * Shared-terminal role — three-level permission model.
- *
- * The legacy four-role model included an `Auditor` role whose semantics were
- * "Observer + forced recording". Recording has since been decoupled from the
- * role enum and is now an owner-controlled per-session policy driven by the
- * session-log subsystem (see docs/agent/shared-terminal-multiplayer.md §4.5),
- * so the role enum collapses back to three values.
+ * Shared-terminal role. Recording is a per-session owner policy, not a role
+ * (see docs/agent/shared-terminal-multiplayer.md §4.5).
  *
  * | Role     | Permissions                                                                            | Notes                                                                  |
  * |----------|----------------------------------------------------------------------------------------|------------------------------------------------------------------------|

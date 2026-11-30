@@ -18,9 +18,6 @@ import type { ISharedKey } from '../models/keypair';
 import { createIdentifier } from '@termlnk/core';
 
 /**
- * Frame codec + encryption combined — turns logical frames into wire bytes
- * and back.
- *
  * Plaintext layout (the bytes that go into NaCl secretbox):
  *
  * ```
@@ -49,21 +46,12 @@ export interface IFrameCodecService {
   /** Decode plaintext bytes back to a frame — for unit tests / debug. Throws on failure. */
   decodePlain(bytes: Uint8Array): IFrame;
 
-  /**
-   * Encrypt + serialize — returns wire bytes
-   * (`tmst1:` prefix + nonce + ciphertext + tag). Only the current
-   * `SHARED_TERMINAL_FRAME_VERSION` is supported on encode; the decode path
-   * dispatches older versions automatically.
-   */
+  /** Always encodes the current `SHARED_TERMINAL_FRAME_VERSION`. */
   encrypt(frame: IFrame, sharedKey: ISharedKey): Uint8Array;
 
   /**
-   * Decrypt + deserialize — throws on bad key, tampering, unsupported
-   * version, or malformed fields.
-   *
-   * Older wire bytes still decode (backward compatibility is required).
-   * The version is encoded in the constant prefix above the ciphertext, so
-   * we identify the version from the prefix alone.
+   * Throws on bad key, tampering, unsupported version, or malformed fields.
+   * Older wire versions must stay decodable.
    */
   decrypt(wireBytes: Uint8Array, sharedKey: ISharedKey): IFrame;
 }

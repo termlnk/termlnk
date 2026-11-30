@@ -50,14 +50,9 @@ const BG_BUTTON
 const BG_FOOTER_DIVIDER
   = 'tm:before:bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.07)_50%,transparent)]';
 
-// SVG fractalNoise injected via inline style — wrapping the data URI in an
-// arbitrary Tailwind value would require escaping `<`, `>`, `'`, `%` and would
-// be unreadable. This single inline style is the smallest pragmatic escape
-// hatch; everything else flows through Tailwind utility classes.
+// Inline style: escaping this data URI inside an arbitrary Tailwind value would be unreadable.
 const NOISE_BG_IMAGE = 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 256 256\'><filter id=\'n\'><feTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'2\' stitchTiles=\'stitch\'/></filter><rect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'0.45\'/></svg>")';
 
-// Entrance animation — uses tw-animate-css which is already imported via the
-// renderer's index.css. Card slides up + fades in once on mount.
 const CARD_ENTRANCE = 'tm:animate-in tm:fade-in tm:slide-in-from-bottom-1 tm:duration-300 tm:ease-out';
 
 // Glass card chrome shared by every gate view.
@@ -251,7 +246,6 @@ function LoginView({ onSuccess }: ILoginViewProps) {
   return (
     <GateShell>
       <div className={cn(CARD_CHROME, BG_CARD, CARD_ENTRANCE, 'tm:gap-6 tm:p-7')}>
-        {/* Header: logo + title on one row, both centered. */}
         <div className="tm:flex tm:flex-col tm:items-center tm:gap-3.5 tm:text-center">
           <div className="tm:flex tm:items-center tm:gap-3">
             <LogoIcon className="tm:size-9 tm:filter-[drop-shadow(0_6px_20px_rgba(192,132,252,0.35))]" />
@@ -264,7 +258,6 @@ function LoginView({ onSuccess }: ILoginViewProps) {
           </p>
         </div>
 
-        {/* Form */}
         <form onSubmit={submit} className="tm:flex tm:flex-col tm:gap-4" noValidate>
           <div className="tm:flex tm:flex-col tm:gap-2">
             <label
@@ -320,7 +313,6 @@ function LoginView({ onSuccess }: ILoginViewProps) {
             </div>
           </div>
 
-          {/* Error banner */}
           {error
             ? (
               <div
@@ -336,7 +328,6 @@ function LoginView({ onSuccess }: ILoginViewProps) {
             )
             : null}
 
-          {/* Submit button */}
           <button
             type="submit"
             className={cn(`
@@ -368,7 +359,6 @@ function LoginView({ onSuccess }: ILoginViewProps) {
           </button>
         </form>
 
-        {/* Footer: copyright only, with a soft hairline divider above it. */}
         <div
           className={cn(`
             tm:relative tm:pt-3.5 tm:text-center

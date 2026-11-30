@@ -21,7 +21,6 @@ export const Route = createFileRoute('/')({
 });
 
 function Index() {
-  // Workbench mount + lifecycle is owned by WebShell now: it keeps the Core
-  // instance behind a login gate and tears it down on logout.
+  // WebShell keeps Core behind a login gate and tears it down on logout.
   return <WebShell />;
 }

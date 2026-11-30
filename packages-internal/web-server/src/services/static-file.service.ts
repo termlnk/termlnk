@@ -21,30 +21,17 @@ import { extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { createIdentifier, IConfigService, ILogService } from '@termlnk/core';
 import { WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
 
-/**
- * Custom HTTP handler mounted via `IWebServerService.mountRouteHandler`.
- *
- * Returns `true` once the response has been written (res.end / writeHead);
- * returns `false` to let the request continue down the fallback chain.
- */
+/** Returns `true` once the response has been written; `false` falls through. */
 export type IRouteHandler = (req: IncomingMessage, res: ServerResponse) => boolean | Promise<boolean>;
 
 export interface IStaticFileService {
-  /**
-   * Handle a static-asset request.
-   * - File hit inside dist -> stream with correct mime, status 200, returns true.
-   * - SPA history fallback (no extension or missing) -> serve index.html, returns true.
-   * - No `staticRoot` configured -> returns false so the caller can 404.
-   */
+  /** Returns false when no `staticRoot` is configured so the caller can 404. */
   handle(req: IncomingMessage, res: ServerResponse): Promise<boolean>;
 }
 
 export const IStaticFileService = createIdentifier<IStaticFileService>('web-server.static-file.service');
 
-/**
- * Mime table — restricted to types the Termlnk SPA actually serves.
- * Mirrors apps/desktop/main/bootstrap.ts so both transports stay aligned.
- */
+// Keep aligned with apps/desktop/main/bootstrap.ts.
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -63,11 +50,8 @@ const MIME_TYPES: Record<string, string> = {
   '.map': 'application/json',
 };
 
-// Node-http static SPA hosting. Path-traversal-guarded (paths must stay inside
-// staticRoot). Extension-less misses fall through to index.html (history fallback);
-// GET/HEAD only so tRPC and custom handlers can claim other verbs.
-// Not implemented: gzip/brotli negotiation (reverse proxy concern), long-lived
-// immutable cache headers (enable once renderer ships hashed filenames).
+// GET/HEAD only so tRPC and custom handlers can claim other verbs. Compression is
+// left to the reverse proxy.
 export class StaticFileService implements IStaticFileService {
   constructor(
     @IConfigService private readonly _configService: IConfigService,
@@ -87,17 +71,14 @@ export class StaticFileService implements IStaticFileService {
     const pathname = this._extractPathname(req.url ?? '/');
     const filePath = this._resolveFilePath(root, pathname);
     if (!filePath) {
-      // path traversal attempt → 403
       res.statusCode = 403;
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       res.end('Forbidden');
       return true;
     }
 
-    // Try the real file first, then SPA history fallback to index.html.
     const resolved = (await this._statFileOrFallback(filePath, root)) ?? null;
     if (!resolved) {
-      // Not even index.html exists -> let the caller emit a 404.
       return false;
     }
 
@@ -140,12 +121,9 @@ export class StaticFileService implements IStaticFileService {
       if (info.isFile()) {
         return filePath;
       }
-    } catch {
-      // fall through to SPA history fallback
-    }
+    } catch {}
 
-    // SPA fallback only kicks in when the request has no extension; otherwise
-    // a missing `.png` would be served the HTML body and break the browser.
+    // A missing `.png` must not be served the HTML body.
     const ext = extname(filePath);
     if (ext && ext !== '.html') {
       return null;

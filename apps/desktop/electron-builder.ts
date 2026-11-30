@@ -73,10 +73,7 @@ const config: Configuration = {
   releaseInfo: {
     releaseNotesFile: 'build/release-notes.md',
   },
-  // Multiplayer invite deep links (`termlnk://...`) are forwarded by electron-main
-  // through IDeepLinkRouterService into ParticipantJoinDialog. Registering the scheme here
-  // wires up Launch Services on macOS, the Windows registry installer hooks, and
-  // .desktop MimeType for Linux installs so users can click an invite link.
+  // Registers `termlnk://` with Launch Services (macOS), the Windows registry, and .desktop MimeType (Linux).
   protocols: [
     {
       name: 'Termlnk Multiplayer',
@@ -91,10 +88,7 @@ const config: Configuration = {
     // with ditto so framework symlinks survive extraction and codesign validation.
     target: ['dmg'],
     extendInfo: {
-      // Multiplayer invite handler — macOS uses CFBundleURLTypes to associate
-      // `termlnk://` deep links with this app. electron-builder normally writes
-      // this from `protocols` above, but we duplicate it here to keep the
-      // Info.plist self-documenting for code review.
+      // Duplicates `protocols` above so the Info.plist entry is explicit.
       CFBundleURLTypes: [
         {
           CFBundleURLName: 'com.termlnk.desktop.multiplayer',

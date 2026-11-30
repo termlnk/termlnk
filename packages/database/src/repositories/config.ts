@@ -115,11 +115,8 @@ export class ConfigRepository extends Disposable implements ISyncConfigRepositor
   }
 
   async setField(key: string, field: string, value: unknown): Promise<void> {
-    // Read-modify-write on the row JSON must not interleave: concurrent
-    // writers of different sub-keys (e.g. tokens vs. wrapped keys on
-    // `auth.config`) would silently roll back each other's write. The tx
-    // body is fully synchronous (better-sqlite3), so the whole cycle runs
-    // without yielding to the event loop.
+    // Read-modify-write must not interleave, or concurrent writers of different sub-keys roll
+    // back each other's write. The better-sqlite3 tx body is synchronous.
     this._db.transaction((tx) => {
       const obj = { ...this._getObjSync(tx, key) };
       obj[field] = value;

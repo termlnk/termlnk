@@ -68,21 +68,6 @@ function createSource(id: string): { source: IPtySource; output$: Subject<Uint8A
   };
 }
 
-async function collectControlMessages(
-  mux: PtyMultiplexerService,
-  ms: number
-): Promise<IOutboundFrame[]> {
-  const captured: IOutboundFrame[] = [];
-  const sub = mux.outbound$.subscribe((frame) => {
-    if (frame.frame.channel === FrameChannel.Control) {
-      captured.push(frame);
-    }
-  });
-  await new Promise((resolve) => setTimeout(resolve, ms));
-  sub.unsubscribe();
-  return captured;
-}
-
 describe('PtyMultiplexer rekey', () => {
   let crypto: SharedTerminalCryptoService;
   let daemonKp: IKeypair;
@@ -170,11 +155,7 @@ describe('PtyMultiplexer rekey', () => {
     const previous = mux.getSessionKey('s1');
     expect(previous).not.toBeNull();
 
-    const captured = await Promise.all([
-      collectControlMessages(mux, 20),
-      mux.rekey('s1', 'manual'),
-    ]);
-    const result = captured[1];
+    const result = await mux.rekey('s1', 'manual');
     expect(result.recipientCount).toBe(2);
     expect(result.unwrappedClientIds).toEqual([]);
 
@@ -234,7 +215,6 @@ describe('PtyMultiplexer rekey', () => {
     const cop = crypto.generateKeypair();
     mux2.attachClient('s1', 'c1', SharedTerminalRole.CoPilot, 'cop', cop.publicKey);
     await new Promise((resolve) => setTimeout(resolve, 10));
-    // No daemon keypair → session key remains null.
     expect(mux2.getSessionKey('s1')).toBeNull();
     mux2.dispose();
     keyService2.dispose();

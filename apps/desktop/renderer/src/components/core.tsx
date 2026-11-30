@@ -74,15 +74,9 @@ declare global {
 }
 
 /**
- * Reads persisted UI config from the main process (via preload IPC) and picks
- * the theme the user actually wants — before Core is constructed. This makes
- * the first paint match the persisted preference and eliminates the historical
- * "boot with termlnkDark, then flip after SettingsUIPlugin finishes async
- * config load" flash on cold start.
- *
- * All branches must return a valid built-in ITheme; ThemeModeService will
- * reconcile against config once it initializes and swap to an extension theme
- * if the stored slot points there.
+ * Picks the persisted theme before Core is constructed so the first paint matches it (no
+ * termlnkDark flash on cold start). Must return a built-in ITheme; ThemeModeService later
+ * swaps to an extension theme if the stored slot points there.
  */
 async function seedInitialTheme() {
   const bootConfig = await window.__TERMLNK_BOOT__?.getUIConfig?.().catch(() => null) ?? null;

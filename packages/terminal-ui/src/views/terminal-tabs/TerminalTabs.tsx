@@ -159,7 +159,6 @@ export function TerminalTabs(props: ITerminalTabsProps) {
           continue;
         }
         const rect = node.getBoundingClientRect();
-        // Check if pointer is within the center 50% of the tab
         const centerLeft = rect.left + rect.width * 0.25;
         const centerRight = rect.right - rect.width * 0.25;
         if (
@@ -233,7 +232,6 @@ export function TerminalTabs(props: ITerminalTabsProps) {
     };
   }, []);
 
-  // Sync state values to refs for use in pointer event handlers
   useEffect(() => {
     itemsRef.current = items;
     dragStateRef.current = dragState;
@@ -301,7 +299,6 @@ export function TerminalTabs(props: ITerminalTabsProps) {
         event.clientX >= rect.left &&
         event.clientX <= rect.right;
 
-      // Check for merge target (center 50% of a tab)
       const target = getMergeTarget(event.clientX, event.clientY, dragStateRef.current.id);
       if (target) {
         if (mergeTargetIdRef.current !== target) {
@@ -339,7 +336,6 @@ export function TerminalTabs(props: ITerminalTabsProps) {
       if (dragStateRef.current) {
         const draggedId = dragStateRef.current.id;
 
-        // Check merge first
         if (mergeTargetIdRef.current) {
           onMergeTab?.(draggedId, mergeTargetIdRef.current);
         } else {
@@ -522,7 +518,6 @@ export function TerminalTabs(props: ITerminalTabsProps) {
         tm:overflow-hidden
       `}
     >
-      {/* Scrollable tabs area */}
       <div
         ref={scrollRef}
         data-terminal-tabs-scroll
@@ -601,7 +596,6 @@ export function TerminalTabs(props: ITerminalTabsProps) {
           </div>
         )}
 
-        {/* Inline "+" button when NOT overflowing */}
         {onAddSession && !isOverflowing && (
           <TooltipWrapper
             side="bottom"
@@ -620,7 +614,6 @@ export function TerminalTabs(props: ITerminalTabsProps) {
         )}
       </div>
 
-      {/* Fixed right buttons when overflowing */}
       {isOverflowing && (
         <div
           className="electron-no-drag tm:flex tm:h-full tm:min-w-17 tm:items-center tm:gap-0.5 tm:bg-black tm:px-1"

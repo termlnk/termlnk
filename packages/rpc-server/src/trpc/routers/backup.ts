@@ -25,19 +25,8 @@ import { publicProcedure, router } from '../trpc';
 const DEFAULT_EXPORT_FILENAME_PREFIX = 'termlnk-backup';
 
 /**
- * Encrypted backup export/import router (**main process only**).
- *
- * Bytes never cross IPC. When the user clicks "Export" in the renderer:
- * 1. `IFileDialogService.showSaveDialog` asks the user for a destination
- * 2. `IBackupService.exportEncryptedBackup` produces the encrypted payload
- * 3. `fs.writeFile` writes it to disk
- * 4. The summary (path + counts) goes back to the renderer
- *
- * Import is the reverse: dialog → `fs.readFile` →
- * `IBackupService.importEncryptedBackup` → summary.
- *
- * Cancellation: dialog cancel returns null (not a thrown "canceled" error).
- * Errors: fs / decrypt failures throw so the renderer can toast them.
+ * Main process only: backup bytes never cross IPC. Dialog cancel returns null;
+ * fs / decrypt failures throw so the renderer can toast them.
  */
 export const backupRouter = router({
   exportToFile: publicProcedure
@@ -105,11 +94,7 @@ export const backupRouter = router({
       };
     }),
 
-  /**
-   * Master-key availability — the renderer uses this to disable the
-   * "Export" entry point when locked. `IBackupService` is injected with
-   * `Quantity.OPTIONAL`, so cloud-not-configured also surfaces as `false`.
-   */
+  /** Also `false` when cloud is not configured (`IBackupService` is optional). */
   isAvailable: publicProcedure.query(({ ctx }): boolean => {
     const service = ctx.injector.get(IBackupService, Quantity.OPTIONAL);
     return service !== null;
@@ -118,7 +103,7 @@ export const backupRouter = router({
 
 export type BackupRouter = typeof backupRouter;
 
-/** `YYYYMMDD-HHmmss` timestamp; lets filenames distinguish multiple backups. */
+/** `YYYYMMDD-HHmmss` */
 function formatBackupTimestamp(epochMs: number): string {
   const d = new Date(epochMs);
   const pad = (n: number): string => String(n).padStart(2, '0');

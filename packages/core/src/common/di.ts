@@ -17,19 +17,12 @@ import type { Dependency, DependencyIdentifier, Injector } from '@wendellhu/redi
 
 export * from '@wendellhu/redi';
 
-/**
- * Register the dependencies to the injector.
- * @param injector The injector to register the dependencies.
- * @param dependencies The dependencies to register.
- */
 export function registerDependencies(injector: Injector, dependencies: Dependency[]): void {
   dependencies.forEach((d) => injector.add(d));
 }
 
 /**
- * Touch a group of dependencies to ensure they are instantiated.
- * @param injector The injector to touch the dependencies.
- * @param dependencies The dependencies to touch.
+ * Ensures the dependencies are instantiated.
  */
 export function touchDependencies(injector: Injector, dependencies: [DependencyIdentifier<unknown>][]): void {
   dependencies.forEach(([d]) => {

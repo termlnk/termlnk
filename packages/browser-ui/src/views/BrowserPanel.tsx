@@ -104,7 +104,6 @@ export function BrowserPanel() {
       onBlur={handleBlur}
       tabIndex={-1}
     >
-      {/* Tab strip */}
       <div
         className={cn(`
           tm:flex tm:h-8 tm:shrink-0 tm:items-center tm:gap-0.5 tm:overflow-x-auto tm:border-b tm:border-line
@@ -160,7 +159,6 @@ export function BrowserPanel() {
         </button>
       </div>
 
-      {/* Address bar */}
       <div
         className={cn(`
           tm:flex tm:h-9 tm:shrink-0 tm:items-center tm:gap-1 tm:border-b tm:border-line tm:bg-one-bg tm:px-2
@@ -213,7 +211,6 @@ export function BrowserPanel() {
         </IconBtn>
       </div>
 
-      {/* Content — keep all tab webviews mounted */}
       <div className="tm:relative tm:min-h-0 tm:flex-1">
         {tabs.map((tab) => (
           <div

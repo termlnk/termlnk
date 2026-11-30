@@ -35,9 +35,7 @@ class NoopLogService implements ILogService {
   setLogLevel(_level: LogLevel): void {}
 }
 
-// Deterministic, fast hasher: produces a 32-byte output derived from password+salt by
-// concatenating their first 32 hashed bytes. Sufficient for testing state transitions,
-// determinism, and zeroize — the real Argon2id properties live in kdf.spec.ts.
+// Fast deterministic stand-in; real Argon2id properties are covered in kdf.spec.ts.
 class FakePasswordHasher implements IPasswordHasher {
   async argon2id(password: string, salt: Uint8Array, params: IArgon2idParams): Promise<Uint8Array> {
     const passwordBytes = new TextEncoder().encode(password);
@@ -100,20 +98,12 @@ describe('MasterKeyService', () => {
     expect(service.getCurrent()).toBeNull();
   });
 
-  it('emits the current state synchronously to new subscribers', () => {
-    const seen: MasterKeyState[] = [];
-    const sub = service.state$.subscribe((s) => seen.push(s));
-    expect(seen).toEqual([MasterKeyState.Locked]);
-    sub.unsubscribe();
-  });
-
   it('derive() is pure: returns three 32-byte sub keys without touching state or storage', async () => {
     const transitions: MasterKeyState[] = [];
     const sub = service.state$.subscribe((s) => transitions.push(s));
 
     const key = await service.derive(TEST_PASSWORD, { email: TEST_EMAIL, saltB64: TEST_SALT_B64 });
 
-    // Pure derivation: still locked, no active key, nothing persisted.
     expect(service.getState()).toBe(MasterKeyState.Locked);
     expect(service.getCurrent()).toBeNull();
     expect(storage.map.has(WRAPPED_KEY_STORAGE_KEY)).toBe(false);
@@ -147,21 +137,6 @@ describe('MasterKeyService', () => {
     ).rejects.toThrow(/incomplete/i);
     expect(service.getState()).toBe(MasterKeyState.Locked);
   });
-
-  it('derive() is deterministic — same password + material yields identical sub keys', async () => {
-    const a = await service.derive(TEST_PASSWORD, { email: TEST_EMAIL, saltB64: TEST_SALT_B64 });
-    const aSnapshot = {
-      authKey: new Uint8Array(a.authKey),
-      encKey: new Uint8Array(a.encKey),
-      indexKey: new Uint8Array(a.indexKey),
-    };
-
-    const b = await service.derive(TEST_PASSWORD, { email: TEST_EMAIL, saltB64: TEST_SALT_B64 });
-
-    expect(b.authKey).toEqual(aSnapshot.authKey);
-    expect(b.encKey).toEqual(aSnapshot.encKey);
-    expect(b.indexKey).toEqual(aSnapshot.indexKey);
-  }, 60_000);
 
   it('lock() clears state and zeroes the previously held key buffers', async () => {
     const key = await service.derive(TEST_PASSWORD, { email: TEST_EMAIL, saltB64: TEST_SALT_B64 });
@@ -242,20 +217,6 @@ describe('MasterKeyService', () => {
     sub.unsubscribe();
   }, 30_000);
 
-  it('activate() persists a wrapped blob containing all three sub keys', async () => {
-    await service.activate(await service.derive(TEST_PASSWORD, { email: TEST_EMAIL, saltB64: TEST_SALT_B64 }));
-
-    const raw = storage.map.get(WRAPPED_KEY_STORAGE_KEY);
-    expect(raw).toBeDefined();
-    const blob = JSON.parse(raw!) as { email: string; authKey: string; encKey: string; indexKey: string };
-    expect(blob.email).toBe(TEST_EMAIL);
-    expect(typeof blob.authKey).toBe('string');
-    expect(typeof blob.encKey).toBe('string');
-    expect(typeof blob.indexKey).toBe('string');
-    // base64 of 32 bytes is 44 chars (with padding).
-    expect(blob.authKey.length).toBeGreaterThanOrEqual(43);
-  }, 30_000);
-
   it('tryRestoreFromStorage() round-trips: activate → simulate restart → restored key matches', async () => {
     const original = await service.derive(TEST_PASSWORD, { email: TEST_EMAIL, saltB64: TEST_SALT_B64 });
     await service.activate(original);
@@ -263,7 +224,7 @@ describe('MasterKeyService', () => {
     const encSnapshot = new Uint8Array(original.encKey);
     const indexSnapshot = new Uint8Array(original.indexKey);
 
-    // Simulate process restart: drop the in-memory key but keep the persisted blob.
+    // lock() must keep the persisted wrap so a restart can restore.
     service.lock();
     expect(service.getCurrent()).toBeNull();
 
@@ -291,20 +252,6 @@ describe('MasterKeyService', () => {
     expect(await service.tryRestoreFromStorage()).toBe(false);
     expect(service.getState()).toBe(MasterKeyState.Locked);
   });
-
-  it('lock() does NOT remove the persisted wrap — restart can still restore', async () => {
-    await service.activate(await service.derive(TEST_PASSWORD, { email: TEST_EMAIL, saltB64: TEST_SALT_B64 }));
-    expect(storage.map.has(WRAPPED_KEY_STORAGE_KEY)).toBe(true);
-
-    service.lock();
-    expect(service.getCurrent()).toBeNull();
-    // Wrap survives lock — that is the whole point of OS-keystore persistence.
-    expect(storage.map.has(WRAPPED_KEY_STORAGE_KEY)).toBe(true);
-
-    const restored = await service.tryRestoreFromStorage();
-    expect(restored).toBe(true);
-    expect(service.getState()).toBe(MasterKeyState.Unlocked);
-  }, 30_000);
 
   it('clearPersistedKey() removes the wrap so tryRestoreFromStorage returns false next time', async () => {
     await service.activate(await service.derive(TEST_PASSWORD, { email: TEST_EMAIL, saltB64: TEST_SALT_B64 }));

@@ -136,7 +136,6 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
       .catch((err) => logService.error('[WorkspacePane]', 'Failed to split session:', err));
   }, [ptyService, sshService, terminalUIService, workspaceService, sessionId, logService]);
 
-  // --- Header drag for repositioning ---
   const pointerDownRef = useRef<{ startX: number; startY: number; pointerId: number } | null>(null);
   const isDraggingRef = useRef(false);
   const dragTargetRef = useRef(dragTarget);
@@ -174,14 +173,12 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
       setDragState({ draggedSessionId: sessionId, workspaceId });
     }
 
-    // Try workspace-internal drop target first
     const target = resolveDropTarget(e.clientX, e.clientY, sessionId);
     if (target) {
       const prevTarget = dragTargetRef.current;
       if (target.targetSessionId !== prevTarget?.targetSessionId || target.side !== prevTarget?.side) {
         setDragTarget(target);
       }
-      // Clear tab bar target
       if (tabBarTargetRef.current !== null) {
         tabBarTargetRef.current = null;
         workspaceService.setPaneToTabDrag(null);
@@ -189,7 +186,6 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
       return;
     }
 
-    // Try tab bar drop target
     const tabTarget = resolveTabBarDropTarget(e.clientX, e.clientY);
     if (tabTarget) {
       tabBarTargetRef.current = tabTarget;
@@ -198,14 +194,12 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
         workspaceId,
         dropIndex: tabTarget.dropIndex,
       });
-      // Clear workspace internal target
       if (dragTargetRef.current !== null) {
         setDragTarget(null);
       }
       return;
     }
 
-    // Neither target — clear both
     if (dragTargetRef.current !== null) {
       setDragTarget(null);
     }
@@ -290,7 +284,6 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
         )}
       />
 
-      {/* Pane header — draggable area */}
       <div
         className={cn(
           `

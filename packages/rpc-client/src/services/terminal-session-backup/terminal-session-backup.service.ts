@@ -16,11 +16,7 @@
 import { createIdentifier, Disposable } from '@termlnk/core';
 import { IRPCClientService } from '../rpc-client.service';
 
-/**
- * Client-side facade for the terminal-session backup table.
- * Payload shape (`IPersistedTerminalStateV2`) is owned by `@termlnk/terminal-ui`;
- * this layer transports it as an opaque JSON blob.
- */
+/** Payload shape is owned by `@termlnk/terminal-ui`; this layer transports an opaque JSON blob. */
 export interface ITerminalSessionBackupService {
   load<T = unknown>(): Promise<T | null>;
   save<T = unknown>(data: T): Promise<void>;

@@ -14,15 +14,9 @@
  */
 
 /**
- * TEMPORARY: remove this module (and its controller, test and the
- * `legacyAgentHookCleanupDone` config field) once users have migrated off
- * releases that installed external agent hooks (one or two releases after
- * the hook system was removed).
- *
- * Earlier versions rewrote third-party agent configs (Claude Code, Codex,
- * Cursor, Gemini, Copilot, CodeBuddy, OpenCode, Kimi) to call a Termlnk
- * launcher. Every entry carried the marker below. This strips exactly those
- * entries and leaves everything else untouched.
+ * TEMPORARY: remove this module (and its controller, test and the `legacyAgentHookCleanupDone`
+ * config field) once users have migrated off releases that installed external agent hooks.
+ * Strips only the entries carrying the marker below.
  */
 
 import type { ILogService } from '@termlnk/core';
@@ -183,7 +177,7 @@ function cleanJsonTarget(target: ILegacyJsonTarget, options: ILegacyAgentHookCle
   options.logService.log('[LegacyAgentHookCleanup]', `Removed ${target.agent} hooks from ${filePath}`);
 }
 
-/** Exported for tests. Removes the marked Kimi TOML block, keeping surrounding text. */
+/** Removes the marked Kimi TOML block, keeping surrounding text. */
 export function stripKimiHookBlock(content: string): string | null {
   const match = KIMI_BLOCK_PATTERN.exec(content);
   if (!match) {

@@ -13,21 +13,16 @@
  * governing permissions and limitations under the License.
  */
 
-// One signed-in device, used by the "account → devices" UI.
-//
-// `id` is the refresh-token jti (not a secret). The same physical device gets a fresh jti
-// on each refresh, but `deviceName` and `createdAt` survive rotation.
+// `id` is the refresh-token jti (not a secret); it changes on each refresh, while
+// `deviceName` and `createdAt` survive rotation.
 export interface IDevice {
-  // Server-side jti; suitable React key and revoke target.
   readonly id: string;
   // Reported by the client at login (defaults to os.hostname()); null on legacy clients.
   readonly deviceName: string | null;
-  // Coarse fingerprint; null when not provided.
   readonly userAgent: string | null;
   readonly createdAt: string;
-  // Used to sort the device list.
   readonly lastSeenAt: string;
   readonly expiresAt: string;
-  // Marks the device that issued the current request, so the UI can highlight "This device".
+  // The device that issued the current request.
   readonly isCurrent: boolean;
 }

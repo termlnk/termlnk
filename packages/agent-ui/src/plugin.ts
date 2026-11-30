@@ -68,9 +68,8 @@ export class AgentUIPlugin extends Plugin {
     this._registerSettingsTabs();
   }
 
-  // CHAT and AI_PROVIDER tabs are agent-ui's responsibility — settings-ui owns
-  // only the registry. Register through OPTIONAL injection so headless / agent-
-  // only deployments without SettingsUIPlugin still boot cleanly.
+  // Optional injection so headless / agent-only deployments without
+  // SettingsUIPlugin still boot.
   private _registerSettingsTabs(): void {
     const registry = this._injector.get(ISettingsTabRegistryService, Quantity.OPTIONAL);
     if (!registry) {
@@ -111,10 +110,8 @@ export class AgentUIPlugin extends Plugin {
   }
 
   private _registerContributionPoints(): void {
-    // `IContributionPointRegistry` is owned by `@termlnk/extension`. When the
-    // extension subsystem is not loaded (e.g. headless/agent-only mode) the
-    // service is absent; skip registration rather than hard-coupling to
-    // the extension plugin via `@DependentOn`.
+    // Absent when the extension subsystem is not loaded; skip rather than
+    // hard-coupling to the extension plugin via `@DependentOn`.
     if (!this._injector.has(IContributionPointRegistry)) {
       return;
     }

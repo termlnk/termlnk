@@ -21,13 +21,12 @@ import { useState } from 'react';
 
 export interface ILoginFormProps {
   readonly onSubmit: (input: ILoginInput) => Promise<void> | void;
-  // When provided, a "Continue with Google" button is rendered below the form.
   readonly onGoogleSignIn?: () => Promise<void> | void;
   readonly errorMessage?: string;
   readonly busy?: boolean;
 }
 
-// Google's multi-color "G" mark. Inlined as SVG since lucide ships no brand glyphs.
+// Inlined since lucide ships no brand glyphs.
 function GoogleGIcon() {
   return (
     <svg viewBox="0 0 48 48" className={cn('tm:size-4 tm:shrink-0')} aria-hidden="true">

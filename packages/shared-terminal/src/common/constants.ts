@@ -21,16 +21,15 @@ export const SHARED_TERMINAL_FRAME_VERSION = 1;
 // Full ciphertext: `tmst1:` + version(1) + nonce(24) + ciphertext+poly1305_tag.
 export const SHARED_TERMINAL_FRAME_PREFIX = 'tmst1:';
 
-// Cross-account invite capability version.
 export const SHARED_TERMINAL_CAPABILITY_VERSION = 1;
 
 // Per-frame payload cap. Larger PTY writes must be chunked. Sized to match typical MTU,
 // WebSocket message budget, and the ring-buffer single-write block size.
-export const SHARED_TERMINAL_FRAME_MAX_PAYLOAD = 64 * 1024; // 64 KiB
+export const SHARED_TERMINAL_FRAME_MAX_PAYLOAD = 64 * 1024;
 
 // Raw scrollback retained on top of xterm-headless so a late-attaching client can replay
 // recent bytes verbatim. Serialized state would lose SGR boundaries.
-export const SHARED_TERMINAL_RING_BUFFER_BYTES = 2 * 1024 * 1024; // 2 MiB
+export const SHARED_TERMINAL_RING_BUFFER_BYTES = 2 * 1024 * 1024;
 
 // Driver heartbeat liveness window. After this gap the daemon clears the driver mark so
 // another writer can take over.
@@ -48,14 +47,10 @@ export const SHARED_TERMINAL_INVITE_DEFAULT_TTL_MS = 15 * 60 * 1000;
 
 export const SHARED_TERMINAL_INVITE_NOT_ACTIVE_ERROR_CODE = 'shared-terminal.invite-not-active';
 
-// The deployment cannot admit anonymous joiners AS A MATTER OF POLICY: the
-// server rejected the anonymous claim (401/403 on older deployments that
-// require auth, or 503 `anonymous_join_unavailable` when the relay-claim
-// secret is not configured), the claim succeeded without minting a
-// relay-claim token, or no invite transport is wired client-side. Transient
-// claim failures (5xx, network) deliberately do NOT map here — they surface
-// as-is so the user retries instead of being told to sign in.
+// The deployment cannot admit anonymous joiners as a matter of policy (401/403,
+// 503 `anonymous_join_unavailable`, no relay-claim token minted, or no invite
+// transport). Transient claim failures (5xx, network) deliberately do NOT map
+// here so the user retries instead of being told to sign in.
 export const SHARED_TERMINAL_ANONYMOUS_JOIN_UNAVAILABLE_ERROR_CODE = 'shared-terminal.anonymous-join-unavailable';
 
-// Default cloud url
 export const DEFAULT_CLOUD_BASE_URL = 'https://cloud.termlnk.com/v1';

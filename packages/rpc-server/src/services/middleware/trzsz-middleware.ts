@@ -26,16 +26,12 @@ export interface ITrzszCallbacks {
   onProgress(event: FileTransferEvent): void;
 }
 
-/** Progress event throttle interval (ms) */
 const PROGRESS_THROTTLE_MS = 200;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/**
- * Electron's fs module treats .asar files as directories, preventing trzsz from reading them.
- * Disable this during transfer and restore afterward.
- */
+/** Electron's fs treats .asar files as directories, preventing trzsz from reading them. */
 function setNoAsar(value: boolean): void {
   if (typeof process !== 'undefined') {
     (process as any).noAsar = value;
@@ -69,10 +65,7 @@ export function createTrzszMiddleware(
       }
     },
     sendToServer: (data: string | Uint8Array) => {
-      // _isScanning: scanning server output (feedFromSession idle path) —
-      //   ZMODEM binary data also passes through processServerOutput here,
-      //   must suppress to prevent injecting data into the SSH channel and breaking ZMODEM.
-      // _isScanningInput: scanning terminal input (feedFromTerminal idle path).
+      // While scanning, ZMODEM bytes also pass through processServerOutput; writing them would break ZMODEM.
       if (_disposed || _isScanning || _isScanningInput) {
         return;
       }
@@ -87,7 +80,6 @@ export function createTrzszMiddleware(
           _state$.next('idle');
           return undefined;
         }
-        // Disable Electron ASAR handling so .asar files are read as plain files
         setNoAsar(true);
         callbacks.onProgress({
           type: FileTransferEventType.STARTED,
@@ -126,10 +118,7 @@ export function createTrzszMiddleware(
     terminalColumns: terminalColumns(),
   });
 
-  // Intercept TrzszFilter's internal TextProgressBar to capture structured progress data.
-  // TrzszFilter.createProgressBar() creates a TextProgressBar at transfer start;
-  // TextProgressBar implements ProgressCallback (onNum/onName/onSize/onStep/onDone).
-  // We wrap these callbacks to emit FileTransferEvent.
+  // Wraps the TextProgressBar that TrzszFilter.createProgressBar() creates to capture structured progress.
   const _progress = { fileCount: 0, fileIdx: 0, fileName: '', fileSize: 0, lastTime: 0 };
 
   const filterAny = filter as any;
@@ -173,7 +162,6 @@ export function createTrzszMiddleware(
 
     progressBar.onStep = (step: number) => {
       const now = Date.now();
-      // Throttle: emit at most once per 200ms, but always emit at 100%
       if (now - _progress.lastTime >= PROGRESS_THROTTLE_MS || step >= _progress.fileSize) {
         _progress.lastTime = now;
         callbacks.onProgress({
@@ -195,19 +183,12 @@ export function createTrzszMiddleware(
     };
   };
 
-  /**
-   * Reset transfer state and restore Electron ASAR handling.
-   */
   function resetTransferState(): void {
     setNoAsar(false);
     _wasTransferring = false;
     _state$.next('idle');
   }
 
-  /**
-   * Detect transfer completion: TrzszFilter sets its internal trzszTransfer to null
-   * after transfer ends, causing isTransferringFiles() to flip from true to false.
-   */
   function checkTransferCompletion(): void {
     const isTransferring = filter.isTransferringFiles();
     if (_wasTransferring && !isTransferring) {
@@ -225,14 +206,8 @@ export function createTrzszMiddleware(
   }
 
   /**
-   * Detect early failure: transfer was initiated (state='active', 'started' event emitted)
-   * but failed before any data exchange (e.g. unreadable file).
-   * _wasTransferring was never set to true, so checkTransferCompletion cannot detect this.
-   *
-   * Called in feedFromSession/feedFromTerminal after the scanning logic.
-   * No false positives: between chooseSendFiles returning and transfer setup completing,
-   * TrzszFilter's trzszTransfer is already created (isTransferringFiles=true),
-   * so feedFromSession enters the first branch and never reaches this check.
+   * Catches a transfer that failed before any data exchange (e.g. unreadable file), which
+   * checkTransferCompletion misses because _wasTransferring was never set.
    */
   function checkTransferFailure(): void {
     if (_state$.getValue() === 'active' && !filter.isTransferringFiles() && !_wasTransferring) {
@@ -258,7 +233,6 @@ export function createTrzszMiddleware(
         return data;
       }
 
-      // Active transfer: TrzszFilter consumes all data via callbacks
       if (filter.isTransferringFiles()) {
         _wasTransferring = true;
         try {
@@ -268,26 +242,21 @@ export function createTrzszMiddleware(
         return null;
       }
 
-      // Transfer just ended (completed between the last feedFromSession and now)
       checkTransferCompletion();
 
-      // Idle: scan for trzsz magic bytes, but suppress writeToTerminal callback
-      // so raw binary data flows to downstream middleware (zmodem)
+      // Scan for trzsz magic bytes but pass raw bytes on to downstream middleware (zmodem).
       _isScanning = true;
       try {
         filter.processServerOutput(decoder.decode(data));
       } catch {}
       _isScanning = false;
 
-      // If trzsz activated during this call, consume data
       if (filter.isTransferringFiles()) {
         return null;
       }
 
-      // Detect early failure (transfer failed before protocol exchange)
       checkTransferFailure();
 
-      // Pass raw binary data through (preserving ZMODEM magic bytes)
       return data;
     },
 
@@ -296,7 +265,6 @@ export function createTrzszMiddleware(
         return data;
       }
 
-      // Active transfer: TrzszFilter consumes all input via callbacks
       if (filter.isTransferringFiles()) {
         _wasTransferring = true;
         try {
@@ -308,17 +276,14 @@ export function createTrzszMiddleware(
 
       checkTransferCompletion();
 
-      // Idle: scan state tracking, suppress sendToServer callback
       _isScanningInput = true;
       try {
         filter.processTerminalInput(decoder.decode(data));
       } catch {}
       _isScanningInput = false;
 
-      // Detect early failure
       checkTransferFailure();
 
-      // Pass data to downstream middleware
       return data;
     },
 

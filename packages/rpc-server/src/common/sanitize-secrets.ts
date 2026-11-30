@@ -99,10 +99,6 @@ export function sanitizeHostTree(nodes: Array<IHostEntity & { children: any[] }>
   }));
 }
 
-// ---------------------------------------------------------------------------
-// AI Provider
-// ---------------------------------------------------------------------------
-
 type IPublicProviderEntity = Omit<IAIProviderEntity, 'apiKey'> & {
   apiKeyConfigured: boolean;
 };
@@ -129,13 +125,6 @@ export function sanitizeProviderUserConfig(
   const { apiKey, ...rest } = config;
   return { ...rest, apiKeyConfigured: !!apiKey };
 }
-
-// ---------------------------------------------------------------------------
-// Keychain (SSH keys + identities)
-// ---------------------------------------------------------------------------
-
-// Projects entities to the single-source public shapes in @termlnk/terminal, dropping the
-// private key / passphrase / password and exposing only the hasXxx flags.
 
 export function sanitizeSshKey(entity: ISshKeyEntity): IPublicSshKey {
   return {

@@ -24,42 +24,16 @@ import { fetch as undiciFetch } from 'undici';
 import { createProxyFetch, proxyConfigEqual } from '../mcp/proxy-fetch';
 
 /**
- * NodeProxyFetchProvider — node-side IFetchProvider that routes traffic
- * through the user's configured HTTP / SOCKS5 proxy via undici dispatchers
- * and the socks library.
+ * Routes node-side fetches through the user's HTTP / SOCKS5 proxy. Lives in agent-core so undici / socks
+ * never leak into the browser-isomorphic @termlnk/network package.
  *
- * Bootstrap chain (desktop main / web-server):
- *   core.registerPlugin(NetworkPlugin, {
- *     override: [[IFetchProvider, { useClass: NodeProxyFetchProvider }]],
- *   });
- * After this binding, every FetchHTTPImplementation consumer (HTTPService and
- * its callers) automatically routes through the proxy. agent-core's own
- * upstream calls (LLM provider sync, MCP registry, web fetch tool, etc.) all
- * acquire the same fetch via DI and stay aligned with the user's proxy
- * preference without each call site re-implementing proxy lookup.
- *
- * Confined to @termlnk/agent-core so undici / socks never leak into the
- * browser-isomorphic @termlnk/network package.
- *
- * Live reload: subscribes to ConfigRepository.changed$ for network.config /
- * proxy. When proxy settings flip on/off or change endpoint, the cached
- * handle is rebuilt and the previous undici dispatcher is closed so its
- * sockets don't leak; the cache is keyed on the proxy config snapshot for
- * stable identity.
- *
- * Race window: a fetch firing before the initial config load resolves goes
- * out direct (undici's default dispatcher). This is acceptable because the
- * proxy is opt-in — users without a configured proxy see no behaviour
- * change, and configured users hit the proxy by the next dispatch (config
- * loads in milliseconds).
+ * Fetches before the initial config load resolves go out direct; acceptable because the proxy is opt-in.
  */
 export class NodeProxyFetchProvider extends Disposable implements IFetchProvider {
   private _cachedProxy: IProxy | null = null;
   private _cachedHandle: IProxyFetchHandle | null = null;
 
-  // No proxy active — undici fetch matches the standard signature closely
-  // enough that the cast is safe in practice (undici tracks the WHATWG spec
-  // and the differences live in stream init types we don't expose here).
+  // The cast is safe: undici tracks the WHATWG spec and only stream init types differ.
   readonly fetch: typeof fetch = (input, init) => {
     const handle = this._cachedHandle;
     if (handle) {

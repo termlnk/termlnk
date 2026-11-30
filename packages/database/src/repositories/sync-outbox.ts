@@ -23,15 +23,8 @@ import { syncOutboxEntity } from '../entities/sync-outbox';
 import { IDBAdaptorService } from '../services/db-adaptor.service';
 
 /**
- * Data access for the `sync_outbox` table.
- *
- * Pure CRUD — no business orchestration (no `clientMutId` allocation, no
- * `changed$` notifications, no retry scheduling). Those live in
- * `SyncOutboxService` (`@termlnk/sync-engine`).
- *
- * The contract (`ISyncOutboxRepository`) speaks `Uint8Array`; the Buffer
- * conversion that `better-sqlite3`'s blob binding needs is confined here so the
- * platform-agnostic engine never touches `node:buffer`.
+ * Pure CRUD; orchestration lives in `SyncOutboxService` (`@termlnk/sync-engine`).
+ * Buffer conversion for better-sqlite3 blobs is confined here so the engine never touches `node:buffer`.
  */
 export class SyncOutboxRepository extends Disposable implements ISyncOutboxRepository {
   constructor(
@@ -44,10 +37,6 @@ export class SyncOutboxRepository extends Disposable implements ISyncOutboxRepos
     return this._dbService.db;
   }
 
-  /**
-   * Persist one mutation. The repository assigns `id` (a business-agnostic
-   * PK) when the caller omits it. Returns the row as stored.
-   */
   async insert(record: ISyncOutboxInsert): Promise<ISyncOutboxRow> {
     const id = record.id ?? generateId();
     const inserted = await this._db
@@ -74,7 +63,6 @@ export class SyncOutboxRepository extends Disposable implements ISyncOutboxRepos
     return rows.map(toRow);
   }
 
-  /** Drop rows acknowledged by the server, by `clientMutId`. */
   async deleteByClientMutIds(clientMutIds: number[]): Promise<void> {
     if (clientMutIds.length === 0) {
       return;
@@ -128,7 +116,6 @@ export class SyncOutboxRepository extends Disposable implements ISyncOutboxRepos
       .where(eq(syncOutboxEntity.resource, resource));
   }
 
-  /** Drop the pending row(s) for one (resource, entityId); returns the deleted count. */
   async deleteByResourceAndEntityId(resource: SyncResourceId, entityId: string): Promise<number> {
     const result = await this._db
       .delete(syncOutboxEntity)
@@ -137,12 +124,7 @@ export class SyncOutboxRepository extends Disposable implements ISyncOutboxRepos
     return result.length;
   }
 
-  /**
-   * Delete outbox rows whose `resource` matches and `entityId` starts with any of the given
-   * prefixes. Used to evict garbage written by historical bugs (e.g. self-referential
-   * `config` enqueue loops) without touching legitimate user data. Returns the number of
-   * deleted rows so callers can log the cleanup.
-   */
+  /** Evicts garbage written by historical bugs (e.g. self-referential `config` enqueue loops). */
   async deleteByResourceAndEntityIdPrefixes(
     resource: SyncResourceId,
     prefixes: readonly string[]
@@ -150,8 +132,7 @@ export class SyncOutboxRepository extends Disposable implements ISyncOutboxRepos
     if (prefixes.length === 0) {
       return 0;
     }
-    // LIKE-escape `%` and `_` so a prefix containing them stays literal. Drizzle interpolates
-    // the bound value verbatim; the SQLite engine handles the escape character we declare.
+    // LIKE-escape `%` and `_` so a prefix containing them stays literal.
     const escapeLike = (input: string): string => input.replace(/[\\%_]/g, '\\$&');
     const conditions = prefixes.map((prefix) =>
       like(syncOutboxEntity.entityId, `${escapeLike(prefix)}%`)
@@ -164,10 +145,7 @@ export class SyncOutboxRepository extends Disposable implements ISyncOutboxRepos
     return result.length;
   }
 
-  /**
-   * Largest stored `client_mut_id`; used by `SyncOutboxService` on startup to
-   * realign its in-memory counter. Returns 0 when the table is empty.
-   */
+  /** Returns 0 when the table is empty. */
   async maxClientMutId(): Promise<number> {
     const rows = await this._db
       .select({ max: sql<number | null>`max(${syncOutboxEntity.clientMutId})` })
@@ -176,9 +154,7 @@ export class SyncOutboxRepository extends Disposable implements ISyncOutboxRepos
   }
 }
 
-// Map a stored row to the platform-agnostic contract shape. better-sqlite3 returns the BLOB
-// payload as a Node Buffer backed by a shared pool; copy it into a standalone Uint8Array so
-// the engine (which the contract promises never sees Buffer) gets honest, isolated bytes.
+// better-sqlite3 returns BLOBs as Buffers backed by a shared pool; copy into a standalone Uint8Array.
 function toRow(entity: ISyncOutboxEntity): ISyncOutboxRow {
   return {
     ...entity,

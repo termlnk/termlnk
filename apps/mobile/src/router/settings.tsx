@@ -104,10 +104,8 @@ export default function SettingsScreen() {
   const themeListRef = useRef<FlatList<ITheme>>(null);
 
   const handleThemeSelect = useCallback((themeName: string) => {
-    // Writes into the slot the resolved mode currently reads from — so the
-    // switch takes effect immediately for Auto users and doesn't cross-write
-    // the opposite slot for Day/Night users. This also implicitly enforces
-    // type match: filteredThemes only exposes themes matching activeSlot.
+    // Write the slot the resolved mode reads from, so Auto users see the change immediately
+    // and Day/Night users never cross-write the opposite slot.
     if (activeSlot === 'dark') {
       void prefsService.update({ darkThemeName: themeName });
     } else {
@@ -286,7 +284,6 @@ export default function SettingsScreen() {
         </Text>
       </ScrollView>
 
-      {/* Pickers */}
       <SelectSheet
         visible={fontPickerOpen}
         title="Terminal Font"

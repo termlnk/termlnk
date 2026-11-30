@@ -49,24 +49,18 @@ export class AuthSyncBridgeController extends RxDisposable {
         takeUntil(this.dispose$)
       )
       .subscribe(([authState, masterKeyState]) => {
-        // Happy path: signed in + key unlocked -> first settle any interrupted password
-        // change (rekey resume), then let SyncService decide whether the user has sync
-        // turned on (it persists userEnabled across sessions).
         if (authState === AuthState.Authenticated && masterKeyState === MasterKeyState.Unlocked) {
           void this._resumeThenRestoreSyncIntent();
           return;
         }
 
-        // Signed out -> drop runtime regardless of master key state.
         if (authState === AuthState.Unauthenticated) {
           void this._stopSyncRuntime();
           return;
         }
 
-        // Signed in but key locked (idle-lock fired, or restore failed to unwrap) ->
-        // pause the runtime. SyncService.enable()'s crypto.available gate will refuse to
-        // restart until the user re-authenticates, so the next combineLatest emission with
-        // Unlocked picks it up.
+        // Key locked: pause; SyncService.enable()'s crypto.available gate refuses to restart until
+        // the next Unlocked emission.
         if (authState === AuthState.Authenticated && masterKeyState === MasterKeyState.Locked) {
           void this._stopSyncRuntime();
         }

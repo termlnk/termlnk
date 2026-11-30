@@ -88,20 +88,16 @@ describe('test "HTTPMergeInterceptor"', () => {
     const request1 = httpService.post<Response>(path, { body: { ids: [1] } });
     const request2 = httpService.post<Response>(path, { body: { ids: [2] } });
 
-    request1.then((e) => {
-      expect(e.body.list).toEqual(response.list);
-    });
-    request2.then((e) => {
-      expect(e.body.list).toEqual(response.list);
-    });
-
     await vitest.advanceTimersByTimeAsync(1200);
 
-    // The first request created does not result in a real request
     expect(() => httpImplementation.getHandler(0)).toThrowError();
     expect(() => httpImplementation.getHandler(1)).toThrowError();
 
-    // The first two create requests and the last merge result in a new request, so the sequence number is 2
+    // The merged request is the third HTTPRequest created, so its uid is 2.
     emitSuccess(2, response);
+
+    const [response1, response2] = await Promise.all([request1, request2]);
+    expect(response1.body.list).toEqual(response.list);
+    expect(response2.body.list).toEqual(response.list);
   });
 });

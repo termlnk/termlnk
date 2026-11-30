@@ -105,8 +105,6 @@ function tunnelSubtitle(state: IPortForwardingTunnelState | undefined, fallback:
   }
 }
 
-// --- PortForwardingRow ---
-
 interface IPortForwardingRowProps {
   readonly rule: IPortForwardingRuleEntity;
   readonly hostLabel: string;
@@ -216,8 +214,6 @@ const PortForwardingRow = memo(function PortForwardingRow({ rule, hostLabel, tun
     </MenuView>
   );
 });
-
-// --- Screen ---
 
 export default function PortForwardingScreen() {
   const router = useRouter();

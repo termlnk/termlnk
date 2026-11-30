@@ -88,8 +88,6 @@ export class ConfigSynchroniser extends RxDisposable implements IResourceSynchro
     this._status$.next(SynchroniserStatus.ApplyingPatch);
     this._applyingPatch = true;
     try {
-      // Per-item tolerance: one bad row (stale ciphertext, malformed payload) must not
-      // block the rest of the batch. The caller decides how to treat the failures.
       return await applyPatchItems(patch, RESOURCE_ID, (item) => this._applyOne(item));
     } finally {
       this._applyingPatch = false;
@@ -102,11 +100,8 @@ export class ConfigSynchroniser extends RxDisposable implements IResourceSynchro
   }
 
   async onPushAccepted(detail: IPushAcceptedDetail): Promise<void> {
-    // Field-level meta uses (key, subKey) as its compound id, encoded in entityId as
-    // `<key>::<subKey>`. The LWW comparator is local updatedAt (config has no row version),
-    // so we stamp Date.now() — the same timestamp the local write used when it built the
-    // mutation. Server-assigned `detail.version` is ignored: field LWW deliberately diverges
-    // from row LWW here, see ConfigSynchroniser class comment.
+    // The LWW comparator is local updatedAt (config has no row version), so stamp Date.now();
+    // the server-assigned `detail.version` is ignored.
     const decoded = this._decodeEntityId(detail.entityId);
     if (!decoded) {
       this._logService.warn(`[ConfigSynchroniser] cannot decode entityId on push-ack: ${detail.entityId}`);
@@ -121,9 +116,7 @@ export class ConfigSynchroniser extends RxDisposable implements IResourceSynchro
   }
 
   async reconcileGhostMeta(serverEntityIds: ReadonlySet<string>): Promise<void> {
-    // Field-level diff: server set carries entityId encoded as `<key>::<subKey>`, our local
-    // sync_field_meta keys by (entityId=key, field=subKey). Reassemble the composite for
-    // membership testing, drop anything the server no longer carries.
+    // Server entityIds are `<key>::<subKey>`; local field meta keys by (key, subKey).
     const all = await this._fieldMetaRepo.getAllByResource(RESOURCE_ID);
     for (const meta of all) {
       const composed = `${meta.entityId}${ENTITY_DELIMITER}${meta.field}`;
@@ -175,7 +168,6 @@ export class ConfigSynchroniser extends RxDisposable implements IResourceSynchro
       const now = Date.now();
 
       if (event.subKey !== undefined) {
-        // Field-level event.
         if (event.type === 'set') {
           const value = await this._configRepo.getField(event.key, event.subKey);
           await this._enqueueFieldUpsert(event.key, event.subKey, value, now);
@@ -285,7 +277,6 @@ export class ConfigSynchroniser extends RxDisposable implements IResourceSynchro
       // on conflict, the documented edge case for field-level LWW.
       if (subKey === '') {
         await this._configRepo.delete(key);
-        // Drop every field-meta row under this key.
         const fields = await this._fieldMetaRepo.getByEntity(RESOURCE_ID, key);
         for (const f of fields) {
           await this._fieldMetaRepo.delete(RESOURCE_ID, key, f.field);
@@ -315,7 +306,6 @@ export class ConfigSynchroniser extends RxDisposable implements IResourceSynchro
       // than local `sync_field_meta.updatedAt`.
       const local = await this._fieldMetaRepo.get(RESOURCE_ID, key, subKey);
       if (local && local.updatedAt >= parsed.updatedAt) {
-        // Local wins — drop the remote update.
         return;
       }
 

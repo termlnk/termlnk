@@ -96,7 +96,6 @@ function createDmgBackgroundSvg(width: number, height: number): string {
 async function generateIcons() {
   const svgBuffer = readFileSync(resolve(resourcesDir, 'logo.svg'));
 
-  // Render SVG at native 1024×1024
   const png1024 = await sharp(svgBuffer, { density: 72 }).png().toBuffer();
 
   // --- Individual PNGs (for Linux .desktop, tray, etc.) ---

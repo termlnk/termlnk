@@ -23,14 +23,8 @@ export const configSymbol = Symbol(ELECTRON_MAIN_PLUGIN_CONFIG_KEY);
 export interface IElectronMainConfig {
   override?: DependencyOverride;
 
-  /**
-   * MainBrowserWindow load resource
-   */
   url?: string;
 
-  /**
-   * electron window preload script path
-   */
   preload?: string;
 
   /**

@@ -69,11 +69,8 @@ function getCopyText(parts: IMessagePart[]): string {
     .join('\n\n');
 }
 
-// Copy / Retry / elapsed meta only make sense when the message produced an
-// actual reply (text, image, or error). Pure tool-call messages are
-// intermediate steps; surfacing those affordances there would be misleading.
-// Error parts count as a terminal output: the user must be able to retry
-// after a failed request even though there is nothing useful to copy.
+// Pure tool-call messages are intermediate steps, so Copy / Retry / elapsed are hidden.
+// Error parts count as terminal output so the user can retry a failed request.
 function hasAuthoredOutput(parts: IMessagePart[], copyText: string): boolean {
   return copyText.trim().length > 0 || parts.some((p) => p.type === 'image' || p.type === 'error');
 }
@@ -140,8 +137,6 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({ mes
         {groups.map((group, gi): ReactNode => {
           if (group.kind === 'tool') {
             const toolParts = group.parts.map(({ part }) => part as IToolPart);
-            // Split: widget-rendering tools (registered in GenerativeUI registry) render inline
-            // via GenerativeUiBlock. Everything else falls back to the default ToolPartGroup.
             const generativeParts: IToolPart[] = [];
             const passthroughParts: IToolPart[] = [];
             for (const p of toolParts) {

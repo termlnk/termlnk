@@ -19,10 +19,8 @@ import { routeTree } from './routeTree.gen';
 
 import './index.css';
 
-// termlnk-web is always served over http(s), so TanStack Router's default
-// browser history is correct. The desktop renderer falls back to hash history
-// when running under custom Electron protocols (`app://` / `file://`) — that
-// branch never applies here.
+// Always served over http(s), so the default browser history is correct (the desktop renderer
+// needs hash history under `app://` / `file://`).
 const router = createRouter({
   routeTree,
   trailingSlash: 'preserve',

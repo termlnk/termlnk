@@ -22,19 +22,15 @@ import { buttonVariants } from '../button';
 export type IConfirmVariant = 'primary' | 'destructive';
 
 export interface IConfirmProps {
-  /** Whether the dialog is visible. Controlled. */
   open?: boolean;
 
   /** Called when the user dismisses without confirming (cancel button, esc, or outside interaction). */
   onCancel?: () => void;
 
-  /** Called when the user confirms via the action button. */
   onConfirm?: () => void;
 
-  /** Dialog title. */
   title?: ReactNode;
 
-  /** Body content. Pass plain text for a single paragraph, or any ReactNode for richer layouts. */
   description?: ReactNode;
 
   /** Cancel button label. Falls back to the active locale's default cancel string. */
@@ -66,9 +62,7 @@ export function Confirm(props: IConfirmProps) {
     confirmVariant = 'primary',
   } = props;
 
-  // Tracks why the dialog is closing on the current tick. Reset every render
-  // cycle by Radix's own state changes; we only ever inspect it inside
-  // `onOpenChange(false)` immediately after a click handler set it.
+  // Why the dialog is closing on the current tick; only read inside `onOpenChange(false)`.
   const closeIntentRef = useRef<'confirm' | 'cancel' | null>(null);
 
   return (

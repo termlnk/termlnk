@@ -14,17 +14,8 @@
  */
 
 /**
- * ANSI / VT control sequence stripping for agent-facing text output.
- *
- * Main-process terminal sessions emit raw PTY / SSH bytes which contain
- * escape sequences (colors, cursor motion, OSC, DCS, mode setting, bracketed
- * paste markers, BEL). AI agents do not need any of that, and the extra
- * bytes inflate token usage noticeably. This helper removes them while
- * preserving printable text.
- *
- * Scope: covers the sequences we actually see emitted by bash/zsh/fish on
- * common Linux / macOS shells. It is intentionally not a full VT emulator —
- * anything it misses ends up as literal text, never mis-decoded.
+ * Not a full VT emulator: covers what bash/zsh/fish emit; anything missed
+ * ends up as literal text, never mis-decoded.
  */
 
 /* eslint-disable no-control-regex -- matching ANSI/VT control sequences requires literal control chars */
@@ -39,18 +30,8 @@ const STANDALONE_ESC = /\x1B/g;
 const BEL_OUTSIDE_OSC = /\x07/g;
 
 /**
- * Strip ANSI / VT escape sequences and normalize line endings.
- *
- * CR handling:
- * - CRLF (`\r\n`) is a line ending — normalize to LF, do NOT treat the `\r`
- *   as an overwrite. This matters because PTY tty line discipline (`onlcr`)
- *   converts every `\n` to `\r\n` on its way to the master side, so *every*
- *   line of shell output contains a `\r\n`. Treating each `\r` as overwrite
- *   would wipe every line's real content.
- * - Lone `\r` (not followed by `\n`) — true overwrite semantics. Shells /
- *   progress meters use it to rewrite the current line in place. Keep only
- *   the text after the last lone `\r` on that line, matching what the user
- *   visually sees.
+ * CRLF is a line ending (the tty's `onlcr` turns every `\n` into `\r\n`);
+ * only a lone `\r` overwrites the line, so the text after the last one is kept.
  */
 export function stripAnsi(input: string): string {
   let out = input
@@ -72,8 +53,6 @@ function collapseCarriageReturns(input: string): string {
     return input;
   }
 
-  // Normalize CRLF first — the `\r` in `\r\n` is part of the line ending, not
-  // an overwrite. Only lone `\r` means "cursor back to column 0, rewrite".
   const normalized = input.replace(/\r\n/g, '\n');
   if (!normalized.includes('\r')) {
     return normalized;

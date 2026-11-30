@@ -141,22 +141,15 @@ async function buildUMD(inlineConfig: InlineConfig, options: IBuildExecuterOptio
 
 export interface IBuildOptions {
   /**
-   * Skip UMD build
+   * Skip the UMD build, e.g. for packages that run in Node.js.
    * @default true
-   * @description If true, UMD build will be skipped. Useful for packages that run in Node.js environment.
    */
   skipUMD?: boolean;
 
-  /**
-   * Cleanup all compiled files
-   * @default false
-   */
+  /** @default false */
   cleanup?: boolean;
 
-  /**
-   * Condition to build node first
-   * @default false
-   */
+  /** @default false */
   nodeFirst?: boolean;
 }
 

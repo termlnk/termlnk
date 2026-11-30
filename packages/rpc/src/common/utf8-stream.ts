@@ -15,8 +15,7 @@
 
 import { map, Observable } from 'rxjs';
 
-// Decode a base64-encoded terminal stream into UTF-8 strings. Uses TextDecoder in
-// streaming mode so multi-byte sequences (CJK, emoji, …) split across chunks decode correctly.
+// Streaming TextDecoder so multi-byte sequences split across chunks decode correctly.
 export function decodeBase64Utf8Stream(source$: Observable<string>): Observable<string> {
   return new Observable<string>((subscriber) => {
     const decoder = new TextDecoder('utf-8');

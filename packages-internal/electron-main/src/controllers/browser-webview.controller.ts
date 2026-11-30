@@ -19,13 +19,8 @@ import { BROWSER_PARTITION, isManagedBrowserAttach } from '@termlnk/electron';
 import { app, shell } from 'electron';
 
 /**
- * Gates <webview> attachment and installs guest navigation policy.
- *
- * Enabling webviewTag on the main window means any renderer code could attach
- * a guest with arbitrary webPreferences, so every attach is validated and its
- * security flags are overwritten here rather than trusted from the renderer.
- * This is the only gate: WebContentsGuardController exempts every webview from
- * the shell invariant, so a guest that gets past here has no further check.
+ * Validates every <webview> attach and overwrites its security flags instead of trusting the
+ * renderer. This is the only gate: WebContentsGuardController exempts all webviews.
  */
 export class BrowserWebviewController extends Disposable {
   constructor(
@@ -83,8 +78,7 @@ export class BrowserWebviewController extends Disposable {
 
   private _installGuestPolicy(contents: WebContents): void {
     contents.setWindowOpenHandler((details: HandlerDetails) => {
-      // Popup features / named targets (OAuth) — open in system browser for v1.
-      // Future: allow managed popups with opener when needed.
+      // Popup features / named targets (OAuth) open in the system browser.
       if (isHttpUrl(details.url)) {
         void shell.openExternal(details.url).catch((err) => {
           this._logService.error('[BrowserWebview] popup open failed', err);

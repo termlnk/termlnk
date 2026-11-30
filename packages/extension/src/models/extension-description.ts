@@ -16,32 +16,22 @@
 import type { IExtensionManifest } from '../manifest/extension-manifest';
 import type { ExtensionStatus } from './extension-status';
 
-/**
- * Runtime description of an installed extension.
- */
 export interface IExtensionDescription {
-  /** Unique extension ID (publisher.name) */
+  /** `publisher.name` */
   readonly id: string;
 
   /** Absolute path to extension directory */
   readonly extensionPath: string;
 
-  /** Parsed and validated manifest */
   readonly manifest: IExtensionManifest;
 
-  /** Current runtime status */
   status: ExtensionStatus;
 
-  /** Error message if status is Error */
   error?: string;
 
-  /** Whether this is a local development extension */
   readonly isDev?: boolean;
 }
 
-/**
- * Public info about an extension, exposed via termlnk.extensions API.
- */
 export interface IExtensionInfo {
   readonly id: string;
   readonly displayName: string;
@@ -49,9 +39,6 @@ export interface IExtensionInfo {
   readonly isActive: boolean;
 }
 
-/**
- * Represents an activated extension.
- */
 export interface IActivatedExtension {
   readonly id: string;
   readonly exports: any;
@@ -59,17 +46,11 @@ export interface IActivatedExtension {
   readonly module: IExtensionModule;
 }
 
-/**
- * The module shape an extension must export.
- */
 export interface IExtensionModule {
   activate: (context: IExtensionContextLike, termlnk: any) => any;
   deactivate?: () => void | Promise<void>;
 }
 
-/**
- * Minimal context shape for typing purposes.
- */
 export interface IExtensionContextLike {
   readonly subscriptions: { dispose(): void }[];
   readonly extensionPath: string;

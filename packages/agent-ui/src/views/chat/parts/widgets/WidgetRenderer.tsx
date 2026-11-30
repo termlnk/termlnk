@@ -58,7 +58,6 @@ export const WidgetRenderer = memo(function WidgetRenderer({
     iframeRef.current?.contentWindow?.postMessage(message, '*');
   }, []);
 
-  // Theme update: push the new :root variables into the iframe whenever the host theme changes.
   useEffect(() => {
     if (!iframeRef.current || !loaded) {
       return;
@@ -82,7 +81,6 @@ export const WidgetRenderer = memo(function WidgetRenderer({
     }
   }, [isStreaming, html, themeCss]);
 
-  // Streaming push: debounced postMessage with the latest html.
   useEffect(() => {
     if (!html || !loaded || !iframeRef.current) {
       return;
@@ -161,7 +159,6 @@ export const WidgetRenderer = memo(function WidgetRenderer({
     };
   }, []);
 
-  // Bridge: incoming messages from the iframe.
   useEffect(() => {
     function handle(e: MessageEvent) {
       if (!iframeRef.current) {

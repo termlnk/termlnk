@@ -124,11 +124,7 @@ export class SFTPSession extends Disposable implements IDisposable {
     this._init();
   }
 
-  /**
-   * Attach a host chain handle. Mirrors SSHSession.attachHostChain: the
-   * session takes ownership and immediately advances status to CONNECTING
-   * so the renderer can see SFTP progress while the chain is building.
-   */
+  /** Takes ownership of the chain. */
   attachHostChain(chain: IHostChainHandle): void {
     if (this._hostChain) {
       this._chainDisposables.dispose();
@@ -148,7 +144,6 @@ export class SFTPSession extends Disposable implements IDisposable {
     this._status$.next(SFTPSessionStatus.CONNECTING);
   }
 
-  /** Surface a failed chain build as a session-level error. */
   markChainFailed(err: Error): void {
     const message = formatSocketError(err as Error & { code?: string; level?: string });
     this._status$.next(SFTPSessionStatus.ERROR);
@@ -322,10 +317,7 @@ export class SFTPSession extends Disposable implements IDisposable {
     onProgress: (transferred: number, total: number) => void
   ): Promise<void> {
     const sftp = await this._ensureSFTP();
-    // Electron patches node:fs to treat .asar files as virtual directories.
-    // Bypass the interception so ssh2 can read the real file.
-    // noAsar must remain true for the entire transfer duration since
-    // ssh2's fastPut reads the local file in chunks over time.
+    // Bypass Electron's .asar fs interception for the whole transfer: fastPut reads the file in chunks over time.
     const prev = (process as any).noAsar;
     (process as any).noAsar = true;
     try {
@@ -355,8 +347,6 @@ export class SFTPSession extends Disposable implements IDisposable {
       });
     });
   }
-
-  // --- Internal ---
 
   private async _ensureSFTP(): Promise<SFTPWrapper> {
     if (this._sftp) {

@@ -169,9 +169,7 @@ export class HttpSyncTransportService extends Disposable implements ISyncTranspo
     const json = await resp.json() as IWirePushResponse;
     return {
       accepted: json.accepted,
-      // Servers running an older protocol revision do not return this field; expose an
-      // empty array so callers can iterate unconditionally and fall back to `accepted`
-      // for ack when the list is empty.
+      // Older servers omit this field; callers fall back to `accepted` when empty.
       acceptedDetails: json.acceptedDetails ?? [],
       rejected: json.rejected,
       lastServerVersion: json.lastServerVersion,
@@ -296,7 +294,7 @@ export class HttpSyncTransportService extends Disposable implements ISyncTranspo
       return;
     }
 
-    // M3: disconnect()/dispose() may have arrived while awaiting the token.
+    // disconnect()/dispose() may have arrived while awaiting the token.
     // Proceeding would leak a socket + heartbeat interval that nobody cleans up.
     if (this._stopped) {
       return;
@@ -306,7 +304,7 @@ export class HttpSyncTransportService extends Disposable implements ISyncTranspo
     // Pass token via RFC 6455 subprotocol so access logs do not record it.
     const ws = new this._webSocketCtor(url, [`Bearer.${token}`]);
 
-    // M4: Stale callbacks from a previous socket must not mutate state that now
+    // Stale callbacks from a previous socket must not mutate state that now
     // belongs to a newer socket. Every callback checks identity before acting.
     ws.addEventListener('open', () => {
       if (this._ws !== ws) {
@@ -349,8 +347,7 @@ export class HttpSyncTransportService extends Disposable implements ISyncTranspo
   }
 
   private _handleSocketMessage(data: unknown): void {
-    // Any inbound frame proves the server side is alive; pong has no payload to surface
-    // but updating the liveness clock is its whole job.
+    // Any inbound frame proves the server side is alive.
     this._lastServerActivityAt = Date.now();
 
     let parsed: IWirePokeMessage | { type: 'pong' };
@@ -368,10 +365,8 @@ export class HttpSyncTransportService extends Disposable implements ISyncTranspo
     }
   }
 
-  // Single timer drives both halves of liveness: each tick first checks for an idle
-  // gap longer than IDLE_TIMEOUT_MS (force-close to recover), then sends a keepalive
-  // ping. HEARTBEAT_INTERVAL_MS stays well under the 60s idle window common to
-  // Nginx / ALB / Cloudflare so three ticks fit inside any proxy's window.
+  // Single timer drives both halves of liveness: each tick first force-closes on an idle
+  // gap longer than IDLE_TIMEOUT_MS, then sends a keepalive ping.
   private _startHeartbeat(): void {
     this._clearHeartbeat();
     this._lastServerActivityAt = Date.now();

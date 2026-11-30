@@ -23,8 +23,7 @@ import { ToggleAccountDialogCommand } from '../commands/toggle-account-dialog.co
 
 export function AccountButton() {
   const commandService = useDependency(ICommandService);
-  // OPTIONAL: cloud service may be unconfigured; the button still opens the dialog,
-  // which then renders AuthGate's "unavailable" placeholder.
+  // OPTIONAL: cloud service may be unconfigured; the dialog then shows a placeholder.
   const authClient = useDependency(IAuthService, Quantity.OPTIONAL);
 
   const currentUser = useObservable<IUserAccount | null>(

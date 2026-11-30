@@ -48,7 +48,7 @@ export class UpdaterUIController extends Disposable {
       this._componentManagerService.register(UPDATE_DIALOG_COMPONENT_NAME, UpdateDialog)
     );
 
-    // Order 10: update button sits above the account button in the side tab bar.
+    // Sits above the account button in the side tab bar.
     this.disposeWithMe(
       this._uiPartsService.registerComponent(BuiltInUIPart.SIDE_TAB_BAR, () => connectInjector(UpdateButton, this._injector), 10)
     );
@@ -56,18 +56,11 @@ export class UpdaterUIController extends Disposable {
     this._wireBellNotifications();
 
     void this._updaterService.checkForUpdates().catch((err) => {
-      // Web shells throw NOT_SUPPORTED on download/install, but checkForUpdates
-      // should resolve cleanly. Log unexpected failures (network, rate limit)
-      // without crashing — UI surfaces the error via status$ → UpdateDialog.
+      // UI surfaces the error via status$ -> UpdateDialog.
       this._logService.warn('[UpdaterUIController] initial checkForUpdates failed:', err);
     });
   }
 
-  /**
-   * Push meaningful updater transitions into the header notification center
-   * (source: system). Clicking the item opens the same update dialog as the
-   * side-tab button.
-   */
   private _wireBellNotifications(): void {
     const openDialog = (): void => {
       this._dialogService.open({

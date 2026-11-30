@@ -21,15 +21,9 @@ import { map, share, shareReplay } from 'rxjs';
 import { IRPCClientService } from '../rpc-client.service';
 
 /**
- * Renderer-side facade over the tRPC `remoteSession` router — structural twin
- * of `SSHService` / `PTYService`. Implements `IRemoteSessionService` so
- * components inject the same identifier regardless of which side they run on.
- *
- * Per-sid streams are wrapped in `shareReplay({bufferSize:1, refCount:true})`
- * so multi-consumer subscriptions (RemoteTerminalView + bridge controller)
- * share one upstream tRPC subscription. The byte stream (`data$`) uses plain
- * `share()` — replaying old PtyData bytes to a fresh subscriber would re-write
- * characters the snapshot already covered.
+ * Per-sid streams use shareReplay so multiple consumers share one tRPC
+ * subscription. `data$` uses plain `share()`: replaying old bytes to a fresh
+ * subscriber would re-write characters the snapshot already covered.
  */
 export class RemoteSessionService extends Disposable implements IRemoteSessionService {
   private readonly _dataCache = new Map<string, Observable<Uint8Array>>();
@@ -40,22 +34,12 @@ export class RemoteSessionService extends Disposable implements IRemoteSessionSe
   private readonly _driverIdCache = new Map<string, Observable<string | null>>();
   private readonly _inputPolicyCache = new Map<string, Observable<ISharedSessionInputPolicy>>();
 
-  /**
-   * Local snapshot of the latest `sessions$` emission so `getSessions()` can
-   * honour the synchronous contract without crashing or returning a stale `[]`.
-   * Updated by the constructor subscription below, kept in lock-step with
-   * the per-sid cache prune.
-   */
   private _sessionsSnapshot: readonly string[] = [];
 
   constructor(
     @IRPCClientService private readonly _rpcClientService: IRPCClientService
   ) {
     super();
-    // Drop per-sid observable cache entries when the main process retires the
-    // session, and keep `_sessionsSnapshot` aligned with the live list.
-    // `participantSessions$` is shareReplay'd so this doesn't open an extra
-    // tRPC subscription.
     this.disposeWithMe(
       this.sessions$.subscribe((sessions) => {
         this._sessionsSnapshot = sessions;
@@ -83,12 +67,6 @@ export class RemoteSessionService extends Disposable implements IRemoteSessionSe
     return this._rpcClientService.getClient().remoteSession;
   }
 
-  /**
-   * Synchronous snapshot of currently-attached sessionIds. Mirrors
-   * `SSHSessionService.getAllSessions()` semantics on the renderer side —
-   * returns whatever the most recent `sessions$` emission contained, or `[]`
-   * before the first emission lands.
-   */
   getSessions(): readonly string[] {
     return this._sessionsSnapshot;
   }
@@ -108,8 +86,7 @@ export class RemoteSessionService extends Disposable implements IRemoteSessionSe
   data$(sessionId: string): Observable<Uint8Array> {
     let cached = this._dataCache.get(sessionId);
     if (!cached) {
-      // Server batches bytes and ships base64. Decode back to Uint8Array on the
-      // renderer side so `term.write(bytes)` works without any UTF-8 assumption.
+      // Decode to bytes so `term.write(bytes)` makes no UTF-8 assumption.
       cached = trpcSubscriptionToObservable<string>(
         (opts) => this._client.data$.subscribe(sessionId, opts)
       ).pipe(
@@ -135,8 +112,7 @@ export class RemoteSessionService extends Disposable implements IRemoteSessionSe
   event$(sessionId: string): Observable<RemoteSessionEvent> {
     let cached = this._eventCache.get(sessionId);
     if (!cached) {
-      // shareReplay(1) so a tab mounting after the first snapshot still
-      // receives the latest event (typically the snapshot itself).
+      // A tab mounting after the first snapshot still receives the latest event.
       cached = trpcSubscriptionToObservable<RemoteSessionEvent>(
         (opts) => this._client.event$.subscribe(sessionId, opts)
       ).pipe(shareReplay({ bufferSize: 1, refCount: true }));

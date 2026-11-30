@@ -13,12 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * Contract shared by the renderer that mounts a <webview> and the main-process
- * gate that validates the attach. Both sides must agree, so it lives here
- * rather than being duplicated per process.
- */
-
 /** Shared partition so login state survives tab switches and app restarts. */
 export const BROWSER_PARTITION = 'persist:termlnk-browser';
 

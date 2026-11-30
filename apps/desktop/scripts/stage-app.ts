@@ -73,18 +73,8 @@ const BUILD_ONLY_PACKAGES = new Set([
   'node-addon-api',
 ]);
 
-// ---------------------------------------------------------------------------
-// Copy-time filter — decides what enters staged node_modules in the first place.
-// Anything excluded here is never copied, eliminating the need for a
-// post-copy global cleanup pass and avoiding Windows EPERM on restricted
-// test fixtures.
-//
-// Matching is by `basename` only (no path context). When adding entries here,
-// confirm the name is unambiguously non-runtime across every staged module —
-// `obj.target` / `binding.gyp` are safe (only emitted by node-gyp for native
-// modules), but generic names like `src` or `bin` are NOT safe and must stay
-// in the per-module MODULE_CLEANUP table.
-// ---------------------------------------------------------------------------
+// Copy-time filter (also avoids Windows EPERM on restricted test fixtures).
+// Matching is by basename only: generic names like `src` or `bin` belong in MODULE_CLEANUP.
 
 const EXCLUDED_DIRS = new Set([
   '.github',
@@ -148,17 +138,7 @@ function isNonRuntimeEntry(name: string): boolean {
     || /^readme(\..*)?$/i.test(name);
 }
 
-// ---------------------------------------------------------------------------
-// Per-module build artifact cleanup — strips package-specific paths the
-// global filter cannot safely reach (anything under a generic name like
-// `src/`, `bin/`, `deps/` that some packages ship as runtime content but
-// these particular ones do not).
-//
-// node-gyp project files (binding.gyp, *.target.mk, config.gypi, etc.) and
-// build intermediates (obj.target, .deps) are handled by the global filter
-// in EXCLUDED_DIRS / EXCLUDED_NAMES / EXCLUDED_SUFFIXES — do not duplicate
-// them here.
-// ---------------------------------------------------------------------------
+// Per-module cleanup for generic paths (`src/`, `bin/`, `deps/`) the global filter cannot safely drop.
 
 interface IModuleCleanupRule {
   dirs?: string[];
@@ -201,14 +181,8 @@ const MODULE_CLEANUP: Record<string, IModuleCleanupRule> = {
   },
 };
 
-// ===========================================================================
-// Operations
-// ===========================================================================
-
 function resolveInstalledModule(pkg: string, parentDir?: string): string | undefined {
-  // Walk up from `parentDir` collecting every `node_modules` along the way,
-  // then fall back to the workspace-level sources. `dirname` returns the same
-  // path when called on the filesystem root, which terminates the loop.
+  // `dirname` returns the same path on the filesystem root, which terminates the loop.
   const searchDirs: string[] = [];
   if (parentDir) {
     let current = parentDir;
@@ -240,18 +214,8 @@ function getRuntimeModules(): IRuntimeModule[] {
 }
 
 /**
- * Recursively collects all installed runtime dependencies for the given
- * packages. Reads each package.json's production dependency fields and follows
- * the graph using the same installed modules that will be copied.
- *
- * Optional propagation: a transitive dep is treated as optional if the parent
- * link is optional OR any ancestor on the chain is optional. This avoids
- * throwing when a missing leaf is reachable only through an optional branch.
- *
- * Multi-version detection: if the same package name resolves to two distinct
- * physical directories (different versions in the dependency graph), we throw.
- * The flat staging layout cannot host both, so silently dropping one would
- * load the wrong version at runtime.
+ * Throws when a package name resolves to two physical directories: the flat
+ * staging layout cannot host both versions.
  */
 async function collectRuntimeDeps(entryModules: IRuntimeModule[]): Promise<IResolvedModule[]> {
   const byName = new Map<string, IResolvedModule>();
@@ -312,10 +276,6 @@ async function collectRuntimeDeps(entryModules: IRuntimeModule[]): Promise<IReso
   return [...byName.values()];
 }
 
-/**
- * Copies each dependency from installed node_modules into staged node_modules, applying
- * the copy-time filter to exclude non-runtime content at source.
- */
 async function stageModules(deps: IResolvedModule[]): Promise<void> {
   await mkdir(TARGET_NODE_MODULES, { recursive: true });
 
@@ -401,10 +361,6 @@ async function stripPrebuilds(): Promise<void> {
   }
 }
 
-/**
- * Removes better-sqlite3 N-API prebuilds (`prebuilds/<platform>-<arch>.node`)
- * for platforms other than the target.
- */
 async function stripBetterSqlite3Prebuilds(): Promise<void> {
   const prebuildsDir = resolve(TARGET_NODE_MODULES, 'better-sqlite3', 'prebuilds');
   const target = `${platform}-${arch}.node`;
@@ -441,10 +397,6 @@ async function stripNativeBins(): Promise<void> {
   );
 }
 
-/**
- * Removes build artifacts, source code, and gyp files from staged modules
- * according to the declarative MODULE_CLEANUP rules.
- */
 async function stripBuildArtifacts(): Promise<void> {
   const removals: Promise<void>[] = [];
 
@@ -587,55 +539,39 @@ async function generatePackageLockJson(stagedModules: IResolvedModule[]): Promis
   );
 }
 
-// ===========================================================================
-// Pipeline
-// ===========================================================================
-
 async function main(): Promise<void> {
   console.log(`Staging app for ${platform}-${arch}...`);
   const start = performance.now();
 
-  // 1. Verify prerequisites before mutating anything on disk
   if (!existsSync(DIST_DIR)) {
     console.error('Error: dist/ directory not found. Run "pnpm build" first.');
     process.exit(1);
   }
 
-  // 2. Clean previous build
   await rm(BUILD_APP_DIR, { recursive: true, force: true });
   await mkdir(BUILD_APP_DIR, { recursive: true });
 
-  // 3. Copy Vite build output
   await cp(DIST_DIR, resolve(BUILD_APP_DIR, 'dist'), { recursive: true });
 
   const runtimeModules = getRuntimeModules();
 
-  // 4. Collect runtime native modules and their production dependency graph
   const deps = await collectRuntimeDeps(runtimeModules);
 
-  // 5. Generate minimal package.json
   await generatePackageJson(runtimeModules, deps);
 
-  // 6. Stage runtime native modules (with copy-time filter)
   await stageModules(deps);
 
-  // 7. Keep staged package metadata consistent with the files we copied
   await pruneBuildOnlyDependencyEdges(deps);
 
-  // 8. Generate package-lock.json to force npm collector in electron-builder
   await generatePackageLockJson(deps);
 
-  // 9. Strip non-target platform prebuilds
   await stripPrebuilds();
   await stripBetterSqlite3Prebuilds();
 
-  // 10. Strip non-target architecture native bins
   await stripNativeBins();
 
-  // 11. Strip build artifacts from staged modules
   await stripBuildArtifacts();
 
-  // 12. Verify runtime native binaries exist for the target platform
   await verifyNativeBinaries();
 
   const elapsed = ((performance.now() - start) / 1000).toFixed(1);

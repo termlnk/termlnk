@@ -69,10 +69,8 @@ export class ElectronRendererPlugin extends Plugin {
     this._registerPlatformSettingsTab();
   }
 
-  // Desktop-only OS integration switches (system tray / OS auto-launch /
-  // powerSaveBlocker keep-awake). Registered in onReady so SettingsUIPlugin's
-  // ISettingsTabRegistryService binding is already present. OPTIONAL injection
-  // keeps windows that omit SettingsUIPlugin from failing.
+  // Registered in onReady so SettingsUIPlugin's ISettingsTabRegistryService binding exists;
+  // OPTIONAL injection keeps windows that omit SettingsUIPlugin from failing.
   private _registerPlatformSettingsTab(): void {
     const registry = this._injector.get(ISettingsTabRegistryService, Quantity.OPTIONAL);
     if (!registry) {

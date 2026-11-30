@@ -190,7 +190,6 @@ describe('createSafeStorageCipher', () => {
 
   it('re-wraps a legacy token into the envelope scheme', async () => {
     const cipher = await createSafeStorageCipher({ keyFilePath, logService });
-    // The fake keystore strips everything up to the first ':' when unwrapping.
     const legacy = encodeSecretPayload({ scheme: 'safe-storage', ciphertext: Buffer.from('legacy:old-secret').toString('base64') });
 
     const rewrapped = await cipher.rewrapLegacyToken(legacy);

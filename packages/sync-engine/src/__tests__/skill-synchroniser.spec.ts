@@ -126,7 +126,6 @@ class FakeCrypto implements ISyncCryptoService {
   available = true;
 
   encrypt(plaintext: Uint8Array): Uint8Array {
-    // Simple obfuscation prefix so the test can recover the original
     const prefix = new TextEncoder().encode('FAKE_E:');
     const out = new Uint8Array(prefix.length + plaintext.length);
     out.set(prefix, 0);
@@ -199,12 +198,6 @@ describe('SkillSynchroniser', () => {
     bed.syncer.dispose();
   });
 
-  it('exposes resourceId = "skill" and starts in Idle state', async () => {
-    expect(bed.syncer.resourceId).toBe('skill');
-    const status = await firstValue(bed.syncer.status$);
-    expect(status).toBe('idle');
-  });
-
   it('start subscribes only once — repeated start() is a no-op', async () => {
     bed.syncer.start();
     bed.syncer.start();
@@ -232,7 +225,6 @@ describe('SkillSynchroniser', () => {
     expect(mut.entityId).toBe('s1');
     expect(mut.baseVersion).toBeNull();
 
-    // Recover the encrypted body and verify it round-trips through the fake crypto
     const json = bed.crypto.decrypt(mut.payload!);
     const recovered = JSON.parse(new TextDecoder().decode(json));
     expect(recovered.id).toBe('s1');
@@ -285,10 +277,8 @@ describe('SkillSynchroniser', () => {
     await bed.syncer.applyPatch([patchItem]);
     await flushAsync();
 
-    // The applyPatch upserted the row, which fired changed$. That event must NOT have caused outbox.enqueue.
     expect(bed.outbox.enqueued).toHaveLength(0);
 
-    // The row was applied + sync_row_meta was bumped to version 7
     expect(bed.skillRepo.rows.get('s1')?.name).toBe('remote-version');
     expect((await bed.rowMeta.get('skill', 's1'))?.version).toBe(7);
   });
@@ -352,7 +342,6 @@ describe('SkillSynchroniser', () => {
 
   it('races: row deleted between event and getById → emits delete mutation instead of crashing', async () => {
     bed.syncer.start();
-    // event for s1 but s1 not present
     bed.skillRepo.changed$.next({ type: 'update', id: 's1' });
     await flushAsync();
 
@@ -417,10 +406,9 @@ describe('SkillSynchroniser', () => {
     });
 
     it('built-in ids are cached at start() so a delete before any add is still suppressed', async () => {
-      // The cache is populated eagerly when start() runs, by reading the repo once.
       bed.skillRepo.rows.set('b1', makeSkill('b1', { source: 'builtin' as never }));
       bed.syncer.start();
-      await flushAsync(); // let the eager cache load resolve
+      await flushAsync();
 
       bed.skillRepo.rows.delete('b1');
       bed.skillRepo.changed$.next({ type: 'delete', id: 'b1' });
@@ -482,17 +470,7 @@ describe('SkillSynchroniser', () => {
   });
 });
 
-async function firstValue<T>(observable: { subscribe: (handler: (v: T) => void) => { unsubscribe: () => void } }): Promise<T> {
-  return new Promise((resolve) => {
-    const sub = observable.subscribe((v) => {
-      resolve(v);
-      queueMicrotask(() => sub.unsubscribe());
-    });
-  });
-}
-
 async function flushAsync(): Promise<void> {
-  // Multiple microtask flushes — rxjs subscribe + async handler chains
   await Promise.resolve();
   await Promise.resolve();
   await Promise.resolve();

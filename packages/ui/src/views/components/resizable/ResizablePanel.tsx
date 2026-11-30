@@ -44,7 +44,7 @@ export function ResizablePanel() {
   const contentComponents = useComponentsOfPart(BuiltInUIPart.CONTENT);
   const rightSidebarComponents = useComponentsOfPart(BuiltInUIPart.RIGHT_SIDEBAR);
 
-  // Track pages that have been visited so they stay mounted (lazy mount, never unmount)
+  // Visited pages stay mounted (lazy mount, never unmount)
   const [mountedPageIds, setMountedPageIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -126,7 +126,6 @@ export function ResizablePanel() {
           className="tm:relative tm:h-full"
           minSize="10%"
         >
-          {/* Terminal content - always mounted */}
           <section
             className={cn(
               'tm:absolute tm:inset-0 tm:grid tm:grid-rows-[auto_1fr] tm:overflow-hidden',
@@ -137,7 +136,6 @@ export function ResizablePanel() {
             <ComponentContainer key="content" components={contentComponents} />
           </section>
 
-          {/* Routed pages - mounted on first visit, never unmounted */}
           {Array.from(mountedPageIds, (pageId) => {
             const page = contentRouterService.getPage(pageId);
             if (!page) {

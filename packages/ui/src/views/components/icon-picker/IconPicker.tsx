@@ -22,16 +22,14 @@ import { ALL_EMOJIS, searchEmojis } from './emoji-data';
 
 /** An emoji glyph plus the badge background color behind it. */
 export interface IIconPickerValue {
-  /** Emoji character. */
   emoji: string;
-  /** Badge background color (hex). */
+  /** Hex color. */
   background: string;
 }
 
 /**
- * Badge backgrounds offered by default (Dify-style pastel palette). These hex values
- * are user-picked data, not theme colors: a chosen badge color must stay stable across
- * theme switches, so the Base46 no-hardcoded-color rule is deliberately not applied.
+ * User-picked data, not theme colors: a chosen badge color must stay stable across theme switches,
+ * so the Base46 no-hardcoded-color rule deliberately does not apply.
  */
 export const ICON_PICKER_BACKGROUNDS: readonly string[] = [
   '#FFE9A8',
@@ -49,9 +47,7 @@ export const ICON_PICKER_BACKGROUNDS: readonly string[] = [
 export interface IIconPickerProps {
   /** Current value; drives the selected highlight and live recoloring. */
   value?: IIconPickerValue;
-  /** Override the background swatch palette. */
   backgrounds?: readonly string[];
-  /** Fired when an emoji is picked. */
   onSelect(value: IIconPickerValue): void;
   /** Fired when the background changes while a value already exists. */
   onBackgroundChange(value: IIconPickerValue): void;
@@ -59,11 +55,6 @@ export interface IIconPickerProps {
   onReset(): void;
 }
 
-/**
- * Controlled, service-free icon editor (Dify-style): emoji search + grid, background
- * swatches, reset. The consumer owns the value and decides what each event means
- * (e.g. close a popover on select, recolor in place on background change).
- */
 export function IconPicker(props: IIconPickerProps) {
   const { value, backgrounds = ICON_PICKER_BACKGROUNDS, onSelect, onBackgroundChange, onReset } = props;
   const localeService = useDependency(LocaleService);

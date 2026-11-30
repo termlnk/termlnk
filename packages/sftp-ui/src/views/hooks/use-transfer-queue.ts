@@ -55,7 +55,6 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
 
       historyService.updateTransfer(task);
 
-      // Auto-show the transfers overlay when a new transfer starts
       if (task.status === 'pending') {
         historyService.showOverlay();
       }
@@ -102,22 +101,18 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
       try {
         const stat = await localFs.stat.query(localPath);
         if (stat.isDirectory) {
-          // Get the directory name to create a matching remote directory
           const dirName = localPath.split('/').pop() || localPath.split('\\').pop() || 'folder';
           const remoteBasePath = `${remoteTargetPath}/${dirName}`;
 
-          // Create the root directory on remote
           try {
             await sftpService.mkdir(sessionId, remoteBasePath);
           } catch {
             // Ignore if already exists
           }
 
-          // Walk the local directory to get all entries
           const entries = await localFs.walkDir.query(localPath);
           await sftpService.uploadDirectory(sessionId, localPath, remoteBasePath, entries);
         } else {
-          // Single file upload
           const filename = localPath.split('/').pop() || localPath.split('\\').pop() || 'file';
           const remotePath = `${remoteTargetPath}/${filename}`;
           await sftpService.upload(sessionId, localPath, remotePath);
@@ -137,10 +132,8 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
       return;
     }
 
-    // Create local directory
     await localFs.mkdir.mutate(localDir);
 
-    // List remote directory
     const entries = await sftpService.list(sessionId, remoteDir);
     for (const entry of entries) {
       const remoteChild = `${remoteDir}/${entry.filename}`;
@@ -169,7 +162,6 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
         const isDir = (stat.mode & 0o40000) !== 0;
 
         if (isDir) {
-          // Recursively download directory
           await downloadDirectory(remotePath, localPath, localFs);
         } else {
           await sftpService.download(sessionId, remotePath, localPath);

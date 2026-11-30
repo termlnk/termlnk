@@ -23,10 +23,8 @@ const TEST_PASSWORD = 'correct horse battery staple';
 const TEST_EMAIL = 'alice@example.com';
 const TEST_SALT_B64 = Buffer.from('static-test-salt-32-bytes-fixed!').toString('base64');
 
-// Cross-implementation anchor. Same (email, serverSalt) → same 16-byte salt regardless of
-// which hashing backend the platform uses. Hex computed from the current HKDF construction;
-// any change to KDF_SALT_INFO/KDF_SALT_BYTES/serverSalt encoding must update this and bump
-// KDF_VERSION.
+// Cross-implementation anchor: any change to KDF_SALT_INFO/KDF_SALT_BYTES/serverSalt encoding
+// must update this and bump KDF_VERSION.
 const KAT_SALT_HEX = '2dcc2203cee76fcc22a9e59e65412848';
 
 describe('computeArgon2Salt', () => {
@@ -102,7 +100,6 @@ describe('HashWasmPasswordHasher.argon2id', () => {
 });
 
 describe('deriveSubKeys', () => {
-  // Use a deterministic fake master key — these tests only exercise HKDF behavior.
   const FAKE_MASTER_KEY = new Uint8Array(32).fill(0x42);
 
   it('returns three 32-byte sub keys', () => {

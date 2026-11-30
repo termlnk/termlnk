@@ -18,14 +18,9 @@ import { Disposable, ILogService, Inject, Injector, Quantity } from '@termlnk/co
 import { IDeepLinkRouterService } from '@termlnk/rpc-server';
 
 /**
- * Bridges OAuth deep links to the main-process auth service. The Google browser
- * flow ends with a 302 to `termlnk://auth/callback?relayCode=…` (or `?error=…`),
- * captured by DeepLinkController and dispatched by IDeepLinkRouterService to the
- * `auth` host route. We drive `IAuthService.loginWithGoogle` with the one-time relay code.
- *
- * IAuthService is resolved lazily (Quantity.OPTIONAL) per callback rather than
- * injected once: it is unbound without `cloudBaseUrl`, and resolving late avoids
- * coupling this controller's construction order to AuthCorePlugin's.
+ * Drives `IAuthService.loginWithGoogle` with the relay code from `termlnk://auth/callback?relayCode=…`.
+ * IAuthService is resolved lazily per callback: it is unbound without `cloudBaseUrl`, and late
+ * resolution decouples construction order from AuthCorePlugin.
  */
 export class OAuthController extends Disposable {
   constructor(

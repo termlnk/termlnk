@@ -95,7 +95,6 @@ export function InlineFileEditor({ sessionId, remotePath, filename, onClose }: I
           tm:flex tm:h-[80vh] tm:w-[80vw] tm:max-w-3xl tm:flex-col tm:rounded-lg tm:border tm:border-line tm:bg-one-bg
         `}
       >
-        {/* Header */}
         <div className="tm:flex tm:items-center tm:justify-between tm:border-b tm:border-line tm:px-4 tm:py-2">
           <div className="tm:flex tm:items-center tm:gap-2">
             <span className="tm:text-[13px] tm:font-medium tm:text-light-grey">{filename}</span>
@@ -111,12 +110,10 @@ export function InlineFileEditor({ sessionId, remotePath, filename, onClose }: I
           </div>
         </div>
 
-        {/* Error */}
         {error && (
           <div className="tm:px-4 tm:py-2 tm:text-[12px] tm:text-red">{error}</div>
         )}
 
-        {/* Editor */}
         {loading
           ? (
             <div className="tm:flex tm:flex-1 tm:items-center tm:justify-center tm:text-[12px] tm:text-grey-fg">

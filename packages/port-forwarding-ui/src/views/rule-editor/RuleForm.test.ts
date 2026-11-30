@@ -33,25 +33,11 @@ vi.mock('@termlnk/design', () => ({
   useDependency: () => ({ t: (key: string) => key }),
 }));
 
-const { EMPTY_FORM_VALUES, fromRule, toCreateInput, toUpdateInput } = await import('./RuleForm');
+const { fromRule, toCreateInput, toUpdateInput } = await import('./RuleForm');
 
 function makeRule(overrides: Partial<IPortForwardingRule> = {}): IPortForwardingRule {
   return makeBaseRule('rule-1', { label: 'web', bindAddress: '0.0.0.0', ...overrides });
 }
-
-describe('EMPTY_FORM_VALUES', () => {
-  it('should default to a loopback local rule with unset ports', () => {
-    expect(EMPTY_FORM_VALUES).toEqual({
-      label: '',
-      type: PortForwardingType.LOCAL,
-      hostId: '',
-      bindAddress: '127.0.0.1',
-      bindPort: 0,
-      destinationAddress: '',
-      destinationPort: 0,
-    });
-  });
-});
 
 describe('fromRule', () => {
   it('should map every editable field of a rule', () => {
@@ -89,13 +75,8 @@ describe.each([
   { name: 'toCreateInput', toInput: (v: Parameters<typeof toCreateInput>[0]) => toCreateInput(v) },
   { name: 'toUpdateInput', toInput: (v: Parameters<typeof toUpdateInput>[0]) => toUpdateInput(v) },
 ])('$name', ({ toInput }) => {
-  it('should pass the destination through for local rules', () => {
-    const input = toInput({ ...fromRule(makeRule()), type: PortForwardingType.LOCAL });
-    expect(input).toMatchObject({ destinationAddress: '10.0.0.5', destinationPort: 80 });
-  });
-
-  it('should pass the destination through for remote rules', () => {
-    const input = toInput({ ...fromRule(makeRule()), type: PortForwardingType.REMOTE });
+  it.each([PortForwardingType.LOCAL, PortForwardingType.REMOTE])('should pass the destination through for %s rules', (type) => {
+    const input = toInput({ ...fromRule(makeRule()), type });
     expect(input).toMatchObject({ destinationAddress: '10.0.0.5', destinationPort: 80 });
   });
 

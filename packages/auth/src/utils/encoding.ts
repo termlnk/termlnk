@@ -13,17 +13,13 @@
  * governing permissions and limitations under the License.
  */
 
-// Cross-platform base64 / hex encoding helpers. Pure functions; works on Node 22+,
-// browsers, and React Native (with `react-native-get-random-values` polyfill). Avoids
-// `node:buffer` / `undici` so the same wire format opens vaults on every runtime.
+// Avoids `node:buffer` so the same wire format opens vaults on Node, browsers and React Native.
 
-/** Convert raw bytes to standard base64 (with padding `=`). */
 export function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < bytes.length; i++) {
     binary += String.fromCharCode(bytes[i]!);
   }
-  // btoa is a Web standard available natively on Node 22+, browsers and RN.
   return btoa(binary);
 }
 
@@ -37,7 +33,6 @@ export function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-/** Convert raw bytes to lowercase hex (no `0x` prefix). */
 export function bytesToHex(bytes: Uint8Array): string {
   let out = '';
   for (let i = 0; i < bytes.length; i++) {
@@ -62,8 +57,7 @@ export function hexToBytes(hex: string): Uint8Array {
   return out;
 }
 
-// Cryptographically-strong random bytes via Web Crypto. React Native requires the
-// `react-native-get-random-values` polyfill to be imported before this module loads.
+// React Native requires the `react-native-get-random-values` polyfill to load first.
 export function randomBytes(length: number): Uint8Array {
   const out = new Uint8Array(length);
   globalThis.crypto.getRandomValues(out);

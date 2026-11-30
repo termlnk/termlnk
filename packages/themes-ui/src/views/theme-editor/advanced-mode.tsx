@@ -98,7 +98,6 @@ const syntaxColors: { key: string; label: string; description: string }[] = [
 ];
 
 /**
- * 高级模式编辑器
  * 编辑所有 base_30 和 base_16 颜色
  */
 export function AdvancedMode(props: IAdvancedModeProps) {
@@ -135,7 +134,6 @@ export function AdvancedMode(props: IAdvancedModeProps) {
 
   return (
     <div className="tm:space-y-4">
-      {/* 标签切换 */}
       <div className="tm:flex tm:gap-2 tm:border-b tm:border-line">
         <button
           type="button"
@@ -171,7 +169,6 @@ export function AdvancedMode(props: IAdvancedModeProps) {
         </button>
       </div>
 
-      {/* UI 颜色编辑 */}
       {activeTab === 'ui' && (
         <div className="tm:space-y-6">
           {uiColorGroups.map((group) => (
@@ -198,7 +195,6 @@ export function AdvancedMode(props: IAdvancedModeProps) {
         </div>
       )}
 
-      {/* 语法颜色编辑 */}
       {activeTab === 'syntax' && (
         <div className="tm:grid tm:grid-cols-2 tm:gap-3">
           {syntaxColors.map(({ key, label, description }) => (

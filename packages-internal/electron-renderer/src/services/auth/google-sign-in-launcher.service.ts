@@ -24,10 +24,8 @@ interface INativeShell {
 }
 
 /**
- * Electron implementation of the Google sign-in launcher: open the authorize URL
- * in the OS browser and let the `termlnk://auth/callback` deep link drive
- * loginWithGoogle in the main process. There is nothing to await here — sign-in
- * completion surfaces through IAuthService.authState$.
+ * Opens the authorize URL in the OS browser; completion arrives via the `termlnk://auth/callback`
+ * deep link and surfaces through IAuthService.authState$.
  */
 export class ElectronGoogleSignInLauncher extends Disposable implements IGoogleSignInLauncher {
   constructor(

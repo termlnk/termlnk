@@ -29,7 +29,6 @@ export function useSlashCommand(value: string, cursorPosition: number): ISlashCo
       return INACTIVE;
     }
 
-    // Scan backward from cursor to find the nearest `/`
     let slashIndex = -1;
     for (let i = cursorPosition - 1; i >= 0; i -= 1) {
       const ch = value[i];
@@ -37,7 +36,6 @@ export function useSlashCommand(value: string, cursorPosition: number): ISlashCo
         slashIndex = i;
         break;
       }
-      // Stop scanning if we hit a newline
       if (ch === '\n') {
         return INACTIVE;
       }
@@ -47,7 +45,6 @@ export function useSlashCommand(value: string, cursorPosition: number): ISlashCo
       return INACTIVE;
     }
 
-    // Ensure `/` is at line start or preceded by whitespace
     if (slashIndex > 0) {
       const prev = value[slashIndex - 1];
       if (prev !== '\n' && prev !== ' ' && prev !== '\t') {
@@ -55,10 +52,8 @@ export function useSlashCommand(value: string, cursorPosition: number): ISlashCo
       }
     }
 
-    // Extract query text between `/` and cursor
     const query = value.slice(slashIndex + 1, cursorPosition);
 
-    // If query contains whitespace, slash command is inactive
     if (/\s/.test(query)) {
       return INACTIVE;
     }

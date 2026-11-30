@@ -22,15 +22,11 @@ export interface IRemoteSessionEnvChange {
   env: IRemoteSessionEnv;
 }
 
-/**
- * Per-session remote env reported via OSC 633;P. Contract sits in @termlnk/agent
- * so agent-core consumes it via DI without depending on rpc-server internals.
- */
+/** Lives in @termlnk/agent so agent-core consumes it via DI without depending on rpc-server internals. */
 export interface ITerminalSessionEnvService {
-  /** Fires whenever any env field for a session changes. */
   readonly env$: Observable<IRemoteSessionEnvChange>;
 
-  /** Latest known env for a session. Empty fields until the shell reports. */
+  /** Empty fields until the shell reports. */
   getEnv(sessionId: string): IRemoteSessionEnv;
 }
 

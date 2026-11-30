@@ -21,9 +21,6 @@ import { IWebSessionService } from '../services/web-session.service';
 import { createAuthRouteHandler } from '../trpc/auth-routes';
 import { TERMLNK_WEB_AUTH_PATH_PREFIX, WEB_SERVER_PLUGIN_CONFIG_KEY } from './config.schema';
 
-// Mounts the auth handler so the login UI loads even while the holder is still pending,
-// then fires holder.initialize() without blocking onReady. Holder failures flip the
-// state machine but never abort the plugin chain.
 export class AuthController extends Disposable {
   constructor(
     @Inject(IWebServerService) private readonly _webServerService: IWebServerService,
@@ -47,8 +44,7 @@ export class AuthController extends Disposable {
     });
     this._webServerService.mountRouteHandler(TERMLNK_WEB_AUTH_PATH_PREFIX, handler);
 
-    // Fire-and-forget — holder.state$ surfaces the result; plugin.onReady
-    // does not block on Argon2id (~64MiB / 3 iters / 4 lanes ≈ 250ms).
+    // Not awaited: onReady must not block on Argon2id; holder.state$ reports the result.
     void this._masterKeyHolder.initialize().catch((err) => {
       this._logService.error(
         `[AuthController] master key holder init failed: ${err instanceof Error ? err.message : String(err)}`

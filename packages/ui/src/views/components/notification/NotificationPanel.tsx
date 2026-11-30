@@ -71,7 +71,6 @@ export function NotificationPanel() {
   const handleClick = useCallback(
     (notification: INotification) => {
       notificationService.markAsRead(notification.id);
-      // Execute action if exists
       if (notification.action) {
         switch (notification.action.type) {
           case 'callback':
@@ -96,7 +95,6 @@ export function NotificationPanel() {
 
   return (
     <div className="tm:flex tm:h-full tm:flex-col tm:bg-black tm:text-light-grey">
-      {/* Header */}
       <div
         className={`
           tm:flex tm:h-7.5 tm:items-center tm:justify-between tm:border-b tm:border-line tm:bg-statusline-bg tm:px-3
@@ -125,7 +123,6 @@ export function NotificationPanel() {
         </div>
       </div>
 
-      {/* Notification list */}
       <div className="tm:flex-1 tm:overflow-y-auto tm:bg-black tm:p-2">
         {filteredNotifications.length === 0
           ? (
@@ -148,7 +145,6 @@ export function NotificationPanel() {
           )}
       </div>
 
-      {/* Footer stats */}
       {notifications.length > 0 && (
         <div className="tm:border-t tm:border-line tm:bg-black tm:px-4 tm:py-2 tm:text-xs tm:text-grey-fg">
           {unreadCount > 0
@@ -160,7 +156,6 @@ export function NotificationPanel() {
   );
 }
 
-// Header button components
 interface IFilterButtonProps {
   active: boolean;
   onClick: () => void;

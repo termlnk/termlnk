@@ -18,19 +18,12 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { blob, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /**
- * Persistent pending-mutation queue (offline-first).
+ * Pending-mutation queue; see cloud-sync-architecture.md §4.5 (modeled after Replicache pendingMutations).
  *
- * See cloud-sync-architecture.md §4.5; modeled after Replicache pendingMutations.
- *
- * - `id` — local random PK, unrelated to the business row
  * - `clientMutId` — per-device monotonic counter; server dedupes by `(clientId, clientMutId)`
  * - `entityId` — business row id (the `key` for config)
- * - `payload` — bytes encrypted by SyncCryptoService; null for deletes
+ * - `payload` — E2EE bytes (`tmsync1:` prefix); null for deletes
  * - `baseVersion` — locally observed row version (from sync_row_meta), null on first create
- * - `createdAt` — epoch ms, used as the FIFO key
- *
- * Payload is stored as BLOB and already carries the `tmsync1:` prefix + nonce
- * + ciphertext+tag — the server cannot decrypt it (zero-knowledge).
  */
 export const syncOutboxEntity = sqliteTable('sync_outbox', {
   id: text('id').primaryKey().notNull(),

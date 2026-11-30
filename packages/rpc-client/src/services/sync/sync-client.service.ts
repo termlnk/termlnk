@@ -22,11 +22,7 @@ import { SYNC_RESOURCES, SynchroniserStatus, SyncState } from '@termlnk/sync';
 import { BehaviorSubject } from 'rxjs';
 import { IRPCClientService } from '../rpc-client.service';
 
-// Renderer-side facade: mirrors SyncService state over four tRPC subscriptions
-// (state$ / stats$ / lastError$ / enabled$) and forwards enable/disable/syncNow/
-// forceFullResync directly. A one-shot getSnapshot query at construction time avoids a
-// brief flash with the BehaviorSubject's initial values. Subscription errors keep the last
-// good value and only log; mutation errors propagate to callers.
+// Subscription errors keep the last good value and only log; mutation errors propagate to callers.
 export class SyncClientService extends Disposable implements ISyncService {
   private readonly _state$ = new BehaviorSubject<SyncState>(SyncState.Disabled);
   readonly state$: Observable<SyncState> = this._state$.asObservable();
@@ -46,7 +42,7 @@ export class SyncClientService extends Disposable implements ISyncService {
   ) {
     super();
 
-    // Initial snapshot; silent on failure (cloud not configured).
+    // Avoids a brief flash of the BehaviorSubjects' initial values.
     void this._client.getSnapshot.query()
       .then((snapshot) => {
         if (!snapshot) {

@@ -18,9 +18,7 @@ import { IAuthService } from '@termlnk/auth';
 import { Quantity } from '@termlnk/core';
 import { ToggleAccountDialogCommand } from './toggle-account-dialog.command';
 
-// Programmatic logout. Login is intentionally omitted: zero-knowledge auth requires the
-// password as input, so there is no parameter-less login command we could expose.
-// Returns false when IAuthService is unbound (cloud not configured).
+// No login command: zero-knowledge auth needs the password as input.
 export const LogoutCommand: ICommand = {
   id: 'auth-ui.command.logout',
   handler: async (accessor: IAccessor): Promise<boolean> => {

@@ -19,10 +19,8 @@ import { getTableName } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ProviderRepository } from './provider';
 
-// Columns declared with drizzle's `{ mode: 'json' }` per table, mirroring
-// src/entities/provider.ts. The fake below reproduces json mode's driver
-// round-trip (stringify on write, parse on read) so a raw-string payload that
-// slipped past normalisation would come back double-encoded and fail the tests.
+// Mirrors `{ mode: 'json' }` columns in src/entities/provider.ts so a raw-string payload that
+// slipped past normalisation comes back double-encoded.
 const JSON_COLUMNS: Record<string, readonly string[]> = {
   ai_provider: ['headers'],
   ai_provider_model: ['overrides'],
@@ -40,13 +38,7 @@ function thenable<T>(compute: () => T) {
   };
 }
 
-/**
- * In-memory fake mirroring the drizzle execution modes ProviderRepository uses
- * (same approach as config.test.ts — the workspace better-sqlite3 binary is
- * compiled for Electron and cannot load under Node). It additionally emulates
- * json-mode column serialisation and NOT NULL enforcement, which is exactly the
- * cross-device contract under test.
- */
+// Same approach as config.test.ts, plus json-mode serialisation and NOT NULL enforcement.
 class FakeProviderDb {
   private readonly _tables = new Map<string, Map<string, Record<string, unknown>>>();
 
@@ -136,8 +128,6 @@ describe('ProviderRepository sync payload normalisation', () => {
   });
 
   it('decodes legacy string JSON fields from mobile payloads instead of double-encoding', async () => {
-    // Older mobile builds stored JSON columns as plain text and shipped the raw
-    // string in the sync payload.
     await repository.upsertModelConfig({
       id: 'openai/gpt-4o',
       providerId: 'openai',

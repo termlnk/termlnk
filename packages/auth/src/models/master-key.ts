@@ -18,25 +18,19 @@ export enum MasterKeyState {
   Unlocked = 'unlocked',
 }
 
-// Derived client-side from the master password + email salt via Argon2id, then split by
-// HKDF into three sub-keys. Lives in main-process memory only — never persisted, never
-// crossed across IPC, gone on process exit.
-//
-// - authKey  — input to the SRP6a verifier / JWT auth hash. Server-only verification path;
-//              compromise does not yield encKey.
+// Main-process only; never crosses IPC.
+// - authKey  — SRP6a input; compromise does not yield encKey.
 // - encKey   — XChaCha20-Poly1305 key for sync payloads and backup archives.
-// - indexKey — HMAC-SHA256 key producing irreversible-but-indexable field hashes so the
-//              cloud can look up rows without seeing plaintext.
+// - indexKey — HMAC-SHA256 key for indexable field hashes the cloud can look up blindly.
 export interface IMasterKey {
   readonly authKey: Uint8Array;
   readonly encKey: Uint8Array;
   readonly indexKey: Uint8Array;
-  // Email is the stable component of the salt; also distinguishes accounts in multi-user setups.
+  // Stable component of the salt.
   readonly email: string;
 }
 
-// Argon2id derivation material. The salt is generated client-side at register time, uploaded
-// to the server, and replayed on every subsequent login so re-derivation is deterministic.
+// The salt is generated at register time and replayed by the server on every login.
 export interface IDerivationMaterial {
   email: string;
   saltB64: string;

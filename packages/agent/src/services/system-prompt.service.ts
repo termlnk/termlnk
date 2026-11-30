@@ -17,46 +17,31 @@ import type { IDisposable } from '@termlnk/core';
 import type { Observable } from 'rxjs';
 import { createIdentifier } from '@termlnk/core';
 
-/**
- * System prompt section registration config.
- * Each section is a logical paragraph of the prompt, sorted by priority.
- */
 export interface IPromptSectionRegistration {
-  /** Unique ID, use PROMPT_SECTION constants */
+  /** Use PROMPT_SECTION constants */
   id: string;
-  /** Sort priority — lower numbers appear first */
+  /** Lower numbers appear first */
   priority: number;
   /** Whether this section can be cached across requests (true for static content) */
   cacheable: boolean;
-  /** Returns the section content */
   getContent: () => string | Promise<string>;
-  /** Whether this section is enabled (defaults to true), section is skipped when false */
+  /** Defaults to true */
   isEnabled?: () => boolean;
 }
 
-/**
- * Modular system prompt service.
- *
- * Supports multiple subsystems independently registering/unregistering sections,
- * auto-assembled by priority order.
- */
 export interface ISystemPromptService {
-  /** Assembled full system prompt (debounced 300ms) */
+  /** Debounced 300ms */
   readonly prompt$: Observable<string>;
 
-  /** Register a section, returns IDisposable for unregistration */
   registerSection(section: IPromptSectionRegistration): IDisposable;
 
-  /** Remove a section by ID */
   removeSection(id: string): void;
 
-  /** Trigger reassembly (debounced 300ms) */
+  /** Debounced 300ms */
   rebuild(): void;
 
-  /** Get current assembled prompt (synchronous, returns latest assembly result) */
   getPrompt(): string;
 
-  /** Get all registered section IDs */
   getSectionIds(): string[];
 }
 

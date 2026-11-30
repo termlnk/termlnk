@@ -13,12 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * Generate CSS variables from a theme
- *
- * @param theme
- * @param prefix
- */
 export function generateCSSVariables(theme: any, prefix = '--tm') {
   const variables: string[] = [];
   function traverse(obj: any, path = '') {

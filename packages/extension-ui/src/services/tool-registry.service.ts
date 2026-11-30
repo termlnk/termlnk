@@ -22,14 +22,7 @@ interface IRegisteredTool {
   readonly definition: IToolDefinition;
 }
 
-/**
- * Registry of tools contributed by extensions for the AI agent to call. The
- * adapter layer forwards `ctx.tools.register(def)` into this service; the
- * agent subsystem queries `getAll()` to populate its callable tool list.
- *
- * This keeps `@termlnk/extension-ui` decoupled from `@termlnk/agent-core` —
- * agent-core observes the registry when it needs the tool set.
- */
+/** Keeps `@termlnk/extension-ui` decoupled from `@termlnk/agent-core`, which observes this registry. */
 export interface IToolRegistryService {
   register(extensionId: string, definition: IToolDefinition): IDisposable;
   get(toolId: string): IToolDefinition | undefined;

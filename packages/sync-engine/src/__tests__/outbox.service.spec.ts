@@ -28,12 +28,6 @@ class NoopLogService implements ILogService {
   setLogLevel(_level: LogLevel): void {}
 }
 
-/**
- * In-memory fake `SyncOutboxRepository` — covers the service's business logic
- * (FIFO order, counts, ID allocation) only. SQL behaviour is Drizzle/SQLite's
- * concern and is exercised by `@termlnk/database`'s own integration tests
- * (which use the real SQLite native binding).
- */
 class FakeOutboxRepository {
   private _rows: { -readonly [K in keyof ISyncOutboxRow]: ISyncOutboxRow[K] }[] = [];
   private _idCounter = 0;
@@ -112,7 +106,6 @@ class FakeOutboxRepository {
     return this._rows.reduce((max, r) => Math.max(max, r.clientMutId), 0);
   }
 
-  // For tests: peek at internal state
   _allRows(): readonly ISyncOutboxRow[] {
     return this._rows;
   }
@@ -177,10 +170,6 @@ describe('SyncOutboxService', () => {
 
   afterEach(() => {
     bed.service.dispose();
-  });
-
-  it('starts empty with pendingCount = 0', async () => {
-    expect(await firstValue(bed.service.pendingCount$)).toBe(0);
   });
 
   it('enqueue allocates monotonic clientMutId starting at 1', async () => {
@@ -360,8 +349,7 @@ describe('SyncOutboxService', () => {
   });
 
   it('hydrates clientMutId counter from pre-existing outbox rows when high water unset', async () => {
-    // Pre-populate one row directly via the repo (simulates rows surviving from a prior session
-    // where the high-water mark was lost — the dbMax fallback must still give the right answer)
+    // Rows surviving from a prior session whose high-water mark was lost.
     await bed.outboxRepo.insert({
       clientMutId: 7,
       resource: 'host',

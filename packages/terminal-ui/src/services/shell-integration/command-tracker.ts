@@ -29,7 +29,6 @@ function extractCommandFromLine(lineText: string): string {
   return match ? match[1] : lineText;
 }
 
-/** Tracks command execution state using OSC 633 shell integration markers */
 export class CommandTracker {
   private _promptStartMarker: IMarker | null = null;
   private _commandStartMarker: IMarker | null = null;
@@ -107,7 +106,6 @@ export class CommandTracker {
       sessionId: this._sessionId,
     };
 
-    // Reset state
     this._commandLine = '';
     this._commandStartMarker = null;
     this._commandStartTime = 0;

@@ -54,7 +54,6 @@ describe('ringBuffer', () => {
     rb.write(bytes(1, 2, 3, 4, 5));
     rb.write(bytes(6, 7));
     expect(rb.size).toBe(5);
-    // 1,2 evicted; ring contents in order: 3,4,5,6,7
     expect(rb.snapshot()).toEqual(bytes(3, 4, 5, 6, 7));
   });
 

@@ -13,9 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * Base error class for extension system errors.
- */
 export class ExtensionError extends Error {
   readonly extensionId: string;
   readonly originalCause?: unknown;

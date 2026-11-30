@@ -15,9 +15,6 @@
 
 import { createIdentifier } from '@termlnk/core';
 
-/**
- * Metadata from the extension registry.
- */
 export interface IRegistryExtensionMetadata {
   id: string;
   displayName: string;
@@ -33,9 +30,6 @@ export interface IRegistryExtensionMetadata {
   stats: { installs: number; rating: number };
 }
 
-/**
- * Version info from the extension registry.
- */
 export interface IRegistryVersionInfo {
   version: string;
   npmPackage: string;
@@ -45,28 +39,13 @@ export interface IRegistryVersionInfo {
   changelog?: string;
 }
 
-/**
- * Client for the remote extension registry (GitHub-based).
- */
 export interface IExtensionRegistryService {
-  /**
-   * Search extensions by query.
-   */
   search(query: string, options?: { category?: string; limit?: number }): Promise<IRegistryExtensionMetadata[]>;
 
-  /**
-   * Get metadata for a specific extension.
-   */
   getExtensionMetadata(extensionId: string): Promise<IRegistryExtensionMetadata | undefined>;
 
-  /**
-   * Get the latest version compatible with the current termlnk version.
-   */
   getLatestCompatibleVersion(extensionId: string): Promise<IRegistryVersionInfo | undefined>;
 
-  /**
-   * Get featured/recommended extensions.
-   */
   getFeatured(): Promise<IRegistryExtensionMetadata[]>;
 }
 

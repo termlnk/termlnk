@@ -20,10 +20,6 @@ import { publicProcedure, router } from '../trpc';
 
 export type DevicePairingRouter = typeof devicePairingRouter;
 
-/**
- * Same-account multi-device pairing. Thin tRPC binding over
- * `IDevicePairingService` — the cloud announce/poll lifecycle.
- */
 export const devicePairingRouter = router({
   listRemoteSessions: publicProcedure
     .query(async ({ ctx }) => ctx.injector.get(IDevicePairingService).list()),

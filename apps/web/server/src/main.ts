@@ -13,18 +13,11 @@
  * governing permissions and limitations under the License.
  */
 
-// termlnk-web server entrypoint. User-self-hosted twin of apps/desktop/main: same DI
-// container and business plugins; the appRouter is exposed over Node http + tRPC
-// HTTP/WS adapters instead of Electron IPC. Deliberately imports no @termlnk/electron*
-// package.
+// User-self-hosted twin of apps/desktop/main: same DI container and plugins, with appRouter
+// exposed over Node http + tRPC HTTP/WS adapters. Deliberately imports no @termlnk/electron* package.
 //
-// Master password sourcing is delegated entirely to WebServerPlugin via
-// the TERMLNK_MASTER_PASSWORD env var.
-//
-// Known dev-launch limitation: tsx's esbuild integration does not load the tsconfig
-// `extends` chain across npm-package boundaries, so direct `tsx ./src/main.ts` trips
-// "Parameter decorators only work when experimental decorators are enabled" on cross-
-// package .ts sources. Production builds the packages first and starts from `lib/es/`.
+// `tsx ./src/main.ts` fails on cross-package decorators (tsx does not follow tsconfig `extends`
+// across packages); build the packages and start from `lib/es/`.
 
 import type { Buffer } from 'node:buffer';
 import { pbkdf2Sync } from 'node:crypto';
@@ -67,17 +60,13 @@ const tlsCert = process.env.TERMLNK_WEB_TLS_CERT;
 const tlsKey = process.env.TERMLNK_WEB_TLS_KEY;
 const demo = process.env.TERMLNK_WEB_DEMO === 'true';
 
-// Mirrors apps/desktop/main/src/bootstrap.ts: TERMLNK_CLOUD_BASE_URL when set,
-// otherwise the baked-in production endpoint so a fresh self-hosted deploy can
-// sign in against cloud.termlnk.com without any extra configuration.
+// Defaults to the production endpoint so a fresh self-hosted deploy can sign in without configuration.
 const PRODUCTION_CLOUD_BASE_URL = 'https://cloud.termlnk.com/v1';
 const cloudBaseUrl = process.env.TERMLNK_CLOUD_BASE_URL?.trim() || PRODUCTION_CLOUD_BASE_URL;
 
-// Relay shares the cloud host (HTTPS + WSS on the same origin); derive directly
-// so a single env var is the source of truth. Same scheme swap as desktop.
+// Relay shares the cloud host (HTTPS + WSS on the same origin).
 const relayBaseUrl = cloudBaseUrl.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
-// Invite landing page lives at the cloud origin root (outside `/v1`); strip the
-// version suffix and any trailing slashes.
+// Invite landing page lives at the cloud origin root (outside `/v1`).
 const inviteBaseUrl = cloudBaseUrl.replace(/\/v\d+\/?$/, '').replace(/\/+$/, '');
 
 function resolveWebCipherKey(): Buffer {

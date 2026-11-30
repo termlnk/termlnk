@@ -16,19 +16,13 @@
 import type { ExtensionHookName } from './hook-names';
 
 /**
- * A hook contract pairs an **input** (read-only payload describing what is
- * about to happen, or what just happened) with a mutable **output** object
- * that listeners can patch to influence the outcome. `cancel: true` on a
- * `will*` hook signals the host to abort; other keys are hook-specific.
+ * `input` is read-only; listeners patch the mutable `output`. `cancel: true` on a
+ * `will*` hook signals the host to abort.
  */
 export interface IHookContract<TInput, TOutput> {
   readonly input: TInput;
   readonly output: TOutput;
 }
-
-// ---------------------------------------------------------------------------
-// Shared shapes
-// ---------------------------------------------------------------------------
 
 export interface ITokenUsage {
   readonly promptTokens: number;
@@ -55,10 +49,6 @@ export interface ITerminalSessionSnapshot {
   readonly type: string;
   readonly hostId?: string;
 }
-
-// ---------------------------------------------------------------------------
-// Condition-type contract map
-// ---------------------------------------------------------------------------
 
 export type HookContractOf<T extends ExtensionHookName> =
   T extends 'chat.message.willSend' ? IHookContract<

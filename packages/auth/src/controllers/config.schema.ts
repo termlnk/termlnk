@@ -20,14 +20,11 @@ export const AUTH_PLUGIN_CONFIG_KEY = 'auth.config';
 export interface IAuthPluginConfig {
   override?: DependencyOverride;
 
-  // Idle minutes before auto-lock; 0 disables. Manual logout always locks.
-  // IdleLockController in @termlnk/auth-core polls this and calls IMasterKeyService.lock().
+  // Idle minutes before auto-lock; 0 disables.
   autoLockIdleMinutes?: number;
 }
 
-// The cloud base URL is intentionally not declared here. It is a startup parameter consumed
-// by AuthCorePlugin (IAuthCorePluginConfig.cloudBaseUrl); duplicating it would create a
-// confusing contract-vs-impl split where only the impl side actually wins.
+// The cloud base URL lives in IAuthCorePluginConfig.cloudBaseUrl, not here.
 
 export const defaultPluginConfig: IAuthPluginConfig = {
   autoLockIdleMinutes: 0,

@@ -171,8 +171,7 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
     }
   }, [sessionId, browserTransfer, browser, logService]);
 
-  // Set the right-clicked target, then open the shared context menu. Commands
-  // read the target from FileContextService and invoke these actions.
+  // Commands read the target from FileContextService and invoke these actions.
   const handleContextMenu = useCallback((e: React.MouseEvent, entry: IFileListEntry) => {
     fileContextService.setTarget({
       entry: { filename: entry.filename, isDirectory: entry.isDirectory },
@@ -231,7 +230,6 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
 
   return (
     <div className="tm:relative tm:flex tm:h-full tm:flex-col tm:overflow-hidden" {...dropHandlers}>
-      {/* Upload drop overlay */}
       {isDragOver && (
         <div
           className={`
@@ -247,7 +245,6 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
           </span>
         </div>
       )}
-      {/* Toolbar */}
       <div className="tm:flex tm:items-center tm:gap-1 tm:border-b tm:border-line tm:px-2 tm:py-1.5 tm:text-white">
         <span className="tm:mr-1 tm:text-[11px] tm:font-medium tm:uppercase">Remote</span>
         <div className="tm:flex-1 tm:overflow-hidden">
@@ -329,14 +326,12 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
           : null}
       </div>
 
-      {/* Error */}
       {browser.error && (
         <div className="tm:px-3 tm:py-2 tm:text-[12px] tm:text-red">
           {browser.error}
         </div>
       )}
 
-      {/* File list */}
       <div className="tm:flex-1 tm:overflow-hidden">
         <FileList
           entries={entries}
@@ -353,7 +348,6 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
         />
       </div>
 
-      {/* Status bar */}
       <div
         className={`
           tm:flex tm:items-center tm:justify-between tm:border-t tm:border-line tm:px-3 tm:py-1 tm:text-[11px]
@@ -374,7 +368,6 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
         )}
       </div>
 
-      {/* Rename input */}
       {renaming && (
         <RenameInput
           currentName={renaming}
@@ -383,7 +376,6 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
         />
       )}
 
-      {/* New folder dialog */}
       {showNewFolder && (
         <NewFolderDialog
           onSubmit={handleNewFolder}
@@ -391,7 +383,6 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
         />
       )}
 
-      {/* Permissions dialog */}
       {permEntry && (
         <PermissionsDialog
           filename={permEntry.filename}

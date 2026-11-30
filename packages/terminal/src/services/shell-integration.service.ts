@@ -21,26 +21,16 @@ import { BehaviorSubject, Subject } from 'rxjs';
 const MAX_COMMAND_HISTORY = 100;
 
 export interface IShellIntegrationService {
-  /** Observable of all commands in the session */
   readonly commands$: Observable<ITerminalCommand[]>;
-  /** Observable of current working directory changes */
   readonly currentCwd$: Observable<string>;
-  /** Observable of prompt state (true when at prompt) */
   readonly isAtPrompt$: Observable<boolean>;
-  /** Observable that emits when a command finishes */
   readonly commandFinished$: Observable<ITerminalCommand>;
-  /** Observable of the most recent command */
   readonly lastCommand$: Observable<ITerminalCommand | null>;
 
-  /** Push a completed command (from CommandTracker) */
   addCommand(command: ITerminalCommand): void;
-  /** Set current working directory */
   setCwd(cwd: string): void;
-  /** Set whether the terminal is at a prompt */
   setIsAtPrompt(value: boolean): void;
-  /** Get recent commands */
   getRecentCommands(count: number): ITerminalCommand[];
-  /** Get command output by ID */
   getCommandOutput(commandId: string): string;
 }
 
@@ -68,7 +58,6 @@ export class ShellIntegrationService extends Disposable implements IShellIntegra
     const current = this._commands$.getValue();
     const updated = [...current, command];
 
-    // Trim to max history
     if (updated.length > MAX_COMMAND_HISTORY) {
       updated.splice(0, updated.length - MAX_COMMAND_HISTORY);
     }

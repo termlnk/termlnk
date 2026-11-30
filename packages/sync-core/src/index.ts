@@ -16,8 +16,6 @@
 export type { ISyncCorePluginConfig } from './controllers/config.schema';
 export { SYNC_CORE_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export { SYNC_CORE_PLUGIN_NAME, SyncCorePlugin } from './plugin';
-// The engine implementations now live in @termlnk/sync-engine (platform-agnostic); re-export
-// them here so existing importers of @termlnk/sync-core keep their public surface.
 export {
   BackupService,
   ConfigSynchroniser,

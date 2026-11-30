@@ -16,7 +16,6 @@
 import type { IAccessor, ICommand } from '@termlnk/core';
 import { IBrowserService } from '../services/browser.service';
 
-/** Focuses the browser address bar. Dispatched via ⌘F when browser is focused. */
 export const FocusBrowserAddressCommand: ICommand = {
   id: 'browser-ui.command.focus-address',
   handler: (accessor: IAccessor): boolean => {

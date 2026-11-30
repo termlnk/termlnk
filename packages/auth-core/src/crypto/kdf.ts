@@ -30,10 +30,8 @@ export interface IDerivedSubKeys {
   readonly indexKey: Uint8Array;
 }
 
-// Produces the 16-byte Argon2id salt as `HKDF-SHA256(IKM=email, salt=serverSalt, info)`.
-// Email is normalized (trim + lowercase) so case differences cannot derive different keys
-// for the same login; different emails feed distinct IKM, preserving cross-account
-// isolation even on a shared server salt.
+// `HKDF-SHA256(IKM=normalized email, salt=serverSalt, info)`; distinct emails keep accounts
+// isolated even on a shared server salt.
 export function computeArgon2Salt(email: string, saltB64: string): Uint8Array {
   const emailBytes = TEXT_ENCODER.encode(email.trim().toLowerCase());
   const serverSaltBytes = base64ToBytes(saltB64);
@@ -43,9 +41,7 @@ export function computeArgon2Salt(email: string, saltB64: string): Uint8Array {
   return hkdf(sha256, emailBytes, serverSaltBytes, TEXT_ENCODER.encode(KDF_SALT_INFO), KDF_SALT_BYTES);
 }
 
-// Splits the master key into three independent sub-keys via HKDF-SHA256. The info labels
-// provide domain separation; given authKey alone the server cannot derive enc/indexKey.
-// `salt` defaults to empty; HKDF performs PRK extraction internally.
+// Given authKey alone the server cannot derive enc/indexKey.
 export function deriveSubKeys(masterKey: Uint8Array, salt: Uint8Array = new Uint8Array(0)): IDerivedSubKeys {
   return {
     authKey: hkdf(sha256, masterKey, salt, TEXT_ENCODER.encode(HKDF_INFO.AUTH), MASTER_KEY_DERIVATION.outputBytes),

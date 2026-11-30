@@ -37,7 +37,6 @@ export class TerminalSessionNotifyService extends Disposable implements ITermina
   notifySessionClosed(event: ITerminalSessionClosedEvent): void {
     this._sessionClosed$.next(event);
 
-    // Clear focused session if the closed session was focused
     if (this._focusedSessionId$.getValue() === event.sessionId) {
       this._focusedSessionId$.next(null);
     }

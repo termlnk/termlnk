@@ -24,65 +24,39 @@ import { ILogService } from '../log/log.service';
 
 export interface ICommand<P extends object = object, R = boolean> {
   /**
-   * Identifier of the command. It should be unique in the application unless it is a {@link IMultiCommand}.
-   * Its pattern should be like `<namespace>.<type>.<command-name>`.
-   *
-   * @example { id: 'core.command.open-window' }
+   * Unique unless it is a {@link IMultiCommand}. Pattern: `<namespace>.<type>.<command-name>`.
    */
   readonly id: string;
 
   /**
-   * The handler of the command.
-   * @param accessor The accessor to the dependency injection container.
-   * @param params Params of the command. Params should be serializable.
-   * @param options Options of the command.
-   * @returns The result of the command. By default it should be a boolean value which indicates the command is
-   * executed successfully or not.
+   * Params should be serializable. Returns whether the command executed successfully by default.
    */
   handler(accessor: IAccessor, params?: P, options?: IExecutionOptions): Promise<R> | R;
 }
 
 /**
- * A command that may have multiple implementations. Each implementation should have different `priority`
- * and `preconditions` callback to determine which implementation should be executed.
+ * A command with multiple implementations, selected by `priority` and `preconditions`.
  */
 export interface IMultiCommand<P extends object = object, R = boolean> extends ICommand<P, R> {
-  /** The name of the multi command. It should be unique in the application. */
   name: string;
 
   /** @ignore */
   multi: true;
 
-  /** Priority of this implementation. Implementation with higher priority will be checked first. */
+  /** Implementation with higher priority will be checked first. */
   priority: number;
 
-  /**
-   * A callback function that tells `ICommandService` if this implementation should be executed.
-   * @param contextService The context service.
-   * @returns If this implementation should be executed, return `true`, otherwise return `false`.
-   */
   preconditions?: (contextService: IContextService) => boolean;
 }
 
 export interface IMutationCommonParams {
-  /**
-   * It is used to indicate which {@link CommandType.COMMAND} triggers the mutation.
-   */
+  /** Which command triggered the mutation. */
   trigger?: string;
 }
 
-/**
- * This object represents an execution of a command.
- */
 export interface ICommandInfo<T extends object = object> {
-  /**
-   * Id of the command being executed.
-   */
   id: string;
 
-  /**
-   * Parameters of this execution.
-   */
   params?: T;
 }
 
@@ -98,74 +72,29 @@ export interface IExecutionOptions {
 
 export type CommandListener = (commandInfo: Readonly<ICommandInfo>, options?: IExecutionOptions) => void;
 
-/**
- * The identifier of the command service.
- */
 export const ICommandService = createIdentifier<ICommandService>('core.command-service');
 
-/**
- * The service to register and execute commands.
- */
 export interface ICommandService {
   disposed(): boolean;
 
-  /**
-   * Check if a command is already registered at the current command service.
-   * @param commandId The id of the command.
-   * @returns If the command is registered, return `true`, otherwise return `false`.
-   */
   hasCommand(commandId: string): boolean;
 
-  /**
-   * Register a command to the command service.
-   * @param command The command to register.
-   */
   registerCommand(command: ICommand<object, unknown>): IDisposable;
 
-  /**
-   * Unregister a command from the command service.
-   * @param commandId The id of the command to unregister.
-   */
   unregisterCommand(commandId: string): void;
 
-  /**
-   * Register a command as a multi command.
-   * @param command The command to register as a multi command.
-   */
   registerMultipleCommand(command: ICommand<object, unknown>): IDisposable;
 
-  /**
-   * Execute a command with the given id and parameters.
-   * @param id Identifier of the command.
-   * @param params Parameters of this execution.
-   * @param options Options of this execution.
-   * @returns The result of the execution. It is a boolean value by default which indicates the command is executed.
-   */
   executeCommand<P extends object = object, R = boolean>(
     id: string,
     params?: P,
     options?: IExecutionOptions
   ): Promise<R>;
 
-  /**
-   * Execute a command with the given id and parameters synchronously.
-   * @param id Identifier of the command.
-   * @param params Parameters of this execution.
-   * @param options Options of this execution.
-   * @returns The result of the execution. It is a boolean value by default which indicates the command is executed.
-   */
   syncExecuteCommand<P extends object = object, R = boolean>(id: string, params?: P, options?: IExecutionOptions): R;
 
-  /**
-   * Register a callback function that will be executed after a command is executed.
-   * @param listener
-   */
   onCommandExecuted(listener: CommandListener): IDisposable;
 
-  /**
-   * Register a callback function that will be executed before a command is executed.
-   * @param listener
-   */
   beforeCommandExecuted(listener: CommandListener): IDisposable;
 }
 
@@ -328,7 +257,6 @@ export class CommandService extends Disposable implements ICommandService {
       throw new Error(`[CommandService]: command "${id}" is not registered.`);
     } catch (error) {
       if (error instanceof CustomCommandExecutionError) {
-        // If need custom logic, can add it here
         return false as R;
       } else {
         throw error;
@@ -389,7 +317,6 @@ export class CommandService extends Disposable implements ICommandService {
   }
 
   private _registerMultiCommand(command: ICommand): IDisposable {
-    // compose a multi command and register it
     const registry = this._commandRegistry.getCommand(command.id);
     let multiCommand: MultiCommand;
 

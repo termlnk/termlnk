@@ -29,9 +29,7 @@ interface ISearchedEmoji {
 
 const emojiData = emojiDataJson as unknown as EmojiMartData;
 
-// Flatten all emojis in category order once at module load; the grid renders this
-// static list while no search query is active. Built before init() runs — init
-// mutates the dataset (unshifts an empty "frequent" category).
+// Must be built before init() runs: init mutates the dataset (unshifts an empty "frequent" category).
 export const ALL_EMOJIS: IEmojiGridEntry[] = emojiData.categories.flatMap((category) =>
   category.emojis.flatMap((emojiId) => {
     const emoji = emojiData.emojis[emojiId];
@@ -43,8 +41,7 @@ export const ALL_EMOJIS: IEmojiGridEntry[] = emojiData.categories.flatMap((categ
 let emojiSearchInitPromise: Promise<unknown> | null = null;
 
 /**
- * Hand the bundled dataset to emoji-mart so SearchIndex builds its index offline
- * (without init it lazily fetches the dataset from a CDN).
+ * Without init, SearchIndex lazily fetches the dataset from a CDN.
  */
 function ensureEmojiSearchReady(): Promise<unknown> {
   if (!emojiSearchInitPromise) {
@@ -53,7 +50,6 @@ function ensureEmojiSearchReady(): Promise<unknown> {
   return emojiSearchInitPromise;
 }
 
-/** Keyword search over the bundled emoji dataset; resolves to an empty list on no match. */
 export async function searchEmojis(query: string): Promise<IEmojiGridEntry[]> {
   await ensureEmojiSearchReady();
   const emojis = (await SearchIndex.search(query)) as ISearchedEmoji[] | null;

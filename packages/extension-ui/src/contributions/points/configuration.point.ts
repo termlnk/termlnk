@@ -19,16 +19,8 @@ import { DisposableCollection, IConfigService, ILogService, toDisposable } from 
 import { contributedConfigurationSchema } from '@termlnk/extension';
 
 /**
- * `configuration` contribution point.
- *
- * Extension config keys are namespaced under `ext.<extension>.<key>` and
- * their default values are seeded into `IConfigService.registerConfig` only
- * when no prior user value exists. The returned disposable undoes the seeding
- * (restoring any previously-held value), which keeps configuration shape in
- * sync with which extensions are currently active.
- *
- * User-persisted values for the same keys live outside this contribution;
- * they are managed by the settings UI and survive extension deactivation.
+ * Defaults are seeded only when no prior user value exists; the returned disposable
+ * restores any previously-held value.
  */
 export class ConfigurationPoint implements IContributionPoint<IContributedConfiguration> {
   readonly name = 'configuration';

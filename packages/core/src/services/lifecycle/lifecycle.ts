@@ -13,9 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * This enum defines multiple lifecycle stages in termlnk SDK.
- */
 export enum LifecycleStages {
   /**
    * Register plugins to termlnk.

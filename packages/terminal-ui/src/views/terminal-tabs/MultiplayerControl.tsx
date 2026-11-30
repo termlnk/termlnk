@@ -26,22 +26,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EMPTY } from 'rxjs';
 import { ITerminalUIService } from '../../services/terminal/terminal-ui.service';
 
-/**
- * Termius-style "Multiplayer" popover anchored to the terminal tab bar.
- *
- * Surface is scoped to the active terminal session — clicking the icon opens
- * a popover showing share status, copy-link button, and the participant list.
- */
 export function MultiplayerControl(): React.JSX.Element | null {
   const terminalUIService = useDependency(ITerminalUIService);
   const activeSessionId = useObservable<Nullable<string>>(terminalUIService.activeSessionId$);
 
-  // Remount the inner popover on session change. The participants$/driverState$
-  // observables get swapped when activeSessionId changes, but redi's
-  // useObservable keeps the last value of the prior stream until the new one
-  // emits — which would leak the previous tab's participants into the new tab.
-  // Keying also resets local state (copied/busy) and closes the
-  // Radix Popover, since each tab's share context is independent.
+  // Keyed remount: redi's useObservable keeps the prior stream's last value until
+  // the new one emits, which would leak the previous tab's participants.
   return (
     <MultiplayerControlInner
       key={activeSessionId ?? 'none'}
@@ -65,21 +55,12 @@ function MultiplayerControlInner({ activeSessionId }: IMultiplayerControlInnerPr
   const shareable = useObservable<readonly IShareableSession[]>(sharedSession?.shareable$ ?? null, []);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  // Tracks the initial "click Copy link while not yet shared" flow. While true
-  // the trigger button stays in a loading state and the Stop button is hidden,
-  // even though `isShared` may already have flipped true after the daemon
-  // accepted the share request — so the user does not briefly see two
-  // disabled buttons mid-transition.
+  // Initial "Copy link while not yet shared" flow; keeps Stop hidden even after
+  // `isShared` flips, so two disabled buttons never show mid-transition.
   const [copying, setCopying] = useState(false);
-  /**
-   * Pending input policy chosen by the owner before sharing begins. Once the
-   * share is live the value is locked — to switch modes the owner must Stop
-   * sharing and start again. Mirrors the Termius behaviour where mode is bound
-   * to the share, not to individual invites.
-   */
+  // Locked once the share is live; the mode is bound to the share, not to individual invites.
   const [pendingPolicy, setPendingPolicy] = useState<ISharedSessionInputPolicy>('allow-input');
-  // Track the active "Copied" timer so consecutive clicks restart the countdown
-  // rather than letting the visual feedback drop mid-flight.
+  // Consecutive clicks restart the countdown instead of dropping feedback mid-flight.
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearCopyTimer = useCallback((): void => {
@@ -100,8 +81,6 @@ function MultiplayerControlInner({ activeSessionId }: IMultiplayerControlInnerPr
     return shareable.find((s) => s.sessionId === activeSessionId) ?? null;
   }, [shareable, activeSessionId]);
 
-  // Always subscribe (hooks must be unconditional) but pass EMPTY when no
-  // session/sharing — useObservable then yields the seed value.
   const participantsObservable = useMemo(() => {
     if (!sharedSession || !activeEntry?.shared) {
       return EMPTY;
@@ -171,8 +150,6 @@ function MultiplayerControlInner({ activeSessionId }: IMultiplayerControlInnerPr
     try {
       await sharedSession.stopSharing(activeEntry.sessionId);
       setCopied(false);
-      // Reset the policy toggle so re-opening the popover does not silently
-      // pre-select whatever the previous share was — Termius equivalent.
       setPendingPolicy('allow-input');
       clearCopyTimer();
     } catch (err) {
@@ -199,19 +176,8 @@ function MultiplayerControlInner({ activeSessionId }: IMultiplayerControlInnerPr
 
   const isShared = activeEntry.shared;
   const currentDriverId = driverState?.driverId ?? null;
-  // Share-mode toggle is owner-only and lives only before sharing begins. Hide
-  // it (with the surrounding divider) while sharing is active or while the
-  // initial copy is in flight — the owner must Stop sharing and start again
-  // to switch modes, matching Termius semantics.
   const showShareModePicker = !isShared && !copying;
-  // "Stop multiplayer" must stay hidden during the initial copy flow even
-  // after the daemon flips `isShared = true`, so the user does not see two
-  // disabled buttons mid-handshake.
   const showStopButton = isShared && !copying;
-  // Driver-status dot colour on the multiplayer trigger:
-  //   blue → owner is driving (sole participant or driverId === null)
-  //   yellow → some joiner has taken the keyboard
-  // The dot is suppressed entirely when the session is not shared.
   const showDriverDot = isShared;
   const driverDotIsJoiner = isShared && currentDriverId !== null;
 
@@ -386,13 +352,6 @@ interface IInputPolicyToggleProps {
   readonly localeService: LocaleService;
 }
 
-/**
- * Owner-side share-mode picker. Two square buttons (Allow Input vs View only)
- * decide what every joiner can do for the lifetime of the share. The picker
- * is only mounted before sharing starts — once a share is live the parent
- * unmounts this whole section, forcing the owner to Stop + Share to switch
- * modes (Termius semantics).
- */
 function InputPolicyToggle({ policy, onChange, localeService }: IInputPolicyToggleProps): React.JSX.Element {
   const isAllow = policy === 'allow-input';
   const isView = policy === 'view-only';

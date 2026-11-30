@@ -17,10 +17,7 @@ import type { ISrpClientService, ISrpClientSession, ISrpEnrollment, ISrpEphemera
 import { Disposable } from '@termlnk/core';
 import * as srp from 'secure-remote-password/client';
 
-// Thin wrapper around `secure-remote-password/client`. This module deliberately does NOT
-// derive the master key — callers must hex-encode `IMasterKey.authKey` and pass it as
-// `authKeyHex`. Splitting derivation from the SRP protocol keeps tests fast (no Argon2id)
-// and lets us swap SRP libraries without touching KDF code.
+// Does not derive the master key; callers pass the hex-encoded `IMasterKey.authKey`.
 export class SrpClientService extends Disposable implements ISrpClientService {
   enroll(username: string, authKeyHex: string): ISrpEnrollment {
     const srpSalt = srp.generateSalt();

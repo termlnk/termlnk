@@ -206,8 +206,6 @@ export class MobileHostRepository extends Disposable implements IMobileHostRepos
     };
   }
 
-  // --- IHostSyncRepository (sync engine push/pull path) ---
-
   async getTree(): Promise<ISyncHostTreeNode[]> {
     const db = await this._adaptor.ready();
     const rows = db.select({ id: hostEntity.id, pid: hostEntity.pid })
@@ -246,13 +244,8 @@ export class MobileHostRepository extends Disposable implements IMobileHostRepos
     await this.deleteFromSync(id);
   }
 
-  // --- Local CRUD (emits changed$ → sync engine push) ---
-
-  // Persist a locally created/edited host or group, then notify the sync engine. Distinct
-  // from syncUpsertRow (which applies server patches and must stay silent to avoid echo).
-  // Computes a non-null `tree` path (rooted at "root") and a sibling `sort` so the row
-  // satisfies the desktop schema (host.tree NOT NULL) and stays visible/ordered on desktop,
-  // which builds its tree with `LIKE 'root%'`.
+  // Computes a non-null `tree` path and sibling `sort` so the row satisfies the desktop schema
+  // (host.tree NOT NULL) and stays visible on desktop, which builds its tree with `LIKE 'root%'`.
   async saveHost(entity: IMobileHostFull, opts?: { isNew?: boolean }): Promise<void> {
     const tree = entity.tree ?? await this._computeTree(entity.pid, entity.id);
     const sort = entity.sort ?? (opts?.isNew ? await this._nextSort(entity.pid) : 0);

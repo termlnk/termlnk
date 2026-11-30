@@ -22,14 +22,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 const horizontalFieldLabelCls = 'tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-white';
 
-/**
- * PlatformTab — desktop-only OS integration switches: system tray, OS auto-launch,
- * and powerSaveBlocker keep-awake. Persists into IAppSettings via ELECTRON_PLUGIN_CONFIG_KEY.
- *
- * Registered to ISettingsTabRegistryService by ElectronRendererPlugin's onReady so
- * the tab only appears in the desktop shell — web and mobile shells never mount
- * ElectronRendererPlugin and therefore never register this tab.
- */
+/** Desktop-only: registered by ElectronRendererPlugin, which web and mobile shells never mount. */
 export function PlatformTab() {
   const localeService = useDependency(LocaleService);
   const configManagerService = useDependency(IConfigManagerService);
@@ -68,7 +61,6 @@ export function PlatformTab() {
 
   return (
     <FieldGroup className="tm:gap-5">
-      {/* System Tray */}
       <Card className="tm:gap-0 tm:py-0">
         <CardHeader
           className={cn('tm:bg-black/10 tm:py-3', {
@@ -117,7 +109,6 @@ export function PlatformTab() {
         )}
       </Card>
 
-      {/* OS Auto-Launch */}
       <Card className="tm:gap-0 tm:py-0">
         <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
           <h3 className="tm:text-sm tm:font-semibold tm:text-white">
@@ -147,7 +138,6 @@ export function PlatformTab() {
         </CardContent>
       </Card>
 
-      {/* Keep Screen Awake (powerSaveBlocker) */}
       <Card className="tm:gap-0 tm:py-0">
         <CardHeader className="tm:bg-black/10 tm:py-3">
           <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">

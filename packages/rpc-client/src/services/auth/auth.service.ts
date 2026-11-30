@@ -23,10 +23,8 @@ import { IRPCClientService } from '../rpc-client.service';
 
 const MAIN_PROCESS_ONLY_MESSAGE = '[AuthService] this method is only available in the main process';
 
-// Renderer-side implementation of IAuthService. Mirrors the main-process state
-// via three tRPC subscriptions and forwards mutations. Methods that hold
-// privileged material (access token, persisted user) intentionally throw — the
-// renderer must never observe them across IPC.
+// Methods that hold privileged material (access token, persisted user) throw:
+// the renderer must never observe them across IPC.
 export class AuthService extends Disposable implements IAuthService {
   private readonly _currentUser$ = new BehaviorSubject<IUserAccount | null>(null);
   readonly currentUser$: Observable<IUserAccount | null> = this._currentUser$.asObservable();
@@ -49,7 +47,6 @@ export class AuthService extends Disposable implements IAuthService {
     super();
 
     // One-shot snapshot so we don't flash a "logged out" UI before the subscription's first push.
-    // Silent on failure (cloud not configured) — the BehaviorSubject keeps its initial value.
     void this._client.getCurrentUser.query()
       .then((user) => {
         this._currentUser$.next(user ?? null);
@@ -144,9 +141,7 @@ export class AuthService extends Disposable implements IAuthService {
     await this._client.changePassword.mutate({ oldPassword, newPassword });
   }
 
-  // Driven by the main-process deep-link handler; the renderer never invokes it.
-  // The web shell uses begin/pollGoogleWebSignIn instead (relay code is claimed
-  // server-side), so this stays main-process-only.
+  // Driven by the main-process deep-link handler; the web shell uses begin/pollGoogleWebSignIn.
   loginWithGoogle(): Promise<void> {
     throw new Error(MAIN_PROCESS_ONLY_MESSAGE);
   }
@@ -159,18 +154,14 @@ export class AuthService extends Disposable implements IAuthService {
     return this._client.pollGoogleWebSignIn.mutate() as Promise<GoogleWebSignInStatus>;
   }
 
-  // Renderer-side synchronous getter reads the locally mirrored BehaviorSubject; the
-  // value tracks the main-process currentUser$ stream within one round-trip.
   getCurrentUser(): IUserAccount | null {
     return this._currentUser$.getValue();
   }
 
-  // Access token is privileged and never crosses IPC.
   getAccessToken(): Promise<string | null> {
     throw new Error(MAIN_PROCESS_ONLY_MESSAGE);
   }
 
-  // Persisted-state rehydration is the main process's responsibility.
   restore(): Promise<void> {
     throw new Error(MAIN_PROCESS_ONLY_MESSAGE);
   }

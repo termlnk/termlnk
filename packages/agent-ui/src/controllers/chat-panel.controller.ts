@@ -80,7 +80,6 @@ export class ChatPanelController extends RxDisposable {
   }
 
   private _initShortcuts(): void {
-    // ⌘⌥C — toggle AI chat panel (doc §9.2)
     this.disposeWithMe(this._shortcutService.registerShortcut({
       id: ToggleAIPanelCommand.id,
       description: 'agent-ui.shortcuts.toggle-ai-panel',

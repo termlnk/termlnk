@@ -49,7 +49,6 @@ export class DatabaseMobilePlugin extends Plugin {
 
   override onStarting(): void {
     const dependencies: Dependency[] = [
-      // Adaptor + cipher
       [IDatabaseMobileAdaptorService, { useClass: ExpoSqliteAdaptor }],
       [IMobileSecretCipherService, { useClass: MobileSecretCipherService }],
 
@@ -68,7 +67,7 @@ export class DatabaseMobilePlugin extends Plugin {
       [IMcpServerSyncRepository, { useClass: MobileMcpServerRepository }],
       [ISkillSyncRepository, { useClass: MobileSkillRepository }],
 
-      // Sync engine bookkeeping repos (moved here from sync-mobile)
+      // Sync engine bookkeeping repos
       [ISyncOutboxRepository, { useClass: MobileSyncOutboxRepository }],
       [ISyncRowMetaRepository, { useClass: MobileSyncRowMetaRepository }],
       [ISyncFieldMetaRepository, { useClass: MobileSyncFieldMetaRepository }],

@@ -13,8 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-// Decodes the server's `{ error: { code, message?, details? } }` response envelope into
-// a typed HttpRequestError. Domain mapping of `serverCode` is a caller concern.
+// Decodes the server's `{ error: { code, message?, details? } }` envelope.
 
 export interface IServerErrorDetail {
   readonly path: ReadonlyArray<string | number>;

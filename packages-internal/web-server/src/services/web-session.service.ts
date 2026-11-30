@@ -22,49 +22,32 @@ import { createIdentifier, Disposable, IConfigService, ILogService } from '@term
 import { BehaviorSubject } from 'rxjs';
 import { DEFAULT_SESSION_IDLE_TIMEOUT_MS, WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
 
-/** Cookie name carrying the opaque session identifier. */
 export const SESSION_COOKIE_NAME = 'termlnk-web-sid';
 
-/** Session bookkeeping kept in process memory; never persisted. */
+/** In-memory only; never persisted. */
 export interface IWebSession {
-  /** Unguessable random ID (256-bit) used both as cookie value and map key. */
   readonly id: string;
-  /** Wall-clock millis at the most recent activity for this session. */
   lastActivityAt: number;
-  /** Wall-clock millis when the session was created (login). */
   readonly createdAt: number;
 }
 
 export interface IWebSessionService {
   readonly activeCount$: Observable<number>;
 
-  /** Create a new session post-login. Returns the session ID for the cookie. */
   create(): IWebSession;
 
-  /** Look up a session by ID. Bumps `lastActivityAt` on hit. Returns null on miss / expired. */
+  /** Bumps `lastActivityAt` on hit; returns null on miss or expiry. */
   touch(sessionId: string): IWebSession | null;
 
-  /** Drop a session immediately (logout). No-op when not present. */
   destroy(sessionId: string): void;
 
-  /** Drop every session right now. Used on dispose / forced re-auth. */
   destroyAll(): void;
 
-  /**
-   * Parse the session cookie out of a request and call `touch`. Returns null
-   * when the cookie is absent or maps to an expired/unknown session.
-   */
   resolveFromRequest(req: IncomingMessage): IWebSession | null;
 
-  /**
-   * Write the session cookie on a response. `HttpOnly + Secure + SameSite=Strict`
-   * with no Max-Age — the cookie ends with the browser tab unless the client
-   * sees an explicit `clear` from `clearCookie`. Idle eviction lives entirely
-   * server-side so a stolen cookie value still expires.
-   */
+  /** No Max-Age: idle eviction is server-side so a stolen cookie value still expires. */
   setCookie(res: ServerResponse, session: IWebSession, opts: { secure: boolean }): void;
 
-  /** Erase the cookie on the client (Max-Age=0). */
   clearCookie(res: ServerResponse, opts: { secure: boolean }): void;
 }
 
@@ -84,10 +67,7 @@ export class WebSessionService extends Disposable implements IWebSessionService 
     @ILogService private readonly _logService: ILogService
   ) {
     super();
-    // Sweep every 60s — fine-grained enough that idle eviction lands within
-    // (idleTimeoutMs + 60s) of true idle, coarse enough not to be a CPU sink.
     this._sweepTimer = setInterval(() => this._sweepIdle(), 60_000);
-    // Don't keep the Node event loop alive just for the sweeper.
     if (typeof this._sweepTimer.unref === 'function') {
       this._sweepTimer.unref();
     }
@@ -204,14 +184,11 @@ export class WebSessionService extends Disposable implements IWebSessionService 
 
   private _generateId(): string {
     const bytes: BufferType = randomBytes(SESSION_ID_LEN_BYTES);
-    // base64url — cookie-safe, no `=` padding glitches when split downstream.
     return bytes.toString('base64url');
   }
 }
 
 function parseCookieValue(header: string, name: string): string | null {
-  // Lightweight parser — RFC 6265 cookie-pair splitting. Avoids pulling the
-  // `cookie` package for one trivial lookup.
   const target = `${name}=`;
   const segments = header.split(';');
   for (const seg of segments) {
@@ -224,7 +201,6 @@ function parseCookieValue(header: string, name: string): string | null {
 }
 
 function appendSetCookie(res: ServerResponse, value: string): void {
-  // Multiple Set-Cookie headers may already be present; preserve them.
   const existing = res.getHeader('Set-Cookie');
   if (Array.isArray(existing)) {
     res.setHeader('Set-Cookie', [...existing, value]);

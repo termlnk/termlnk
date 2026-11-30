@@ -140,7 +140,7 @@ describe('IdleLockController', () => {
   });
 
   it('does not lock when idle is below threshold', () => {
-    const bed = createBed({ autoLockMinutes: 5 }); // 5 minutes = 300 seconds
+    const bed = createBed({ autoLockMinutes: 5 });
     bed.probe.seconds = 200;
     bed.master.setState(MasterKeyState.Unlocked);
     vi.advanceTimersByTime(15_000);
@@ -148,19 +148,8 @@ describe('IdleLockController', () => {
     bed.controller.dispose();
   });
 
-  it('locks the master key once idle passes the threshold', async () => {
-    const bed = createBed({ autoLockMinutes: 5 });
-    bed.probe.seconds = 999;
-    bed.master.setState(MasterKeyState.Unlocked);
-    await vi.advanceTimersByTimeAsync(15_000);
-    expect(bed.master.lockCalls).toBe(1);
-    bed.controller.dispose();
-  });
-
-  // Regression: auto-lock used to prefer IAuthService.logout(), which revokes the session
-  // server-side — and /auth/logout revokes EVERY session on the account. A backgrounded
-  // phone (autoLockIdleMinutes=5) therefore signed the user out of all their devices.
-  it('drops the persisted wrap so the encryption password is required again', async () => {
+  // Regression: auto-lock must not call logout(); /auth/logout revokes every session on the account.
+  it('locks and drops the persisted wrap so the encryption password is required again', async () => {
     const bed = createBed({ autoLockMinutes: 5 });
     bed.probe.seconds = 999;
     bed.master.setState(MasterKeyState.Unlocked);
@@ -198,9 +187,9 @@ describe('IdleLockController', () => {
     vi.advanceTimersByTime(15_000);
     expect(bed.probe.callCount).toBe(1);
 
-    bed.master.setState(MasterKeyState.Locked); // simulated logout from elsewhere
+    bed.master.setState(MasterKeyState.Locked);
     vi.advanceTimersByTime(60_000);
-    expect(bed.probe.callCount).toBe(1); // no further calls
+    expect(bed.probe.callCount).toBe(1);
     bed.controller.dispose();
   });
 
@@ -215,7 +204,7 @@ describe('IdleLockController', () => {
     vi.advanceTimersByTime(60_000);
     expect(bed.probe.callCount).toBe(1);
 
-    bed.master.setState(MasterKeyState.Unlocked); // user signs back in
+    bed.master.setState(MasterKeyState.Unlocked);
     vi.advanceTimersByTime(15_000);
     expect(bed.probe.callCount).toBe(2);
     bed.controller.dispose();
@@ -234,7 +223,7 @@ describe('IdleLockController', () => {
   });
 
   it('picks up live config changes on next tick', async () => {
-    const bed = createBed({ autoLockMinutes: 0 }); // initial: disabled
+    const bed = createBed({ autoLockMinutes: 0 });
     bed.probe.seconds = 9999;
     bed.master.setState(MasterKeyState.Unlocked);
     vi.advanceTimersByTime(15_000);

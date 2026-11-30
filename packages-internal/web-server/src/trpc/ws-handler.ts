@@ -26,40 +26,21 @@ import { WebSocketServer } from 'ws';
 export interface ICreateTRPCWSHandlerOptions {
   readonly router: AnyRouter;
   readonly injector: Injector;
-  /**
-   * Heartbeat. Defaults to 30s ping / 5s pong-wait — recommended by
-   * `@trpc/server/adapters/ws`. NAT / proxy commonly drops idle TCP at 60s,
-   * so 30s ping keeps the connection alive.
-   */
+  /** Defaults to 30s ping / 5s pong-wait; NAT / proxies commonly drop idle TCP at 60s. */
   readonly keepAlive?: { pingMs?: number; pongWaitMs?: number };
-  /**
-   * Optional gate evaluated on each upgrade — typically the cookie-based
-   * session check. Returning `false` rejects the upgrade *before* a
-   * WebSocket connection is established, so the unauthenticated peer never
-   * gets to send a single subscription frame. Same intent as the HTTP
-   * `authenticate` hook; keeps web-only `sessionId` out of `IRPCContext`.
-   */
+  /** Returning `false` rejects the upgrade before a WebSocket connection is established. */
   readonly authenticate?: (req: IncomingMessage) => boolean;
 }
 
-/**
- * Handle returned by createTRPCWSHandler — the owning service decides when to
- * dispatch upgrade events here and when to release.
- */
 export interface ITRPCWSHandlerHandle {
-  /** Apply a single HTTP `upgrade` event to this handler. Caller already filtered by URL. */
+  /** Caller already filtered by URL. */
   handleUpgrade(req: IncomingMessage, socket: Socket, head: Buffer): void;
-  /** Notify all clients to reconnect; useful when the server config changed mid-flight. */
   broadcastReconnect(): void;
-  /** Tear down: terminate all clients and close the underlying WebSocketServer. */
   close(): Promise<void>;
 }
 
-// Expose the appRouter as a WebSocket subscription endpoint. The factory does NOT
-// subscribe to server.upgrade itself — path routing is the owning service's job, so
-// multiple WS subsystems can coexist on a single port without racing upgrade
-// listeners. Authentication runs at upgrade time before handing the socket to the
-// WebSocketServer, so unauthenticated peers do not waste resources.
+// Does not subscribe to server.upgrade itself so multiple WS subsystems can share
+// one port without racing upgrade listeners.
 export function createTRPCWSHandler(
   opts: ICreateTRPCWSHandlerOptions
 ): ITRPCWSHandlerHandle {
@@ -74,10 +55,7 @@ export function createTRPCWSHandler(
       pongWaitMs: opts.keepAlive?.pongWaitMs ?? 5_000,
     },
     createContext: async ({ req }): Promise<IRPCContext> => {
-      // The connection-level upgrade gate already rejected unauthenticated
-      // peers, but we re-check here so the rejection layer is still correct
-      // when callers wire `authenticate` only to the WS factory and forget
-      // the upgrade-time pre-check (e.g. unit tests).
+      // Defense in depth in case a caller bypasses handleUpgrade's gate.
       if (opts.authenticate && req && !opts.authenticate(req)) {
         throw new TRPCError({ code: 'UNAUTHORIZED' });
       }
@@ -88,9 +66,7 @@ export function createTRPCWSHandler(
   return {
     handleUpgrade: (req, socket, head) => {
       if (opts.authenticate && !opts.authenticate(req)) {
-        // Send a 401 status line on the raw socket before destroying it so the
-        // client sees a deterministic close instead of a generic ECONNRESET.
-        // This matches what the standard library does for failed handshakes.
+        // Write a 401 so the client sees a deterministic rejection instead of ECONNRESET.
         try {
           socket.write(
             'HTTP/1.1 401 Unauthorized\r\n'

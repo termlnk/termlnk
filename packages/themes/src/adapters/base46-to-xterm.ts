@@ -18,7 +18,6 @@ import type { ITheme, IXtermTheme } from '../types';
 export function base46ToXterm(theme: ITheme, backgroundOpacity?: number): IXtermTheme {
   const { base_30, base_16 } = theme;
 
-  // Default fallback colors
   const defaultBg = base_30.black;
   const defaultFg = base_30.white;
   const defaultSelectionBg = base_30.one_bg;

@@ -36,9 +36,8 @@ export class ProjectContextService extends Disposable implements IProjectContext
   private _latest: Nullable<IProjectContext> = null;
 
   /**
-   * Lazily wired and reference-counted: the remote git/fs probes only run while
-   * a panel is actually subscribed. An eagerly wired BehaviorSubject would keep
-   * probing SSH for every open session forever.
+   * Lazily wired and reference-counted so remote git/fs probes only run while a
+   * panel is subscribed; an eager BehaviorSubject would probe SSH forever.
    */
   readonly activeContext$: Observable<Nullable<IProjectContext>>;
 

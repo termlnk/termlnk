@@ -20,9 +20,7 @@ export const AUTH_CORE_PLUGIN_CONFIG_KEY = 'auth-core.config';
 export interface IAuthCorePluginConfig {
   override?: DependencyOverride;
 
-  // Cloud root with version prefix. When set, IAuthService and ITokenRefresher bind to
-  // their HTTP implementations; when unset, both stay unbound and optional consumers
-  // resolve to null.
+  // When unset, IAuthService and ITokenRefresher stay unbound and optional consumers get null.
   cloudBaseUrl?: string;
 
   // Fetch used for every cloud call. Defaults to globalThis.fetch, which bypasses the

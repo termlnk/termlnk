@@ -42,32 +42,17 @@ const createDistributeResult = <T, C>() => {
 };
 
 export const MergeInterceptorFactory = <T, C>(config: {
-  /**
-   *  Filter requests that need to be merged
-   */
   isMatch: (requestConfig: HTTPRequest) => boolean;
 
-  /**
-   * Pre-process request parameters, the return value will be used as input parameters for subsequent operations
-   * The result is used as an index key
-   */
+  /** The result is used as an index key. */
   getParamsFromRequest: (requestConfig: HTTPRequest) => T;
 
-  /**
-   * The request parameters are merged to initiate the request
-   */
   mergeParamsToRequest: (list: T[], requestConfig: HTTPRequest) => HTTPRequest;
 
 }, options: {
-    /**
-     * Determine when to initiate a request
-     * By default, requests up to 300ms are automatically aggregated
-     */
+    /** By default, requests within 300ms are aggregated. */
     fetchCheck?: (currentConfig: HTTPRequest) => Promise<boolean>;
-    /**
-     * The result of the request is dispatched based on the request parameters.
-     * By default each request gets the full result of the batch request
-     */
+    /** By default each request gets the full result of the batch request. */
     distributeResult?: (result: C, list: T[]) => { config: T; result: C }[];
   } = {}) => {
   interface IHook { next: (v: HTTPResponse<C>) => void; config: T; error: (error: string) => void };
@@ -90,15 +75,12 @@ export const MergeInterceptorFactory = <T, C>(config: {
       const list = getPlainList(hookList);
       fetchCheck(requestConfig).then((isFetch) => {
         if (isFetch) {
-          // Pin down the queue that currently needs a request.
           const currentHookList: IHook[] = [];
           list.forEach((config) => {
             const index = hookList.findIndex((item) => item.config === config);
             if (index >= 0) {
               const [hook] = hookList.splice(index, 1);
               currentHookList.push(hook);
-            } else {
-              // There's no corresponding callback here. It could be that other operations have been handled and do not need to be handled.
             }
           });
 

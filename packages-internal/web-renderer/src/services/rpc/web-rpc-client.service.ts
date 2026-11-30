@@ -21,25 +21,8 @@ import { Disposable, IConfigService } from '@termlnk/core';
 import { createTRPCClient, createWSClient, httpBatchLink, splitLink, wsLink } from '@trpc/client';
 import { TRPC_HTTP_PATH, TRPC_WS_PATH, WEB_RENDERER_PLUGIN_CONFIG_KEY } from '../../controllers/config.schema';
 
-/**
- * Browser-side IRPCClientService implementation: drop-in replacement for the
- * Electron-renderer version that uses `ipcLink`.
- *
- * Wire layout (cf. @termlnk/web-server):
- * - HTTP query / mutation -> `httpBatchLink` to `<origin>/trpc`
- * - WebSocket subscription -> `wsLink` to `<origin>/trpc-ws`
- * - `splitLink` routes by procedure type
- *
- * Cookies: `httpBatchLink` and the WebSocket upgrade both run under the
- * browser's same-origin policy. The session cookie set by `/__termlnk-web/login`
- * is `HttpOnly + SameSite=Strict`, so the browser auto-attaches it; we don't
- * touch credentials or headers here.
- *
- * URL shape: when `origin` config is empty (default same-origin deployment)
- * we feed httpBatchLink with the relative URL `/trpc`, which lets fetch
- * resolve against `window.location`. createWSClient demands an absolute URL,
- * so we convert `window.location` -> `ws[s]://...` ourselves.
- */
+// The HttpOnly session cookie is attached by the browser, so no credentials are
+// handled here. createWSClient requires an absolute URL, unlike httpBatchLink.
 export class WebRPCClientService extends Disposable implements IRPCClientService {
   private _client: TRPCClient<AppRouter>;
   private _wsClient: TRPCWebSocketClient | null = null;
@@ -83,8 +66,7 @@ export class WebRPCClientService extends Disposable implements IRPCClientService
     if (origin) {
       return `${origin.replace(/^http/, 'ws')}${TRPC_WS_PATH}`;
     }
-    // Same-origin: derive from window.location. Falls back to ws://localhost
-    // during SSR / non-browser unit tests so the link factory never throws.
+    // Non-browser fallback so the link factory never throws.
     if (typeof window === 'undefined' || !window.location) {
       return `ws://localhost${TRPC_WS_PATH}`;
     }

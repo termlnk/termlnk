@@ -35,14 +35,6 @@ import {
   ThemesPoint,
 } from './points';
 
-/**
- * The set of built-in points that the host installs automatically on the
- * shared `IContributionPointRegistry`. Adding a new contribution type from
- * a business plugin does not require editing this list — third-party code
- * can call `IContributionPointRegistry.register()` at any time and the new
- * point will participate in extension contribution routing, including
- * replay of any extensions that were activated before the point was ready.
- */
 type PointCtor = Ctor<IContributionPoint<unknown>>;
 
 const BUILT_IN_POINT_CTORS: ReadonlyArray<PointCtor> = [

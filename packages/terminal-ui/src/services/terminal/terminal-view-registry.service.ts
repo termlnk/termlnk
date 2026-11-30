@@ -29,14 +29,8 @@ export interface ITerminalViewProps {
 }
 
 /**
- * Props passed to a tab adornment component. An adornment renders in the
- * tab's action area (before the close button) and is the extension point for
- * type-specific controls — e.g. shared-terminal's "request keyboard" popover.
- *
- * The adornment owns its own pointer/click handling and MUST stop propagation
- * on its interactive elements when needed — TerminalTabItem renders adornments
- * inside a `display: contents` wrapper so the slot does not absorb clicks of
- * its own.
+ * Adornments render in the tab's action area inside a `display: contents`
+ * wrapper, so they MUST stop propagation on their own interactive elements.
  */
 export interface ITabAdornmentProps {
   sessionId: string;

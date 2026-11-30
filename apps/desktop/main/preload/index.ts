@@ -20,7 +20,6 @@ import { exposeElectronTRPC } from '@janwirth/electron-trpc-link/main';
 import { TERMINAL_OUTPUT_ELECTRON_CANCEL_CHANNEL, TERMINAL_OUTPUT_ELECTRON_OPEN_CHANNEL, TERMINAL_OUTPUT_ELECTRON_PORT_CHANNEL } from '@termlnk/terminal';
 import { contextBridge, ipcRenderer, shell, webUtils } from 'electron';
 
-// Expose electron-trpc for tRPC communication
 process.once('loaded', async () => {
   exposeElectronTRPC();
 });
@@ -53,9 +52,6 @@ const termlnkBoot = {
   getUIConfig: (): Promise<unknown> => ipcRenderer.invoke('termlnk:boot-ui-config'),
 };
 
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
 if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('electron', electronAPI);

@@ -19,18 +19,9 @@ import { createIdentifier, Disposable } from '@termlnk/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 
 /**
- * HostExplorer shared state. Holds:
- *
- * 1. `focusedHost$` — the single global source of truth for "which host/group
- *    is currently the user's target". Commands (delete, rename, etc.), menu
- *    items (disabled$/hidden$), shortcuts and extensions all read from here
- *    instead of receiving the target via parameters. This mirrors univer's
- *    pattern where `SelectionManagerService` carries the active selection and
- *    every downstream consumer subscribes to it.
- *
- * 2. `renameRequest$` — a one-shot UI intent bus for entering inline renaming
- *    on a specific tree item. The headless-tree instance lives inside the
- *    React view, so commands push the intent here and the view drives it.
+ * `focusedHost$` is the single source of truth for the user's target host/group:
+ * commands, menu items, shortcuts and extensions read it instead of taking the
+ * target as a parameter. The request buses are one-shot intents the tree view drives.
  */
 export interface IHostExplorerService {
   readonly focusedHost$: Observable<HostItem | null>;

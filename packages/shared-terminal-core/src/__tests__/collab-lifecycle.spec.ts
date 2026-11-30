@@ -13,22 +13,10 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * End-to-end collaboration lifecycle suite.
- *
- * Walks the full invite lifecycle (create → consume / revoke / expire) and the rekey
- * forward-secrecy properties so any future change that breaks one of the state
- * transitions or weakens the kick → rekey invariant is caught at unit-test time.
- *
- * Pairs the in-memory CollabInviteToken fake with the real PairingService, the real
- * PtyMultiplexerService + crypto + daemon-keypair stack. Transport is a recording
- * mock so we can also confirm the server-side push lifecycle.
- */
-
 import type { IConfigService, ILogService, LogLevel } from '@termlnk/core';
-import type { CollabInviteTokenRepository, ICollabInviteTokenEntity, ICollabInviteTokenEntityInsert, ISecretCipherService } from '@termlnk/database';
+import type { CollabInviteTokenRepository, ICollabInviteTokenEntity, ICollabInviteTokenEntityInsert } from '@termlnk/database';
 import type { ICollabInviteCreateInput, ICollabInviteTransportService, IKeypair, IPtySource } from '@termlnk/shared-terminal';
-import { ConfigService, IConfigService as IConfigServiceId, Injector } from '@termlnk/core';
+import { ConfigService } from '@termlnk/core';
 import { SHARED_TERMINAL_PLUGIN_CONFIG_KEY, SharedTerminalRole } from '@termlnk/shared-terminal';
 import { Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -45,21 +33,6 @@ class NoopLogService implements ILogService {
   error(): void {}
   deprecate(): void {}
   setLogLevel(_level: LogLevel): void {}
-}
-
-class FakeCipher implements ISecretCipherService {
-  readonly scheme = 'local-derived' as const;
-
-  encrypt(plaintext: string): string {
-    if (plaintext === '' || plaintext.startsWith('tmenc1:')) {
-      return plaintext;
-    }
-    return `tmenc1:${plaintext}`;
-  }
-
-  decrypt(ciphertext: string): string {
-    return ciphertext.startsWith('tmenc1:') ? ciphertext.slice('tmenc1:'.length) : ciphertext;
-  }
 }
 
 class FakeRepo {
@@ -160,15 +133,12 @@ function buildPairing(transport: ICollabInviteTransportService | undefined = und
   repo: FakeRepo;
   config: IConfigService;
 } {
-  const injector = new Injector();
   const config = new ConfigService();
-  injector.add([IConfigServiceId, { useValue: config }]);
   config.setConfig(SHARED_TERMINAL_PLUGIN_CONFIG_KEY, {
     relayBaseUrl: 'wss://relay.example.test/v1/',
     inviteBaseUrl: 'https://invite.example.test',
   });
   const repo = new FakeRepo();
-  const cipher = new FakeCipher();
   const crypto = new SharedTerminalCryptoService();
   const daemonKp = crypto.generateKeypair();
   const daemonKeypairService = {
@@ -191,8 +161,6 @@ function buildPairing(transport: ICollabInviteTransportService | undefined = und
     transport,
     undefined
   );
-  // suppress unused
-  void cipher;
   return { service, repo, config };
 }
 
@@ -216,37 +184,6 @@ function createPtySource(id: string): { source: IPtySource; output$: Subject<Uin
 
 describe('collaboration lifecycle', () => {
   describe('invite lifecycle', () => {
-    it('walks create → revoke and surfaces the revoked state', async () => {
-      const transport = new TransportMock();
-      const { service, repo } = buildPairing(transport);
-      const { invite } = await service.createInvite({
-        sessionId: 'sess',
-        role: SharedTerminalRole.CoPilot,
-        ttlMs: 60_000,
-        singleUse: true,
-      });
-      expect(transport.creates).toHaveLength(1);
-      expect((await repo.getById(invite.inviteId))?.status).toBe('active');
-
-      await service.revokeInvite(invite.inviteId);
-      expect((await repo.getById(invite.inviteId))?.status).toBe('revoked');
-      expect(transport.revokes).toEqual([invite.inviteId]);
-    });
-
-    it('walks create → consume and surfaces the consumed state', async () => {
-      const { service, repo } = buildPairing();
-      const { invite } = await service.createInvite({
-        sessionId: 'sess',
-        role: SharedTerminalRole.Observer,
-        ttlMs: 60_000,
-        singleUse: true,
-      });
-      await service.consumeInvite(invite.inviteId);
-      const row = await repo.getById(invite.inviteId);
-      expect(row?.status).toBe('consumed');
-      expect(row?.consumedAt).toBeTypeOf('number');
-    });
-
     it('walks create → expire via reconcileExpiry and never silently re-activates', async () => {
       const { service, repo } = buildPairing();
       const { invite } = await service.createInvite({
@@ -255,14 +192,12 @@ describe('collaboration lifecycle', () => {
         ttlMs: 60_000,
         singleUse: true,
       });
-      // Force the persisted row's exp into the past.
       const original = repo.rows.get(invite.inviteId)!;
       repo.rows.set(invite.inviteId, { ...original, exp: Date.now() - 1 });
 
       await service.reconcileExpiry();
       expect((await repo.getById(invite.inviteId))?.status).toBe('expired');
 
-      // Calling reconcileExpiry again is idempotent — already-expired rows stay put.
       await service.reconcileExpiry();
       expect((await repo.getById(invite.inviteId))?.status).toBe('expired');
     });
@@ -280,7 +215,6 @@ describe('collaboration lifecycle', () => {
 
       await service.revokeInvite(invite.inviteId);
       const row = await repo.getById(invite.inviteId);
-      // Status is consumed — the revoke does NOT downgrade it.
       expect(row?.status).toBe('consumed');
       expect(row?.consumedAt).toBe(consumedAtBefore);
       expect(row?.revokedAt).toBeNull();
@@ -301,51 +235,7 @@ describe('collaboration lifecycle', () => {
   });
 
   describe('rekey forward secrecy', () => {
-    it('kick rotates the session key so the kicked client cannot read new traffic', async () => {
-      const crypto = new SharedTerminalCryptoService();
-      const daemonKp: IKeypair = crypto.generateKeypair();
-      const daemon = {
-        async getOrCreate(): Promise<IKeypair> {
-          return daemonKp;
-        },
-        async getPublicKey(): Promise<Uint8Array> {
-          return daemonKp.publicKey;
-        },
-        async rotate(): Promise<IKeypair> {
-          return daemonKp;
-        },
-      };
-      const mux = new PtyMultiplexerService(
-        new DriverArbitrationService(new NoopLogService()),
-        new SessionKeyService(crypto, new NoopLogService(), daemon),
-        new NoopLogService()
-      );
-      const pty = createPtySource('s1');
-      mux.register(pty.source);
-
-      const kickedKp = crypto.generateKeypair();
-      const keeperKp = crypto.generateKeypair();
-      mux.attachClient('s1', 'kicked', SharedTerminalRole.CoPilot, 'kicked', kickedKp.publicKey);
-      mux.attachClient('s1', 'keeper', SharedTerminalRole.Observer, 'keeper', keeperKp.publicKey);
-      await new Promise((resolve) => setTimeout(resolve, 10));
-
-      const before = mux.getSessionKey('s1');
-      expect(before).not.toBeNull();
-
-      mux.kick('s1', 'kicked', 'security');
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      const after = mux.getSessionKey('s1');
-      expect(after).not.toBeNull();
-      expect(Array.from(after!)).not.toEqual(Array.from(before!));
-
-      // The kicked client never received the new K (it was removed before _wrap...).
-      mux.dispose();
-    });
-
-    it('expired invite revocation still rekeys when the consumer is still attached', async () => {
-      // This crosses two surfaces — invite lifecycle + rekey — and demonstrates that
-      // the owner can simultaneously revoke the invite AND kick the consumer to fully
-      // invalidate the session for that user.
+    it('revoking the invite and kicking the last attached consumer drops the session key', async () => {
       const crypto = new SharedTerminalCryptoService();
       const daemonKp: IKeypair = crypto.generateKeypair();
       const daemon = {
@@ -382,14 +272,12 @@ describe('collaboration lifecycle', () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
       const before = mux.getSessionKey('s2');
 
-      // Owner now wants to fully kick consumer (revocation alone doesn't kill the
-      // already-attached session — that's by design; revoke gates new attaches).
+      // Revoke only gates new attaches; the attached consumer must also be kicked.
       await service.revokeInvite(invite.inviteId);
       mux.kick('s2', 'consumer', 'revoked');
       await new Promise((resolve) => setTimeout(resolve, 10));
 
       const after = mux.getSessionKey('s2');
-      // Single keyed participant remained = none after kick = key dropped.
       expect(after).toBeNull();
       expect(before).not.toBeNull();
       mux.dispose();

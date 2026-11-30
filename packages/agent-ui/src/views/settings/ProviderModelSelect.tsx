@@ -24,15 +24,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { ProviderLogo } from './provider-logo';
 
 /**
- * Form-style provider/model selector. Visually similar to ChatModelSelector but:
- *   - Fully controlled (caller owns the value).
- *   - Uses a wide form-friendly trigger instead of the chat-toolbar trigger.
- *   - Optionally surfaces a "use default" entry at the top of the list.
- *
- * Selecting the default entry emits `null`. Selecting a model emits its
- * composite id (`{providerId}/{modelId}`). When the resolved providers list
- * does not contain `value`, the trigger falls back to displaying the raw id
- * so a stale config never silently disappears.
+ * When the resolved providers list does not contain `value`, the trigger falls
+ * back to displaying the raw id so a stale config never silently disappears.
  */
 export interface IProviderModelSelectProps {
   /** Composite id `{providerId}/{modelId}` or null for "default". */
@@ -123,10 +116,6 @@ export function ProviderModelSelect(props: IProviderModelSelectProps): ReactElem
     setOpen(false);
   }, [onChange]);
 
-  // Trigger label: prefer the resolved model name, then fall back to:
-  //   - default entry label (if value is null and defaultEntry exists)
-  //   - the raw id (if value points at a model that's not in current providers)
-  //   - the placeholder
   const triggerLabel = useMemo(() => {
     if (selectedModel) {
       return selectedModel.name;

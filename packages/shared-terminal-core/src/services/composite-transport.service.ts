@@ -25,28 +25,13 @@ import { WebRTCTransportService } from './webrtc-transport.service';
 /** Active transport path, exposed for UI badge ("P2P" / "Relay"). */
 export type TransportPath = 'webrtc' | 'relay' | null;
 
-/**
- * Initial timeout when probing WebRTC. Termius-style: short-circuit to relay
- * quickly so users don't stare at a blank UI while ICE collects. The full
- * negotiation may complete after the timeout — in that case we silently swap
- * the active path from relay to WebRTC and the user transparently benefits.
- */
+/** Short so users don't stare at a blank UI while ICE collects. */
 const WEBRTC_INITIAL_TIMEOUT_MS = 5_000;
 
 /**
- * CompositeTransportService — WebRTC-first, Relay fallback.
- *
- * Strategy (Termius-style):
- *   1. connect() probes WebRTC first with a short timeout (5 s).
- *      - WebRTC reaches Connected within the window → activePath = 'webrtc',
- *        relay is not opened. Stay P2P until WebRTC drops.
- *      - WebRTC fails or times out → open relay synchronously and use it.
- *   2. Even after falling back to relay, we keep retrying WebRTC in the
- *      background; if it eventually succeeds, swap the active path. (For
- *      now we don't retry mid-session — relay stays primary once chosen
- *      until the next connect.)
- *   3. If WebRTC drops mid-session, fall back to relay (re-opening it if
- *      necessary).
+ * WebRTC-first, relay fallback: relay is opened only when the WebRTC probe
+ * fails or times out, or when WebRTC drops mid-session. Once relay is chosen
+ * it stays primary until the next connect.
  */
 export class CompositeTransportService extends Disposable implements ISharedTerminalTransportService {
   private readonly _state$ = new BehaviorSubject<TransportState>(TransportState.Idle);
@@ -81,16 +66,12 @@ export class CompositeTransportService extends Disposable implements ISharedTerm
   async connect(options: ITransportConnectOptions, sharedKey: ISharedKey): Promise<void> {
     this._state$.next(TransportState.Connecting);
 
-    // Probe WebRTC first. If it reaches Connected within the short timeout we
-    // skip opening relay altogether — pure P2P, no relay bandwidth.
     if (this._webrtcService.isSupported()) {
       const webrtcConnected = await this._raceWebrtc(options, sharedKey);
       if (webrtcConnected) {
         this._wireWebrtc();
         this._activePath$.next('webrtc');
         this._state$.next(TransportState.Connected);
-        // Watch for WebRTC drops — if all peer legs close we fall back to relay
-        // (opened lazily inside the recovery path).
         this._installWebrtcDropWatcher(options, sharedKey);
         return;
       }
@@ -98,8 +79,6 @@ export class CompositeTransportService extends Disposable implements ISharedTerm
       this._logService.log('[CompositeTransportService] WebRTC unsupported in this runtime; using relay');
     }
 
-    // Fallback: open relay synchronously. This is the same path the original
-    // implementation took unconditionally.
     try {
       await this._relayService.connect(options, sharedKey);
       this._wireRelay();
@@ -113,10 +92,8 @@ export class CompositeTransportService extends Disposable implements ISharedTerm
   }
 
   async disconnect(): Promise<void> {
-    // Tear down subscriptions (incl. the WebRTC drop watcher) and clear the
-    // active path BEFORE disconnecting the transports: their synchronous
-    // Disconnected emission must not be mistaken for a mid-session drop and
-    // trigger a failover-to-relay racing this intentional shutdown.
+    // Tear down the drop watcher and clear the active path BEFORE disconnecting:
+    // the transports' synchronous Disconnected emission must not trigger failover.
     this._teardownSubs();
     this._activePath$.next(null);
     try {
@@ -166,11 +143,6 @@ export class CompositeTransportService extends Disposable implements ISharedTerm
     });
   }
 
-  /**
-   * Race WebRTC.connect() against the initial timeout. Returns true if WebRTC
-   * reached Connected within the window. Logs and returns false on any error
-   * so the caller falls back cleanly.
-   */
   private async _raceWebrtc(options: ITransportConnectOptions, sharedKey: ISharedKey): Promise<boolean> {
     try {
       await Promise.race([
@@ -191,16 +163,8 @@ export class CompositeTransportService extends Disposable implements ISharedTerm
     }
   }
 
-  /**
-   * Watch the WebRTC transport's state and fall back to relay if its session
-   * dies mid-stream (all peer DataChannels closed, ICE failed, etc.). We only
-   * install this AFTER WebRTC was established as the primary path.
-   */
   private _installWebrtcDropWatcher(options: ITransportConnectOptions, sharedKey: ISharedKey): void {
-    // Tracked in _dropWatcherSub so disconnect()/dispose() tears it down BEFORE
-    // the transports emit Disconnected — otherwise an intentional disconnect
-    // would race a spurious failover-to-relay. Re-installing on a later
-    // connect() replaces the previous watcher instead of accumulating.
+    // Replaced (not accumulated) on reconnect; torn down by disconnect() before transports emit.
     this._dropWatcherSub?.unsubscribe();
     this._dropWatcherSub = this._webrtcService.state$.pipe(
       filter((state) => state === TransportState.Disconnected || state === TransportState.Error),

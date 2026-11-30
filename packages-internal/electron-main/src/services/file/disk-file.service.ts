@@ -83,7 +83,6 @@ export class DiskFileService extends Disposable {
 
     let fd: number | undefined;
     try {
-      // Determine whether to unlock the file (write only)
       if (opts.create && opts.unlock) {
         try {
           const stats = await stat(filePath);
@@ -97,7 +96,6 @@ export class DiskFileService extends Disposable {
         }
       }
 
-      // Windows gets special treatment (write only)
       if (isWindows && opts.create) {
         try {
           // We try to use 'r+' for opening (which will fail if the file does not exist)
@@ -111,7 +109,6 @@ export class DiskFileService extends Disposable {
             this._logService.warn(error);
           }
 
-          // Make sure to close the file handle if we have one
           if (typeof fd === 'number') {
             try {
               await Promisify.close(fd);
@@ -119,7 +116,6 @@ export class DiskFileService extends Disposable {
               this._logService.warn(error);
             }
 
-            // Reset `fd` to be able to try again with 'w'
             fd = undefined;
           }
         }
@@ -127,13 +123,7 @@ export class DiskFileService extends Disposable {
 
       if (typeof fd === 'undefined') {
         const flag = opts.create ?
-          // We take `opts.create` as a hint that the file is opened for writing
-          // as such we use 'w' to truncate an existing or create the
-          // file otherwise. we do not allow reading.
           'w' :
-          // Otherwise we assume the file is opened for reading
-          // as such we use 'r' to neither truncate, nor create
-          // the file.
           'r';
         fd = await Promisify.open(filePath, flag);
       }
@@ -146,14 +136,9 @@ export class DiskFileService extends Disposable {
     if (lock) {
       const previousLock = this._mapHandleToLock.get(fd);
 
-      // Remember that this handle has an associated lock
       this._mapHandleToLock.set(fd, lock);
 
-      // There is a slight chance that a resource lock for a
-      // handle was not yet disposed when we acquire a new
-      // lock, so we must ensure to dispose the previous lock
-      // before storing a new one for the same handle, other
-      // wise we end up in a deadlock situation
+      // A previous lock for this handle may not be disposed yet; dispose it to avoid a deadlock.
       if (previousLock) {
         previousLock.dispose();
       }
@@ -196,14 +181,10 @@ export class DiskFileService extends Disposable {
     }
 
     try {
-      // Validate the move operation can perform
       await this._validateMoveCopy(from, to, 'move', opts.overwrite);
 
-      // Rename
       await promises.rename(fromFilePath, toFilePath);
     } catch (error: any) {
-      // Rewrite some typical errors that can happen especially around symlinks
-      // to something the user can better understand
       if (error.code === 'EINVAL' || error.code === 'EBUSY' || error.code === 'ENAMETOOLONG') {
         // eslint-disable-next-line no-ex-assign
         error = new Error(`Unable to move ${basename(fromFilePath)} into ${basename(dirname(toFilePath))} (${error.toString()}).`);
@@ -222,14 +203,10 @@ export class DiskFileService extends Disposable {
     }
 
     try {
-      // Validate the copy operation can perform
       await this._validateMoveCopy(from, to, 'copy', opts.overwrite);
 
-      // Copy
       await promises.copyFile(fromFilePath, toFilePath, constants.COPYFILE_EXCL);
     } catch (error: any) {
-      // Rewrite some typical errors that can happen especially around symlinks
-      // to something the user can better understand
       if (error.code === 'EINVAL' || error.code === 'EBUSY' || error.code === 'ENAMETOOLONG') {
         // eslint-disable-next-line no-ex-assign
         error = new Error(`Unable to copy ${basename(fromFilePath)} into ${basename(dirname(toFilePath))} (${error.toString()}).`);
@@ -255,10 +232,7 @@ export class DiskFileService extends Disposable {
       try {
         await promises.unlink(filePath);
       } catch (unlinkError: any) {
-        // `fs.unlink` will throw when used on directories
-        // we try to detect this error and then see if the
-        // provided resource is actually a directory. in that
-        // case we use `fs.rmdir` to delete the directory.
+        // `fs.unlink` throws on directories; fall back to `fs.rmdir` for those.
 
         if (unlinkError.code === 'EPERM' || unlinkError.code === 'EISDIR') {
           let isDirectory = false;
@@ -308,14 +282,11 @@ export class DiskFileService extends Disposable {
       locks.add(await this._createResourceLock(resource));
       locks.add(await this._createResourceLock(tempResource));
 
-      // Write to temp resource first
       await this._doWriteFile(tempResource, content, opts, true);
 
       try {
-        // Rename over existing to ensure atomic replace
         await this.rename(tempResource, resource, { overwrite: true });
       } catch (error) {
-        // Cleanup in case of rename error
         try {
           await this.delete(tempResource, { recursive: false, atomic: false });
         } catch (error) {
@@ -334,7 +305,6 @@ export class DiskFileService extends Disposable {
     try {
       const filePath = this.toFilePath(resource);
 
-      // Validate target unless { create: true, overwrite: true }
       if (!opts.create || !opts.overwrite) {
         const fileExists = await this.exists(filePath);
         if (fileExists) {
@@ -348,10 +318,8 @@ export class DiskFileService extends Disposable {
         }
       }
 
-      // Open
       handle = await this.open(resource, { create: true, unlock: opts.unlock }, disableWriteLock);
 
-      // Write content at once
       await Promisify.write(handle, content, 0, content.byteLength, 0);
     } finally {
       if (typeof handle !== 'undefined') {
@@ -369,43 +337,34 @@ export class DiskFileService extends Disposable {
       const filePath = this.toFilePath(resource);
       const { symbolicLink } = await stat(filePath);
       if (symbolicLink) {
-        // atomic writes are unsupported for symbolic links because
-        // we need to ensure that the `rename` operation is atomic
-        // and that only works if the link is on the same disk.
-        // Since we do not know where the symbolic link points to
-        // we refuse to write atomically.
+        // Atomic rename needs the same disk, and the link target is unknown.
         return false;
       }
     } catch (error) {
       // ignore stat errors here and just proceed trying to write
     }
 
-    return true; // atomic writing supported
+    return true;
   }
 
   private async _createResourceLock(resource: URI): Promise<IDisposable> {
     const filePath = this.toFilePath(resource);
     const lockKey = getComparisonKey(resource);
 
-    // Await pending locks for resource. It is possible for a new lock being
-    // added right after opening, so we have to loop over locks until no lock
-    // remains.
+    // Loop: a new lock may be added right after the previous one opens.
     let existingLock: Barrier | undefined;
     while (existingLock = this._resourceLocks.get(lockKey)) {
       await existingLock.wait();
     }
 
-    // Store new
     const newLock = new Barrier();
     this._resourceLocks.set(lockKey, newLock);
 
     return toDisposable(() => {
-      // Delete lock if it is still ours
       if (this._resourceLocks.get(lockKey) === newLock) {
         this._resourceLocks.delete(lockKey);
       }
 
-      // Open lock
       newLock.open();
     });
   }
@@ -433,10 +392,6 @@ export class DiskFileService extends Disposable {
       }
     }
 
-    // Here we have to see if the target to move/copy to exists or not.
-    // We need to respect the `overwrite` option to throw in case the
-    // target exists.
-
     const fromStat = await this._statIgnoreError(from);
     if (!fromStat) {
       throw DiskFileError.create('File to move/copy does not exist', DiskFileErrorCode.FileNotFound);
@@ -444,14 +399,13 @@ export class DiskFileService extends Disposable {
 
     const toStat = await this._statIgnoreError(to);
     if (!toStat) {
-      return; // target does not exist so we are good
+      return;
     }
 
     if (!overwrite) {
       throw DiskFileError.create('File at target already exists and thus will not be moved/copied to unless overwrite is specified', DiskFileErrorCode.FileExists);
     }
 
-    // Handle existing target for move/copy
     if ((fromStat.type & FileType.File) !== 0 && (toStat.type & FileType.File) !== 0) {
        // node.js can move/copy a file over an existing file without having to delete it first
     } else {
@@ -468,9 +422,6 @@ export class DiskFileService extends Disposable {
   }
 
   private _toType(entry: Stats, symbolicLink?: { dangling: boolean }): FileType {
-    // Determine base file type
-    // - symbolic links pointing to nonexistent files are Unknown
-    // - files that are neither file nor directory are Unknown
     let type = FileType.Unknown;
 
     if (symbolicLink?.dangling) {
@@ -481,7 +432,6 @@ export class DiskFileService extends Disposable {
       type = FileType.Directory;
     }
 
-    // Always signal symbolic link as file type additionally
     if (symbolicLink) {
       type |= FileType.SymbolicLink;
     }

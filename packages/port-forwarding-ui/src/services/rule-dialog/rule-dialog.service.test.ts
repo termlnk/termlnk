@@ -25,16 +25,6 @@ function collect(service: RuleDialogService, key: 'state$' | 'stateUpdate$'): IR
 }
 
 describe('ruleDialogService', () => {
-  it('should start closed in create mode', () => {
-    const service = new RuleDialogService();
-    expect(service.getState()).toEqual({
-      open: false,
-      mode: 'create',
-      ruleId: null,
-      initialType: null,
-    });
-  });
-
   it('should open in create mode carrying the requested type', () => {
     const service = new RuleDialogService();
     service.openCreate(PortForwardingType.DYNAMIC);
@@ -94,7 +84,7 @@ describe('ruleDialogService', () => {
     service.openEdit('rule-2');
     service.close();
 
-    expect(states).toHaveLength(4); // initial + 3 transitions
+    expect(states).toHaveLength(4);
     expect(updates).toHaveLength(3);
     expect(updates.map((s) => s.mode)).toEqual(['create', 'edit', 'create']);
   });

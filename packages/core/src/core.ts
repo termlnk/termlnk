@@ -37,30 +37,15 @@ import { PluginService } from './services/plugin/plugin.service';
 import { IThemeService, ThemeService } from './services/theme/theme.service';
 
 export interface ICoreConfig {
-  /**
-   * The theme of the instance.
-   * Theme type (dark/light) is determined by the theme's `type` property.
-   */
+  /** Theme type (dark/light) is determined by the theme's `type` property. */
   theme?: ITheme;
 
-  /**
-   * The locale of the instance.
-   */
   locale?: LocaleType;
 
-  /**
-   * The locales to be used
-   */
   locales?: ILocales;
 
-  /**
-   * The log level of the instance.
-   */
   logLevel?: LogLevel;
 
-  /**
-   * The override dependencies of the termlnk instance.
-   */
   override?: DependencyOverride;
 }
 
@@ -104,14 +89,7 @@ export class Core implements IDisposable {
     return this._injector;
   }
 
-  /**
-   * Register a callback function which will be called when this instance is disposing.
-   *
-   * @ignore
-   *
-   * @param callback The callback function.
-   * @returns To remove this callback function from this instance's on disposing list.
-   */
+  /** @ignore */
   onDispose(callback: () => void): IDisposable {
     const d = this._disposingCallbacks.add(toDisposable(callback));
     return toDisposable(() => d.dispose(true));
@@ -126,15 +104,10 @@ export class Core implements IDisposable {
     this._injector.get(LocaleService).setLocale(locale);
   }
 
-  /** Register a plugin into termlnk. */
   registerPlugin<T extends PluginCtor<Plugin>>(plugin: T, config?: ConstructorParameters<T>[0]): void {
     this._pluginService.registerPlugin(plugin, config);
   }
 
-  /**
-   * Register multiple plugins into termlnk.
-   * @param plugins An array of tuples, where each tuple contains a plugin constructor and its optional configuration.
-   */
   registerPlugins<
     T extends readonly (
       | readonly [PluginCtor<Plugin>]
@@ -166,7 +139,6 @@ function createCoreInjector(parentInjector?: Injector, override?: DependencyOver
     [LocaleService],
     [PluginService],
 
-    // abstract services
     [ILifecycleService, { useClass: LifecycleService }],
     [IThemeService, { useClass: ThemeService }],
     [IInstanceService, { useClass: InstanceService }],

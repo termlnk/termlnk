@@ -52,20 +52,13 @@ export interface IResourceSynchroniser extends IDisposable {
   // Re-derive initial mutations for every local row (first sync / forceFullResync).
   buildInitialSnapshot(): Promise<ISyncMutation[]>;
 
-  // Called per accepted mutation right after push ack. Synchroniser persists the
-  // server-assigned version locally (sync_row_meta for row-level resources, or
-  // sync_field_meta for the field-level config resource) so the next buildInitialSnapshot
-  // does not re-enqueue the same row and so future _handleLocalChange uses the correct
-  // baseVersion. Failures must be swallowed — meta writes are best-effort and a later
-  // reconcile pass covers anything that slipped.
+  // Called per accepted mutation after push ack to persist the server-assigned version, so
+  // buildInitialSnapshot does not re-enqueue the row. Failures must be swallowed (best-effort).
   onPushAccepted(detail: IPushAcceptedDetail): Promise<void>;
 
-  // Called by SyncService.enable() right after a full pull (cursor=null) has refreshed the
-  // local store with the server's authoritative state. `serverEntityIds` is the set of
-  // entityIds the server still holds (`put` patches in the full pull). Any local meta
-  // pointing at an entityId not in this set is a "ghost" — typically left behind after a
-  // server-side reset or test wipe — and must be cleared so buildInitialSnapshot re-enqueues
-  // the local row on the next pass. Failures should be swallowed; reconcile is opportunistic.
+  // Called after a full pull; clears local meta for entityIds absent from `serverEntityIds`
+  // (ghosts from a server-side reset) so buildInitialSnapshot re-enqueues those rows.
+  // Failures should be swallowed.
   reconcileGhostMeta(serverEntityIds: ReadonlySet<string>): Promise<void>;
 }
 

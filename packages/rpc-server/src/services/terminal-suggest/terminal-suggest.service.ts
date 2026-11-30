@@ -23,11 +23,7 @@ import { IPTYSessionService } from '@termlnk/terminal';
 import { filter, Subject, takeUntil } from 'rxjs';
 import { ICommandBlockService as ICommandBlockServiceId } from '../shell-integration/command-block.service';
 
-/**
- * Exit codes that should NOT trigger an automatic error-fix suggestion.
- * Most are signal terminations (Ctrl+C, kill, SIGTERM) where the user already
- * knows what happened.
- */
+/** Exit codes (mostly signal terminations) that should not trigger an error-fix suggestion. */
 const IGNORED_EXIT_CODES = new Set<number>([
   0, // success
   130, // 128 + SIGINT (Ctrl+C)
@@ -38,10 +34,6 @@ const IGNORED_EXIT_CODES = new Set<number>([
   148, // SIGTSTP (Ctrl+Z)
 ]);
 
-/**
- * Commands the user is unlikely to want a "fix" for: help flags, empty,
- * known-friendly errors. Conservative — only filter the most obvious noise.
- */
 function shouldSkipErrorFix(commandLine: string): boolean {
   const cmd = commandLine.trim();
   if (!cmd) {
@@ -74,7 +66,6 @@ function isDangerous(command: string): boolean {
   return DANGEROUS_PATTERNS.some((re) => re.test(command));
 }
 
-/** Sanitize a single-line command: strip newlines/CR, trim, drop trailing semicolons. */
 function sanitizeCommand(raw: string): string {
   return raw
     .replace(/\r?\n/g, ' ')
@@ -121,32 +112,16 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
   private readonly _phase$ = new Subject<ITerminalSuggestionPhaseEvent>();
   readonly phase$: Observable<ITerminalSuggestionPhaseEvent> = this._phase$.asObservable();
 
-  /** sessionId → 'ssh' | 'local' (so we can route writes correctly). */
   private readonly _sessionKinds = new Map<string, 'ssh' | 'local'>();
 
-  /**
-   * In-flight requests, keyed by sessionId+kind composite. A new query in the
-   * same session aborts a prior in-flight NL2Cmd. Error-fix uses block seq
-   * staleness instead.
-   */
   private readonly _inflight = new Map<string, AbortController>();
 
-  /**
-   * Per-session counters for stable suggestion ids and for staleness-checking
-   * error-fix injections against newer block starts.
-   */
   private readonly _suggestSeq = new Map<string, number>();
   private readonly _latestBlockSeq = new Map<string, number>();
 
-  /** Monotonic counter used to mint phase-event requestIds. */
   private _phaseRequestSeq = 0;
 
-  /**
-   * Most recent error-fix suggestion per session. Stored separately from
-   * `suggestion$` so applyLastErrorFix() can re-fire the same command later
-   * (matching Kaku's behavior — the suggestion stays valid until a fresh
-   * error-fix supersedes it or the session closes).
-   */
+  /** Stays valid until a newer error-fix supersedes it or the session closes, so applyLastErrorFix() can re-fire it. */
   private readonly _lastErrorFix = new Map<string, { command: string; summary: string; dangerous: boolean }>();
 
   constructor(
@@ -160,7 +135,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
   ) {
     super();
 
-    // Track session kinds for write routing.
     this.disposeWithMe(
       this._sessionNotify.sessionCreated$.subscribe((event) => {
         this._sessionKinds.set(event.sessionId, event.type);
@@ -177,19 +151,15 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
       })
     );
 
-    // Maintain latest block seq per session for error-fix staleness check.
     this.disposeWithMe(
       this._commandBlockService.blockStarted$.subscribe((event) => {
-        // The tracker assigns seq to FINISHED blocks; pending ones have no seq
-        // until they finalize. Use a session-local counter that strictly
-        // increases across both started and finished, so we can detect
-        // "a new block started after a failure but before injection".
+        // Tracker seq is only assigned on finish; this counter also advances on start
+        // so a block started after a failure is detectable.
         const next = (this._latestBlockSeq.get(event.sessionId) ?? 0) + 1;
         this._latestBlockSeq.set(event.sessionId, next);
       })
     );
 
-    // NL2Cmd path.
     this.disposeWithMe(
       this._commandBlockService.query$
         .pipe(
@@ -203,7 +173,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
         })
     );
 
-    // Error-fix path.
     this.disposeWithMe(
       this._commandBlockService.blockFinished$
         .pipe(
@@ -223,10 +192,7 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
 
   override dispose(): void {
     super.dispose();
-    // Aborting in-flight controllers will let each handler reach its `finally`
-    // and emit a `cleared` phase event for any active request, keeping
-    // renderer-side state consistent up to the very end. We complete the
-    // phase subject afterwards so those final events still get through.
+    // Abort before completing _phase$ so each handler's `finally` can still emit `cleared`.
     for (const ctrl of this._inflight.values()) {
       ctrl.abort();
     }
@@ -248,11 +214,7 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
     if (!fix || !fix.command) {
       return false;
     }
-    // \x15 (Ctrl+U) clears the readline buffer first so any partial typing
-    // is wiped. For safe commands we append \n to auto-execute (Kaku does
-    // the same — the user explicitly invoked Apply, so they intended to run
-    // it). Dangerous commands are pasted without \n; the user must press
-    // Enter themselves after reviewing.
+    // \x15 (Ctrl+U) wipes partial input. Dangerous commands are pasted without \n so the user must review and press Enter.
     const payload = fix.dangerous ? `\x15${fix.command}` : `\x15${fix.command}\n`;
     void this._writeToSession(sessionId, payload).catch((err) => {
       this._logService.warn?.('[TerminalSuggestService]', `applyLastErrorFix write failed sessionId=${sessionId}`, err);
@@ -268,14 +230,7 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // NL2Cmd
-  // ---------------------------------------------------------------------------
-
   private async _handleNlQuery(sessionId: string, query: string): Promise<void> {
-    // Supersede any prior NL request on the same session. The prior handler's
-    // `finally` will emit its own `cleared` phase event with its own
-    // requestId, so the renderer keeps its active set consistent.
     this._cancelInflightFor(sessionId, 'nl2cmd');
 
     const ctrl = new AbortController();
@@ -294,7 +249,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
 
       const command = sanitizeCommand(parsed.command);
       if (!command) {
-        // Model declined to produce a command. Skip injection silently.
         this._emitSuggestion(sessionId, 'nl2cmd', '', parsed.summary, false, false);
         return;
       }
@@ -303,7 +257,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
       const ok = await this._injectCommand(sessionId, command);
       this._emitSuggestion(sessionId, 'nl2cmd', command, parsed.summary, dangerous, ok);
     } finally {
-      // Only delete if it's still our controller (not superseded).
       const key = this._inflightKey(sessionId, 'nl2cmd');
       if (this._inflight.get(key) === ctrl) {
         this._inflight.delete(key);
@@ -311,10 +264,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
       this._emitPhase(sessionId, 'nl2cmd', 'cleared', requestId);
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // Error fix
-  // ---------------------------------------------------------------------------
 
   private async _handleErrorFix(
     sessionId: string,
@@ -339,8 +288,7 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
         return;
       }
 
-      // Staleness check: if a new block has started since the failure, the
-      // user has moved on — don't clobber their input line.
+      // A newer block means the user moved on; don't clobber their input line.
       const currentSeq = this._latestBlockSeq.get(sessionId) ?? 0;
       if (currentSeq > baselineBlockSeq) {
         this._logService.debug?.('[TerminalSuggestService]', `errorFix skipped: newer block started (sessionId=${sessionId})`);
@@ -353,20 +301,12 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
         return;
       }
 
-      // Error-fix path is asynchronous and not user-initiated — the user may
-      // already be typing the next command. Unlike NL2Cmd we do NOT clobber
-      // the input line. Instead store the suggestion as "last fix" for this
-      // session and surface a notice in the terminal display via the
-      // renderer (it subscribes to suggestion$). The user explicitly applies
-      // it later via the keyboard shortcut, which calls applyLastErrorFix().
+      // Not user-initiated, so unlike NL2Cmd the input line is left alone; the user applies it via applyLastErrorFix().
       const dangerous = isDangerous(command);
       this._lastErrorFix.set(sessionId, { command, summary: parsed.summary, dangerous });
       this._emitSuggestion(sessionId, 'errorFix', command, parsed.summary, dangerous, false);
 
-      // Force a fresh prompt below the notice card the renderer is about to
-      // draw, so the user's old prompt line stays untouched while a new
-      // input-ready prompt appears beneath the suggestion. Mirrors Kaku's
-      // `pane:send_text("\n")` after `inject_output`.
+      // Force a fresh prompt below the notice card the renderer is about to draw.
       await this._writeForceNewPrompt(sessionId);
     } finally {
       const key = this._inflightKey(sessionId, 'errorFix');
@@ -376,10 +316,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
       this._emitPhase(sessionId, 'errorFix', 'cleared', requestId);
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // LLM invocation
-  // ---------------------------------------------------------------------------
 
   private async _invokeLlm(systemPrompt: string, userMessage: string, signal: AbortSignal): Promise<ISuggestionResponse | null> {
     const resolved = this._resolveSuggestModel();
@@ -405,11 +341,7 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
         }
       );
 
-      // Defensive abort check: pi-ai aborts via fetch's AbortController and
-      // typically rejects the promise (caught below), but a stream that has
-      // already buffered all bytes can resolve with stopReason === 'aborted'.
-      // We also guard against `signal.aborted` flipping true during the await
-      // for transports that don't surface abortion as a rejection.
+      // A fully buffered stream can resolve with stopReason 'aborted' instead of rejecting.
       if (signal.aborted || result.stopReason === 'aborted') {
         return null;
       }
@@ -462,38 +394,16 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
     return { model, apiKey: providerConfig?.apiKey };
   }
 
-  // ---------------------------------------------------------------------------
-  // Injection
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Used by the NL2Cmd path to clobber the user's prompt with the AI command.
-   * Prepends \x15 (Ctrl+U) so any partial input is wiped first; never
-   * appends \r — Enter is the user's responsibility.
-   */
+  /** Prepends \x15 (Ctrl+U) to wipe partial input; never appends \r. */
   private async _injectCommand(sessionId: string, command: string): Promise<boolean> {
     return this._writeToSession(sessionId, `\x15${command}`);
   }
 
-  /**
-   * Send a single \n to the session's PTY. The shell sees Enter on an empty
-   * BUFFER (no command) and prints a fresh prompt below. Used by the
-   * error-fix path to push a new prompt under the notice card so the user's
-   * old prompt is "abandoned" and a clean one appears for input.
-   *
-   * Returns when the write completes — important for ordering (we want the
-   * suggestion event to reach the renderer first; the PTY round-trip
-   * ensures the new prompt arrives later via data$).
-   */
+  /** Awaited so the suggestion event reaches the renderer before the new prompt arrives via data$. */
   private async _writeForceNewPrompt(sessionId: string): Promise<void> {
     await this._writeToSession(sessionId, '\n');
   }
 
-  /**
-   * Route a write to the right backend (SSH vs local PTY) using the kind
-   * we tracked from sessionCreated$. If the kind is unknown for some reason,
-   * try SSH first, then local — either may throw, the caller gets `false`.
-   */
   private async _writeToSession(sessionId: string, data: string): Promise<boolean> {
     const kind = this._sessionKinds.get(sessionId);
     try {
@@ -502,7 +412,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
       } else if (kind === 'local') {
         await this._ptySessionService.write(sessionId, data);
       } else {
-        // Unknown kind — try SSH first, fall back to local PTY.
         try {
           await this._sshSessionService.write(sessionId, data);
         } catch {
@@ -515,10 +424,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
       return false;
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------------------
 
   private _emitSuggestion(
     sessionId: string,
@@ -544,12 +449,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
     this._suggestion$.next(suggestion);
   }
 
-  /**
-   * Emit a phase transition. When `requestId` is omitted, mints a fresh one
-   * (used by `pending`); when given, reuses it (used by the matching
-   * `cleared` in the handler's finally block). Returns the requestId so
-   * callers can chain pending → cleared without book-keeping.
-   */
   private _emitPhase(
     sessionId: string,
     kind: TerminalSuggestionKind,
@@ -566,7 +465,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
     if (blocks.length === 0) {
       return '';
     }
-    // Concatenate the last few blocks' commands + outputs, capped by char count.
     const parts: string[] = [];
     let remaining = RECENT_OUTPUT_CHARS;
     for (let i = blocks.length - 1; i >= 0 && remaining > 0; i -= 1) {
@@ -638,17 +536,13 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
   }
 }
 
-/**
- * Parse a JSON suggestion response. Tolerates code fences and leading prose;
- * extracts the first balanced `{...}` block and validates required fields.
- */
+/** Tolerates code fences and leading prose around the JSON object. */
 function parseSuggestionJson(text: string): ISuggestionResponse | null {
   const trimmed = text.trim();
   if (!trimmed) {
     return null;
   }
 
-  // Strip code fence wrappers if the model added them despite instructions.
   const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
   const candidate = fenceMatch ? fenceMatch[1].trim() : trimmed;
 

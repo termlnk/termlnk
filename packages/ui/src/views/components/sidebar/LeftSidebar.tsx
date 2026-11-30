@@ -31,7 +31,6 @@ export function LeftSidebar(props: IDesktopLeftSidebarProps) {
   const { menuComponents, ..._restProps } = props;
 
   const menuManagerService = useDependency(IMenuManagerService);
-  // const localeService = useDependency(LocaleService);
 
   const [sidebarMenus, setSidebarMenus] = useState<IMenuItem[]>([]);
 
@@ -90,9 +89,7 @@ export function LeftSidebar(props: IDesktopLeftSidebarProps) {
 
   function renderMenuItem(menuItem: IMenuItem) {
     return (
-      <SidebarItem>
-        {/*{menuItem.icon}*/}
-      </SidebarItem>
+      <SidebarItem />
     );
   }
 

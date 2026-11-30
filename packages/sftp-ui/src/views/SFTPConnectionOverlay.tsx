@@ -61,7 +61,6 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
   return (
     <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:bg-black">
       <div className="tm:w-full tm:max-w-[520px] tm:rounded-2xl tm:border tm:border-line tm:bg-one-bg tm:p-5">
-        {/* Header */}
         <div className="tm:flex tm:items-start tm:justify-between tm:gap-3">
           <div className="tm:flex tm:items-start tm:gap-3">
             <div
@@ -83,7 +82,6 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
 
         <div className="tm:mt-4 tm:h-px tm:bg-line/70" />
 
-        {/* Steps */}
         <div className="tm:mt-4">
           <div className="tm:grid tm:grid-cols-[2rem_1fr_2rem_1fr_2rem] tm:items-center tm:gap-2">
             {steps.map((step, index) => {
@@ -114,7 +112,6 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
           </div>
         </div>
 
-        {/* Password prompt / Error with retry */}
         {(state.phase === 'password' || state.phase === 'error') && (
           <div className="tm:mt-4 tm:space-y-3">
             {state.phase === 'password' && (
@@ -159,7 +156,6 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
           </div>
         )}
 
-        {/* Connecting status */}
         {state.phase === 'connecting' && (
           <div className="tm:mt-4 tm:flex tm:items-center tm:gap-2 tm:text-[12px] tm:text-light-grey">
             <span className="tm:inline-flex tm:size-2 tm:animate-pulse tm:rounded-full tm:bg-blue" />

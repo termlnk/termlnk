@@ -13,11 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * ED (Erase in Display) mode parameter.
- *
- * Controls which portion of the display is erased when an ED command is received.
- */
+/** ED (Erase in Display) mode parameter. */
 export enum EraseDisplayMode {
   /** Erase from cursor to end of display */
   Below = 0,
@@ -29,11 +25,7 @@ export enum EraseDisplayMode {
   Scrollback = 3,
 }
 
-/**
- * EL (Erase in Line) mode parameter.
- *
- * Controls which portion of the current line is erased when an EL command is received.
- */
+/** EL (Erase in Line) mode parameter. */
 export enum EraseLineMode {
   /** Erase from cursor to end of line */
   Right = 0,
@@ -43,11 +35,7 @@ export enum EraseLineMode {
   Complete = 2,
 }
 
-/**
- * TBC (Tab Clear) mode parameter.
- *
- * Controls how tab stops are cleared.
- */
+/** TBC (Tab Clear) mode parameter. */
 export enum TabClearMode {
   /** Clear tab stop at current position */
   Current = 0,
@@ -55,52 +43,30 @@ export enum TabClearMode {
   All = 3,
 }
 
-/**
- * DECSCUSR cursor shape.
- *
- * Controls the appearance of the terminal cursor.
- */
+/** DECSCUSR cursor shape. */
 export enum CursorShape {
-  /** Default cursor shape (usually block) */
   Default = 0,
-  /** Blinking block */
   BlinkBlock = 1,
-  /** Steady block */
   SteadyBlock = 2,
-  /** Blinking underline */
   BlinkUnderline = 3,
-  /** Steady underline */
   SteadyUnderline = 4,
-  /** Blinking bar */
   BlinkBar = 5,
-  /** Steady bar */
   SteadyBar = 6,
 }
 
-/**
- * Device Attributes request type.
- *
- * Identifies which level of device attributes is being requested.
- */
 export enum DeviceAttributeType {
-  /** Primary Device Attributes (CSI c) */
+  /** CSI c */
   Primary = 'primary',
-  /** Secondary Device Attributes (CSI > c) */
+  /** CSI > c */
   Secondary = 'secondary',
-  /** Tertiary Device Attributes (CSI = c) */
+  /** CSI = c */
   Tertiary = 'tertiary',
 }
 
-/**
- * Character protection attribute (DECSCA).
- *
- * Controls whether characters are protected from erasure by DECSED/DECSEL.
- */
+/** DECSCA: whether characters are protected from erasure by DECSED/DECSEL. */
 export enum CharProtection {
-  /** Not protected */
   Off = 0,
-  /** Protected */
   On = 1,
-  /** Not protected (same as 0) */
+  /** Same as Off. */
   Off2 = 2,
 }

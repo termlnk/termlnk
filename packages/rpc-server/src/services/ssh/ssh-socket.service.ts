@@ -39,18 +39,9 @@ export interface IHostKeyPromptInfo {
 
 export interface ISSHConnectConfigOverrides {
   password?: string;
-  /**
-   * Pre-established host-chain TCP tunnel. When provided, the target host's
-   * ssh2 handshake runs over this stream (injected into ConnectConfig.sock)
-   * instead of opening a direct TCP socket. The chain entry already handled
-   * any proxy, so the target host's `proxy` field is ignored in this case.
-   */
+  /** Used as ConnectConfig.sock; the target host's `proxy` is ignored since the chain already handled it. */
   chainTunnel?: Duplex;
-  /**
-   * Interactive host-key decision for unknown/changed keys. Provided by the SSH
-   * session so the renderer can prompt. When absent (SFTP, chain hops) the verifier
-   * falls back to TOFU for unknown keys and rejects changed keys.
-   */
+  /** When absent (SFTP, chain hops), unknown keys are TOFU-recorded and changed keys rejected. */
   onHostKeyPrompt?: (info: IHostKeyPromptInfo) => Promise<HostKeyVerifyAction>;
 }
 
@@ -129,8 +120,6 @@ export class SSHSocketService extends Disposable implements ISSHSocketService {
     const address = normalizeHostAddress(addr);
     const sshPort = port || 22;
 
-    // Resolve keychain references (key / identity) into an inline credential the ssh2 client
-    // can consume. Legacy password / rsa / always credentials pass through unchanged.
     const { credential, passphrase } = await resolveHostCredential(host.credential, {
       sshKeyRepo: this._sshKeyRepository,
       identityRepo: this._identityRepository,
@@ -162,8 +151,6 @@ export class SSHSocketService extends Disposable implements ISSHSocketService {
       }
     }
 
-    // Chain tunnel takes precedence over proxy: the chain entry already
-    // handled any proxy traversal, so the target host's proxy is irrelevant.
     if (overrides.chainTunnel) {
       config.sock = overrides.chainTunnel;
       delete config.host;
@@ -184,10 +171,7 @@ export class SSHSocketService extends Disposable implements ISSHSocketService {
     return config;
   }
 
-  // Owns host-key classification and known-hosts persistence. Returns whether to accept the
-  // key: trusted keys pass silently; unknown/changed defer to the interactive prompt when one
-  // is supplied (SSH sessions), otherwise TOFU-record unknown keys and reject changed ones
-  // (SFTP, chain hops). Fails closed on any error.
+  // Fails closed on any error.
   private async _verifyHostKey(
     host: string,
     port: number,

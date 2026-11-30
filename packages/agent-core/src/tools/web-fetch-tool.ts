@@ -96,11 +96,7 @@ function createWebFetchTool(logService: ILogService, getFetch: GetFetchFn): IAge
   };
 }
 
-/**
- * Resolve hostname and reject any IP that falls in a blocked range.
- * Closes the DNS-rebinding gap left by literal-only checks: an attacker-controlled
- * hostname pointing at a private/loopback/metadata IP is rejected before fetch.
- */
+/** Checks resolved IPs, closing the DNS-rebinding gap left by literal-only checks. */
 async function resolveAndCheckHost(hostname: string): Promise<string | null> {
   if (hostname.toLowerCase() === 'localhost') {
     return BLOCKED_HOST_REASON;

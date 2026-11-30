@@ -17,12 +17,7 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { timestamps } from './base';
 
-/**
- * Singleton-row backup of the full terminal persistence state (sessions,
- * workspaces, tab order, active tab). Kept in its own table because the
- * serialized buffers can reach several MB — sharing the `config` row with
- * other small settings would make every config read pay the cost.
- */
+/** Own table because the serialized buffers can reach several MB. */
 export const terminalSessionBackupEntity = sqliteTable('terminal_session_backup', {
   id: text('id').primaryKey().notNull(),
   data: text('data', { mode: 'json' }).notNull(),

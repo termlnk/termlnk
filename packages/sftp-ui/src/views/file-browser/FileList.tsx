@@ -102,7 +102,6 @@ export function FileList(props: IFileListProps) {
 
   return (
     <div className="tm:flex tm:h-full tm:flex-col tm:overflow-hidden">
-      {/* Header */}
       <div
         className={`
           tm:flex tm:shrink-0 tm:items-center tm:border-b tm:border-line tm:px-2 tm:py-1 tm:text-[11px] tm:text-white
@@ -127,7 +126,6 @@ export function FileList(props: IFileListProps) {
         ))}
       </div>
 
-      {/* Virtualized file rows */}
       <div className="tm:min-h-0 tm:flex-1">
         <VirtualList
           items={entries}

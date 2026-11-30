@@ -226,7 +226,6 @@ export function ChatInput() {
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-      // Forward to slash command panel when active
       if (slashPanelRef.current?.handleKeyDown(e)) {
         return;
       }
@@ -362,12 +361,8 @@ export function ChatInput() {
     ? activeModel.contextWindow
     : DEFAULT_CONTEXT_WINDOW;
   const draftTokens = useMemo(() => Math.ceil(value.length / 3.8), [value.length]);
-  // LLMs are stateless: every request packs the entire conversation history
-  // (including the previous assistant reply) into the next prompt. So the
-  // next request's input ≈ the previous request's totalTokens (input+output).
-  // Using totalTokens here keeps the indicator aligned with what the model
-  // will actually receive on the next turn, and matches the auto-compact
-  // trigger (see getLatestContextTokens in agent-core/compact-token).
+  // The next request's input ≈ the previous request's totalTokens (full history is
+  // resent); matches the auto-compact trigger (getLatestContextTokens in agent-core/compact-token).
   const latestContextTokens = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
       const totalTokens = messages[i]?.usage?.totalTokens;

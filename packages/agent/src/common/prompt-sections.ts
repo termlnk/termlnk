@@ -13,10 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * Prompt section content for SSH remote session guidelines.
- * Injected when one or more active SSH sessions are detected.
- */
+/** Injected when one or more active SSH sessions are detected. */
 export const PLATFORM_SSH_SECTION = `# SSH Remote Session Guidelines
 
 One or more active sessions are SSH connections to remote hosts. Exercise extra caution:

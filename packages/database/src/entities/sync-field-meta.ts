@@ -18,14 +18,8 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /**
- * Field-level LWW metadata (config resource only).
- *
- * `config.value` is nested JSON, so row-level LWW would let two devices
- * clobber each other's unrelated subKeys. Config uses per-subKey LWW; other
- * normalized resources stay on sync_row_meta. See cloud-sync-architecture.md §4.5.
- *
- * `field` is the business subKey (e.g. `mainWindowState` under
- * `electron-main.config`); `updatedAt` is local epoch ms of the last write.
+ * Per-subKey LWW for config: `config.value` is nested JSON, so row-level LWW would let devices
+ * clobber each other's unrelated subKeys. See cloud-sync-architecture.md §4.5.
  */
 export const syncFieldMetaEntity = sqliteTable('sync_field_meta', {
   resource: text('resource').notNull().$type<SyncResourceId>(),

@@ -32,14 +32,10 @@ export interface IPTYSpawnOptions {
   rows?: number;
   cwd?: string;
   shell?: string;
-  /** PTY session ID to inject as TERMLNK_SESSION_ID environment variable */
+  /** Exported as TERMLNK_SESSION_ID. */
   sessionId?: string;
-  /** Application config root directory for shell integration scripts */
   configPath?: string;
-  /**
-   * Terminal identity env vars (TERM_PROGRAM and friends) produced by
-   * `resolveTerminalIdentityEnv`. Defaults to the 'termlnk' identity.
-   */
+  /** Defaults to the 'termlnk' identity. */
   identityEnv?: Record<string, string>;
   /** When true on Windows, spawn ConPTY with PSEUDOCONSOLE_INHERIT_CURSOR so the initial output does not clear the pre-written scrollback. */
   restored?: boolean;
@@ -74,8 +70,6 @@ export function getDefaultShell(currentPlatform: Platform = platform, env: NodeJ
     return stripWrappingQuotes(env.COMSPEC || 'cmd.exe');
   }
 
-  // 1. os.userInfo().shell calls getpwuid() under the hood,
-  //    which reads Directory Services on macOS and /etc/passwd (or NSS) on Linux.
   try {
     const { shell } = os.userInfo();
     if (shell) {
@@ -85,12 +79,10 @@ export function getDefaultShell(currentPlatform: Platform = platform, env: NodeJ
     // userInfo() can throw in sandboxed/container environments
   }
 
-  // 2. Fall back to $SHELL env var
   if (env.SHELL && env.SHELL !== '/bin/false') {
     return env.SHELL;
   }
 
-  // 3. Platform defaults
   if (currentPlatform === Platform.Mac) {
     return '/bin/zsh';
   }
@@ -110,17 +102,14 @@ export function getDefaultShellArgs(shell: string, currentPlatform: Platform = p
 
   const shellName = path.basename(shell);
 
-  // Login shell flag for common POSIX shells
   if (['bash', 'zsh', 'fish', 'ksh', 'dash', 'ash'].includes(shellName)) {
     return ['--login'];
   }
 
-  // tcsh/csh use -l (no long form)
   if (['tcsh', 'csh'].includes(shellName)) {
     return ['-l'];
   }
 
-  // nushell / elvish / xonsh: login flag via --login
   if (['nu', 'elvish', 'xonsh'].includes(shellName)) {
     return ['--login'];
   }
@@ -149,8 +138,7 @@ export function createPTYProcess(options: IPTYSpawnOptions = {}): IPTYProcessRes
   const rows = Math.max(options.rows ?? 24, 1);
   const cwd = getDefaultCwd(options.cwd);
 
-  // Set terminal-related env vars directly on process.env
-  // instead of building a custom env object (which can cause posix_spawnp failures)
+  // Mutate process.env rather than passing a custom env object (which can cause posix_spawnp failures).
   process.env.COLORTERM = 'truecolor';
   process.env.TERM = 'xterm-256color';
 
@@ -171,7 +159,6 @@ export function createPTYProcess(options: IPTYSpawnOptions = {}): IPTYProcessRes
     process.env.LC_ALL = locale;
   }
 
-  // Set up shell integration (file writing + env/args setup)
   const shellName = path.basename(shell);
   const siSetup = options.configPath ? prepareShellIntegration(shellName, options.configPath) : null;
 
@@ -180,7 +167,6 @@ export function createPTYProcess(options: IPTYSpawnOptions = {}): IPTYProcessRes
     applyEnvOverrides(siSetup);
   }
 
-  // Expose the Termlnk session id to processes running inside the terminal
   const savedSessionId = process.env.TERMLNK_SESSION_ID;
   if (options.sessionId) {
     process.env.TERMLNK_SESSION_ID = options.sessionId;
@@ -192,13 +178,10 @@ export function createPTYProcess(options: IPTYSpawnOptions = {}): IPTYProcessRes
     rows,
     cwd,
     encoding: null,
-    // Windows-only: inherit cursor position on revive so ConPTY does not
-    // issue a clear+home that wipes the restored scrollback. Ignored by
-    // node-pty on non-Windows platforms.
+    // Windows-only: stops ConPTY issuing a clear+home that wipes the restored scrollback.
     conptyInheritCursor: options.restored === true,
   });
 
-  // Restore env vars after spawn (child process already captured them at fork time)
   if (siSetup) {
     restoreEnvOverrides(siSetup);
   }
@@ -214,9 +197,7 @@ export function createPTYProcess(options: IPTYSpawnOptions = {}): IPTYProcessRes
   const exitSubject = new Subject<IPTYExitEvent>();
 
   const dataDisposable = pty.onData((data) => {
-    // node-pty types onData as string. With encoding: null, macOS/Linux
-    // return Buffer at runtime, but Windows ConPTY still returns string.
-    // Normalize to Buffer at the boundary so downstream code can rely on it.
+    // With encoding: null, macOS/Linux return Buffer despite the string type, but Windows ConPTY still returns string.
     dataSubject.next(typeof data === 'string' ? Buffer.from(data) : (data as unknown as Buffer));
   });
   disposables.add(toDisposable(() => dataDisposable.dispose()));
@@ -231,7 +212,6 @@ export function createPTYProcess(options: IPTYSpawnOptions = {}): IPTYProcessRes
     dataSubject.complete();
   }));
 
-  // For bash: inject via single-line source command after shell initializes
   if (siSetup?.postSpawnInjection) {
     const scriptPath = siSetup.postSpawnInjection;
     setTimeout(() => {

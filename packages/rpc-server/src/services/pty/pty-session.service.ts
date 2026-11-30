@@ -69,7 +69,6 @@ export class PTYSessionService extends Disposable implements IPTYSessionService 
       hostLabel: 'Local',
     });
 
-    // Auto-remove from map when session closes
     this.disposeWithMe(
       sessionInstance.status$
         .pipe(
@@ -84,7 +83,6 @@ export class PTYSessionService extends Disposable implements IPTYSessionService 
         })
     );
 
-    // Notify on status changes so context can refresh
     this.disposeWithMe(
       sessionInstance.status$.subscribe((status) => {
         this._notifyService.notifySessionStatusChanged({ sessionId, status });
@@ -159,11 +157,7 @@ export class PTYSessionService extends Disposable implements IPTYSessionService 
     }
   }
 
-  /**
-   * Which terminal emulator the spawned shell sees us as. Falls back to the
-   * 'termlnk' identity so a config read failure never changes announced
-   * capabilities behind the user's back.
-   */
+  /** Falls back to 'termlnk' so a config read failure never changes announced capabilities. */
   private async _resolveIdentityEnv(): Promise<Record<string, string>> {
     try {
       const stored = await this._configRepository.getField<Partial<ITerminalIdentityConfig>>(TERMINAL_PLUGIN_CONFIG_KEY, 'identity');

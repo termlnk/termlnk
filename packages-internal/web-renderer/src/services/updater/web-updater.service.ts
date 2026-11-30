@@ -47,10 +47,8 @@ interface IGithubReleaseResponse {
   assets?: IGithubReleaseAsset[];
 }
 
-// Browser IUpdaterService: polls GitHub Releases on a long interval (default 24h) and
-// surfaces a "new version available" hint via the desktop UpdateButton/UpdateDialog.
-// downloadUpdate/quitAndInstall reject — operators roll out via docker image or git
-// pull. The 24h cadence stays well under GitHub's 60 req/h anonymous rate-limit.
+// Check-only: operators roll out via docker image or git pull. The 24h default
+// stays well under GitHub's 60 req/h anonymous rate limit.
 export class WebUpdaterService extends Disposable implements IUpdaterService {
   private readonly _status$ = new BehaviorSubject<UpdateStatus>(UpdateStatus.IDLE);
   readonly status$: Observable<UpdateStatus> = this._status$.asObservable();
@@ -64,8 +62,7 @@ export class WebUpdaterService extends Disposable implements IUpdaterService {
   private readonly _error$ = new Subject<IUpdateError>();
   readonly error$: Observable<IUpdateError> = this._error$.asObservable();
 
-  // Coalesce concurrent callers (controller boot + auto-check timer) into a
-  // single network round-trip. Cleared in finally so subsequent checks run.
+  // Coalesces concurrent callers (controller boot + auto-check timer).
   private _inFlightCheck: Promise<IUpdateInfo | null> | null = null;
 
   constructor(
@@ -127,9 +124,6 @@ export class WebUpdaterService extends Disposable implements IUpdaterService {
     this._status$.next(UpdateStatus.CHECKING);
     const url = `${githubApiBase}/repos/${repo}/releases/latest`;
     try {
-      // Routed through HTTPService so the request picks up any registered
-      // interceptors (auth, retry, threshold) and so node-side deployments
-      // automatically inherit the proxy-aware fetch via IFetchProvider.
       const response = await this._httpService.get<IGithubReleaseResponse>(url, {
         headers: {
           Accept: 'application/vnd.github+json',
@@ -142,7 +136,6 @@ export class WebUpdaterService extends Disposable implements IUpdaterService {
         this._status$.next(UpdateStatus.NOT_AVAILABLE);
         return null;
       }
-      // Skip drafts and prereleases — web users want stable releases only.
       if (release.draft || release.prerelease) {
         this._status$.next(UpdateStatus.NOT_AVAILABLE);
         return null;
@@ -162,9 +155,6 @@ export class WebUpdaterService extends Disposable implements IUpdaterService {
       this._status$.next(UpdateStatus.AVAILABLE);
       return info;
     } catch (err) {
-      // HTTPResponseError carries status / statusText from the upstream
-      // response — surface it explicitly so users see "403 rate-limited"
-      // instead of an opaque "[object Object]" message.
       let message: string;
       let stack: string | undefined;
       if (err instanceof HTTPResponseError) {
@@ -197,30 +187,19 @@ export class WebUpdaterService extends Disposable implements IUpdaterService {
     if (cfg.updater?.currentVersion) {
       return cfg.updater.currentVersion;
     }
-    // Bare identifier so Vite's `define` replaces it at bundle time.
-    // `typeof` on an undeclared variable returns "undefined" without throwing.
-
+    // Bare identifier so Vite's `define` replaces it; `typeof` guards the undeclared case.
     const fromBuild = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : undefined;
     return typeof fromBuild === 'string' && fromBuild.length > 0 ? fromBuild : '0.0.0';
   }
 }
 
-/** Strip leading `v` from `vX.Y.Z`-style tag names that GitHub commonly uses. */
 function stripTagPrefix(tag: string): string {
   return tag.startsWith('v') ? tag.slice(1) : tag;
 }
 
 /**
- * Returns true if `remote` is strictly newer than `current`. Lightweight
- * comparison that handles `vX.Y.Z`, `X.Y.Z`, and `X.Y.Z-prerelease` formats
- * without pulling the full semver package — keeps the web bundle lean.
- *
- * Algorithm: compare numeric segments left-to-right (missing segments treated
- * as 0). When numeric portions are equal, a release without a prerelease tag
- * is newer than one with a prerelease tag. Two prerelease tags fall back to
- * lexicographic order, which matches semver for the common `alpha < beta < rc`
- * naming. Errors are swallowed and return false to avoid noisy false-positives
- * on malformed tags.
+ * Minimal semver comparison to avoid bundling `semver`. Prerelease tags compare
+ * lexicographically, which matches semver for `alpha < beta < rc`.
  */
 function isNewerVersion(remote: string, current: string): boolean {
   try {

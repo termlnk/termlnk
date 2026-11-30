@@ -40,9 +40,7 @@ function formatSpeed(bytesPerSecond: number): string {
 export function UpdateDialog() {
   const updaterService = useDependency(IUpdaterService);
   const localeService = useDependency(LocaleService);
-  // Optional binding: WebRendererPlugin registers `web`; desktop falls through
-  // to `electron`. Web hosts can't download/install in-app, so the action area
-  // shows release notes and a manual-update hint instead of the install button.
+  // Web hosts can't download/install in-app.
   const hostEnvironment = useDependency(IHostEnvironmentService, Quantity.OPTIONAL);
   const host = hostEnvironment?.host ?? 'electron';
   const supportsInAppInstall = host === 'electron';
@@ -72,7 +70,6 @@ export function UpdateDialog() {
 
   return (
     <div className="tm:flex tm:flex-col tm:gap-4 tm:p-4">
-      {/* Version comparison */}
       {updateInfo && (
         <div className="tm:flex tm:items-center tm:gap-3 tm:py-1">
           <span className="tm:font-mono tm:text-base tm:tracking-wider tm:text-grey">
@@ -85,7 +82,6 @@ export function UpdateDialog() {
         </div>
       )}
 
-      {/* Release notes */}
       {updateInfo?.releaseNotes && (
         <div className="tm:flex tm:flex-col tm:gap-1">
           <div className="tm:text-xs tm:font-medium tm:text-white">{localeService.t('ui.updater.release-notes')}</div>
@@ -97,14 +93,12 @@ export function UpdateDialog() {
         </div>
       )}
 
-      {/* Web-only manual-update hint when there's a new version available */}
       {!supportsInAppInstall && status === UpdateStatus.AVAILABLE && (
         <div className="tm:rounded-sm tm:border tm:border-line tm:bg-one-bg2/40 tm:p-3 tm:text-xs tm:text-grey-fg">
           {localeService.t('ui.updater.manual-update-hint')}
         </div>
       )}
 
-      {/* Progress bar (electron-only — web shells never enter DOWNLOADING) */}
       {status === UpdateStatus.DOWNLOADING && progress && (
         <div className="tm:flex tm:flex-col tm:gap-1.5">
           <div className="tm:h-2 tm:w-full tm:overflow-hidden tm:rounded-full tm:bg-one-bg2">
@@ -126,14 +120,12 @@ export function UpdateDialog() {
         </div>
       )}
 
-      {/* Error message */}
       {status === UpdateStatus.ERROR && error && (
         <div className="tm:rounded-sm tm:border tm:border-red/30 tm:bg-red/10 tm:p-3 tm:text-xs tm:text-red">
           {error.message}
         </div>
       )}
 
-      {/* Actions */}
       <div className="tm:flex tm:justify-end tm:gap-2 tm:pt-1">
         {status === UpdateStatus.AVAILABLE && supportsInAppInstall && (
           <Button variant="primary" size="sm" onClick={handleDownload}>

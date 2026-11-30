@@ -28,9 +28,7 @@ export interface ISidePanelDescriptor {
   titleKey: string;
   component: ComponentType;
   /**
-   * Panel-specific buttons shown in the shared tab bar while this panel is
-   * active. Panels have no title bar of their own, so anything they used to
-   * draw next to their title belongs here.
+   * Panel-specific buttons shown in the shared tab bar while this panel is active.
    */
   actions?: ComponentType;
   order?: number;
@@ -50,8 +48,7 @@ export interface ISidePanelService {
   registerPanel(descriptor: ISidePanelDescriptor): IDisposable;
   setActivePanel(id: string | null): void;
   /**
-   * The user-facing toggle: reveal the panel in the right sidebar, or collapse
-   * the sidebar when that panel is already the visible one.
+   * Collapses the sidebar when that panel is already the visible one.
    */
   togglePanel(id: string): void;
 }
@@ -65,9 +62,7 @@ export class SidePanelService extends Disposable implements ISidePanelService {
   readonly activePanelId$: Observable<Nullable<string>> = this._activePanelId$.asObservable();
 
   /**
-   * Panels filtered by `available$` (default true) and sorted by order.
-   * Shared: the rail, the body and the availability watcher all subscribe, and
-   * each subscription would otherwise re-subscribe every panel's `available$`.
+   * Shared: each subscriber would otherwise re-subscribe every panel's `available$`.
    */
   readonly panels$: Observable<ISidePanelDescriptor[]> = this._registry$.pipe(
     switchMap((all) => {
@@ -92,9 +87,7 @@ export class SidePanelService extends Disposable implements ISidePanelService {
     @Inject(ResizableService) private readonly _resizableService: ResizableService
   ) {
     super();
-    // Never leave a stale id active: fall back to the first available panel
-    // when the active one disappears. Deliberately does not auto-activate when
-    // nothing is active — the user may have collapsed the sidebar on purpose.
+    // Deliberately does not auto-activate when nothing is active: the user may have collapsed the sidebar on purpose.
     this.disposeWithMe(
       this.panels$.subscribe((panels) => {
         const active = this._activePanelId$.getValue();

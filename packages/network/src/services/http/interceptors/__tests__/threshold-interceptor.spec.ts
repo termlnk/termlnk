@@ -74,15 +74,15 @@ describe('test "HTTPThresholdInterceptor"', () => {
     const request1 = httpService.get<{ text: string }>('http://example.com');
 
     expect(httpImplementation.getHandler(0)).toBeDefined();
-    expect(() => httpImplementation.getHandler(1)).toThrowError(); // due to threshold, the second request should not be sent
+    expect(() => httpImplementation.getHandler(1)).toThrowError();
 
-    emitSuccess(0); // when the first request is completed, the second request should be sent
+    emitSuccess(0);
     expect((await request0).body.text).toBe('Succeeded');
     expect(httpImplementation.getHandler(1)).toBeDefined();
-    emitSuccess(1); // let the second request get completed
+    emitSuccess(1);
     expect((await request1).body.text).toBe('Succeeded');
 
-    const request2 = httpService.get<{ text: string }>('http://example.com'); // when the third request is sent, it should not be threshold
+    const request2 = httpService.get<{ text: string }>('http://example.com');
     expect(httpImplementation.getHandler(2)).toBeDefined();
     emitSuccess(2);
     expect((await request2).body.text).toBe('Succeeded');
@@ -97,7 +97,6 @@ describe('test "HTTPThresholdInterceptor"', () => {
     const request0 = httpService.get<{ text: string }>('http://example.com');
     const request1 = httpService.get<{ text: string }>('http://example.com');
 
-        // since the threshold is 2, the second should be sent simultaneously
     const handler0 = httpImplementation.getHandler(0);
     const handler1 = httpImplementation.getHandler(1);
     expect(handler0).toBeDefined();
@@ -132,6 +131,6 @@ describe('test "HTTPThresholdInterceptor"', () => {
     expect(errored).toBe(true);
 
     emitSuccess(1);
-    expect(await request1).toBeDefined();
+    expect((await request1).body).toEqual({ text: 'Succeeded' });
   });
 });

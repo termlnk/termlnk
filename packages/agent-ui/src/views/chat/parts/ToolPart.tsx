@@ -44,12 +44,8 @@ const SUMMARY_PREFERRED_KEYS = [
 const OUTPUT_LINE_LIMIT = 24;
 const SUMMARY_MAX_LEN = 96;
 
-// Resolve effective state from part.state, output presence, and the parent
-// message's streaming flag. The `state` field alone can lag behind reality:
-// e.g. when a message is reloaded from persistence with state still set to
-// `input-available`, or when the assistant message has already completed but
-// the tool result reached the renderer through a different code path. As long
-// as the parent message is no longer streaming, every tool must have settled.
+// `part.state` alone can lag (e.g. reloaded from persistence as `input-available`);
+// once the parent message is no longer streaming, every tool must have settled.
 function resolveDisplayState(part: IToolPart, messageIsStreaming: boolean): ToolDisplayState {
   if (part.state === 'output-error' || part.output?.isError) {
     return 'errored';
@@ -161,9 +157,7 @@ function ApprovalWaitingPlaceholder({ request }: { request: IAgentToolPermission
 export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = false }: IToolPartProps) {
   const [expanded, setExpanded] = useState(false);
 
-  // Awaiting approval — show a read-only placeholder. The actual Allow/Deny
-  // controls live in the global PendingApprovalBar above ChatInput so there is
-  // a single, predictable place to act on permission requests.
+  // Read-only placeholder; Allow/Deny controls live in PendingApprovalBar above ChatInput.
   if (part.state === 'awaiting-approval' && part.permissionRequest) {
     return <ApprovalWaitingPlaceholder request={part.permissionRequest} />;
   }

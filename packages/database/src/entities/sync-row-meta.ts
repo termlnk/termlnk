@@ -18,15 +18,8 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /**
- * Per-row sync metadata.
- *
- * One row per synced business row (host / ai_provider / mcp_server / skill /
- * config). Records the monotonic version the server assigned, so the client
- * can attach `baseVersion` on writes for server-side optimistic concurrency.
- *
- * No entity payload here — that lives in the business table. `version` is the
- * server-authoritative value cached locally; `updated_at` is local epoch ms of
- * the last local write (distinct from the business table's ISO `updated_at`).
+ * `version` is the server-assigned version sent back as `baseVersion` for optimistic concurrency;
+ * `updated_at` is local epoch ms (distinct from the business table's ISO `updated_at`).
  */
 export const syncRowMetaEntity = sqliteTable('sync_row_meta', {
   resource: text('resource').notNull().$type<SyncResourceId>(),

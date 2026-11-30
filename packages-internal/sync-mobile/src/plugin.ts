@@ -29,10 +29,8 @@ export const SYNC_MOBILE_PLUGIN_NAME = 'SYNC_MOBILE_PLUGIN';
 export class SyncMobilePlugin extends Plugin {
   static override pluginName = SYNC_MOBILE_PLUGIN_NAME;
 
-  // Fields are declared and assigned explicitly rather than via TS parameter
-  // properties: the mobile Babel pipeline cannot combine a parameter decorator
-  // with a parameter property (see apps/mobile/babel.config.js), so a decorated
-  // constructor param must be a plain identifier with an explicit `this._x = x`.
+  // Explicit fields instead of parameter properties: the mobile Babel pipeline cannot combine
+  // them with parameter decorators (see apps/mobile/babel.config.js).
   protected readonly _injector: Injector;
   private readonly _config: ISyncMobileConfig;
   private readonly _configService: IConfigService;
@@ -86,9 +84,8 @@ export class SyncMobilePlugin extends Plugin {
   }
 
   override onReady(): void {
-    // IMobileSyncService first so its constructor registers the resource synchronisers with
-    // the engine before the bridge can fire an auth-driven pull(). The bridge then wires the
-    // auth/master-key streams to enable/stop the runtime automatically.
+    // IMobileSyncService first so it registers the resource synchronisers before the bridge
+    // can fire an auth-driven pull().
     touchDependencies(this._injector, [[IMobileSyncService], [MobileAuthSyncBridgeController]]);
   }
 }

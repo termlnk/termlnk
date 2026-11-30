@@ -15,9 +15,7 @@
 
 import { createIdentifier } from '@termlnk/core';
 
-// SRP6a registration tuple uploaded to the server.
-// `srpSalt` is independent from the Argon2id salt: the former protects against verifier
-// replay, the latter stretches the password.
+// `srpSalt` is independent from the Argon2id salt.
 export interface ISrpEnrollment {
   readonly srpSalt: string;
   readonly srpVerifier: string;
@@ -29,30 +27,16 @@ export interface ISrpEphemeral {
   readonly public: string;
 }
 
-// Output of deriveSession. Field names mirror the secure-remote-password library so the
-// session value can flow into verifySession without remapping.
-//
-// `key`   — shared session key (suitable IKM for further channel derivation).
-// `proof` — client M1 proof; the server replies with M2.
+// Field names mirror the secure-remote-password library. `proof` is the client M1 proof.
 export interface ISrpClientSession {
   readonly key: string;
   readonly proof: string;
 }
 
-// SRP6a client (main-process only). Group/hash follow the secure-remote-password defaults
-// (RFC 5054 / SHA-1); a server-side change to either must be mirrored here.
-//
-// SRP `password` input is the hex-encoded `IMasterKey.authKey`. The plaintext password
-// never leaves this process; the server only ever sees a one-shot zero-knowledge proof.
-//
-// Login is a 5-step exchange:
-//   1. Client.generateEphemeral -> send `public` to server.
-//   2. Server returns `(srpSalt, serverPublic)`.
-//   3. Client.deriveSession -> send `proof`.
-//   4. Server returns `serverProof`.
-//   5. Client.verifySession asserts the server actually holds the verifier.
+// Main-process only. Group/hash follow the secure-remote-password defaults (RFC 5054 / SHA-1);
+// a server-side change to either must be mirrored here. The SRP password input is the
+// hex-encoded `IMasterKey.authKey`, never the plaintext password.
 export interface ISrpClientService {
-  // Used during register; the server stores `(salt, verifier)` and replays salt at next login.
   enroll(username: string, authKeyHex: string): ISrpEnrollment;
 
   generateEphemeral(): ISrpEphemeral;

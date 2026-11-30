@@ -21,10 +21,8 @@ import type { IPortForwardingTunnelDeps } from './port-forwarding-tunnel';
 import { connect as netConnect } from 'node:net';
 import { BasePortForwardingTunnel } from './port-forwarding-tunnel';
 
-// -R: ask the SSH server to listen on `bindAddress:bindPort`; every TCP
-// connection it accepts is delivered to us via `tcpConnection$`. We filter on
-// destPort to discriminate between multiple Remote rules sharing one socket,
-// then connect locally to `destinationAddress:destinationPort` and pipe.
+// -R forwarding. Connections arrive via `tcpConnection$`, filtered on destPort because multiple
+// Remote rules can share one socket.
 export class RemoteForwardingTunnel extends BasePortForwardingTunnel {
   private _tcpSubscription: Nullable<Subscription> = null;
   private _activeSockets = new Set<Socket>();
@@ -42,7 +40,7 @@ export class RemoteForwardingTunnel extends BasePortForwardingTunnel {
     const bindAddr = this._rule.bindAddress;
     const bindPort = this._rule.bindPort;
 
-    // Note: bindPort 0 lets sshd pick an ephemeral port and return it.
+    // bindPort 0 lets sshd pick an ephemeral port.
     const grantedPort = await socket.forwardIn(bindAddr, bindPort);
     this._effectiveBindPort = grantedPort;
 
@@ -71,9 +69,7 @@ export class RemoteForwardingTunnel extends BasePortForwardingTunnel {
 
       this._incActive();
       if (this._meter) {
-        // The 'local' end (toward dstAddr:dstPort) is the upstream from the
-        // user-agent perspective: bytes flowing into 'local' originate from
-        // the remote SSH server (i.e. our user agent on the other end).
+        // Bytes flowing into `local` (toward dstAddr:dstPort) originate from the remote user agent.
         this._meter.attach(local, upstream);
       } else {
         local.pipe(upstream).pipe(local);
@@ -82,9 +78,7 @@ export class RemoteForwardingTunnel extends BasePortForwardingTunnel {
   }
 
   protected async _detachFromSocket(socket: ISSHSocket): Promise<void> {
-    // Order matters: cancel forwardIn first so sshd stops dispatching new
-    // tcp connections, then unsubscribe so any in-flight event is still
-    // observed and accepted/refused cleanly.
+    // Cancel forwardIn before unsubscribing so in-flight connections are still accepted/refused cleanly.
     const bindAddr = this._rule.bindAddress;
     const port = this._effectiveBindPort ?? this._rule.bindPort;
     try {

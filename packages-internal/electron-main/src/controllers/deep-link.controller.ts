@@ -23,21 +23,9 @@ const PROTOCOL = 'termlnk';
 const URL_PREFIX = `${PROTOCOL}://`;
 
 /**
- * Captures OS deep-link events (`termlnk://...`) and feeds them into the in-process
- * IDeepLinkRouterService, which dispatches each URL to the single owner registered
- * for its host (e.g. `auth` → OAuth, `invite` → the multiplayer tRPC route).
- *
- * Platform behaviour:
- *   - macOS: `app.on('open-url')` fires when an external app opens a termlnk:// URL.
- *   - Windows / Linux: the URL is passed as a command-line arg, either at first
- *     launch (process.argv) or on subsequent launches (`second-instance` argv). The
- *     SingleInstanceController already enforces single-instance + window focus, so
- *     we only need to scan argv for our scheme.
- *
- * `app.setAsDefaultProtocolClient` is best-effort — registering the protocol fails
- * silently in dev / when the binary path isn't a real installed app. The runtime
- * intake still works because the OS launcher provides the URL through one of the
- * two routes above.
+ * Feeds OS deep links (`termlnk://...`) into IDeepLinkRouterService. macOS delivers them via
+ * `open-url`; Windows / Linux pass them in argv at first launch or via `second-instance`.
+ * `setAsDefaultProtocolClient` fails silently in dev, but intake still works through those routes.
  */
 export class DeepLinkController extends Disposable {
   constructor(

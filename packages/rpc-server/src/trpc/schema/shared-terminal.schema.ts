@@ -23,11 +23,7 @@ export const clientIdSchema = z.string().min(1);
 export const inviteIdSchema = z.string().min(1);
 export const deviceIdSchema = z.string().min(1);
 
-/**
- * Owner-side input policy for a shared terminal session. Optional in the
- * share-session mutations so callers (older renderers, tests) keep working —
- * the daemon falls back to `allow-input` when omitted.
- */
+/** The daemon falls back to `allow-input` when omitted. */
 export const inputPolicySchema = z.union([z.literal('view-only'), z.literal('allow-input')]);
 
 export const shareSessionInputSchema = z.object({
@@ -72,7 +68,6 @@ export const createRemoteSessionInputSchema = z.object({
 
 export const writeRemoteSessionInputSchema = z.object({
   sessionId: sessionIdSchema,
-  /** Base64-encoded bytes — keeps the wire agnostic about utf-8 vs binary. */
   dataB64: z.string().regex(/^[A-Za-z0-9+/=]*$/, 'dataB64 must be standard base64'),
 });
 
@@ -84,7 +79,6 @@ export const resizeRemoteSessionInputSchema = z.object({
 
 export const sendRemoteSessionControlSchema = z.object({
   sessionId: sessionIdSchema,
-  /** JSON-serializable control message; the daemon-side mux interprets `type`. */
   message: z.record(z.string(), z.unknown()),
 });
 

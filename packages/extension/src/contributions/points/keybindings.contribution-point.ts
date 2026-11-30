@@ -16,10 +16,7 @@
 import type { IExtensionPointDescriptor } from '../../registry/extension-point';
 import { z } from 'zod';
 
-/**
- * A keybinding contribution — user-friendly string format like "Ctrl+Shift+P".
- * Platform-specific overrides can be supplied via `mac` / `win` / `linux`.
- */
+/** Platform-specific overrides can be supplied via `mac` / `win` / `linux`. */
 export interface IContributedKeybinding {
   command: string;
   key: string;

@@ -31,11 +31,6 @@ class NoopLogService implements ILogService {
   setLogLevel(_level: LogLevel): void {}
 }
 
-/**
- * Plain config-bag fake for `IConfigService.getConfig` so we avoid spinning
- * up the real `ConfigService`. The controller only calls `getConfig`; the
- * rest of the interface is implemented as no-ops.
- */
 class StubConfigService implements IConfigService {
   readonly configChanged$: Observable<Record<string, unknown>> = EMPTY;
   private readonly _bag = new Map<string, unknown>();
@@ -65,7 +60,6 @@ class StubConfigService implements IConfigService {
   }
 }
 
-/** Stand-in `SyncService`: the controller only calls `register`. */
 class FakeSyncService {
   registered: SyncResourceId[] = [];
 
@@ -135,56 +129,22 @@ const ALL_RESOURCES_SORTED: SyncResourceId[] = [
 ];
 
 describe('SynchroniserRegistrationController', () => {
-  it('registers all synchronisers when config has no excludedResources', () => {
-    const bed = createBed(undefined);
+  it.each<[string, SyncResourceId[] | undefined]>([
+    ['no excludedResources', undefined],
+    ['empty excludedResources', []],
+    ['an unknown excludedResource entry', ['nonexistent' as SyncResourceId]],
+  ])('registers all synchronisers with %s', (_label, excluded) => {
+    const bed = createBed(excluded);
     expect(bed.fakeSync.registered.sort()).toEqual(ALL_RESOURCES_SORTED);
     bed.controller.dispose();
   });
 
-  it('registers all synchronisers when excludedResources is empty', () => {
-    const bed = createBed([]);
-    expect(bed.fakeSync.registered.sort()).toEqual(ALL_RESOURCES_SORTED);
+  it.each<SyncResourceId[]>([
+    ['host'],
+    ['ai_provider', 'mcp_server', 'skill'],
+  ])('skips excluded synchronisers %j', (...excluded) => {
+    const bed = createBed(excluded);
+    expect(bed.fakeSync.registered.sort()).toEqual(ALL_RESOURCES_SORTED.filter((id) => !excluded.includes(id)));
     bed.controller.dispose();
-  });
-
-  it('skips a single excluded synchroniser', () => {
-    const bed = createBed(['host']);
-    expect(bed.fakeSync.registered.sort()).toEqual([
-      'ai_provider',
-      'config',
-      'identity',
-      'known_host',
-      'mcp_server',
-      'port_forwarding_rule',
-      'skill',
-      'snippet',
-      'ssh_key',
-    ]);
-    bed.controller.dispose();
-  });
-
-  it('skips multiple excluded synchronisers', () => {
-    const bed = createBed(['ai_provider', 'mcp_server', 'skill']);
-    expect(bed.fakeSync.registered.sort()).toEqual([
-      'config',
-      'host',
-      'identity',
-      'known_host',
-      'port_forwarding_rule',
-      'snippet',
-      'ssh_key',
-    ]);
-    bed.controller.dispose();
-  });
-
-  it('honours an unknown excludedResource entry without crashing (forward compat)', () => {
-    const bed = createBed(['nonexistent' as SyncResourceId]);
-    expect(bed.fakeSync.registered.sort()).toEqual(ALL_RESOURCES_SORTED);
-    bed.controller.dispose();
-  });
-
-  it('disposing the controller does not crash even with skipped synchronisers', () => {
-    const bed = createBed(['host', 'skill']);
-    expect(() => bed.controller.dispose()).not.toThrow();
   });
 });

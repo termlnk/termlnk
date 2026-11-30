@@ -37,7 +37,7 @@ export type PluginCtor<T extends Plugin = Plugin> = Ctor<T> & {
 };
 
 /**
- * Plug-in base class, all plug-ins must inherit from this base class. Provide basic methods.
+ * All plugins must inherit from this base class.
  */
 export abstract class Plugin extends Disposable {
   static pluginName: string;
@@ -77,9 +77,6 @@ interface IPluginRegistryItem {
   options: any;
 }
 
-/**
- * Store plugin instances.
- */
 export class PluginStore {
   private readonly _plugins: Plugin[] = [];
 
@@ -116,9 +113,6 @@ export function DependentOn(...plugins: PluginCtor<Plugin>[]) {
   };
 }
 
-/**
- * This service manages plugin registration.
- */
 export class PluginService implements IDisposable {
   private _pluginRegistry = new Map<string, IPluginRegistryItem>();
   private readonly _pluginStore = new PluginStore();
@@ -139,11 +133,6 @@ export class PluginService implements IDisposable {
     this._flushTimerByType.forEach((timer) => clearTimeout(timer));
   }
 
-  /**
-   * Register a plugin into termlnk.
-   * @param {PluginCtor} ctor The plugin's constructor.
-   * @param {ConstructorParameters} [config] The configuration for the plugin.
-   */
   registerPlugin<T extends PluginCtor>(ctor: T, config?: ConstructorParameters<T>[0]): void {
     this._assertPluginValid(ctor);
 
@@ -221,12 +210,10 @@ export class PluginService implements IDisposable {
       const { plugin } = item;
       const { pluginName } = plugin;
 
-      // See if the plugin has already been loaded or visited.
       if (this._loadedPlugins.has(pluginName) || visited.has(pluginName)) {
         return;
       }
 
-      // Mark it self as visited.
       visited.add(pluginName);
 
       // We do not need to load it again because it will be loaded in this `_loadFromPlugins`.
@@ -234,14 +221,11 @@ export class PluginService implements IDisposable {
 
       const dependents = plugin[DependentOnSymbol];
       if (dependents) {
-        // Loop over its dependencies.
         dependents.forEach((d) => {
-          // If the dependency is among those who are already registered, we should push it to the queue.
           const dItem = this._pluginRegistry.get(d.pluginName);
           if (dItem) {
             dfs(dItem);
           } else if (!this._seenPlugins.has(d.pluginName) && !visited.has(d.pluginName)) {
-            // Otherwise, it maybe a plugin that is not registered yet.
             if (plugin.type === PluginType.UNKNOWN && d.type !== PluginType.UNKNOWN) {
               throw new Error('[PluginService]: cannot register a plugin with termlnk type that depends on a plugin with other type. '
                 + `The dependent is ${plugin.pluginName} and the dependency is ${d.pluginName}.`

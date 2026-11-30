@@ -28,15 +28,11 @@ function makeProxy(overrides: Partial<IProxy> = {}): IProxy {
 }
 
 describe('createProxyFetch', () => {
-  it('returns a closable handle for http proxies', async () => {
-    const handle = createProxyFetch(makeProxy());
-
-    expect(typeof handle.fetch).toBe('function');
-    await handle.close();
-  });
-
-  it('returns a closable handle for socks5 proxies', async () => {
-    const handle = createProxyFetch(makeProxy({ type: 'socks5', port: 1080 }));
+  it.each([
+    ['http', makeProxy()],
+    ['socks5', makeProxy({ type: 'socks5', port: 1080 })],
+  ])('returns a closable handle for %s proxies', async (_type, proxy) => {
+    const handle = createProxyFetch(proxy);
 
     expect(typeof handle.fetch).toBe('function');
     await handle.close();

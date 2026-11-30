@@ -29,11 +29,7 @@ import { registerWebSearchTool } from '../tools/web-search-tool';
 import { registerWidgetTools } from '../tools/widget-tools';
 
 export class MyMcpController extends Disposable {
-  /**
-   * Dispatcher-backed fetch cached per proxy config. Web tools may fire on
-   * every AI turn; creating a fresh undici dispatcher per call leaks native
-   * sockets, so we reuse one handle until the config changes or dispose.
-   */
+  /** Reused until the proxy config changes: a fresh undici dispatcher per call leaks native sockets. */
   private _proxyFetchHandle: IProxyFetchHandle | null = null;
   private _proxyFetchConfig: IProxy | null = null;
 
@@ -53,7 +49,6 @@ export class MyMcpController extends Disposable {
 
   private _registerTools(): void {
     try {
-      // Web tools (with proxy support)
       const getFetch = async () => {
         try {
           const proxy = await this._configRepository.getField<IProxy>(NETWORK_PLUGIN_CONFIG_KEY, 'proxy');
@@ -70,10 +65,9 @@ export class MyMcpController extends Disposable {
       this.disposeWithMe(registerWebFetchTool(this._toolRegistryService, this._logService, getFetch));
       this.disposeWithMe(registerWebSearchTool(this._toolRegistryService, this._logService, getFetch));
 
-      // System info tool
       this.disposeWithMe(registerSystemInfoTool(this._toolRegistryService, this._logService));
 
-      // Widget tools (Generative UI Block protocol — always available regardless of session selection)
+      // Always available regardless of session selection
       const widgetDisposables = registerWidgetTools(this._toolRegistryService, this._logService);
       for (const d of widgetDisposables) {
         this.disposeWithMe(d);

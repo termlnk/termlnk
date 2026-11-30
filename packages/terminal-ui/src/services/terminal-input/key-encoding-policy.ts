@@ -66,7 +66,6 @@ export class ConfigurableKeyEncodingPolicy implements IKeyEncodingPolicy {
       }
     }
 
-    // All other intents — default behavior
     return this._defaultPolicy.encode(intent, event);
   }
 }

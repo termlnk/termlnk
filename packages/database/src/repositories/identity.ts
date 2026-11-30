@@ -57,7 +57,6 @@ export class IdentityRepository extends Disposable implements IIdentitySyncRepos
     return result[0] ? this._decryptEntity(result[0]) : undefined;
   }
 
-  /** Identities that reference a given key, used before deleting that key. */
   async getReferrersByKeyId(keyId: string): Promise<IIdentityEntity[]> {
     const rows = await this._db.select().from(identityEntity).where(eq(identityEntity.keyId, keyId));
     return rows.map((row) => this._decryptEntity(row));

@@ -120,9 +120,6 @@ export class DynamicForwardingTunnel extends BasePortForwardingTunnel {
         upstream.destroy();
         return;
       }
-      // SOCKS5 reply: success with the bound address being 0.0.0.0:0 — the
-      // standard convention for tunnels where the proxy doesn't expose a
-      // meaningful endpoint to the client.
       client.write(buildReply(REPLY_SUCCEEDED));
       upstream.on('error', () => {
         client.destroy();
@@ -199,12 +196,8 @@ function buildReply(code: number): Buffer {
   return Buffer.from([SOCKS_VERSION, code, 0x00, ATYP_IPV4, 0, 0, 0, 0, 0, 0]);
 }
 
-// Pull-mode reader: uses 'readable' + socket.read(n) instead of 'data'
-// events.  The 'data'-based pattern has a fatal flaw: adding a listener
-// sets state.flowing=true, and cleanup() removes the listener WITHOUT
-// resetting flowing.  A subsequent on('data') therefore skips resume()
-// (already flowing) so flow() never drains the buffer — any bytes
-// returned by unshift() are stuck forever and the next read hangs.
+// Pull-mode ('readable' + read(n)) rather than 'data': removing a 'data' listener leaves
+// flowing=true, so a later on('data') skips resume() and unshift()ed bytes are stuck forever.
 function readExactly(socket: Socket, n: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const tryRead = (): void => {

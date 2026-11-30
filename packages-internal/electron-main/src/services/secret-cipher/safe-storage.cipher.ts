@@ -39,10 +39,7 @@ type LegacySafeStorage = typeof safeStorage & {
 // Envelope cipher: fields are AES-256-GCM encrypted with a random DEK, and only the DEK is
 // wrapped by the OS keystore (Keychain / DPAPI / libsecret) through the async safeStorage API.
 // The sync safeStorage API is removed in Electron 46, and ISecretCipherService must stay sync.
-//
-// Falls back to LocalDerivedSecretCipher for new writes when the keystore (or the wrapped DEK)
-// is unusable. The fallback also decrypts rows written under the local-derived scheme, so users
-// can move between environments without losing access to existing data.
+// Falls back to LocalDerivedSecretCipher when the keystore (or the wrapped DEK) is unusable.
 export class SafeStorageCipher implements ISecretCipherService {
   private readonly _fallback = new LocalDerivedSecretCipher();
   private readonly _warned = new Set<string>();
@@ -107,11 +104,8 @@ export class SafeStorageCipher implements ISecretCipherService {
     }
 
     const encrypted = Buffer.from(payload.ciphertext, 'base64');
-    // Electron's async safeStorage implementation can reject legacy ciphertexts after an
-    // upgrade (notably when the OS keystore rotates its key). The deprecated synchronous
-    // reader remains available in Electron 45 and can still decode values written by 0.4.x.
-    // Keep this fallback limited to the one-time migration; all normal reads stay synchronous
-    // AES-GCM through the envelope cipher.
+    // The async safeStorage API can reject legacy ciphertexts after an upgrade (e.g. keystore key
+    // rotation); the deprecated sync reader (still in Electron 45) can decode values from 0.4.x.
     let result: string;
     try {
       const decrypted = await safeStorage.decryptStringAsync(encrypted);

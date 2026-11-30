@@ -13,12 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * The default timeout duration (in milliseconds) for establishing an SSH connection.
- */
 export const DEFAULT_SSH_CONNECTION_TIMEOUT = 30000;
 
-/**
- * The default heartbeat interval (in milliseconds) for SSH connection keepalive.
- */
 export const DEFAULT_SSH_CONNECTION_HEARTBEAT = 10000;

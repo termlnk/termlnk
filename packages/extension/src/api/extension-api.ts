@@ -13,15 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * Legacy compatibility re-exports.
- *
- * Termlnk's extension model (Alma-style) exposes all APIs via the single
- * `IExtensionContext` object passed to `activate(context)`. There is no
- * free-standing `termlnk.xxx` namespace. This file simply re-exports the
- * context-scoped API types for callers that still import from
- * `@termlnk/extension/api/extension-api`.
- */
+/** Legacy compatibility re-exports of the context-scoped API types. */
 export type {
   EventListener,
   HookListener,

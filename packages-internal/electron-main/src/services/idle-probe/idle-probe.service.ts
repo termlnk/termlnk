@@ -17,15 +17,8 @@ import type { IIdleProbe } from '@termlnk/auth';
 import { powerMonitor } from 'electron';
 
 /**
- * Electron implementation — wires `IIdleProbe` to
- * `powerMonitor.getSystemIdleTime()`.
- *
- * `getSystemIdleTime` returns the seconds since the last **system-level**
- * input (mouse / keyboard / touch) on macOS, Windows and Linux. That is
- * more accurate than app-level focus detection — a user who switched away
- * to write a document is not falsely treated as idle.
- *
- * The call is a cheap syscall on all three platforms.
+ * `getSystemIdleTime` measures system-level input, so a user working in another app
+ * is not treated as idle.
  */
 export class ElectronIdleProbe implements IIdleProbe {
   getIdleSeconds(): number {

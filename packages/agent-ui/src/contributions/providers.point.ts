@@ -21,12 +21,8 @@ import { ILogService, toDisposable } from '@termlnk/core';
 import { z as zod } from 'zod';
 
 /**
- * Static, declarative half of the `providers` contribution point.
- *
- * Extensions can list providers in their manifest so the host renders the
- * provider picker (name, icon) before the extension activates. The live
- * SDK-level registration — `getModels`, `createChatCompletion` — always
- * happens programmatically via `ctx.providers.register(definition)` inside
+ * Static, declarative half of the `providers` contribution point. The live
+ * SDK-level registration happens via `ctx.providers.register(definition)` inside
  * `activate()`, because it requires closures that a manifest cannot express.
  */
 export interface IContributedProvider {
@@ -51,18 +47,6 @@ declare module '@termlnk/extension' {
   }
 }
 
-/**
- * `providers` contribution point.
- *
- * Extensions declare provider **metadata** in their manifest; this point
- * forwards the metadata into the settings UI so providers show up in the
- * picker even before the extension is activated (at which point the extension
- * will call `ctx.providers.register()` to attach the actual SDK handlers).
- *
- * Note: the registry here does *not* store the live `IProviderDefinition`
- * functions — those arrive at `activate()` time and have a different
- * lifecycle. The contribution point only manages the static metadata half.
- */
 export class ProvidersPoint implements IContributionPoint<IContributedProvider[]> {
   readonly name = 'providers';
   readonly schema: z.ZodType<IContributedProvider[]> = contributedProvidersSchema;
@@ -73,9 +57,8 @@ export class ProvidersPoint implements IContributionPoint<IContributedProvider[]
   ) {}
 
   apply(description: IExtensionDescription, providers: IContributedProvider[]): ReturnType<IContributionPoint<IContributedProvider[]>['apply']> {
-    // Register each provider as a **metadata-only** shell. The extension's
-    // activate() will later re-register with the full definition, which
-    // seamlessly overrides this stub.
+    // Metadata-only shell; the extension's activate() later re-registers with
+    // the full definition, which overrides this stub.
     const disposables = providers.map((p) => this._registry.register(description.id, {
       id: p.id,
       name: p.name,

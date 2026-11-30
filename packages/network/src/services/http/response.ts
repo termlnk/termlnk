@@ -28,9 +28,6 @@ interface IHTTPEvent {
 
 export type HTTPResponseBody = string | ArrayBuffer | Blob | object | null;
 
-/**
- * Wraps success response info.
- */
 export class HTTPResponse<T> implements IHTTPEvent {
   readonly type = HTTPEventType.Response;
 
@@ -57,29 +54,16 @@ export class HTTPResponse<T> implements IHTTPEvent {
   }
 }
 
-/**
- * Progress event for HTTP request. Usually used for reporting download/upload progress or SSE streaming.
- */
 export class HTTPProgress implements IHTTPEvent {
   readonly type = HTTPEventType.DownloadProgress;
 
   constructor(
-    /**
-     * Total number of bytes to download. Depending on the request or
-     * response, this may not be computable and thus may not be present.
-     */
+    /** May be absent when the total size is not computable. */
     public readonly total: number | undefined,
 
-    /**
-     * Number of bytes downloaded.
-     */
     public readonly loaded: number,
 
-    /**
-     * The partial response body as downloaded so far.
-     *
-     * Only present if the responseType was `text`.
-     */
+    /** Only present if the responseType was `text`. */
     public readonly partialText?: string | undefined
   ) {
     // empty
@@ -95,8 +79,6 @@ export class ResponseHeader {
     // empty
   }
 }
-
-// #region error
 
 export class HTTPResponseError {
   readonly request: HTTPRequest;
@@ -125,5 +107,3 @@ export class HTTPResponseError {
     this.error = error;
   }
 }
-
-// #endregion

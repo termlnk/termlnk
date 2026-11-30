@@ -22,13 +22,8 @@ import { createIdentifier } from '@termlnk/core';
 // Repository contracts the sync engine (@termlnk/sync-engine) depends on. They live in the
 // contract layer so the engine never imports a concrete persistence package: the desktop
 // binds Drizzle implementations (@termlnk/database), React Native binds expo-sqlite ones.
-//
-// The engine treats domain rows as opaque, encryptable JSON blobs — it only ever reads
-// `.id` (and skill's `.source`) and round-trips the rest through JSON.stringify/encrypt.
-// The row interfaces here capture exactly that minimal surface; concrete implementations
-// satisfy them structurally (their richer entity types are assignable). Repository methods
-// use method syntax deliberately so TypeScript checks parameters bivariantly, letting a
-// concrete `syncUpsertRow(entity: IHostEntity)` satisfy `syncUpsertRow(entity: ISyncEntityRow)`.
+// Repository methods use method syntax deliberately so TypeScript checks parameters bivariantly,
+// letting a concrete `syncUpsertRow(entity: IHostEntity)` satisfy `syncUpsertRow(entity: ISyncEntityRow)`.
 
 // --- Shared row + change-event shapes --------------------------------------------------
 
@@ -271,8 +266,6 @@ export interface ISnippetSyncRepository {
   delete(id: string): Promise<void>;
 }
 export const ISnippetSyncRepository = createIdentifier<ISnippetSyncRepository>('sync.snippet-repository');
-
-// --- Backup ----------------------------------------------------------------------------
 
 // The engine serializes the whole snapshot opaquely and only reads `exportedAt` plus
 // per-resource counts; resource arrays stay `unknown[]` so the contract need not mirror

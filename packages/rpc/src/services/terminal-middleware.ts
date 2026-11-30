@@ -19,26 +19,18 @@ import type { Observable } from 'rxjs';
 export type TerminalMiddlewareState = 'idle' | 'active';
 
 /**
- * Bidirectional filter on a terminal byte stream (trzsz, zmodem, ...).
- *
- * Lives in the contract layer because a session handle exposes its stack:
- * consumers outside rpc-server need the shape, not the implementation.
+ * Bidirectional filter on a terminal byte stream (trzsz, zmodem, ...). Lives in
+ * the contract layer because session handles expose their stack outside rpc-server.
  */
 export interface ITerminalMiddleware extends IDisposable {
   readonly name: string;
   readonly state: TerminalMiddlewareState;
   readonly state$: Observable<TerminalMiddlewareState>;
 
-  /**
-   * Process data coming from the SSH channel (server → terminal).
-   * Return the (possibly modified) data to pass downstream, or `null` to consume it entirely.
-   */
+  /** Server → terminal. Return `null` to consume the data entirely. */
   feedFromSession(data: Uint8Array): Uint8Array | null;
 
-  /**
-   * Process data coming from the terminal (terminal → server).
-   * Return the (possibly modified) data to pass downstream, or `null` to consume it entirely.
-   */
+  /** Terminal → server. Return `null` to consume the data entirely. */
   feedFromTerminal(data: Uint8Array): Uint8Array | null;
 }
 

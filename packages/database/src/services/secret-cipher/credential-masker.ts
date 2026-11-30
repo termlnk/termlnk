@@ -18,9 +18,7 @@ import type { ICredential, IProxy } from '@termlnk/terminal';
 import type { ISecretCipherService } from '../secret-cipher.service';
 import { isEncrypted } from '../secret-cipher.service';
 
-// Field-level encrypt/decrypt helpers. Only sensitive subfields are touched —
-// usernames, host addresses, ports, transport types, etc. stay plaintext so list
-// views and queries do not need the cipher.
+// Only sensitive subfields are encrypted so list views and queries do not need the cipher.
 
 export function encryptCredential(
   credential: ICredential | null | undefined,
@@ -92,10 +90,6 @@ export function decryptProxy(
   return { ...proxy, password: decryptIfNeeded(proxy.password, cipher) };
 }
 
-// Overloaded so nullability flows through to callers:
-// - string in -> string out (required fields like ICredential.password)
-// - nullable in -> nullable out (optional database columns)
-//
 // Empty strings and already-encrypted values pass through unchanged.
 export function encryptIfNeeded(value: string, cipher: ISecretCipherService): string;
 export function encryptIfNeeded(value: string | null | undefined, cipher: ISecretCipherService): string | null;
@@ -121,9 +115,8 @@ export function decryptIfNeeded(value: string | null | undefined, cipher: ISecre
   try {
     return cipher.decrypt(value);
   } catch {
-    // Encrypted with a stale key (e.g. hostname-derived key from a previous Docker
-    // container). The original plaintext is unrecoverable; return empty so the caller
-    // sees a missing value rather than a crash.
+    // Stale key (e.g. hostname-derived key from a previous Docker container): plaintext is
+    // unrecoverable, so return empty rather than crash.
     return '';
   }
 }

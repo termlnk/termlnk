@@ -15,33 +15,24 @@
 
 import { createIdentifier } from '@termlnk/core';
 
-// Outcome of prepareForRekey(). `reason` is a machine-readable hint for logs
-// (e.g. 'master_key_locked', 'outbox_not_drained', 'cipher_mismatch',
-// VAULT_REKEY_REASON_CLIENT_OUTDATED, 'network').
+// `reason` is a machine-readable hint for logs (e.g. 'outbox_not_drained', 'cipher_mismatch').
 export interface IVaultRekeyPreparation {
   ok: boolean;
   reason?: string;
 }
 
-// Refusal emitted when this client's registered synchroniser set does not cover every
-// resource key the server already stores data for: the running app is too old to
-// re-encrypt everything, so the user must upgrade before changing the password.
-// Exported (unlike the log-only reasons above) because auth-core branches on it to
-// surface a dedicated 'client_upgrade_required' AuthError instead of 'sync_not_ready'.
+// The app is too old to re-encrypt every resource the server stores; auth-core maps this to
+// 'client_upgrade_required' instead of 'sync_not_ready'.
 export const VAULT_REKEY_REASON_CLIENT_OUTDATED = 'client_outdated';
 
-// Bridges the password-change saga in auth-core to the sync engine without a package
-// dependency in that direction. The sync layer registers its SyncService under this
-// identifier (main process / mobile); auth-core injects it with @Optional and simply
-// skips prepare/rekey when no sync stack is present (credential-only accounts).
+// Lets the auth-core password-change saga drive the sync engine without depending on it;
+// injected with @Optional, so prepare/rekey are skipped when no sync stack is present.
 export interface IVaultRekeyHandler {
-  // Pre-flight gate run BEFORE the server credential swap: drain the outbox and prove
-  // every synced row decrypts under the current key. Must never throw — failures are
-  // reported through `ok: false` so the saga can abort with zero side effects.
+  // Runs before the server credential swap. Must never throw; report failures via `ok: false`
+  // so the saga can abort with zero side effects.
   prepareForRekey(): Promise<IVaultRekeyPreparation>;
 
-  // Re-encrypt all synced data under the (already activated) new master key. Must be
-  // idempotent so a crashed run can be resumed from the persisted password-change journal.
+  // Must be idempotent so a crashed run can be resumed from the password-change journal.
   rekey(): Promise<void>;
 }
 

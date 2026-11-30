@@ -37,7 +37,6 @@ export default {
       return {};
     }
 
-    // get parent dir
     const parentDirMatch = normalizedPath.match(/\/([^/]+)\/packages\//);
     if (!parentDirMatch) {
       return {};
@@ -50,7 +49,6 @@ export default {
       return {};
     }
 
-    // get package name
     const packageMatch = normalizedPath.match(/\/packages\/([^/]+)/);
     if (!packageMatch) {
       return {};

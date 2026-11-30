@@ -16,12 +16,7 @@
 import { createIdentifier } from '@termlnk/core';
 
 /**
- * Opens a URL outside the app window.
- *
- * The desktop shell routes through the preload bridge so the main process can
- * apply its URL policy; a browser shell has to fall back to `window.open`.
- * Components consume this instead of touching `window.nativeShell` directly —
- * the shell-detection lives here once rather than in every caller.
+ * Components use this instead of touching `window.nativeShell` directly.
  */
 export interface IExternalLinkService {
   /** Returns false when the URL was rejected or no shell could handle it. */
@@ -46,8 +41,6 @@ export class ExternalLinkService implements IExternalLinkService {
       return true;
     }
 
-    // Browser shell: the main-process guard is not in the path, so the window
-    // itself decides. `noopener` keeps the opened page off `window.opener`.
     return globalThis.open?.(url, '_blank', 'noopener,noreferrer') != null;
   }
 }

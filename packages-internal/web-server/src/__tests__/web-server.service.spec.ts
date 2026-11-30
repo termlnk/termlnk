@@ -45,9 +45,6 @@ interface ITestBed {
 }
 
 function pickPort(): number {
-  // Random port in 41000..46000 to avoid collisions with common services /
-  // parallel test runs. Letting the OS pick (port 0) would require fishing
-  // the bound port back out of the listener, which complicates the test bed.
   return 41000 + Math.floor(Math.random() * 5000);
 }
 
@@ -57,8 +54,6 @@ function createTestBed(opts: { staticRoot?: string; port?: number } = {}): ITest
   injector.add([ILogServiceId, { useClass: NoopLogService }]);
   injector.add([IConfigService, { useClass: ConfigService }]);
   injector.add([IStaticFileService, { useClass: StaticFileService }]);
-  // Always-allow stub keeps these P7.1a transport specs orthogonal to the
-  // P7.5 cookie-gate behaviour, which has its own dedicated spec.
   injector.add([IWebSessionService, { useValue: new FakeWebSessionService('allow-all') }]);
   injector.add([ITerminalOutputStreamService, { useClass: FakeTerminalOutputStreamService }]);
   injector.add([IWebServerService, { useClass: WebServerService }]);
@@ -95,9 +90,6 @@ describe('webServerService P7.1a', () => {
   it('refuses to start without a router (misuse — state stays stopped)', async () => {
     bed = createTestBed();
     await expect(bed.webServerService.start()).rejects.toThrow(/setRouter/);
-    // Missing router is caller misuse, distinct from listen failure (port
-    // conflict etc.). Listen failure flips state to 'error'; misuse throws
-    // synchronously while leaving state at 'stopped' so caller can recover.
     expect(bed.webServerService.getState().status).toBe('stopped');
   });
 
@@ -111,7 +103,6 @@ describe('webServerService P7.1a', () => {
     const resp = await fetch(`${bed.origin()}/trpc/greeting`);
     expect(resp.ok).toBe(true);
     const body: any = await resp.json();
-    // tRPC v11 batch response wrapping
     expect(body?.result?.data?.message ?? body?.message).toBe('hello from web-server');
   });
 
@@ -154,8 +145,6 @@ describe('webServerService P7.1a', () => {
     bed.webServerService.setRouter(createMinimalRouter() as any);
     await bed.webServerService.start();
 
-    // A missing `.png` must not be served the index.html body, otherwise the
-    // browser would try to render HTML as an image and break the page.
     const resp = await fetch(`${bed.origin()}/missing.png`);
     expect(resp.status).toBe(404);
   });
@@ -201,7 +190,7 @@ describe('webServerService P7.1a', () => {
     bed = createTestBed();
     bed.webServerService.setRouter(createMinimalRouter() as any);
     await bed.webServerService.start();
-    await bed.webServerService.start(); // second call no-op
+    await bed.webServerService.start();
     expect(bed.webServerService.getState().status).toBe('running');
   });
 
@@ -212,7 +201,6 @@ describe('webServerService P7.1a', () => {
     await bed.webServerService.stop();
     expect(bed.webServerService.getState().status).toBe('stopped');
 
-    // stop on stopped is no-op
     await bed.webServerService.stop();
     expect(bed.webServerService.getState().status).toBe('stopped');
   });

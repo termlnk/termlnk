@@ -18,28 +18,8 @@ import { SerializeAddon } from '@xterm/addon-serialize';
 import { Terminal } from '@xterm/headless';
 
 /**
- * Per-session xterm-headless wrapper — holds the authoritative terminal state
- * and serialises on demand.
- *
- * See cloud-sync-architecture.md §5.3.
- *
- * Responsibilities:
- * - Accept PTY output bytes; xterm.js parses them into cursor / SGR /
- *   scrollback semantic state.
- * - `serialize()` returns an ANSI byte string a client can replay via
- *   `Terminal.write()`.
- * - `resize()` propagates driver-side resize events into the headless
- *   terminal's internal buffer.
- *
- * Boundary vs. `RingBuffer`:
- * - `HeadlessSession`: semantic state (cursor position, colors, alt-buffer,
- *   scrollback line count).
- * - `RingBuffer`: raw byte stream (preserves SGR boundaries so the last N
- *   bytes can be replayed).
- *
- * Out of scope:
- * - Concurrency. Used single-threaded in the main process.
- * - No attached-client state — that belongs to `PtyMultiplexer`.
+ * Per-session xterm-headless wrapper holding the authoritative semantic
+ * terminal state (cursor, SGR, alt-buffer). See cloud-sync-architecture.md §5.3.
  */
 export class HeadlessSession {
   private readonly _terminal: Terminal;
@@ -53,10 +33,8 @@ export class HeadlessSession {
       allowProposedApi: true,
     });
     this._serialize = new SerializeAddon();
-    // SerializeAddon ships with the `ITerminalAddon` type from `@xterm/xterm`;
-    // the headless variant has a structurally identical interface but TS sees
-    // them as distinct. Runtime is compatible — the cast is standard practice
-    // in the xterm.js ecosystem.
+    // SerializeAddon is typed against `@xterm/xterm`; the headless interface is
+    // structurally identical at runtime but TS treats them as distinct.
     this._terminal.loadAddon(this._serialize as unknown as ITerminalAddon);
   }
 
@@ -77,12 +55,8 @@ export class HeadlessSession {
   }
 
   /**
-   * Return the ANSI replay sequence for the current state.
-   *
-   * `Terminal.write` is parsed asynchronously (event-loop chunked), so any
-   * pending writes must drain before serialization or we'd serialize an
-   * intermediate state. Injecting a zero-length write gives us a flush
-   * callback to await.
+   * `Terminal.write` parses asynchronously, so pending writes must drain first;
+   * a zero-length write provides the flush callback.
    */
   async serialize(scrollback?: number): Promise<string> {
     await new Promise<void>((resolve) => {

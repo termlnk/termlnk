@@ -16,19 +16,13 @@
 import { useCallback, useState } from 'react';
 
 export interface ColorPickerProps {
-  /** 颜色值 (#RRGGBB) */
+  /** #RRGGBB */
   value: string;
-  /** 颜色变更回调 */
   onChange?: (value: string) => void;
-  /** 标签 */
   label?: string;
-  /** 禁用状态 */
   disabled?: boolean;
 }
 
-/**
- * 颜色选择器组件
- */
 export function ColorPicker({
   value,
   onChange,
@@ -41,7 +35,6 @@ export function ColorPicker({
     const newValue = e.target.value;
     setInputValue(newValue);
 
-    // 验证是否为有效的 hex 颜色
     if (/^#[0-9A-Fa-f]{6}$/.test(newValue)) {
       onChange?.(newValue);
     }
@@ -55,7 +48,6 @@ export function ColorPicker({
 
   return (
     <div className="tm:flex tm:items-center tm:gap-3">
-      {/* 颜色预览/选择器 */}
       <div className="tm:relative">
         <input
           type="color"
@@ -70,7 +62,6 @@ export function ColorPicker({
         />
       </div>
 
-      {/* 颜色值输入 */}
       <div className="tm:flex-1">
         {label && (
           <label className="tm:mb-1 tm:block tm:text-xs tm:text-grey-fg">

@@ -18,12 +18,6 @@ import { eq } from 'drizzle-orm';
 import { terminalSessionBackupEntity } from '../entities/terminal-session-backup';
 import { IDBAdaptorService } from '../services/db-adaptor.service';
 
-/**
- * Stores a single row (id = SINGLETON_ID) holding the entire terminal
- * persistence state as a JSON blob. A dedicated table keeps multi-MB
- * serialized buffers off the shared `config` table, so small settings
- * reads don't fan out over a big payload.
- */
 const SINGLETON_ID = 'default';
 
 export class TerminalSessionBackupRepository extends Disposable {

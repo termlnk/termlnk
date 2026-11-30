@@ -22,10 +22,6 @@ import { publicProcedure, router } from '../trpc';
 export type ExtensionRouter = typeof extensionRouter;
 
 export const extensionRouter = router({
-  // ---------------------------------------------------------------------------
-  // Storage
-  // ---------------------------------------------------------------------------
-
   scanExtensions: publicProcedure.query(async ({ ctx }) => {
     const storageService = ctx.injector.get(IExtensionStorageService);
     return storageService.scanExtensions();
@@ -47,10 +43,6 @@ export const extensionRouter = router({
       const storageService = ctx.injector.get(IExtensionStorageService);
       return storageService.readExtensionFile(input.extensionId, input.filePath);
     }),
-
-  // ---------------------------------------------------------------------------
-  // Install
-  // ---------------------------------------------------------------------------
 
   npmInstall: publicProcedure.input(z.object({
     packageName: z.string(),
@@ -88,10 +80,6 @@ export const extensionRouter = router({
 
       return { canceled: false, path: paths[0] };
     }),
-
-  // ---------------------------------------------------------------------------
-  // State
-  // ---------------------------------------------------------------------------
 
   isEnabled: publicProcedure
     .input(z.string())
@@ -140,10 +128,6 @@ export const extensionRouter = router({
       const stateService = ctx.injector.get(IExtensionStateService);
       stateService.removeDevExtensionPath(input);
     }),
-
-  // ---------------------------------------------------------------------------
-  // Registry
-  // ---------------------------------------------------------------------------
 
   searchRegistry: publicProcedure
     .input(z.object({

@@ -21,21 +21,11 @@ import { ISecretCipherService } from '../services/secret-cipher.service';
 import { decryptCredential, decryptIfNeeded, decryptMcpConfig, decryptProxy, encryptCredential, encryptIfNeeded, encryptMcpConfig, encryptProxy } from '../services/secret-cipher/credential-masker';
 
 /**
- * Cross-device backup snapshot — all syncable resources in one object.
+ * Sensitive fields (host.credential, host.proxy, ai_provider.apiKey, mcp_server.config) are plaintext
+ * here; the caller (BackupService) re-encrypts with the sync E2EE master key for transport.
  *
- * Field names are snake_case to mirror table names so a human reading the JSON
- * dump can locate the SQL directly.
- *
- * Sensitive fields (host.credential, host.proxy, ai_provider.apiKey,
- * mcp_server.config) are **decrypted to plaintext using the local
- * SecretCipher** inside the snapshot. That plaintext only lives in memory; the
- * caller (BackupService) immediately re-encrypts it with the sync E2EE master
- * key for transport.
- *
- * Excluded by design (cloud-sync-architecture.md §4.4):
- * - `chat_session` / `chat_message` — product decision: not synced
- * - `terminal_session_backup` — device-specific PTY state
- * - `mcp_oauth_token` — device-bound OAuth credentials
+ * Excluded by design (cloud-sync-architecture.md §4.4): chat_session / chat_message,
+ * terminal_session_backup (device-specific), mcp_oauth_token (device-bound).
  */
 export interface IBackupSnapshot {
   readonly version: 1;
@@ -56,19 +46,8 @@ export type BackupImportMode = 'replace' | 'merge';
 const BACKUP_VERSION = 1 as const;
 
 /**
- * Backup export/import repository — direct SQL with two-way credential
- * cipher.
- *
- * Bypasses each business repository's `changed$` Subject so a wipe-then-bulk
- * import does not fire thousands of UI refresh events; the caller decides
- * whether to restart or full-reload afterwards.
- *
- * - Export: read encrypted row → SecretCipher.decrypt → plaintext into snapshot
- * - Import: plaintext from snapshot → SecretCipher.encrypt (this device's key)
- *   → encrypted row into table
- *
- * The caller (BackupService) serializes `IBackupSnapshot` to JSON and wraps it
- * with sync E2EE for transport.
+ * Bypasses each business repository's `changed$` Subject so a wipe-then-bulk import does not fire
+ * thousands of UI refresh events; the caller decides whether to restart or full-reload afterwards.
  */
 export class BackupRepository extends Disposable {
   constructor(
@@ -82,7 +61,6 @@ export class BackupRepository extends Disposable {
     return this._dbService.db;
   }
 
-  /** Export every syncable resource; sensitive fields are decrypted in-memory. */
   async exportSnapshot(): Promise<IBackupSnapshot> {
     const [host, config, aiProvider, aiProviderModel, aiCustomModel, mcpServer, skill] = await Promise.all([
       this._db.select().from(hostEntity),
@@ -109,17 +87,12 @@ export class BackupRepository extends Disposable {
     };
   }
 
-  /**
-   * Restore a snapshot into the DB. Only `replace` is supported today: wipe
-   * the seven tables and bulk-insert. The whole thing runs in one transaction
-   * so a failure rolls back to a clean state.
-   */
+  /** Runs in one transaction so a failure rolls back to a clean state. */
   async importSnapshot(snapshot: IBackupSnapshot, mode: BackupImportMode): Promise<void> {
     if (snapshot.version !== BACKUP_VERSION) {
       throw new Error(`[BackupRepository] unsupported snapshot version: ${snapshot.version}`);
     }
     if (mode !== 'replace') {
-      // merge mode needs LWW reconciliation; deferred.
       throw new Error(`[BackupRepository] mode '${mode}' not yet supported; only 'replace'`);
     }
 

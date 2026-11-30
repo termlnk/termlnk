@@ -65,10 +65,7 @@ function partsAsJsonValue(parts: IMessagePart[]): unknown[] {
   return parts as unknown[];
 }
 
-// Extract a renderable text representation from a tool's AgentToolResult.
-// Walks every content item (not just content[0]) so multi-block results and
-// image-leading payloads still produce something visible. Falls back to a
-// JSON dump of the raw content when no text segments are present.
+// Walks every content item so multi-block and image-leading results still render; falls back to a JSON dump.
 function extractToolResultText(result: unknown, isError: boolean): string {
   if (!result || typeof result !== 'object') {
     return isError ? 'Tool execution failed' : '';
@@ -111,24 +108,19 @@ export class AIAgentService extends Disposable implements IAIAgentService {
   private _apiKeys = new Map<string, string>();
   private _unsubscribeAgent: (() => void) | null = null;
 
-  // Event processing queue — ensures serial processing to prevent race conditions
+  // Serializes event processing to prevent races
   private _eventQueue = Promise.resolve();
 
-  // Abort coordination
   private _aborted = false;
 
-  // Auto-retry state
   private _retryAttempt = 0;
   private _retryAbortController: AbortController | null = null;
   private _retryResolve: (() => void) | null = null;
   private _retryPromise: Promise<void> | null = null;
 
-  // Tool execution result tracking — keyed by toolCallId, snapshots final outcome
   private _toolResults = new Map<string, { isError: boolean; output: IToolOutput }>();
 
-  // Deferred finalization for messages with tool calls. pi-agent-core emits
-  // message_end BEFORE tool_execution_end, so we must wait for all tool results
-  // before finalizing the assistant message.
+  // pi-agent-core emits message_end BEFORE tool_execution_end, so finalization waits for all tool results.
   private _deferredFinalization: {
     assistantMsg: AssistantMessage;
     usage: IChatUsage | undefined;
@@ -144,17 +136,14 @@ export class AIAgentService extends Disposable implements IAIAgentService {
   // Track the last assistant message for retry detection
   private _lastAssistantEvent: (AgentEvent & { type: 'message_end' }) | null = null;
 
-  // Chat session tracking
   private readonly _currentSessionId$ = new BehaviorSubject<string | null>(null);
   readonly currentSessionId$: Observable<string | null> = this._currentSessionId$.asObservable();
   private _messageCounter = 0;
 
-  // Compaction state
   private _compactConfig: ICompactConfig = { ...DEFAULT_COMPACT_CONFIG };
   private readonly _isCompacting$ = new BehaviorSubject<boolean>(false);
   readonly isCompacting$: Observable<boolean> = this._isCompacting$.asObservable();
 
-  // Pending queue — messages enqueued via steer/followUp awaiting delivery to the LLM
   private readonly _pendingQueue = new PendingMessageQueue();
   readonly pendingMessageIds$: Observable<string[]> = this._pendingQueue.ids$;
 
@@ -239,11 +228,8 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     this._appendMessage(userMessage);
     this._persistMessage(userMessage);
 
-    // Run in progress: enqueue into pi-agent-core's steer/followUp queue to preserve current inference.
-    // Gate on `agent.state.isStreaming` — pi-agent-core's canonical run flag, set true in
-    // `runWithLifecycle` and cleared in `finishRun` (finally). Our own `_isStreaming$` flips
-    // false between tool-call turns while the run is still active, so it would let the second
-    // prompt fall through and throw "Agent is already processing a prompt."
+    // Gate on pi-agent-core's `agent.state.isStreaming`: our `_isStreaming$` flips false between
+    // tool-call turns, so a second prompt would throw "Agent is already processing a prompt."
     if (this._isAgentRunning()) {
       const mode: IPendingDeliveryMode = deliverAs === 'followUp' ? 'followUp' : 'steer';
       this._queueUserMessage(userMessage.id, content, images, mode);
@@ -309,7 +295,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       }
     }
 
-    // pi-agent-core has no by-id removal — clear and rebuild from the surviving entries.
     this._rebuildAgentQueuesFromPending();
   }
 
@@ -370,11 +355,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     await this.sendMessage(content, { images: userImages });
   }
 
-  /**
-   * Drop messages, persist the truncation, and reset every transient agent
-   * structure so the next sendMessage() starts on a clean slate. Caller is
-   * responsible for invoking sendMessage() afterwards.
-   */
+  /** Caller must invoke sendMessage() afterwards. */
   private async _truncateAndReset(kept: IChatMessage[]): Promise<void> {
     this._messages$.next(kept);
     const sessionId = this._currentSessionId$.getValue();
@@ -461,7 +442,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       throw new Error(`Session ${sessionId} not found`);
     }
 
-    // Clear current state
     this._cancelRetry();
     this._toolResults.clear();
     this._deferredFinalization = null;
@@ -472,7 +452,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
 
     this._discardAgent();
 
-    // Load messages from DB
     const dbMessages = await this._chatRepository.getMessages(sessionId);
     const messages: IChatMessage[] = dbMessages.map((m) => ({
       id: m.id,
@@ -621,8 +600,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     if (!tool) {
       throw new Error(`[AIAgentService] Tool not found: ${toolName}`);
     }
-    // D1 — User-initiated invocations bypass the permission guard via the
-    // raw-tool back-channel registered by wrapToolWithPermission.
+    // User-initiated invocations bypass the permission guard via the raw-tool back-channel.
     return invokeWithUserIntent(tool, generateRandomId(), args);
   }
 
@@ -932,20 +910,12 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     return { role: 'user', content: parts, timestamp: Date.now() };
   }
 
-  /**
-   * True iff pi-agent-core has an active run in flight. Reads
-   * `agent.state.isStreaming` — the canonical run flag set in `runWithLifecycle`
-   * and cleared in `finishRun` (finally block). Unlike our own `_isStreaming$`,
-   * it stays true across tool-call turns for the full run lifecycle.
-   */
+  /** Unlike `_isStreaming$`, `agent.state.isStreaming` stays true across tool-call turns for the whole run. */
   private _isAgentRunning(): boolean {
     return this._agent?.state.isStreaming === true;
   }
 
-  /**
-   * Bookkeep a user message and dispatch it to pi-agent-core's steer/followUp
-   * queue. Assumes an agent instance exists (caller has checked `_isAgentRunning`).
-   */
+  /** Assumes an agent instance exists. */
   private _queueUserMessage(id: string, content: string, images: IImageAttachment[] | undefined, mode: IPendingDeliveryMode): void {
     const agent = this._agent;
     if (!agent) {
@@ -955,11 +925,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     this._dispatchToAgentQueue(agent, mode, this._buildAgentUserMessage(content, images));
   }
 
-  /**
-   * pi-agent-core has no by-id removal from its steer/followUp queues. After
-   * we cancel a pending entry from our bookkeeping, drop everything in the
-   * agent queues and replay the surviving entries in original insertion order.
-   */
+  /** pi-agent-core has no by-id queue removal, so clear its queues and replay the surviving entries in order. */
   private _rebuildAgentQueuesFromPending(): void {
     const agent = this._agent;
     if (!agent) {
@@ -1088,12 +1054,10 @@ export class AIAgentService extends Disposable implements IAIAgentService {
   private _handleMessageStart(event: AgentEvent & { type: 'message_start' }): void {
     const agentMessage = event.message;
 
-    // Only create streaming placeholder for assistant messages
     if (!('role' in agentMessage) || agentMessage.role !== 'assistant') {
       return;
     }
 
-    // Create streaming message (single point of creation)
     const current = this._currentMessage$.getValue();
     if (!current) {
       const streamingMessage: IChatMessage = {
@@ -1167,7 +1131,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
   private _handleMessageEnd(event: AgentEvent & { type: 'message_end' }): void {
     const agentMessage = event.message;
 
-    // Ignore non-assistant message_end events
     if (!('role' in agentMessage) || agentMessage.role !== 'assistant') {
       return;
     }
@@ -1190,9 +1153,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       }
       : undefined;
 
-    // pi-agent-core emits message_end BEFORE tool_execution_end. If this
-    // message contains tool calls whose results have not yet arrived, defer
-    // finalization so _handleToolExecutionEnd can fill them in first.
+    // Tool results still pending: defer finalization so _handleToolExecutionEnd can fill them in.
     const pendingToolCallIds = new Set<string>();
     for (const block of assistantMsg.content) {
       if (block.type === 'toolCall' && !this._toolResults.has(block.id)) {
@@ -1210,14 +1171,9 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       return;
     }
 
-    // No pending tool calls — finalize immediately.
     this._finalizeAssistantMessage(current, assistantMsg, usage);
   }
 
-  /**
-   * Finalize a deferred assistant message after the last pending tool result
-   * arrives. Called from _handleToolExecutionEnd.
-   */
   private _finalizeDeferredMessage(): void {
     const deferred = this._deferredFinalization;
     if (!deferred) {
@@ -1233,19 +1189,12 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     this._finalizeAssistantMessage(current, deferred.assistantMsg, deferred.usage);
   }
 
-  /**
-   * Shared finalization: rebuild parts, persist, emit, clean up.
-   */
   private _finalizeAssistantMessage(
     current: IChatMessage,
     assistantMsg: AssistantMessage,
     usage: IChatUsage | undefined
   ): void {
-    // Rebuild parts from final assistant.content blocks (canonical source).
-    // For tool calls we prefer the result we just tracked, but fall back to
-    // any output already attached to the live streaming part — that path
-    // catches results that flowed through finalizeToolPart but never made it
-    // into _toolResults (or were lost across rebuild boundaries).
+    // Prefer tracked tool results, falling back to output already attached to the live streaming part.
     const finalParts = this._rebuildPartsFromAssistant(assistantMsg, current.parts);
 
     // If final content is empty (e.g. abort), keep streaming parts but finalize tool states
@@ -1263,7 +1212,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       }
     }
 
-    // Propagate API errors to the message as an error part
     if (assistantMsg.stopReason === 'error' && assistantMsg.errorMessage) {
       parts = appendErrorPart(parts, assistantMsg.errorMessage);
     }
@@ -1284,19 +1232,13 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     this._isStreaming$.next(false);
     this._status$.next(messageHasError(completedMessage) ? 'error' : 'idle');
 
-    // Clear tool results for this turn
     this._toolResults.clear();
 
-    // Evaluate auto-compaction after assistant message finalizes
     if (!messageHasError(completedMessage)) {
       this._maybeAutoCompact();
     }
   }
 
-  /**
-   * Rebuild IMessagePart[] from the canonical AssistantMessage.content blocks,
-   * attaching any available tool results from _toolResults or existing streaming parts.
-   */
   private _rebuildPartsFromAssistant(
     assistantMsg: AssistantMessage,
     existingParts: IMessagePart[]
@@ -1335,13 +1277,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     return result;
   }
 
-  /**
-   * Reflects the pending-permission queue onto the streaming message so each
-   * IToolPart whose toolCallId matches a pending request flips to
-   * 'awaiting-approval'. When the request resolves (no longer in the queue) the
-   * part returns to 'input-available' so the existing tool_execution_end path
-   * can take over and produce the final state.
-   */
+  /** Flips matching IToolParts to 'awaiting-approval' while their request is pending, back to 'input-available' once resolved. */
   private _reflectPendingRequestsToCurrentMessage(requests: IAgentToolPermissionRequest[]): void {
     const current = this._currentMessage$.getValue();
     if (!current) {
@@ -1402,7 +1338,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       }
     }
 
-    // Check if this was the last pending tool call for a deferred message.
     if (this._deferredFinalization) {
       this._deferredFinalization.toolCallIds.delete(event.toolCallId);
       if (this._deferredFinalization.toolCallIds.size === 0) {
@@ -1490,7 +1425,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       }
     }
 
-    // Also remove the error message from our messages list
     const currentMessages = this._messages$.getValue();
     if (currentMessages.length > 0) {
       const lastMsg = currentMessages.at(-1);
@@ -1504,7 +1438,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
 
     this._ensureRetryPromise();
 
-    // Wait with exponential backoff then retry
     this._retryAbortController = new AbortController();
     const signal = this._retryAbortController.signal;
 

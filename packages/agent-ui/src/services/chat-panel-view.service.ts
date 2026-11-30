@@ -20,7 +20,7 @@ import { BehaviorSubject } from 'rxjs';
 /**
  * View state the chat panel body and its tab-bar buttons both need. The buttons
  * live in the shared side-panel tab bar rather than inside the panel, so this
- * cannot be component state anymore.
+ * cannot be component state.
  */
 export interface IChatPanelViewService {
   readonly showHistory$: Observable<boolean>;

@@ -110,11 +110,8 @@ export function DesktopWorkbenchContent(props: ITermlnkWorkbenchProps) {
           className={cn('tm:flex tm:h-full tm:min-h-0 tm:flex-col', {
             'tm:dark': isDarkMode,
           })}
-          // tabIndex={-1}
-          // onBlur={(e) => e.stopPropagation()}
           onContextMenu={(e) => e.preventDefault()}
         >
-          {/* header */}
           {header && (
             <div
               className="tm:relative tm:flex tm:min-h-0 tm:flex-col tm:text-white"
@@ -130,7 +127,6 @@ export function DesktopWorkbenchContent(props: ITermlnkWorkbenchProps) {
           >
             <ComponentContainer key="container" components={containerComponents} />
 
-            {/* footer */}
             {footer && (
               <footer className="tm:bg-black">
                 <ComponentContainer key="footer" components={footerComponents} sharedProps={{ contextMenu }} />

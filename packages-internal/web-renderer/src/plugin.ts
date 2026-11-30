@@ -71,7 +71,6 @@ export class WebRendererPlugin extends Plugin {
   override onReady(): void {
     touchDependencies(this._injector, [
       [WebHeaderController],
-      // Reads window.location once the app is up — OAuth callback / invite intake.
       [WebDeepLinkController],
     ]);
   }

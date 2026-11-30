@@ -32,7 +32,7 @@ const PERMISSION_RULES_FIELD = 'permissionRules';
 export class PermissionRuleService extends Disposable implements IPermissionRuleService {
   private readonly _userRules$ = new BehaviorSubject<IPermissionRule[]>([]);
   private readonly _sessionRulesChanged$ = new Subject<void>();
-  /** sessionId → rules. Memory only, no persistence. */
+  /** Memory only, no persistence. */
   private readonly _sessionRules = new Map<string, IPermissionRule[]>();
 
   readonly rules$: Observable<IPermissionRule[]> = combineLatest([
@@ -93,7 +93,6 @@ export class PermissionRuleService extends Disposable implements IPermissionRule
   }
 
   async removeRule(ruleId: string): Promise<void> {
-    // Try user rules first.
     const userRules = this._userRules$.getValue();
     const userIdx = userRules.findIndex((r) => r.id === ruleId);
     if (userIdx >= 0) {
@@ -102,7 +101,6 @@ export class PermissionRuleService extends Disposable implements IPermissionRule
       await this._persistUserRules(next);
       return;
     }
-    // Otherwise scan session maps.
     for (const [sessionId, rules] of this._sessionRules) {
       const idx = rules.findIndex((r) => r.id === ruleId);
       if (idx >= 0) {

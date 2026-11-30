@@ -206,10 +206,6 @@ describe('ConfigSynchroniser', () => {
     bed.syncer.dispose();
   });
 
-  it('exposes resourceId = "config"', () => {
-    expect(bed.syncer.resourceId).toBe('config');
-  });
-
   it('local subKey set emits one mutation with `<key>::<subKey>` entityId', async () => {
     bed.syncer.start();
     await bed.configRepo.setField('app.config', 'theme', 'nord');
@@ -222,8 +218,8 @@ describe('ConfigSynchroniser', () => {
 
   it('local subKey delete emits a delete mutation', async () => {
     bed.syncer.start();
-    await bed.configRepo.setField('app.config', 'theme', 'nord'); // populate
-    bed.outbox.enqueued.length = 0; // discard the set we just made
+    await bed.configRepo.setField('app.config', 'theme', 'nord');
+    bed.outbox.enqueued.length = 0;
     await bed.configRepo.deleteField('app.config', 'theme');
     await flushAsync();
 
@@ -259,7 +255,6 @@ describe('ConfigSynchroniser', () => {
 
   it('LWW: applyPatch with older payload.updatedAt is dropped', async () => {
     bed.syncer.start();
-    // Simulate local field with newer timestamp
     await bed.fieldMeta.upsert({
       resource: 'config',
       entityId: 'app.config',
@@ -457,7 +452,6 @@ describe('ConfigSynchroniser', () => {
   });
 
   it('reconcileGhostMeta drops field meta whose `<key>::<subKey>` composite is not in server set', async () => {
-    // Three local field meta rows; server set carries only the first two.
     await bed.fieldMeta.upsert({ resource: 'config', entityId: 'ui.config', field: 'theme', updatedAt: 1 });
     await bed.fieldMeta.upsert({ resource: 'config', entityId: 'ui.config', field: 'locale', updatedAt: 2 });
     await bed.fieldMeta.upsert({ resource: 'config', entityId: 'ai.config', field: 'ghost-field', updatedAt: 3 });

@@ -15,8 +15,7 @@
 
 import * as SecureStore from 'expo-secure-store';
 
-// SecureStore restricts keys to [A-Za-z0-9._-]; pick a separator from that
-// set. `:` was previously used and produced a hard throw on every call.
+// SecureStore restricts keys to [A-Za-z0-9._-].
 const KEY_PREFIX = 'russh-tofu.';
 
 export interface IStoredServerKey {

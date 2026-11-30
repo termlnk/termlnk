@@ -36,7 +36,6 @@ export default {
       simpleDescription: 'Adjust 4 key colors to quickly customize theme appearance',
       uiColors: 'UI Colors',
       syntaxColors: 'Syntax Colors',
-      // Simple mode colors
       colors: {
         background: 'Background',
         backgroundDesc: 'Main background color',
@@ -47,13 +46,11 @@ export default {
         border: 'Border',
         borderDesc: 'Separator lines and border color',
       },
-      // UI color groups
       colorGroups: {
         neutral: 'Neutral',
         semantic: 'Semantic',
         ui: 'UI Specific',
       },
-      // base_30 color labels
       base30: {
         white: 'White',
         black: 'Black',
@@ -87,7 +84,6 @@ export default {
         pmenu_bg: 'Popup Menu BG',
         folder_bg: 'Folder BG',
       },
-      // base_16 color labels
       base16: {
         base00: 'Default Background',
         base01: 'Light Background',
