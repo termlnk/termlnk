@@ -30,11 +30,6 @@ const ICON_MAP: Record<string, LucideIcon> = {
   globe: Globe,
 };
 
-/**
- * Sole occupant of BuiltInUIPart.RIGHT_SIDEBAR. Renders one tab row for all
- * registered panels plus the active panel's body. Visited panels stay mounted
- * (hidden) so scroll position / webview state survive switches.
- */
 export function SidePanelContainer() {
   const sidePanelService = useDependency(ISidePanelService);
   const localeService = useDependency(LocaleService);
@@ -42,15 +37,10 @@ export function SidePanelContainer() {
   const panels = useObservable(sidePanelService.panels$, []);
   const selectedId = useObservable(sidePanelService.activePanelId$, null);
 
-  // Render fallback, not a state write: the sidebar can be revealed by the
-  // generic toggle-right-sidebar command while no panel has been picked yet, and
-  // an empty body would look broken. The service stays the owner of selection.
+  // Render fallback only; the sidebar can open before any panel is selected.
   const activeId = selectedId ?? panels[0]?.id ?? null;
 
-  // Panels mount lazily (each one starts fetching on mount) but stay mounted
-  // afterwards so scroll position / webview state survive switches. Recorded
-  // during render because `activeId` already comes from an observable: its
-  // change is what re-renders us, so no extra state or effect is needed.
+  // Visited panels stay mounted so scroll and webview state survive switches.
   const visitedRef = useRef<Set<string>>(new Set());
   if (activeId) {
     visitedRef.current.add(activeId);
@@ -71,9 +61,8 @@ export function SidePanelContainer() {
           tm:flex tm:h-9 tm:shrink-0 tm:items-center tm:gap-1 tm:border-b tm:border-line tm:bg-black tm:px-1.5
         `)}
       >
-        {/* Tabs scroll rather than shrink: a squeezed sidebar would otherwise compress every label into an unreadable stub. */}
         <nav
-          className="tm:flex tm:min-w-0 tm:flex-1 tm:items-center tm:gap-0.5 tm:overflow-x-auto"
+          className="tm:flex tm:min-w-0 tm:flex-1 tm:self-stretch tm:overflow-x-auto"
           aria-label={localeService.t('ui.side-panel.tabs')}
         >
           {panels.map((panel) => (
@@ -142,15 +131,25 @@ function PanelTab({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'tm:flex tm:h-7 tm:shrink-0 tm:items-center tm:gap-1.5 tm:rounded-md tm:px-2 tm:text-xs tm:transition-colors',
+        `
+          tm:relative tm:flex tm:h-full tm:shrink-0 tm:items-center tm:gap-1.5 tm:px-2.5 tm:text-xs tm:transition-colors
+          tm:outline-none
+          tm:focus-visible:text-white
+        `,
         {
-          'tm:bg-one-bg3 tm:text-light-grey': active,
-          'tm:text-grey tm:hover:bg-one-bg2 tm:hover:text-light-grey': !active,
+          'tm:text-white': active,
+          'tm:text-grey-fg tm:hover:text-light-grey': !active,
         }
       )}
     >
       <Icon size={14} strokeWidth={1.5} className="tm:shrink-0" />
       <span className="tm:truncate">{title}</span>
+      <span
+        aria-hidden
+        className={cn('tm:absolute tm:inset-x-2 tm:bottom-0 tm:h-0.5 tm:rounded-full tm:bg-blue tm:transition-opacity', {
+          'tm:opacity-0': !active,
+        })}
+      />
     </button>
   );
 }
