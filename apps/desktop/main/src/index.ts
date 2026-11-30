@@ -13,4 +13,5 @@
  * governing permissions and limitations under the License.
  */
 
+import './stdio-guard';
 import './bootstrap';
