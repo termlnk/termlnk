@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-export { OutputBufferManager } from './common/output-buffer';
 export { DEFAULT_SSH_CONNECTION_TIMEOUT } from './config/config';
 export { RPC_SERVER_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IRPCServerConfig } from './controllers/config.schema';

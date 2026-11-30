@@ -18,10 +18,7 @@ import { resolveTerminalIdentityEnv } from '@termlnk/terminal';
 import { describe, expect, it } from 'vitest';
 import { buildSshBootstrapCommand } from './scripts';
 
-/**
- * The bootstrap command wraps a base64 payload; decode it back to the sh script
- * so assertions read against what actually runs on the remote.
- */
+// Decode the base64 payload so assertions run against the script the remote executes.
 function decodeInnerScript(command: string): string {
   const match = command.match(/printf %s ([A-Za-z0-9+/=]+)/);
   if (!match) {

@@ -47,7 +47,6 @@ export class McpController extends Disposable {
     try {
       await this._mcpService.initialize();
 
-      // Watch remote tools and bridge to AI Agent
       this.disposeWithMe(
         this._mcpService.remoteTools$.subscribe((remoteTools) => {
           this._latestRemoteTools = remoteTools;
@@ -55,7 +54,6 @@ export class McpController extends Disposable {
         })
       );
 
-      // Watch built-in tool changes
       this.disposeWithMe(
         this._mcpToolRegistryService.tools$.subscribe(() => {
           void this._syncAgentTools();
@@ -103,9 +101,7 @@ export class McpController extends Disposable {
 
     const agentTools: AgentTool<any>[] = [];
 
-    // 1. Convert built-in tools (from IAgentToolRegistryService) to AgentTool[]
-    // Widget tools (widgetReadme/widgetRenderer/pieChart/barChart) are always included
-    // regardless of session selection.
+    // Widget tools are always included regardless of session selection.
     const builtinTools = this._mcpToolRegistryService.getTools();
     for (const tool of builtinTools) {
       const builtinId = `builtin_${tool.name}`;
@@ -116,7 +112,6 @@ export class McpController extends Disposable {
       agentTools.push(this._convertBuiltinToolToAgentTool(tool));
     }
 
-    // 2. Convert external MCP tools to AgentTool[]
     const remoteTools = selectedToolIdSet
       ? this._latestRemoteTools.filter((tool) => selectedToolIdSet.has(tool.id))
       : this._latestRemoteTools;
@@ -139,9 +134,9 @@ export class McpController extends Disposable {
       label: tool.label ?? tool.name,
       description: tool.description,
       parameters: tool.inputSchema || EMPTY_OBJECT_SCHEMA,
-      execute: async (_toolCallId: string, params: unknown): Promise<AgentToolResult<any>> => {
+      execute: async (_toolCallId: string, params: unknown, signal?: AbortSignal): Promise<AgentToolResult<any>> => {
         try {
-          const result = await tool.handler(params as Record<string, unknown>);
+          const result = await tool.handler(params as Record<string, unknown>, { signal });
           return {
             content: result.content.map((c) => {
               if (c.type === 'image') {
@@ -212,10 +207,7 @@ export class McpController extends Disposable {
     });
   }
 
-  /**
-   * Resolves a category for a built-in tool. Falls back to inspecting the tool
-   * name prefix when category is not declared on the tool.
-   */
+  /** Falls back to the tool name prefix when category is not declared. */
   private _resolveBuiltinCategory(tool: IAgentTool): AgentToolCategory {
     if (tool.category) {
       return tool.category;

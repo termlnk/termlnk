@@ -22,7 +22,7 @@ import { PTYSessionStatus } from '@termlnk/terminal';
 import { Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { CommandBlockService } from '../services/shell-integration/command-block.service';
-import { registerTerminalTools } from './terminal-tools';
+import { buildWrappedCommand, registerTerminalTools } from './terminal-tools';
 
 const ESC = '\u001B';
 const BEL = '\u0007';
@@ -58,12 +58,7 @@ interface ITestHarness {
   writeCalls: string[];
 }
 
-interface IHarnessOptions {
-  attachCommandBlockService?: boolean;
-}
-
-function createHarness(sessionId: string, options: IHarnessOptions = {}): ITestHarness {
-  const { attachCommandBlockService = true } = options;
+function createHarness(sessionId: string): ITestHarness {
   const logService = createLogService();
   const commandBlockService = new CommandBlockService(logService);
   const dataStream = new Subject<Buffer>();
@@ -90,9 +85,7 @@ function createHarness(sessionId: string, options: IHarnessOptions = {}): ITestH
     getShellPath: vi.fn(),
   } as unknown as IPTYSessionService;
 
-  if (attachCommandBlockService) {
-    commandBlockService.attachSession(sessionId, dataStream.asObservable());
-  }
+  commandBlockService.attachSession(sessionId, dataStream.asObservable());
 
   const tools: Record<string, IAgentTool> = {};
   const registry = {
@@ -122,210 +115,273 @@ function emitBytes(stream: Subject<Buffer>, text: string): void {
   stream.next(Buffer.from(text, 'utf8'));
 }
 
-function parseResult(text: string): Record<string, unknown> {
-  return JSON.parse(text) as Record<string, unknown>;
+function resultOf(result: { content: unknown[] }): Record<string, unknown> {
+  return JSON.parse((result.content[0] as { text: string }).text) as Record<string, unknown>;
 }
 
+function atPrompt(stream: Subject<Buffer>): void {
+  emitBytes(stream, `${osc633('A')}user@host:~$ ${osc633('B')}`);
+}
+
+function tick(): Promise<void> {
+  return new Promise((r) => setTimeout(r, 0));
+}
+
+function runIdOf(written: string): string {
+  const match = written.match(/633;R;(tl-[0-9a-f]+);/);
+  if (!match) {
+    throw new Error(`not a wrapped command: ${written}`);
+  }
+  return match[1];
+}
+
+describe('buildWrappedCommand', () => {
+  const ID = 'tl-0123456789ab';
+  const MARKER = `printf '\\033]633;R;${ID};%d\\007' $?`;
+
+  it('appends the marker on the same line, with a leading space for history', () => {
+    expect(buildWrappedCommand('ls -la', ID)).toBe(` ls -la; ${MARKER}`);
+  });
+
+  it('drops trailing separators and unquoted comments', () => {
+    expect(buildWrappedCommand('ls;  ', ID)).toBe(` ls; ${MARKER}`);
+    expect(buildWrappedCommand('ls # list', ID)).toBe(` ls; ${MARKER}`);
+  });
+
+  it('keeps # inside quotes and parameter expansions', () => {
+    // eslint-disable-next-line no-template-curly-in-string -- shell syntax under test
+    expect(buildWrappedCommand('echo "#x" \'#y\' $# ${#a}', ID)).toBe(` echo "#x" '#y' $# \${#a}; ${MARKER}`);
+  });
+
+  it('does not add `;` after a background job', () => {
+    expect(buildWrappedCommand('sleep 9 &', ID)).toBe(` sleep 9 & ${MARKER}`);
+    expect(buildWrappedCommand('a && b', ID)).toBe(` a && b; ${MARKER}`);
+  });
+
+  it('puts the marker on its own line for multi-line commands', () => {
+    expect(buildWrappedCommand('cat <<EOF\nx\nEOF', ID)).toBe(` cat <<EOF\nx\nEOF\n${MARKER}`);
+  });
+});
+
 describe('termlnk_terminal_run', () => {
-  it('writes the command, waits for OSC 633 D, and returns a structured completed result', async () => {
-    const { tools, dataStream, writeCalls } = createHarness('sess-run');
-    const run = tools.termlnk_terminal_run;
-    expect(run).toBeDefined();
+  describe('at a hooked prompt', () => {
+    it('writes the bare command and returns its own C/D block', async () => {
+      const { tools, dataStream, writeCalls } = createHarness('sess-run');
+      atPrompt(dataStream);
 
-    const resultPromise = run.handler({ sessionId: 'sess-run', command: 'ls', timeoutMs: 2000 });
+      const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-run', command: 'ls', timeoutMs: 2000 });
+      await tick();
+      expect(writeCalls).toEqual(['ls\r']);
 
-    await new Promise((r) => setTimeout(r, 0));
-    expect(writeCalls).toEqual(['ls\r']);
+      emitBytes(dataStream, `${osc633('E;ls')}${osc633('C')}file1\nfile2\n${osc633('D;0')}`);
 
-    emitBytes(dataStream, osc633('A'));
-    emitBytes(dataStream, osc633('B'));
-    emitBytes(dataStream, osc633('E;ls'));
-    emitBytes(dataStream, osc633('C'));
-    emitBytes(dataStream, 'file1\nfile2\n');
-    emitBytes(dataStream, osc633('D;0'));
-
-    const result = await resultPromise;
-    const parsed = parseResult((result.content[0] as { text: string }).text);
-
-    expect(parsed.status).toBe('completed');
-    expect(parsed.exitCode).toBe(0);
-    expect(parsed.command).toBe('ls');
-    expect(parsed.output).toBe('file1\nfile2\n');
-    expect(parsed.shellIntegrated).toBe(true);
-    expect(parsed.blockId).toBeTruthy();
-    expect(parsed.seq).toBe(1);
-  });
-
-  it('returns status=timeout with pending snapshot when the command never finishes', async () => {
-    const { tools, dataStream } = createHarness('sess-t');
-    const run = tools.termlnk_terminal_run;
-
-    const resultPromise = run.handler({ sessionId: 'sess-t', command: 'sleep 5', timeoutMs: 1000 });
-    await new Promise((r) => setTimeout(r, 0));
-
-    emitBytes(dataStream, osc633('A'));
-    emitBytes(dataStream, osc633('B'));
-    emitBytes(dataStream, osc633('E;sleep\\x205'));
-    emitBytes(dataStream, osc633('C'));
-    emitBytes(dataStream, 'still running\n');
-
-    const result = await resultPromise;
-    const parsed = parseResult((result.content[0] as { text: string }).text);
-
-    expect(parsed.status).toBe('timeout');
-    expect(parsed.output).toContain('still running');
-    expect(parsed.blockId).toBeTruthy();
-    expect(parsed.hint).toContain('termlnk_terminal_poll_block');
-  });
-
-  it('falls back to heuristic_completed when shell integration is not active', async () => {
-    // Session has no OSC 633 hooks (e.g. user disabled autoInject or remote shell unsupported).
-    // commandBlockService is still present (with data$ attached — it just never sees any OSC 633 events).
-    const { tools, dataStream, writeCalls } = createHarness('sess-heu');
-    const run = tools.termlnk_terminal_run;
-
-    const resultPromise = run.handler({
-      sessionId: 'sess-heu',
-      command: 'echo hello',
-      timeoutMs: 1000,
+      const parsed = resultOf(await resultPromise);
+      expect(parsed.status).toBe('completed');
+      expect(parsed.exitCode).toBe(0);
+      expect(parsed.command).toBe('ls');
+      expect(parsed.output).toBe('file1\nfile2\n');
+      expect(parsed.shellIntegrated).toBe(true);
+      expect(parsed.seq).toBe(1);
     });
 
-    await new Promise((r) => setTimeout(r, 0));
-    expect(writeCalls).toEqual(['echo hello\r']);
+    it('reports the command it sent, not the shell\'s E label', async () => {
+      const { tools, dataStream } = createHarness('sess-label');
+      atPrompt(dataStream);
 
-    // Simulate what a plain shell emits: command echo + output + next prompt,
-    // but no OSC 633 framing.
-    dataStream.next(Buffer.from('echo hello\nhello\nuser@host:~$ ', 'utf8'));
+      const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-label', command: 'ls | wc -l' });
+      await tick();
+      emitBytes(dataStream, `${osc633('E;ls')}${osc633('C')}3\n${osc633('D;0')}`);
 
-    const result = await resultPromise;
-    const parsed = parseResult((result.content[0] as { text: string }).text);
-
-    expect(parsed.status).toBe('heuristic_completed');
-    expect(parsed.shellIntegrated).toBe(false);
-    expect(parsed.shellIntegrationActive).toBe(false);
-    expect(parsed.osc633EventCount).toBe(0);
-    expect(parsed.exitCode).toBe(null);
-    expect(typeof parsed.output).toBe('string');
-    expect(parsed.output as string).toContain('hello');
-    expect((parsed.hint as string).toLowerCase()).toContain('no osc 633 events');
-  });
-
-  it('with waitForExit=false returns a running status as soon as C is seen', async () => {
-    const { tools, dataStream } = createHarness('sess-bg');
-    const run = tools.termlnk_terminal_run;
-
-    const resultPromise = run.handler({
-      sessionId: 'sess-bg',
-      command: 'tail -f /var/log/foo',
-      waitForExit: false,
+      expect(resultOf(await resultPromise).command).toBe('ls | wc -l');
     });
-    await new Promise((r) => setTimeout(r, 0));
 
-    emitBytes(dataStream, `${osc633('A')}${osc633('B')}${osc633('E;tail')}${osc633('C')}`);
+    it('returns the running block on timeout', async () => {
+      const { tools, dataStream } = createHarness('sess-t');
+      atPrompt(dataStream);
 
-    const result = await resultPromise;
-    const parsed = parseResult((result.content[0] as { text: string }).text);
+      const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-t', command: 'sleep 5', timeoutMs: 1000 });
+      await tick();
+      emitBytes(dataStream, `${osc633('E;sleep\\x205')}${osc633('C')}still running\n`);
 
-    expect(parsed.status).toBe('running');
-    expect(parsed.blockId).toBeTruthy();
-    expect(parsed.hint).toContain('poll_block');
-  });
-
-  it('keeps likely streaming commands in foreground for legacy calls', async () => {
-    const { tools, dataStream, writeCalls } = createHarness('sess-legacy-fg');
-    const run = tools.termlnk_terminal_run;
-
-    const resultPromise = run.handler({
-      sessionId: 'sess-legacy-fg',
-      command: 'pnpm dev',
-      timeoutMs: 1000,
+      const parsed = resultOf(await resultPromise);
+      expect(parsed.status).toBe('timeout');
+      expect(parsed.output).toContain('still running');
+      expect(parsed.blockId).toBeTruthy();
+      expect(parsed.hint).toContain('termlnk_terminal_poll_block');
     });
-    await new Promise((r) => setTimeout(r, 0));
-    expect(writeCalls).toEqual(['pnpm dev\r']);
 
-    emitBytes(dataStream, `${osc633('A')}${osc633('B')}${osc633('E;pnpm\\x20dev')}${osc633('C')}ready\n`);
+    it('reports a command that never started', async () => {
+      vi.useFakeTimers();
+      try {
+        const { tools, dataStream } = createHarness('sess-ns');
+        atPrompt(dataStream);
 
-    const result = await resultPromise;
-    const parsed = parseResult((result.content[0] as { text: string }).text);
+        const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-ns', command: 'ls', timeoutMs: 1000 });
+        await vi.advanceTimersByTimeAsync(1000);
 
-    expect(parsed.status).toBe('timeout');
-    expect(parsed.output).toContain('ready');
-    expect(parsed.blockId).toBeTruthy();
-  });
-
-  it('auto-backgrounds likely streaming commands when mode=auto is explicit', async () => {
-    const { tools, dataStream, writeCalls } = createHarness('sess-auto-bg');
-    const run = tools.termlnk_terminal_run;
-
-    const resultPromise = run.handler({
-      sessionId: 'sess-auto-bg',
-      command: 'pnpm dev',
-      mode: 'auto',
-      timeoutMs: 120000,
+        const parsed = resultOf(await resultPromise);
+        expect(parsed.status).toBe('timeout');
+        expect(parsed.blockId).toBeUndefined();
+        expect(parsed.hint).toContain('never started');
+      } finally {
+        vi.useRealTimers();
+      }
     });
-    await new Promise((r) => setTimeout(r, 0));
-    expect(writeCalls).toEqual(['pnpm dev\r']);
 
-    emitBytes(dataStream, `${osc633('A')}${osc633('B')}${osc633('E;pnpm\\x20dev')}${osc633('C')}`);
+    it('with waitForExit=false returns a running status as soon as C is seen', async () => {
+      const { tools, dataStream } = createHarness('sess-bg');
+      atPrompt(dataStream);
 
-    const result = await resultPromise;
-    const parsed = parseResult((result.content[0] as { text: string }).text);
+      const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-bg', command: 'tail -f /var/log/foo', waitForExit: false });
+      await tick();
+      emitBytes(dataStream, `${osc633('E;tail')}${osc633('C')}`);
 
-    expect(parsed.status).toBe('running');
-    expect(parsed.mode).toBe('auto-background');
-    expect(parsed.blockId).toBeTruthy();
-  });
+      const parsed = resultOf(await resultPromise);
+      expect(parsed.status).toBe('running');
+      expect(parsed.blockId).toBeTruthy();
+      expect(parsed.hint).toContain('poll_block');
+    });
 
-  it('returns a heuristic timeout snapshot when auto-background cannot track a command block', async () => {
-    vi.useFakeTimers();
-    try {
-      const { tools, dataStream } = createHarness('sess-auto-heu');
-      const run = tools.termlnk_terminal_run;
+    it('keeps likely streaming commands in foreground for legacy calls', async () => {
+      const { tools, dataStream, writeCalls } = createHarness('sess-legacy-fg');
+      atPrompt(dataStream);
 
-      const resultPromise = run.handler({
-        sessionId: 'sess-auto-heu',
-        command: 'pnpm dev',
-        mode: 'auto',
-        timeoutMs: 6000,
-      });
-      await vi.advanceTimersByTimeAsync(0);
+      const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-legacy-fg', command: 'pnpm dev', timeoutMs: 1000 });
+      await tick();
+      expect(writeCalls).toEqual(['pnpm dev\r']);
+      emitBytes(dataStream, `${osc633('E;pnpm\\x20dev')}${osc633('C')}ready\n`);
 
-      emitBytes(dataStream, 'pnpm dev\nready\n');
-      await vi.advanceTimersByTimeAsync(6000);
-
-      const result = await resultPromise;
-      const parsed = parseResult((result.content[0] as { text: string }).text);
-
-      expect(parsed.status).toBe('heuristic_timeout');
-      expect(parsed.mode).toBe('auto-background');
+      const parsed = resultOf(await resultPromise);
+      expect(parsed.status).toBe('timeout');
       expect(parsed.output).toContain('ready');
-      expect(parsed.blockId).toBeUndefined();
-      expect(parsed.hint).toContain('best-effort snapshot');
-    } finally {
-      vi.useRealTimers();
-    }
+    });
+
+    it('auto-backgrounds likely streaming commands when mode=auto is explicit', async () => {
+      const { tools, dataStream } = createHarness('sess-auto-bg');
+      atPrompt(dataStream);
+
+      const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-auto-bg', command: 'pnpm dev', mode: 'auto', timeoutMs: 120000 });
+      await tick();
+      emitBytes(dataStream, `${osc633('E;pnpm\\x20dev')}${osc633('C')}`);
+
+      const parsed = resultOf(await resultPromise);
+      expect(parsed.status).toBe('running');
+      expect(parsed.mode).toBe('auto-background');
+    });
+
+    it('ignores a stray D that arrives before its own block starts', async () => {
+      const { tools, dataStream } = createHarness('sess-race');
+      atPrompt(dataStream);
+
+      const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-race', command: 'whoami' });
+      await tick();
+      emitBytes(dataStream, `${osc633('D;7')}${osc633('A')}$ ${osc633('E;whoami')}${osc633('C')}me\n${osc633('D;0')}`);
+
+      const parsed = resultOf(await resultPromise);
+      expect(parsed.exitCode).toBe(0);
+      expect(parsed.output).toBe('me\n');
+    });
   });
 
-  it('mode=foreground still waits for likely streaming commands', async () => {
-    const { tools, dataStream } = createHarness('sess-fg');
-    const run = tools.termlnk_terminal_run;
+  it('wraps multi-line commands even at a hooked prompt', async () => {
+    const { tools, dataStream, writeCalls } = createHarness('sess-multi');
+    atPrompt(dataStream);
 
-    const resultPromise = run.handler({
-      sessionId: 'sess-fg',
-      command: 'tail -f /var/log/foo',
-      mode: 'foreground',
-      timeoutMs: 1000,
+    const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-multi', command: 'cd /tmp\nls' });
+    await tick();
+    expect(writeCalls[0]).toMatch(/^ cd \/tmp\nls\nprintf '\\033\]633;R;tl-[0-9a-f]+;%d\\007' \$\?\r$/);
+
+    // The first line's own C/D block must not end the call.
+    emitBytes(dataStream, `${osc633('E;cd\\x20/tmp')}${osc633('C')}${osc633('D;0')}${osc633('A')}$ ${osc633('E;ls')}${osc633('C')}a\n${osc633('D;0')}`);
+    emitBytes(dataStream, osc633(`R;${runIdOf(writeCalls[0])};0`));
+
+    const parsed = resultOf(await resultPromise);
+    expect(parsed.status).toBe('completed');
+    expect(parsed.shellIntegrated).toBe(false);
+  });
+
+  describe('without a hooked prompt', () => {
+    it('wraps the command and completes on its R marker in a shell without hooks', async () => {
+      const { tools, dataStream, writeCalls } = createHarness('sess-plain');
+      emitBytes(dataStream, 'user@host:~$ ');
+
+      const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-plain', command: 'echo hello', timeoutMs: 120000 });
+      await tick();
+      expect(writeCalls).toHaveLength(1);
+      expect(writeCalls[0]).toMatch(/^ echo hello; printf '\\033\]633;R;tl-[0-9a-f]+;%d\\007' \$\?\r$/);
+      const runId = runIdOf(writeCalls[0]);
+
+      emitBytes(dataStream, `${writeCalls[0].trimEnd()}\r\nhello\r\n${osc633(`R;${runId};0`)}user@host:~$ `);
+
+      const parsed = resultOf(await resultPromise);
+      expect(parsed.status).toBe('completed');
+      expect(parsed.blockId).toBe(runId);
+      expect(parsed.command).toBe('echo hello');
+      expect(parsed.output).toBe('hello\n');
+      expect(parsed.exitCode).toBe(0);
+      expect(parsed.shellIntegrated).toBe(false);
     });
-    await new Promise((r) => setTimeout(r, 0));
 
-    emitBytes(dataStream, `${osc633('A')}${osc633('B')}${osc633('E;tail')}${osc633('C')}line1\n`);
+    it('wraps the command inside a nested shell and leaves the outer block open', async () => {
+      const { tools, dataStream, writeCalls, commandBlockService } = createHarness('sess-nested');
+      atPrompt(dataStream);
+      emitBytes(dataStream, `${osc633('E;sudo\\x20-i')}${osc633('C')}root# `);
 
-    const result = await resultPromise;
-    const parsed = parseResult((result.content[0] as { text: string }).text);
+      const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-nested', command: 'false' });
+      await tick();
+      const runId = runIdOf(writeCalls[0]);
+      emitBytes(dataStream, `\r\n${osc633(`R;${runId};1`)}root# `);
 
-    expect(parsed.status).toBe('timeout');
-    expect(parsed.output).toContain('line1');
+      const parsed = resultOf(await resultPromise);
+      expect(parsed.status).toBe('completed');
+      expect(parsed.exitCode).toBe(1);
+      expect(commandBlockService.getPendingSnapshot('sess-nested')).not.toBeNull();
+    });
+
+    it('returns a pollable run id in background mode', async () => {
+      const { tools, dataStream, writeCalls } = createHarness('sess-wbg');
+
+      const parsed = resultOf(await tools.termlnk_terminal_run.handler({ sessionId: 'sess-wbg', command: 'tail -f x', waitForExit: false }));
+      const runId = runIdOf(writeCalls[0]);
+      expect(parsed.status).toBe('running');
+      expect(parsed.blockId).toBe(runId);
+      expect(parsed.shellIntegrated).toBe(false);
+
+      emitBytes(dataStream, 'echo\r\nline1\r\n');
+      const poll = resultOf(await tools.termlnk_terminal_poll_block.handler({ sessionId: 'sess-wbg', blockId: runId, maxWaitMs: 100 }));
+      expect(poll.status).toBe('running');
+      expect(poll.output).toBe('line1\n');
+
+      emitBytes(dataStream, osc633(`R;${runId};130`));
+      const done = resultOf(await tools.termlnk_terminal_poll_block.handler({ sessionId: 'sess-wbg', blockId: runId }));
+      expect(done.status).toBe('completed');
+      expect(done.exitCode).toBe(130);
+    });
+  });
+
+  it('stops waiting when the call is aborted', async () => {
+    const { tools, dataStream } = createHarness('sess-abort');
+    atPrompt(dataStream);
+    const controller = new AbortController();
+
+    const resultPromise = tools.termlnk_terminal_run.handler({ sessionId: 'sess-abort', command: 'sleep 60', timeoutMs: 120000 }, { signal: controller.signal });
+    await tick();
+    emitBytes(dataStream, `${osc633('E;sleep\\x2060')}${osc633('C')}`);
+    controller.abort();
+
+    const parsed = resultOf(await resultPromise);
+    expect(parsed.status).toBe('cancelled');
     expect(parsed.blockId).toBeTruthy();
+  });
+
+  it('does not write anything when already aborted', async () => {
+    const { tools, writeCalls } = createHarness('sess-pre-abort');
+    const controller = new AbortController();
+    controller.abort();
+
+    const result = await tools.termlnk_terminal_run.handler({ sessionId: 'sess-pre-abort', command: 'ls' }, { signal: controller.signal });
+    expect(result.isError).toBe(true);
+    expect(writeCalls).toEqual([]);
   });
 });
 
@@ -333,77 +389,41 @@ describe('termlnk_terminal_list_blocks / read_block / poll_block', () => {
   it('list_blocks returns metadata only, read_block returns full output, poll_block finds running blocks', async () => {
     const { tools, dataStream } = createHarness('sess-list');
     const run = tools.termlnk_terminal_run;
-    const listBlocks = tools.termlnk_terminal_list_blocks;
-    const readBlock = tools.termlnk_terminal_read_block;
-    const pollBlock = tools.termlnk_terminal_poll_block;
 
-    // First command: finishes immediately
+    atPrompt(dataStream);
     const p1 = run.handler({ sessionId: 'sess-list', command: 'pwd', timeoutMs: 1000 });
-    await new Promise((r) => setTimeout(r, 0));
-    emitBytes(dataStream, `${osc633('A')}${osc633('B')}${osc633('E;pwd')}${osc633('C')}/home/user\n${osc633('D;0')}`);
+    await tick();
+    emitBytes(dataStream, `${osc633('E;pwd')}${osc633('C')}/home/user\n${osc633('D;0')}`);
     await p1;
 
-    // list_blocks
-    const listResult = await listBlocks.handler({ sessionId: 'sess-list' });
-    const list = parseResult((listResult.content[0] as { text: string }).text) as {
+    const list = resultOf(await tools.termlnk_terminal_list_blocks.handler({ sessionId: 'sess-list' })) as {
       blocks: Array<{ command: string; exitCode: number; outputPreview: string }>;
       totalFinished: number;
     };
     expect(list.totalFinished).toBe(1);
-    expect(list.blocks).toHaveLength(1);
     expect(list.blocks[0].command).toBe('pwd');
     expect(list.blocks[0].exitCode).toBe(0);
     expect(list.blocks[0].outputPreview).toBe('/home/user');
 
-    // read_block by seq
-    const readResult = await readBlock.handler({ sessionId: 'sess-list', seq: 1 });
-    const read = parseResult((readResult.content[0] as { text: string }).text) as {
-      output: string;
-      command: string;
-    };
+    const read = resultOf(await tools.termlnk_terminal_read_block.handler({ sessionId: 'sess-list', seq: 1 }));
     expect(read.command).toBe('pwd');
     expect(read.output).toBe('/home/user\n');
 
-    // Second command: still running — poll_block should return isRunning
-    const runningPromise = run.handler({
-      sessionId: 'sess-list',
-      command: 'tail -f x',
-      waitForExit: false,
-    });
-    await new Promise((r) => setTimeout(r, 0));
-    emitBytes(dataStream, `${osc633('A')}${osc633('B')}${osc633('E;tail')}${osc633('C')}line1\n`);
-    const runningResult = await runningPromise;
-    const running = parseResult((runningResult.content[0] as { text: string }).text) as { blockId: string };
+    atPrompt(dataStream);
+    const runningPromise = run.handler({ sessionId: 'sess-list', command: 'tail -f x', waitForExit: false });
+    await tick();
+    emitBytes(dataStream, `${osc633('E;tail')}${osc633('C')}line1\n`);
+    const running = resultOf(await runningPromise) as { blockId: string };
 
     emitBytes(dataStream, 'line2\n');
-
-    const pollResult = await pollBlock.handler({
-      sessionId: 'sess-list',
-      blockId: running.blockId,
-      maxWaitMs: 150,
-    });
-    const poll = parseResult((pollResult.content[0] as { text: string }).text) as {
-      isRunning: boolean;
-      output: string;
-      status: string;
-    };
+    const poll = resultOf(await tools.termlnk_terminal_poll_block.handler({ sessionId: 'sess-list', blockId: running.blockId, maxWaitMs: 150 }));
     expect(poll.status).toBe('running');
     expect(poll.isRunning).toBe(true);
     expect(poll.output).toContain('line1');
     expect(poll.output).toContain('line2');
 
-    // Now finish it — poll_block should pick up the completion
     emitBytes(dataStream, osc633('D;0'));
-    const pollAfter = await pollBlock.handler({
-      sessionId: 'sess-list',
-      blockId: running.blockId,
-      maxWaitMs: 500,
-    });
-    const done = parseResult((pollAfter.content[0] as { text: string }).text) as {
-      status: string;
-      exitCode: number;
-      isRunning: boolean;
-    };
+    const done = resultOf(await tools.termlnk_terminal_poll_block.handler({ sessionId: 'sess-list', blockId: running.blockId, maxWaitMs: 500 }));
     expect(done.status).toBe('completed');
     expect(done.exitCode).toBe(0);
     expect(done.isRunning).toBe(false);

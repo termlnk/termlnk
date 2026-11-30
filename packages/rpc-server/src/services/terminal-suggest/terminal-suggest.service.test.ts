@@ -19,7 +19,7 @@ import type { ITerminalCommand } from '@termlnk/terminal';
 import type { ICommandBlockService } from '../shell-integration/command-block.service';
 import { AGENT_PLUGIN_CONFIG_KEY } from '@termlnk/agent';
 import { Subject } from 'rxjs';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TerminalSuggestService } from './terminal-suggest.service';
 
@@ -40,7 +40,6 @@ class FakeCommandBlockService implements ICommandBlockService {
   blockFinished$ = new Subject<ITerminalCommand>();
   blockStarted$ = new Subject<IBlockStartedEvent>();
   query$ = new Subject<INaturalLanguageQueryEvent>();
-  promptReached$ = new Subject<{ sessionId: string }>();
   envChanged$ = new Subject<{ sessionId: string; env: { remoteOS: string; remoteShell: string; remoteDistro: string } }>();
   cwdChanged$ = new Subject<{ sessionId: string; cwd: string }>();
   private _cwd = new Map<string, string>();
@@ -77,6 +76,16 @@ class FakeCommandBlockService implements ICommandBlockService {
     return arr && arr.length > 0 ? arr[arr.length - 1] : null;
   }
 
+  getRunningSnapshot(): null {
+    return null;
+  }
+
+  isAtPrompt(): boolean {
+    return false;
+  }
+
+  beginRun(): void {}
+
   getBlockById(): ITerminalCommand | null {
     return null;
   }
@@ -95,14 +104,6 @@ class FakeCommandBlockService implements ICommandBlockService {
 
   isAttached(): boolean {
     return false;
-  }
-
-  getOsc633EventCount(): number {
-    return 0;
-  }
-
-  getFlowState(): null {
-    return null;
   }
 }
 
@@ -149,8 +150,6 @@ class FakeLLMProviderService {
   completeSimple = (...args: unknown[]) => completeSimpleMock(...args);
   streamSimple = vi.fn();
 
-  // Other methods on ILLMProviderService — service does not call them.
-  // Cast in setup as any to satisfy the DI typing.
   readonly providers$ = new Subject<unknown>();
   readonly activeModelId$ = new Subject<unknown>();
   readonly activeModel$ = new Subject<unknown>();
@@ -159,7 +158,6 @@ class FakeLLMProviderService {
 
 class FakeSSHSessionService {
   write = vi.fn().mockResolvedValue(undefined);
-  // unused in tests
   createSession = vi.fn();
   closeSession = vi.fn();
   retrySession = vi.fn();
@@ -206,6 +204,10 @@ class FakeLogService {
   info = vi.fn();
   warn = vi.fn();
   error = vi.fn();
+}
+
+function makeBlock(block: Pick<ITerminalCommand, 'id' | 'sessionId' | 'command' | 'output' | 'exitCode' | 'cwd'>): ITerminalCommand {
+  return { ...block, startLine: null, endLine: null, timestamp: { start: 0, end: 0 }, duration: 0 };
 }
 
 function makeAssistantMessage(text: string): AssistantMessage {
@@ -256,7 +258,6 @@ function setup(): ITestEnv {
     },
   });
 
-  // Build with positional ctor — DI decorators are inert in tests.
   const service = new TerminalSuggestService(
     block as unknown as ICommandBlockService,
     llm as unknown as ConstructorParameters<typeof TerminalSuggestService>[1],
@@ -279,10 +280,6 @@ function setup(): ITestEnv {
 describe('TerminalSuggestService', () => {
   beforeEach(() => {
     completeSimpleMock.mockReset();
-  });
-
-  afterEach(() => {
-    // Each test should dispose its service; left here as a safety net.
   });
 
   it('NL2Cmd: writes Ctrl+U + sanitized command to PTY for local sessions', async () => {
@@ -370,22 +367,17 @@ describe('TerminalSuggestService', () => {
       makeAssistantMessage('{"summary":"correct typo","command":"git status"}')
     );
 
-    env.block.blockFinished$.next({
+    env.block.blockFinished$.next(makeBlock({
       id: 'b1',
       sessionId: 's5',
       command: 'git stuts',
       output: 'git: stuts is not a git command',
       exitCode: 1,
       cwd: '/tmp',
-      startLine: null,
-      endLine: null,
-      timestamp: { start: 0, end: 0 },
-      duration: 0,
-    });
+    }));
     await flushAsync();
 
-    // Error-fix path: never injects directly; only emits a notice (suggestion
-    // with injected:false) and forces a fresh prompt by writing \n to PTY.
+    // Error fixes are never injected; the \n only forces a fresh prompt.
     expect(env.pty.write).toHaveBeenCalledTimes(1);
     expect(env.pty.write).toHaveBeenCalledWith('s5', '\n');
     expect(env.suggestions[0]).toMatchObject({
@@ -405,21 +397,16 @@ describe('TerminalSuggestService', () => {
       makeAssistantMessage('{"summary":"add missing arg","command":"ls -la"}')
     );
 
-    env.block.blockFinished$.next({
+    env.block.blockFinished$.next(makeBlock({
       id: 'b1',
       sessionId: 'apply1',
       command: 'ls -lawhat',
       output: 'invalid option',
       exitCode: 2,
       cwd: '/',
-      startLine: null,
-      endLine: null,
-      timestamp: { start: 0, end: 0 },
-      duration: 0,
-    });
+    }));
     await flushAsync();
 
-    // \n was written for the prompt-push; clear and run apply.
     env.pty.write.mockClear();
 
     const applied = env.service.applyLastErrorFix('apply1');
@@ -438,18 +425,14 @@ describe('TerminalSuggestService', () => {
       makeAssistantMessage('{"summary":"force reset","command":"git reset --hard HEAD"}')
     );
 
-    env.block.blockFinished$.next({
+    env.block.blockFinished$.next(makeBlock({
       id: 'b1',
       sessionId: 'apply2',
       command: 'git resert',
       output: 'unknown',
       exitCode: 1,
       cwd: '/',
-      startLine: null,
-      endLine: null,
-      timestamp: { start: 0, end: 0 },
-      duration: 0,
-    });
+    }));
     await flushAsync();
 
     env.pty.write.mockClear();
@@ -457,7 +440,6 @@ describe('TerminalSuggestService', () => {
     expect(env.service.applyLastErrorFix('apply2')).toBe(true);
     await flushAsync();
 
-    // Dangerous: \x15 + cmd, NO trailing \n. User must press Enter.
     expect(env.pty.write).toHaveBeenCalledWith('apply2', '\x15git reset --hard HEAD');
     env.service.dispose();
   });
@@ -476,30 +458,22 @@ describe('TerminalSuggestService', () => {
     const env = setup();
     env.notify.sessionCreated$.next({ sessionId: 's6', type: 'local' });
 
-    env.block.blockFinished$.next({
+    env.block.blockFinished$.next(makeBlock({
       id: 'b1',
       sessionId: 's6',
       command: 'sleep 100',
       output: '',
       exitCode: 130,
       cwd: '/',
-      startLine: null,
-      endLine: null,
-      timestamp: { start: 0, end: 0 },
-      duration: 0,
-    });
-    env.block.blockFinished$.next({
+    }));
+    env.block.blockFinished$.next(makeBlock({
       id: 'b2',
       sessionId: 's6',
       command: 'wait',
       output: '',
       exitCode: 143,
       cwd: '/',
-      startLine: null,
-      endLine: null,
-      timestamp: { start: 0, end: 0 },
-      duration: 0,
-    });
+    }));
     await flushAsync();
 
     expect(completeSimpleMock).not.toHaveBeenCalled();
@@ -517,29 +491,22 @@ describe('TerminalSuggestService', () => {
       () => new Promise<AssistantMessage>((res) => { resolveLlm = res; })
     );
 
-    env.block.blockFinished$.next({
+    env.block.blockFinished$.next(makeBlock({
       id: 'b1',
       sessionId: 's7',
       command: 'oops',
       output: 'fail',
       exitCode: 1,
       cwd: '/',
-      startLine: null,
-      endLine: null,
-      timestamp: { start: 0, end: 0 },
-      duration: 0,
-    });
+    }));
     await flushAsync();
 
-    // User started typing a new command — tracker fires blockStarted$
     env.block.blockStarted$.next({ sessionId: 's7', blockId: 'b2' });
 
-    // Now LLM returns
     resolveLlm(makeAssistantMessage('{"summary":"fix","command":"echo fixed"}'));
     await flushAsync();
 
     expect(env.pty.write).not.toHaveBeenCalled();
-    // Suggestion should not be emitted since we bailed before _emitSuggestion
     expect(env.suggestions).toHaveLength(0);
 
     env.service.dispose();
@@ -553,18 +520,14 @@ describe('TerminalSuggestService', () => {
     env.notify.sessionCreated$.next({ sessionId: 's8', type: 'local' });
 
     env.block.query$.next({ sessionId: 's8', query: 'anything', seq: 1, observedAt: Date.now() });
-    env.block.blockFinished$.next({
+    env.block.blockFinished$.next(makeBlock({
       id: 'b1',
       sessionId: 's8',
       command: 'fail',
       output: '',
       exitCode: 1,
       cwd: '/',
-      startLine: null,
-      endLine: null,
-      timestamp: { start: 0, end: 0 },
-      duration: 0,
-    });
+    }));
     await flushAsync();
 
     expect(completeSimpleMock).not.toHaveBeenCalled();
@@ -617,18 +580,14 @@ describe('TerminalSuggestService', () => {
       makeAssistantMessage('{"summary":"no fix available","command":""}')
     );
 
-    env.block.blockFinished$.next({
+    env.block.blockFinished$.next(makeBlock({
       id: 'b1',
       sessionId: 'p2',
       command: 'broken',
       output: '',
       exitCode: 2,
       cwd: '/',
-      startLine: null,
-      endLine: null,
-      timestamp: { start: 0, end: 0 },
-      duration: 0,
-    });
+    }));
     await flushAsync();
 
     const phases = env.phases.filter((p) => p.sessionId === 'p2');
@@ -653,10 +612,8 @@ describe('TerminalSuggestService', () => {
 
     env.block.query$.next({ sessionId: 'p3', query: 'first', seq: 1, observedAt: Date.now() });
     await flushAsync();
-    // Now supersede with a second query before the first resolves.
     env.block.query$.next({ sessionId: 'p3', query: 'second', seq: 2, observedAt: Date.now() });
     await flushAsync();
-    // Drain the (now-aborted) first LLM call.
     resolveFirst(makeAssistantMessage('{"summary":"first","command":"first"}'));
     await flushAsync();
 
@@ -668,9 +625,7 @@ describe('TerminalSuggestService', () => {
     expect(pendingB.phase).toBe('pending');
     expect(cleared1.phase).toBe('cleared');
     expect(cleared2.phase).toBe('cleared');
-    // The two requestIds differ
     expect(pendingA.requestId).not.toBe(pendingB.requestId);
-    // Both cleared events match exactly one of the prior pending events
     const pendingIds = new Set([pendingA.requestId, pendingB.requestId]);
     expect(pendingIds.has(cleared1.requestId)).toBe(true);
     expect(pendingIds.has(cleared2.requestId)).toBe(true);
@@ -694,7 +649,6 @@ describe('TerminalSuggestService', () => {
     expect(env.phases.filter((p) => p.phase === 'pending')).toHaveLength(1);
 
     env.service.cancelInflight('p4');
-    // Drain the aborted LLM (returns null via AbortError catch).
     resolveLlm(makeAssistantMessage('{"summary":"late","command":"late"}'));
     await flushAsync();
 
@@ -706,10 +660,6 @@ describe('TerminalSuggestService', () => {
   });
 });
 
-/**
- * Yield a few microtask + macrotask ticks so that the chain of awaits inside
- * the service's _handleNlQuery / _handleErrorFix completes before assertions.
- */
 async function flushAsync(): Promise<void> {
   for (let i = 0; i < 5; i += 1) {
     await Promise.resolve();

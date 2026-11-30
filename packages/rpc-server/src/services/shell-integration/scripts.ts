@@ -18,23 +18,22 @@
 import { Buffer } from 'node:buffer';
 
 /**
- * Shell integration scripts that emit OSC 633 events matching
- * VS Code's Shell Integration Protocol.
+ * OSC 633 (VS Code Shell Integration Protocol) scripts, shared by the local PTY
+ * (pty/shell-integration.ts) and buildSshBootstrapCommand().
  *
- * These scripts are the single source of truth used by both:
- * - packages/rpc-server/src/services/pty/shell-integration.ts (local PTY),
- *   which writes them to disk and sources them via shell-specific bootstrap
- *   (ZDOTDIR for zsh, --init-command for fish, --rcfile for bash);
- * - buildSshBootstrapCommand() below (SSH), which produces a single sh command
- *   that is executed on the remote via ssh2's exec channel. The command writes
- *   the integration scripts to disk under $XDG_DATA_HOME/termlnk/si and
- *   then `exec`s the user's interactive shell with the hooks wired up.
- *   No bytes are ever written to the remote interactive shell's stdin, so
- *   the injection is invisible — mirroring the local PTY approach.
- *
- * All hooks use the `__termlnk_` prefix and register via `precmd` / `preexec` /
- * `DEBUG trap` to avoid touching the user's `$PS1`. An idempotent guard
- * (`TERMLNK_SHELL_INTEGRATION=1`) prevents double-loading.
+ * Design rules:
+ * - The load guard is a plain shell variable, never exported, so a nested
+ *   shell that sources the script gets its own hooks.
+ * - OSC 633;A is printed from precmd; only OSC 633;B is embedded in PS1, as a
+ *   literal escape. No `$(...)` in prompts: it forks on every prompt and is
+ *   printed verbatim in zsh without `prompt_subst`. B is re-appended whenever
+ *   a theme rebuilds PS1.
+ * - Command lines in OSC 633;E are escaped per the VS Code spec (`\`, `;`,
+ *   whitespace as `\xNN`) and stripped of other control bytes, so a command
+ *   containing BEL/ESC cannot terminate or forge a sequence.
+ * - bash: preexec comes from PS0 (bash >= 4.4), which fires exactly once per
+ *   executed line and never for PROMPT_COMMAND entries. Older bash falls back
+ *   to a DEBUG trap armed by the last PROMPT_COMMAND entry.
  */
 
 /** Custom ZDOTDIR .zshenv that restores user's ZDOTDIR and loads integration via one-time precmd hook. */
@@ -70,15 +69,12 @@ export function getZshEnvBootstrap(): string {
   ].join('\n');
 }
 
-/** Zsh shell integration script that registers OSC 633 hooks. */
 export function getZshIntegrationScript(): string {
   return [
     '# Termlnk Terminal - Zsh Shell Integration (OSC 633)',
-    '# Prevent double loading',
-    'if [[ -n "${TERMLNK_SHELL_INTEGRATION}" ]]; then',
-    '  return',
-    'fi',
-    'export TERMLNK_SHELL_INTEGRATION=1',
+    '[[ -o interactive ]] || return 0',
+    '(( ${+__termlnk_si_loaded} )) && return 0',
+    'typeset -g __termlnk_si_loaded=1',
     '',
     // Cache remote env once so precmd does not fork on every prompt.
     // `. /etc/os-release` runs in a subshell — it does not leak vars.
@@ -90,59 +86,52 @@ export function getZshIntegrationScript(): string {
     '  __termlnk_distro=""',
     'fi',
     '',
-    "__termlnk_prompt_start() { printf '\\e]633;A\\a'; }",
-    "__termlnk_prompt_end() { printf '\\e]633;B\\a'; }",
+    'typeset -gi __termlnk_executing=0',
+    '',
+    '# OSC 633;E payload per the VS Code spec; result in $REPLY (no subshell).',
+    '__termlnk_escape() {',
+    '  emulate -L zsh',
+    "  local v=$1 bs='\\'",
+    '  v=${v//$bs/$bs$bs}',
+    "  v=${v//;/'\\x3b'}",
+    "  v=${v// /'\\x20'}",
+    "  v=${v//$'\\n'/'\\x0a'}",
+    "  v=${v//$'\\t'/'\\x09'}",
+    '  REPLY=${v//[[:cntrl:]]/}',
+    '}',
     '',
     '__termlnk_preexec() {',
-    "  printf '\\e]633;C\\a'",
-    "  printf '\\e]633;E;%s\\a' \"${1// /\\\\x20}\"",
+    '  emulate -L zsh',
+    '  __termlnk_escape "$1"',
+    "  print -rn -- $'\\e]633;C\\a\\e]633;E;'\"$REPLY\"$'\\a'",
+    '  __termlnk_executing=1',
     '}',
     '',
     '__termlnk_precmd() {',
-    '  local e=$?',
-    "  printf '\\e]633;D;%d\\a' \"$e\"",
-    "  printf '\\e]633;P;Cwd=%s\\a' \"$PWD\"",
-    "  printf '\\e]633;P;RemoteOS=%s\\a' \"$__termlnk_os\"",
-    "  printf '\\e]633;P;RemoteShell=%s\\a' \"$__termlnk_shell\"",
-    "  printf '\\e]633;P;RemoteDistro=%s\\a' \"$__termlnk_distro\"",
+    '  local -i s=$?',
+    '  emulate -L zsh',
+    '  # D only closes a command that actually ran (not the first prompt or an empty Enter).',
+    '  if (( __termlnk_executing )); then',
+    "    print -rn -- $'\\e]633;D;'\"$s\"$'\\a'",
+    '    __termlnk_executing=0',
+    '  fi',
+    "  print -rn -- $'\\e]633;P;Cwd='\"${PWD//[[:cntrl:]]/}\"$'\\a\\e]633;P;RemoteOS='\"$__termlnk_os\"$'\\a\\e]633;P;RemoteShell='\"$__termlnk_shell\"$'\\a\\e]633;P;RemoteDistro='\"$__termlnk_distro\"$'\\a\\e]633;A\\a'",
+    '  # Themes (p10k, ...) may rebuild PS1 each prompt; re-append B when it is gone.',
+    "  if [[ -o prompt_percent && $PS1 != *$'\\e]633;B'* ]]; then",
+    '    [[ $PS1 == *[^%]% || $PS1 == % ]] && PS1=$PS1%',
+    "    PS1=$PS1$'%{\\e]633;B\\a%}'",
+    '  fi',
     '}',
     '',
     'autoload -Uz add-zsh-hook',
     'add-zsh-hook preexec __termlnk_preexec',
     'add-zsh-hook precmd __termlnk_precmd',
     '',
-    "if [[ \"$PS1\" != *'633;A'* ]]; then",
-    "  PS1='%{$(__termlnk_prompt_start)%}'\"$PS1\"'%{$(__termlnk_prompt_end)%}'",
-    'fi',
-    '',
-    // ----------------------------------------------------------------------
-    // Natural-language query interception (`# <query>` → OSC 633;Q;<base64>).
-    //
-    // Zsh treats `#` as a comment so the query never reaches the shell as a
-    // real command. We wrap `accept-line` instead. Registration is deferred
-    // to the first prompt so it runs AFTER plugins like zsh-autosuggestions
-    // have set up their own wrappers.
-    //
-    // BUFFER is intentionally NOT cleared after dispatch:
-    //   - The user's `# query` text stays visible while the host calls the
-    //     LLM, which gives the renderer-side spinner a stable column to
-    //     paint at and lets the user re-read what they asked.
-    //   - When the suggestion arrives, the host writes `\x15<command>` to
-    //     PTY stdin; `\x15` (Ctrl+U) tells ZLE to kill the line, which
-    //     replaces BUFFER cleanly.
-    //   - `__termlnk_nl_waiting` blocks duplicate dispatch when the user
-    //     mashes Enter; it auto-resets after 30 s (LLM stuck) or on the
-    //     next precmd (shell finished a real command, anything inflight
-    //     no longer matters). User typing other characters also clears it,
-    //     so the next Enter goes through .accept-line normally.
-    //
-    // For non-`#` lines we delegate to the builtin `.accept-line`. Any prior
-    // accept-line wrapper (e.g. zsh-autosuggestions cleanup) is bypassed —
-    // autosuggestions still tracks state via its zle-line-init and
-    // zle-line-finish hooks, which are unaffected.
-    //
-    // Disabled by exporting TERMLNK_NL_DISABLE=1 in user rc.
-    // ----------------------------------------------------------------------
+    // `# <query>` → OSC 633;Q;<base64> via an accept-line wrapper, registered on the
+    // first prompt so it runs after plugins like zsh-autosuggestions.
+    // BUFFER is not cleared: the host later writes `\x15<command>` and Ctrl+U replaces it.
+    // `__termlnk_nl_waiting` blocks duplicate dispatch; it resets after 30 s, on the
+    // next precmd, or when the user types.
     '__termlnk_nl_emit() {',
     '  local q="$1"',
     '  if (( $+commands[base64] )); then',
@@ -210,15 +199,12 @@ export function getZshIntegrationScript(): string {
   ].join('\n');
 }
 
-/** Bash shell integration script that registers OSC 633 hooks. */
 export function getBashIntegrationScript(): string {
   return [
     '# Termlnk Terminal - Bash Shell Integration (OSC 633)',
-    '# Prevent double loading',
-    'if [ -n "${TERMLNK_SHELL_INTEGRATION:-}" ]; then',
-    '  return 2>/dev/null || true',
-    'fi',
-    'export TERMLNK_SHELL_INTEGRATION=1',
+    '[[ $- == *i* ]] || return 0',
+    '[[ -z "${__termlnk_si_loaded:-}" ]] || return 0',
+    '__termlnk_si_loaded=1',
     '',
     // Cache remote env once so precmd does not fork on every prompt.
     '__termlnk_os="$(uname -s 2>/dev/null)"',
@@ -229,55 +215,98 @@ export function getBashIntegrationScript(): string {
     '  __termlnk_distro=""',
     'fi',
     '',
-    "__termlnk_prompt_start() { printf '\\e]633;A\\a'; }",
-    "__termlnk_prompt_end() { printf '\\e]633;B\\a'; }",
-    '',
-    '__termlnk_preexec() {',
-    "  printf '\\e]633;C\\a'",
+    // Quoted replacements stay literal under bash 5.2 `patsub_replacement`.
+    '# OSC 633;E payload per the VS Code spec; result in __termlnk_reply (no subshell).',
+    '__termlnk_escape() {',
+    "  local v=\"$1\" bs='\\'",
+    '  v=${v//"$bs"/"$bs$bs"}',
+    "  v=${v//;/'\\x3b'}",
+    "  v=${v// /'\\x20'}",
+    "  v=${v//$'\\n'/'\\x0a'}",
+    "  v=${v//$'\\t'/'\\x09'}",
+    '  __termlnk_reply=${v//[[:cntrl:]]/}',
     '}',
     '',
-    '__termlnk_precmd() {',
-    '  local e=$?',
-    "  printf '\\e]633;D;%d\\a' \"$e\"",
-    "  printf '\\e]633;P;Cwd=%s\\a' \"$PWD\"",
-    "  printf '\\e]633;P;RemoteOS=%s\\a' \"$__termlnk_os\"",
-    "  printf '\\e]633;P;RemoteShell=%s\\a' \"$__termlnk_shell\"",
-    "  printf '\\e]633;P;RemoteDistro=%s\\a' \"$__termlnk_distro\"",
+    '__termlnk_command_start() {',
+    '  __termlnk_escape "$1"',
+    "  builtin printf '\\e]633;C\\a\\e]633;E;%s\\a' \"$__termlnk_reply\"",
     '}',
     '',
-    '__termlnk_debug_trap() {',
-    "  if [ \"$BASH_COMMAND\" != '__termlnk_precmd' ] && [ \"$BASH_COMMAND\" != '__termlnk_prompt_start' ] && [ \"$BASH_COMMAND\" != '__termlnk_prompt_end' ]; then",
-    '    __termlnk_preexec',
-    "    printf '\\e]633;E;%s\\a' \"$BASH_COMMAND\"",
+    '__termlnk_restore_status() { return \"$1\"; }',
+    '',
+    '__termlnk_prompt_hook() {',
+    '  local s="${__termlnk_status:-$?}"',
+    '  unset __termlnk_status',
+    '  # Skip D before the first prompt; a D after an empty Enter has no open',
+    '  # block and is ignored by the tracker.',
+    '  if [[ -n "${__termlnk_prompted:-}" ]]; then',
+    "    builtin printf '\\e]633;D;%d\\a' \"$s\"",
+    '  fi',
+    '  __termlnk_prompted=1',
+    "  builtin printf '\\e]633;P;Cwd=%s\\a\\e]633;P;RemoteOS=%s\\a\\e]633;P;RemoteShell=%s\\a\\e]633;P;RemoteDistro=%s\\a\\e]633;A\\a' \\",
+    '    "${PWD//[[:cntrl:]]/}" "$__termlnk_os" "$__termlnk_shell" "$__termlnk_distro"',
+    "  [[ $PS1 == *'633;B'* ]] || PS1=\"$PS1\"'\\[\\e]633;B\\a\\]'",
+    '  if [[ -n "${__termlnk_use_ps0:-}" ]]; then',
+    '    __termlnk_histcmd=$HISTCMD',
+    "    [[ $PS0 == *__termlnk_ps0_hook* ]] || PS0+='$(__termlnk_ps0_hook)'",
+    '  else',
+    '    __termlnk_armed=1',
     '  fi',
     '}',
     '',
-    'if [[ -n "${BASH_VERSION:-}" ]]; then',
-    '  if [[ -z "${PROMPT_COMMAND:-}" ]]; then',
-    "    PROMPT_COMMAND='__termlnk_precmd'",
-    '  elif [[ "$PROMPT_COMMAND" != *__termlnk_precmd* ]]; then',
-    '    PROMPT_COMMAND="__termlnk_precmd;${PROMPT_COMMAND}"',
-    '  fi',
-    "  if [[ \"$PS1\" != *'633;A'* ]]; then",
-    // \[ \] marks the OSC-emitting $(...) as zero-width; without this, bash
-    // miscounts prompt columns and readline drifts out of sync with xterm.
-    "    PS1='\\[$(__termlnk_prompt_start)\\]'\"$PS1\"'\\[$(__termlnk_prompt_end)\\]'",
-    '  fi',
+    'if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) )); then',
+    '  __termlnk_use_ps0=1',
+    '  # Runs in the PS0 command substitution, once per executed line (never for',
+    '  # an empty line or PROMPT_COMMAND). Its output is part of PS0 itself.',
+    '  __termlnk_ps0_hook() {',
+    '    local cmd=""',
+    '    # bash 5+: HISTCMD only advances when the line was saved, so an unsaved',
+    '    # line (HISTCONTROL=ignorespace, history off) is not mislabelled with',
+    '    # the previous entry. bash 4.4 does not keep HISTCMD current here.',
+    '    if (( BASH_VERSINFO[0] < 5 || HISTCMD != __termlnk_histcmd )); then',
+    '      cmd=$(HISTTIMEFORMAT= builtin history 1)',
+    '      cmd="${cmd#*[[:digit:]][* ] }"',
+    '    fi',
+    '    __termlnk_command_start "$cmd"',
+    '  }',
+    'else',
+    '  # bash < 4.4 has no PS0. The trap is armed by our hook, which runs last in',
+    '  # PROMPT_COMMAND, so the next command it sees is the one the user typed.',
+    '  __termlnk_debug_trap() {',
+    '    [[ -n "${__termlnk_armed:-}" ]] || return 0',
+    '    [[ $BASH_COMMAND == __termlnk_* ]] && return 0',
+    '    __termlnk_armed=""',
+    '    __termlnk_command_start "$BASH_COMMAND"',
+    '  }',
     "  trap '__termlnk_debug_trap' DEBUG",
+    'fi',
+    '',
+    '# Append the hook so it runs after the user\'s PROMPT_COMMAND, preserving its',
+    '# type. Array entries (bash >= 5.1) each see the original $?; a scalar needs',
+    '# the status captured up front and restored for the user\'s commands.',
+    'if [[ "${PROMPT_COMMAND[*]:-}" != *__termlnk_prompt_hook* ]]; then',
+    '  if [[ -z "${PROMPT_COMMAND[*]:-}" ]]; then',
+    '    PROMPT_COMMAND="__termlnk_prompt_hook"',
+    '  elif [[ $(builtin declare -p PROMPT_COMMAND 2>/dev/null) == "declare -a"* ]]; then',
+    '    PROMPT_COMMAND+=("__termlnk_prompt_hook")',
+    '  else',
+    // Disarming first keeps the bash < 4.4 DEBUG trap from treating the user's
+    // PROMPT_COMMAND entries as a typed command after an empty Enter.
+    "    PROMPT_COMMAND='__termlnk_status=$? __termlnk_armed=; __termlnk_restore_status \"$__termlnk_status\"; '\"$PROMPT_COMMAND\"",
+    "    [[ $PROMPT_COMMAND =~ (\\;[[:space:]]*|$'\\n')$ ]] || PROMPT_COMMAND+=';'",
+    "    PROMPT_COMMAND+=' __termlnk_prompt_hook'",
+    '  fi',
     'fi',
     '',
   ].join('\n');
 }
 
-/** Fish shell integration script that registers OSC 633 hooks. */
 export function getFishIntegrationScript(): string {
   return [
     '# Termlnk Terminal - Fish Shell Integration (OSC 633)',
-    '# Prevent double loading',
-    'if test -n "$TERMLNK_SHELL_INTEGRATION"',
-    '  exit 0',
-    'end',
-    'set -gx TERMLNK_SHELL_INTEGRATION 1',
+    'status is-interactive; or exit 0',
+    'set -q __termlnk_si_loaded; and exit 0',
+    'set -g __termlnk_si_loaded 1',
     '',
     '# Cache remote env once so postexec does not fork on every prompt.',
     '# `sh -c` is needed because fish has no `.` builtin for /etc/os-release.',
@@ -293,14 +322,24 @@ export function getFishIntegrationScript(): string {
     "  printf '\\e]633;B\\a'",
     'end',
     '',
+    '# OSC 633;E payload per the VS Code spec (fish string ops are line-based).',
+    'function __termlnk_escape',
+    '  set -l lines (string split \\n -- "$argv")',
+    "  set lines (string replace -a -- '\\\\' '\\\\\\\\' $lines)",
+    "  set lines (string replace -a -- ';' '\\\\x3b' $lines)",
+    "  set lines (string replace -a -- ' ' '\\\\x20' $lines)",
+    "  set lines (string replace -a -- \\t '\\\\x09' $lines)",
+    "  set lines (string replace -a -r -- '[[:cntrl:]]' '' $lines)",
+    "  string join -- '\\\\x0a' $lines",
+    'end',
+    '',
     'function __termlnk_preexec --on-event fish_preexec',
-    "  printf '\\e]633;C\\a'",
-    "  printf '\\e]633;E;%s\\a' (string escape --style=url -- $argv)",
+    "  printf '\\e]633;C\\a\\e]633;E;%s\\a' (__termlnk_escape $argv)",
     'end',
     '',
     'function __termlnk_postexec --on-event fish_postexec',
     "  printf '\\e]633;D;%d\\a' $status",
-    "  printf '\\e]633;P;Cwd=%s\\a' $PWD",
+    "  printf '\\e]633;P;Cwd=%s\\a' (string replace -a -r -- '[[:cntrl:]]' '' $PWD)",
     "  printf '\\e]633;P;RemoteOS=%s\\a' $__termlnk_os",
     "  printf '\\e]633;P;RemoteShell=%s\\a' $__termlnk_shell",
     "  printf '\\e]633;P;RemoteDistro=%s\\a' $__termlnk_distro",
@@ -381,7 +420,6 @@ export function getFishIntegrationScript(): string {
 
 export type SupportedRemoteShell = 'bash' | 'zsh' | 'fish';
 
-/** Get the integration script body for a supported shell, or null. */
 export function getIntegrationScriptForShell(shell: string): string | null {
   switch (shell) {
     case 'bash':
@@ -395,14 +433,7 @@ export function getIntegrationScriptForShell(shell: string): string | null {
   }
 }
 
-/**
- * Bash rcfile used when launching bash over SSH with `--rcfile`. `--rcfile`
- * turns bash into an interactive NON-login shell, so the rcfile manually
- * reproduces the profile-loading bash would normally do for an SSH login
- * shell (sourcing /etc/profile + $HOME/.bash_profile / .bash_login / .profile,
- * plus the interactive bashrc chain). Follows VS Code's integrated-terminal
- * approach.
- */
+/** `--rcfile` makes bash a non-login shell, so this reproduces the SSH login profile chain. */
 export function getBashSshRcFile(): string {
   return [
     '# Termlnk Terminal - Bash shell integration rcfile (SSH bootstrap)',
@@ -422,29 +453,8 @@ export function getBashSshRcFile(): string {
   ].join('\n');
 }
 
-/**
- * Build the single-line sh command to run on the remote via ssh2 exec channel.
- * The command writes the integration scripts to disk under
- * $XDG_DATA_HOME/termlnk/si and then `exec`s the user's interactive shell with
- * hooks wired up — no bytes are written to the shell's stdin, so the injection
- * is invisible.
- *
- * The outer wrapper is `sh -c 'eval "$(printf %s <b64> | base64 -d)"'`. Using
- * `sh -c` (rather than piping the script into sh's stdin) is CRITICAL: when
- * the inner script `exec`s the user's interactive shell, the new shell
- * inherits sh's stdin — if we used a pipeline, that stdin would be a
- * drained/closed pipe rather than the session PTY, causing the interactive
- * shell to read EOF and exit immediately (observed as the terminal
- * "disappearing" right after connect). With `sh -c`, sh's stdin stays the
- * PTY that ssh2 allocated via pty-req, so the user's shell reads from the
- * real terminal as expected.
- */
 export interface ISshBootstrapOptions {
-  /**
-   * Terminal identity env vars (TERM_PROGRAM and friends) to export on the
-   * remote before `exec`ing the user's shell. Note TERM is never among them —
-   * overriding it would break remotes whose terminfo lacks that entry.
-   */
+  /** Never includes TERM: overriding it breaks remotes whose terminfo lacks that entry. */
   identityEnv?: Record<string, string>;
 }
 
@@ -491,8 +501,6 @@ export function buildSshBootstrapCommand(options: ISshBootstrapOptions = {}): st
     `__tlk_w "$dir/zdotdir/.zshenv" '${zshenv}'`,
     `__tlk_w "$dir/zdotdir/integration.zsh" '${zshScript}'`,
     `__tlk_w "$dir/fish.fish" '${fishScript}'`,
-    '# Remote tmux: enable passthrough so OSC 633 reaches the terminal',
-    'if [ -n "$TMUX" ]; then tmux set-option -g allow-passthrough on 2>/dev/null || true; fi',
     '__tlk_shell="${SHELL:-/bin/sh}"',
     'case "$__tlk_shell" in',
     '  */bash|bash) exec "$__tlk_shell" --rcfile "$dir/bashrc" -i ;;',
@@ -507,10 +515,9 @@ export function buildSshBootstrapCommand(options: ISshBootstrapOptions = {}): st
   ].join('\n');
 
   const outer = b64(inner);
-  // The base64 alphabet is [A-Za-z0-9+/=] — no quote or whitespace characters
-  // — so embedding it as a bare arg to printf is safe under any POSIX shell.
-  // The outer single-quoted string is the sh script; it does not contain any
-  // single quotes itself, so it passes through the user's login shell intact.
+  // `sh -c` rather than a pipe into sh: the exec'd shell inherits sh's stdin, and a
+  // drained pipe would make it read EOF and exit right after connect.
+  // The base64 alphabet has no quotes or whitespace, so it is safe as a bare printf arg.
   return `sh -c 'eval "$(printf %s ${outer} | base64 -d 2>/dev/null || printf %s ${outer} | base64 -D 2>/dev/null)"'`;
 }
 

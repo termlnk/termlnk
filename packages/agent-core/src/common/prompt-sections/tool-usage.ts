@@ -19,10 +19,9 @@ export const TOOL_USAGE_SECTION = `# Tool Usage
 1. **Discover sessions**: Call \`termlnk_terminal_list_sessions\` first to see available sessions and their IDs. Never assume a session ID — always discover it. If no session exists, create one with \`termlnk_terminal_create_session\` or \`termlnk_host_connect\`.
 2. **Target the right session**: If multiple sessions exist, confirm with the user which one to use, or select based on context (e.g., the session connected to the relevant host).
 3. **Execute**: Use \`termlnk_terminal_run\` to run the command. Do not append a trailing newline or carriage return — the tool submits the command automatically.
-4. **Verify**: Read the structured result returned by \`termlnk_terminal_run\`. If the command returns \`status="running"\` or \`status="timeout"\`, keep the returned \`blockId\` and call \`termlnk_terminal_poll_block\` to check progress. Use \`termlnk_terminal_read_block\` when output is truncated or you need a completed block again. Adjust \`timeoutMs\` based on the command type:
-   - Fast commands (ls, cat, pwd): 1000–2000 ms
-   - Medium commands (git, npm run): 3000–5000 ms
-   - Slow commands (apt install, build, network operations): 5000–10000 ms
+4. **Verify**: Read the structured result returned by \`termlnk_terminal_run\`. If the command returns \`status="running"\` or \`status="timeout"\`, keep the returned \`blockId\` and call \`termlnk_terminal_poll_block\` to check progress. Use \`termlnk_terminal_read_block\` when output is truncated or you need a completed block again. The tool returns as soon as the command exits; \`timeoutMs\` is only an upper bound:
+   - Most commands: keep the default (15000 ms)
+   - Slow commands (apt install, builds, large downloads): raise it, up to 120000 ms
    - Streaming or long-running commands (dev servers, watch mode, \`tail -f\`, \`docker logs -f\`, \`journalctl -f\`, \`top\`, unbounded \`ping\`): pass \`mode="background"\` or explicit \`mode="auto"\`, then poll with \`termlnk_terminal_poll_block\` when a \`blockId\` is returned. Do not wait for these commands to exit.
 
 ## Tool selection guide

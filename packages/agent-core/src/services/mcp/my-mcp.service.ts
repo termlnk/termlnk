@@ -99,7 +99,6 @@ export class MyMcpService extends Disposable implements IMyMcpService {
     }
 
     if (this._httpServer) {
-      // Close all sessions
       for (const [sessionId, session] of this._sessions) {
         try {
           await session.server.close();
@@ -109,7 +108,6 @@ export class MyMcpService extends Disposable implements IMyMcpService {
       }
       this._sessions.clear();
 
-      // Close HTTP server
       await new Promise<void>((resolve) => {
         this._httpServer!.close(() => resolve());
       });
@@ -239,7 +237,6 @@ export class MyMcpService extends Disposable implements IMyMcpService {
       },
     });
 
-    // Register current tools on the new session's server
     const currentTools = this._toolRegistryService.getTools();
     this._syncToolsOnServer(server, registeredTools, currentTools);
 
@@ -269,7 +266,6 @@ export class MyMcpService extends Disposable implements IMyMcpService {
       }
     }
 
-    // Register new tools
     for (const tool of tools) {
       if (!currentNames.has(tool.name)) {
         const zodShape = toZodShape(tool.inputSchema);
@@ -279,9 +275,9 @@ export class MyMcpService extends Disposable implements IMyMcpService {
             description: tool.description,
             inputSchema: zodShape,
           },
-          async (args): Promise<CallToolResult> => {
+          async (args, extra): Promise<CallToolResult> => {
             try {
-              return await tool.handler(args as Record<string, unknown>) as CallToolResult;
+              return await tool.handler(args as Record<string, unknown>, { signal: extra.signal }) as CallToolResult;
             } catch (err) {
               const message = err instanceof Error ? err.message : String(err);
               this._logService.error('[MCPServerService]', `Tool "${tool.name}" failed:`, err);

@@ -72,6 +72,16 @@ describe('parseOsc633', () => {
     expect(parseOsc633('Q;@@@not-base64@@@')).toBeNull();
   });
 
+  it('parses R run end with run id and exit code', () => {
+    expect(parseOsc633('R;tl-7f3a9c01;127')).toEqual({ type: 'R', runId: 'tl-7f3a9c01', exitCode: 127 });
+  });
+
+  it('returns null for R without run id or exit code', () => {
+    expect(parseOsc633('R;')).toBeNull();
+    expect(parseOsc633('R;tl-1;')).toBeNull();
+    expect(parseOsc633('R;tl-1;abc')).toBeNull();
+  });
+
   it('returns null for unknown event types', () => {
     expect(parseOsc633('Z;something')).toBeNull();
   });

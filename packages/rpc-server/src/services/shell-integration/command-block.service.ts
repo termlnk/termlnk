@@ -16,7 +16,7 @@
 import type { ITerminalCommand } from '@termlnk/terminal';
 import type { Buffer } from 'node:buffer';
 import type { Observable, Subscription } from 'rxjs';
-import type { FlowState, IBlockStartedEvent, ICwdChangedEvent, INaturalLanguageQueryEvent, IPendingBlockSnapshot, IRawRemoteEnv, IRawRemoteEnvChange } from './command-block-tracker';
+import type { IBlockStartedEvent, ICwdChangedEvent, INaturalLanguageQueryEvent, IPendingBlockSnapshot, IRawRemoteEnv, IRawRemoteEnvChange } from './command-block-tracker';
 import { createIdentifier, Disposable, ILogService } from '@termlnk/core';
 import { Subject } from 'rxjs';
 import { CommandBlockTracker } from './command-block-tracker';
@@ -24,66 +24,47 @@ import { CommandBlockTracker } from './command-block-tracker';
 export interface IAttachSessionOptions {
   /** Override per-command output byte cap. Defaults to 512KB. */
   maxOutputBytes?: number;
-  /** If true, retain raw (ANSI-preserved) output on the emitted block. */
   keepRawOutput?: boolean;
 }
 
 export interface ICommandBlockService {
-  /** Emits every completed command block, tagged with its sessionId. */
   readonly blockFinished$: Observable<ITerminalCommand>;
-  /** Emits {sessionId, blockId} as soon as a new pending block is created. */
   readonly blockStarted$: Observable<IBlockStartedEvent>;
-  /**
-   * Emits each natural-language query intercepted by the shell (OSC 633;Q).
-   * Carries the decoded UTF-8 query plus a per-session monotonic seq.
-   */
+  /** Natural-language queries intercepted by the shell (OSC 633;Q). */
   readonly query$: Observable<INaturalLanguageQueryEvent>;
-  /** Emits when the shell reaches a prompt (OSC 633;A or B). */
-  readonly promptReached$: Observable<{ sessionId: string }>;
-  /**
-   * Emits when a session's working directory actually changes. Lets renderers
-   * react to `cd` instead of polling getCurrentCwd on a timer.
-   */
+  /** Emits only when a session's working directory actually changes. */
   readonly cwdChanged$: Observable<ICwdChangedEvent>;
-  /**
-   * Attach a command block tracker to a terminal session's raw data stream.
-   * Safe to call multiple times for the same sessionId — subsequent calls are
-   * ignored (the first attach wins).
-   */
+  /** Subsequent calls for the same sessionId are ignored (the first attach wins). */
   attachSession(
     sessionId: string,
     data$: Observable<Buffer | Uint8Array | string>,
     options?: IAttachSessionOptions
   ): void;
-  /** Detach and clean up the tracker for a session. */
   detachSession(sessionId: string): void;
-  /** Get all finished blocks for a session in insertion order. */
   getBlocks(sessionId: string): ITerminalCommand[];
-  /** Get the most recently finished block for a session, or null. */
   getLastBlock(sessionId: string): ITerminalCommand | null;
-  /**
-   * Look up a block by id. Checks finished blocks first, then falls back to
-   * the in-progress pending block if its id matches.
-   */
+  /** Checks finished blocks first, then the in-progress pending block. */
   getBlockById(sessionId: string, blockId: string): ITerminalCommand | null;
-  /** Snapshot of the current pending (in-progress) block, or null. */
   getPendingSnapshot(sessionId: string): IPendingBlockSnapshot | null;
-  /** Get the current reported CWD for a session (empty string if unknown). */
-  getCurrentCwd(sessionId: string): string;
-  /** Latest raw OSC 633;P env for a session. Empty fields when never reported. */
-  getRawEnv(sessionId: string): IRawRemoteEnv;
-  /** Fires whenever any remote env field changes. */
-  readonly envChanged$: Observable<IRawRemoteEnvChange>;
-  /** Whether a tracker is attached for a given session. */
-  isAttached(sessionId: string): boolean;
+  /** Snapshot of an unfinished block or wrapped run by id, or null. */
+  getRunningSnapshot(sessionId: string, blockId: string): IPendingBlockSnapshot | null;
   /**
-   * Number of OSC 633 events observed for a session so far.
-   * > 0 means shell integration is (at least partly) active; 0 means the
-   * remote shell never emitted an OSC 633 event (injection didn't take).
+   * Whether the session's shell has reported a prompt through its hooks with no
+   * command open, so a command written now produces its own C/D block.
    */
-  getOsc633EventCount(sessionId: string): number;
-  /** Current flow state of the command block tracker for a session. */
-  getFlowState(sessionId: string): FlowState | null;
+  isAtPrompt(sessionId: string): boolean;
+  /**
+   * Track a command the caller is about to write wrapped with an OSC 633;R
+   * marker. It finishes on blockFinished$ with id = runId. Requires an
+   * attached session.
+   */
+  beginRun(sessionId: string, runId: string, command: string): void;
+  /** Empty string if unknown. */
+  getCurrentCwd(sessionId: string): string;
+  /** Latest raw OSC 633;P env; empty fields when never reported. */
+  getRawEnv(sessionId: string): IRawRemoteEnv;
+  readonly envChanged$: Observable<IRawRemoteEnvChange>;
+  isAttached(sessionId: string): boolean;
 }
 
 export const ICommandBlockService = createIdentifier<ICommandBlockService>('rpc-server.command-block.service');
@@ -93,7 +74,6 @@ interface ISessionEntry {
   dataSub: Subscription;
   blockSub: Subscription;
   startedSub: Subscription;
-  promptSub: Subscription;
   querySub: Subscription;
   envSub: Subscription;
   cwdSub: Subscription;
@@ -110,9 +90,6 @@ export class CommandBlockService extends Disposable implements ICommandBlockServ
 
   private readonly _query$ = new Subject<INaturalLanguageQueryEvent>();
   readonly query$: Observable<INaturalLanguageQueryEvent> = this._query$.asObservable();
-
-  private readonly _promptReached$ = new Subject<{ sessionId: string }>();
-  readonly promptReached$: Observable<{ sessionId: string }> = this._promptReached$.asObservable();
 
   private readonly _envChanged$ = new Subject<IRawRemoteEnvChange>();
   readonly envChanged$: Observable<IRawRemoteEnvChange> = this._envChanged$.asObservable();
@@ -167,10 +144,6 @@ export class CommandBlockService extends Disposable implements ICommandBlockServ
       this._blockStarted$.next(event);
     });
 
-    const promptSub = tracker.promptReached$.subscribe((event) => {
-      this._promptReached$.next(event);
-    });
-
     const querySub = tracker.query$.subscribe((event) => {
       this._query$.next(event);
     });
@@ -183,7 +156,7 @@ export class CommandBlockService extends Disposable implements ICommandBlockServ
       this._cwdChanged$.next(event);
     });
 
-    this._sessions.set(sessionId, { tracker, dataSub, blockSub, startedSub, promptSub, querySub, envSub, cwdSub });
+    this._sessions.set(sessionId, { tracker, dataSub, blockSub, startedSub, querySub, envSub, cwdSub });
   }
 
   detachSession(sessionId: string): void {
@@ -194,7 +167,6 @@ export class CommandBlockService extends Disposable implements ICommandBlockServ
     entry.dataSub.unsubscribe();
     entry.blockSub.unsubscribe();
     entry.startedSub.unsubscribe();
-    entry.promptSub.unsubscribe();
     entry.querySub.unsubscribe();
     entry.envSub.unsubscribe();
     entry.cwdSub.unsubscribe();
@@ -218,6 +190,22 @@ export class CommandBlockService extends Disposable implements ICommandBlockServ
     return this._sessions.get(sessionId)?.tracker.snapshotPending() ?? null;
   }
 
+  getRunningSnapshot(sessionId: string, blockId: string): IPendingBlockSnapshot | null {
+    return this._sessions.get(sessionId)?.tracker.snapshotRunning(blockId) ?? null;
+  }
+
+  isAtPrompt(sessionId: string): boolean {
+    return this._sessions.get(sessionId)?.tracker.isAtPrompt() ?? false;
+  }
+
+  beginRun(sessionId: string, runId: string, command: string): void {
+    const tracker = this._sessions.get(sessionId)?.tracker;
+    if (!tracker) {
+      throw new Error(`Session "${sessionId}" has no command block tracker attached.`);
+    }
+    tracker.beginRun(runId, command);
+  }
+
   getCurrentCwd(sessionId: string): string {
     return this._sessions.get(sessionId)?.tracker.currentCwd ?? '';
   }
@@ -231,14 +219,6 @@ export class CommandBlockService extends Disposable implements ICommandBlockServ
     return this._sessions.has(sessionId);
   }
 
-  getOsc633EventCount(sessionId: string): number {
-    return this._sessions.get(sessionId)?.tracker.osc633EventCount ?? 0;
-  }
-
-  getFlowState(sessionId: string): FlowState | null {
-    return this._sessions.get(sessionId)?.tracker.flowState ?? null;
-  }
-
   override dispose(): void {
     for (const sessionId of Array.from(this._sessions.keys())) {
       this.detachSession(sessionId);
@@ -246,7 +226,6 @@ export class CommandBlockService extends Disposable implements ICommandBlockServ
     this._sessions.clear();
     this._blockFinished$.complete();
     this._blockStarted$.complete();
-    this._promptReached$.complete();
     this._query$.complete();
     this._envChanged$.complete();
     super.dispose();

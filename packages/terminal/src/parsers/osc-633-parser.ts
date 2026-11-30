@@ -16,71 +16,63 @@
 import type { ITerminalCommand } from '../models/shell-integration';
 
 /**
- * OSC 633 event types.
- *
  * A/B/C/D/E/P are defined by VS Code's shell integration spec.
- * Q is a Termlnk-private extension used to carry natural-language queries
- * intercepted by the shell before execution (e.g. zsh `accept-line` widget
- * captures `# <query>` and emits OSC 633;Q;<base64>).
+ * Q and R are Termlnk-private extensions:
+ * - Q carries natural-language queries intercepted by the shell before
+ *   execution (e.g. zsh `accept-line` widget captures `# <query>` and emits
+ *   OSC 633;Q;<base64>).
+ * - R marks the end of a command the agent wrapped itself
+ *   (`<cmd>; printf '\033]633;R;<runId>;%d\007' $?`). It works in shells
+ *   without our hooks and never touches the A–E block of an outer shell.
  */
-export type Osc633EventType = 'A' | 'B' | 'C' | 'D' | 'E' | 'P' | 'Q';
+export type Osc633EventType = 'A' | 'B' | 'C' | 'D' | 'E' | 'P' | 'Q' | 'R';
 
-/** Base interface for all OSC 633 events */
 export interface IOsc633Event {
-  /**
-   * Event type:
-   * A=PromptStart, B=PromptEnd, C=CommandStart, D=CommandEnd,
-   * E=CommandLine, P=Property, Q=NaturalLanguageQuery (Termlnk private)
-   */
   type: Osc633EventType;
 }
 
-/** Prompt start event */
 export interface IPromptStartEvent extends IOsc633Event {
   type: 'A';
 }
 
-/** Prompt end event */
 export interface IPromptEndEvent extends IOsc633Event {
   type: 'B';
 }
 
-/** Command start event */
 export interface ICommandStartEvent extends IOsc633Event {
   type: 'C';
 }
 
-/** Command end event */
 export interface ICommandEndEvent extends IOsc633Event {
   type: 'D';
   exitCode: number;
   command: ITerminalCommand | null;
 }
 
-/** Command line event */
 export interface ICommandLineEvent extends IOsc633Event {
   type: 'E';
   commandLine: string;
 }
 
-/** Property event */
 export interface IPropertyEvent extends IOsc633Event {
   type: 'P';
   key: string;
   value: string;
 }
 
-/**
- * Natural-language query event (Termlnk private extension).
- * Payload format: `Q;<base64>` where the decoded payload is a UTF-8 query string
- * captured by the shell's accept-line interception (e.g. user typed `# list big files`).
- */
+/** Payload format: `Q;<base64>`, decoded as a UTF-8 query string. */
 export interface INaturalLanguageQueryEvent extends IOsc633Event {
   type: 'Q';
   query: string;
 }
 
-/** Union type of all OSC 633 events */
+/** Payload format: `R;<runId>;<exitCode>`. */
+export interface IRunEndEvent extends IOsc633Event {
+  type: 'R';
+  runId: string;
+  exitCode: number;
+}
+
 export type Osc633Event =
   | IPromptStartEvent
   | IPromptEndEvent
@@ -88,13 +80,9 @@ export type Osc633Event =
   | ICommandEndEvent
   | ICommandLineEvent
   | IPropertyEvent
-  | INaturalLanguageQueryEvent;
+  | INaturalLanguageQueryEvent
+  | IRunEndEvent;
 
-/**
- * Parse OSC 633 data string into a structured event.
- * @param data - The raw OSC 633 data (e.g., "A;" or "D;0")
- * @returns The parsed event, or null if the data is invalid
- */
 export function parseOsc633(data: string): Osc633Event | null {
   const [type, ...args] = data.split(';');
 
@@ -144,16 +132,22 @@ export function parseOsc633(data: string): Osc633Event | null {
       return { type: 'Q', query };
     }
 
+    case 'R': {
+      const [runId, code] = args;
+      const exitCode = Number.parseInt(code ?? '', 10);
+      if (!runId || !Number.isFinite(exitCode)) {
+        return null;
+      }
+      return { type: 'R', runId, exitCode };
+    }
+
     default: {
       return null;
     }
   }
 }
 
-/**
- * Decode a base64-encoded UTF-8 string. Returns null on malformed input.
- * Works in both Node and browser-like environments without a Buffer dep.
- */
+/** Avoids Buffer so it works in both Node and browser environments. */
 function decodeBase64Utf8(encoded: string): string | null {
   try {
     const binary = atob(encoded);

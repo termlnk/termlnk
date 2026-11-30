@@ -25,6 +25,10 @@ function osc633(data: string): string {
   return `${ESC}]633;${data}${BEL}`;
 }
 
+function b64(text: string): string {
+  return Buffer.from(text, 'utf8').toString('base64');
+}
+
 function captureBlocks(tracker: CommandBlockTracker): ITerminalCommand[] {
   const blocks: ITerminalCommand[] = [];
   tracker.blockFinished$.subscribe((block) => blocks.push(block));
@@ -192,7 +196,7 @@ describe('CommandBlockTracker', () => {
 
     expect(tracker.currentRemoteOS).toBe('Darwin');
     expect(tracker.currentRemoteDistro).toBe('');
-    // Initial blank distro → blank distro should not re-fire; only the OS change above did.
+    // Blank → blank is not a change.
     expect(envEvents).toHaveLength(1);
   });
 
@@ -213,21 +217,6 @@ describe('CommandBlockTracker', () => {
 
     expect(blocks.map((b) => b.seq)).toEqual([1, 2, 3]);
     expect(blocks.map((b) => b.command)).toEqual(['cmd0', 'cmd1', 'cmd2']);
-  });
-
-  it('decodes OSC 633;E escaped characters', () => {
-    const tracker = new CommandBlockTracker({ sessionId: 's' });
-    const blocks = captureBlocks(tracker);
-
-    tracker.feed([
-      osc633('A'),
-      osc633('B'),
-      osc633('E;ls\\x20-la\\x20/tmp'),
-      osc633('C'),
-      osc633('D;0'),
-    ].join(''));
-
-    expect(blocks[0].command).toBe('ls -la /tmp');
   });
 
   it('truncates output at the configured byte limit and flags the block', () => {
@@ -294,11 +283,7 @@ describe('CommandBlockTracker', () => {
   });
 
   it('produces a correct output for the real zsh+PTY stream (CRLF lines, C-before-E, ANSI colors)', () => {
-    // This reproduces what the renderer actually sees on macOS/zsh where:
-    // - tty line discipline is onlcr, so every shell \n is delivered as \r\n;
-    // - zsh preexec prints C first, then E (see scripts.ts);
-    // - ls is commonly aliased to add colors, wrapping filenames in CSI SGR;
-    // - A/B may be absent if PS1 wrap was overridden by a theme (e.g. p10k).
+    // A/B may be absent when a theme (e.g. p10k) overrides the PS1 wrap.
     const tracker = new CommandBlockTracker({ sessionId: 'real' });
     const blocks = captureBlocks(tracker);
 
@@ -320,7 +305,6 @@ describe('CommandBlockTracker', () => {
     expect(blocks[0].output).toContain('Applications');
     expect(blocks[0].output).toContain('Downloads');
     expect(blocks[0].output).not.toContain('\x1B');
-    // Line endings must collapse to plain LF — no \r residues left.
     expect(blocks[0].output).not.toContain('\r');
     expect(blocks[0].output.split('\n').filter((l) => l.length > 0)).toHaveLength(3);
   });
@@ -332,7 +316,6 @@ describe('CommandBlockTracker', () => {
       queries.push({ sessionId: event.sessionId, query: event.query, seq: event.seq });
     });
 
-    const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
     tracker.feed(osc633(`Q;${b64('list files larger than 100MB')}`));
     tracker.feed(osc633(`Q;${b64('查找最近 7 天修改过的文件')}`));
 
@@ -347,7 +330,6 @@ describe('CommandBlockTracker', () => {
     const queries: string[] = [];
     tracker.query$.subscribe((event) => queries.push(event.query));
 
-    const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
     tracker.feed(osc633(`Q;${b64('   ')}`));
     tracker.feed(osc633(`Q;${b64('\t\n')}`));
 
@@ -357,7 +339,6 @@ describe('CommandBlockTracker', () => {
   it('Q events do not interfere with command-block flow state', () => {
     const tracker = new CommandBlockTracker({ sessionId: 'sess-mixed' });
     const blocks = captureBlocks(tracker);
-    const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
 
     tracker.feed([
       osc633('A'),
@@ -374,5 +355,118 @@ describe('CommandBlockTracker', () => {
     expect(blocks).toHaveLength(1);
     expect(blocks[0].command).toBe('ls');
     expect(blocks[0].exitCode).toBe(0);
+  });
+
+  it('decodes every hex escape and escaped backslashes in OSC 633;E', () => {
+    const tracker = new CommandBlockTracker({ sessionId: 's' });
+    const blocks = captureBlocks(tracker);
+
+    tracker.feed(`${osc633('A')}${osc633('E;echo\\x20"a\\x3bb\\\\c\\x09d"')}${osc633('C')}${osc633('D;0')}`);
+
+    expect(blocks[0].command).toBe('echo "a;b\\c\td"');
+  });
+
+  describe('isAtPrompt', () => {
+    it('is false before any hook has reported', () => {
+      const tracker = new CommandBlockTracker({ sessionId: 's' });
+      tracker.feed('user@host:~$ ');
+      expect(tracker.isAtPrompt()).toBe(false);
+    });
+
+    it('is true at a hooked prompt and false while a command is open', () => {
+      const tracker = new CommandBlockTracker({ sessionId: 's' });
+      tracker.feed(`${osc633('A')}$ ${osc633('B')}`);
+      expect(tracker.isAtPrompt()).toBe(true);
+
+      tracker.feed(`${osc633('E;sudo\\x20-i')}${osc633('C')}`);
+      expect(tracker.isAtPrompt()).toBe(false);
+
+      // Nested shell without hooks prints its own prompt: still not at *our* prompt.
+      tracker.feed('root@host:~# ');
+      expect(tracker.isAtPrompt()).toBe(false);
+
+      tracker.feed(`${osc633('D;0')}${osc633('A')}$ `);
+      expect(tracker.isAtPrompt()).toBe(true);
+    });
+  });
+
+  describe('wrapped runs (OSC 633;R)', () => {
+    const RUN = 'tl-0123456789ab';
+
+    it('completes on its marker without any other hook, stripping the echoed line', () => {
+      const tracker = new CommandBlockTracker({ sessionId: 's' });
+      const blocks = captureBlocks(tracker);
+
+      tracker.beginRun(RUN, 'echo hi');
+      tracker.feed(` echo hi; printf '\\033]633;R;${RUN};%d\\007' $?\r\nhi\r\n${osc633(`R;${RUN};0`)}user@host:~$ `);
+
+      expect(blocks).toHaveLength(1);
+      expect(blocks[0].id).toBe(RUN);
+      expect(blocks[0].command).toBe('echo hi');
+      expect(blocks[0].output).toBe('hi\n');
+      expect(blocks[0].exitCode).toBe(0);
+      expect(blocks[0].shellIntegrated).toBe(false);
+    });
+
+    it('exposes a running snapshot without the echo', () => {
+      const tracker = new CommandBlockTracker({ sessionId: 's' });
+      tracker.beginRun(RUN, 'tail -f x');
+      tracker.feed(' tail -f x; printf ...\r\nline1\r\n');
+
+      expect(tracker.snapshotRunning(RUN)?.output).toBe('line1\n');
+      expect(tracker.snapshotRunning('tl-ffffffffffff')).toBeNull();
+    });
+
+    it('completes inside a nested shell while the outer block stays open', () => {
+      const tracker = new CommandBlockTracker({ sessionId: 's' });
+      const blocks = captureBlocks(tracker);
+
+      tracker.feed(`${osc633('A')}$ ${osc633('B')}${osc633('E;sudo\\x20-i')}${osc633('C')}root# `);
+      const outer = tracker.snapshotPending();
+
+      tracker.beginRun(RUN, 'id -u');
+      tracker.feed(` id -u; printf ...\r\n0\r\n${osc633(`R;${RUN};0`)}root# `);
+
+      expect(blocks.map((b) => b.id)).toEqual([RUN]);
+      expect(blocks[0].output).toBe('0\n');
+      expect(tracker.snapshotPending()?.blockId).toBe(outer?.blockId);
+    });
+
+    it('drops the duplicate C/D block a hooked shell reports for the wrapped line', () => {
+      const tracker = new CommandBlockTracker({ sessionId: 's' });
+      const blocks = captureBlocks(tracker);
+
+      tracker.beginRun(RUN, 'ls');
+      tracker.feed([
+        ` ls; printf '\\033]633;R;${RUN};%d\\007' $?\r\n`,
+        osc633(`E;ls\\x3b\\x20printf\\x20'\\\\033]633\\x3bR\\x3b${RUN}\\x3b%d\\\\007'\\x20$?`),
+        osc633('C'),
+        'a\r\n',
+        osc633(`R;${RUN};0`),
+        osc633('D;0'),
+      ].join(''));
+
+      expect(blocks.map((b) => b.id)).toEqual([RUN]);
+    });
+
+    it('ignores markers for unknown runs and rejects malformed run ids', () => {
+      const tracker = new CommandBlockTracker({ sessionId: 's' });
+      const blocks = captureBlocks(tracker);
+
+      tracker.feed(osc633('R;tl-aaaaaaaaaaaa;0'));
+      expect(blocks).toHaveLength(0);
+      expect(() => tracker.beginRun('rm -rf', 'x')).toThrow();
+    });
+
+    it('evicts the oldest unfinished run beyond the cap', () => {
+      const tracker = new CommandBlockTracker({ sessionId: 's' });
+      const ids = Array.from({ length: 17 }, (_, i) => `tl-${i.toString(16).padStart(12, '0')}`);
+      for (const id of ids) {
+        tracker.beginRun(id, 'x');
+      }
+
+      expect(tracker.snapshotRunning(ids[0])).toBeNull();
+      expect(tracker.snapshotRunning(ids[16])).not.toBeNull();
+    });
   });
 });

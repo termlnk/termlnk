@@ -46,35 +46,30 @@ export interface IAgentToolResult {
   isError?: boolean;
 }
 
+export interface IAgentToolCallContext {
+  /** Aborted when the caller cancels the tool call; long waits should stop. */
+  signal?: AbortSignal;
+}
+
 export interface IAgentTool {
   name: string;
-  /** Human-readable display label for UI. Falls back to name if not set. */
+  /** Falls back to name if not set. */
   label?: string;
   description: string;
   inputSchema: IAgentToolInputSchema;
-  handler: (args: Record<string, unknown>) => Promise<IAgentToolResult>;
+  handler: (args: Record<string, unknown>, context?: IAgentToolCallContext) => Promise<IAgentToolResult>;
 
-  /** Tool category for UI grouping. */
   category?: AgentToolCategory;
-  /** Tool only reads state, never modifies it. Used for permission classification. */
+  /** Used for permission classification. */
   isReadOnly?: boolean;
-  /** Tool can cause irreversible changes. Used for safety warnings. */
+  /** Used for safety warnings. */
   isDestructive?: boolean;
-  /** Maximum characters in tool result. Results exceeding this are truncated. */
   maxResultChars?: number;
-  /**
-   * Hide from user-facing tool selectors. The tool is still available to the LLM,
-   * but does not appear in the chat tool picker. Use for internal/protocol tools
-   * (e.g. widget renderer) that the user should not toggle.
-   */
+  /** Hidden from the chat tool picker but still available to the LLM (internal/protocol tools). */
   hidden?: boolean;
   /**
-   * Optional hook to compute per-call metadata (e.g. SSH session type) for the
-   * permission system. Called at execute time with the tool args. Returns a
-   * partial IGuardMetadata which the wrap layer merges into its base metadata.
-   *
-   * Defined as a loose record return rather than IGuardMetadata to avoid a
-   * circular type dependency between models/tool and services/agent-tool-permission.
+   * Computes per-call permission metadata, merged into the base IGuardMetadata.
+   * Loose return type avoids a circular dependency on services/agent-tool-permission.
    */
   resolveMetadata?: (args: Record<string, unknown>) => Record<string, unknown> | undefined;
 }

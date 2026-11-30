@@ -20,33 +20,17 @@ import type { IPTYSessionService, ITerminalCommand } from '@termlnk/terminal';
 import type { Buffer as NodeBuffer } from 'node:buffer';
 import type { Observable } from 'rxjs';
 import type { ICommandBlockService } from '../services/shell-integration/command-block.service';
+import { randomBytes } from 'node:crypto';
 import { PTYSessionStatus } from '@termlnk/terminal';
-import { filter, firstValueFrom, take, timeout } from 'rxjs';
-import { stripAnsi } from '../common/ansi-strip';
-import { OutputBufferManager } from '../common/output-buffer';
+import { concat, filter, firstValueFrom, fromEvent, map, merge, NEVER, of, ReplaySubject, switchMap, take, timeout, timer } from 'rxjs';
 
 export type TerminalRunMode = 'auto' | 'foreground' | 'background';
 
 export const BLOCK_START_TIMEOUT_MS = 5000;
-export const PROMPT_WAIT_TIMEOUT_MS = 3000;
-export const RECOVERY_PROMPT_TIMEOUT_MS = 5000;
-export const MAX_RECOVERY_ATTEMPTS = 2;
 
 export interface IRunModeResolution {
   mode: TerminalRunMode;
   explicitMode: boolean;
-}
-
-export interface IHeuristicResultOptions {
-  status: string;
-  sessionId: string;
-  command: string;
-  rawOutput: string;
-  outputPreviewLines: number;
-  timeoutMs: number;
-  commandBlockService: ICommandBlockService;
-  hint: string;
-  mode?: string;
 }
 
 export interface ITerminalToolDeps {
@@ -54,14 +38,10 @@ export interface ITerminalToolDeps {
   logService: ILogService;
   ptySessionService?: IPTYSessionService;
   commandBlockService?: ICommandBlockService;
-  /** Optional shared output buffer. If omitted a fresh instance is created and disposed with the tools. */
-  outputBuffers?: OutputBufferManager;
 }
 
 export function registerTerminalTools(deps: ITerminalToolDeps, toolRegistry: IAgentToolRegistryService): IDisposable[] {
   const { sshToolService, logService, ptySessionService, commandBlockService } = deps;
-  const outputBuffers = deps.outputBuffers ?? new OutputBufferManager();
-  const ownsBuffers = !deps.outputBuffers;
 
   const disposables: IDisposable[] = [];
 
@@ -75,7 +55,7 @@ export function registerTerminalTools(deps: ITerminalToolDeps, toolRegistry: IAg
 
   if (commandBlockService) {
     disposables.push(
-      toolRegistry.registerTool(createRunTool(commandBlockService, sshToolService, logService, outputBuffers, ptySessionService))
+      toolRegistry.registerTool(createRunTool(commandBlockService, sshToolService, logService, ptySessionService))
     );
     disposables.push(
       toolRegistry.registerTool(createListBlocksTool(commandBlockService, logService))
@@ -89,19 +69,11 @@ export function registerTerminalTools(deps: ITerminalToolDeps, toolRegistry: IAg
   }
 
   disposables.push(
-    toolRegistry.registerTool(createCloseSessionTool(sshToolService, logService, outputBuffers, ptySessionService))
+    toolRegistry.registerTool(createCloseSessionTool(sshToolService, logService, ptySessionService))
   );
-
-  if (ownsBuffers) {
-    disposables.push({ dispose: () => outputBuffers.cleanup() });
-  }
 
   return disposables;
 }
-
-// ---------------------------------------------------------------------------
-// Session lifecycle tools
-// ---------------------------------------------------------------------------
 
 function createCreateSessionTool(
   sshToolService: ISSHToolService,
@@ -208,7 +180,6 @@ function createListSessionsTool(sshToolService: ISSHToolService, logService: ILo
 function createCloseSessionTool(
   sshToolService: ISSHToolService,
   logService: ILogService,
-  outputBuffers: OutputBufferManager,
   ptySessionService?: IPTYSessionService
 ): IAgentTool {
   return {
@@ -234,7 +205,6 @@ function createCloseSessionTool(
         const sshStatus = sshToolService.getSessionStatus(sessionId);
         if (sshStatus !== null) {
           await sshToolService.closeSession(sessionId);
-          outputBuffers.removeBuffer(sessionId);
           return jsonOk({ success: true, sessionId, type: 'ssh' });
         }
 
@@ -242,7 +212,6 @@ function createCloseSessionTool(
           const ptySession = ptySessionService.getSession(sessionId);
           if (ptySession) {
             await ptySessionService.closeSession(sessionId);
-            outputBuffers.removeBuffer(sessionId);
             return jsonOk({ success: true, sessionId, type: 'local' });
           }
         }
@@ -256,54 +225,21 @@ function createCloseSessionTool(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Command-block tools (shell integration via OSC 633)
-// ---------------------------------------------------------------------------
+type IRunEvent = { type: 'started'; blockId: string } | { type: 'finished'; block: ITerminalCommand };
 
-async function attemptBlockRecovery(
-  sessionId: string,
-  commandBlockService: ICommandBlockService,
-  sshToolService: ISSHToolService,
-  logService: ILogService,
-  ptySessionService?: IPTYSessionService
-): Promise<boolean> {
-  for (let attempt = 1; attempt <= MAX_RECOVERY_ATTEMPTS; attempt++) {
-    logService.log('[TerminalTools]', `Session ${sessionId}: sending Ctrl+C to recover shell (attempt ${attempt}/${MAX_RECOVERY_ATTEMPTS}).`);
-
-    // Arm the subscription BEFORE sending Ctrl+C so no prompt event is missed
-    const promptPromise = firstValueFrom(
-      commandBlockService.promptReached$.pipe(
-        filter((e) => e.sessionId === sessionId),
-        take(1),
-        timeout(RECOVERY_PROMPT_TIMEOUT_MS)
-      )
-    ).then(() => true).catch(() => false);
-
-    await writeCommandToSession(sessionId, '\x03', sshToolService, ptySessionService);
-
-    const promptArrived = await promptPromise;
-    if (promptArrived) {
-      logService.log('[TerminalTools]', `Session ${sessionId}: shell prompt recovered after Ctrl+C.`);
-      return true;
-    }
-  }
-  return false;
-}
+type IWaitOutcome<T> = { kind: 'value'; value: T } | { kind: 'timeout' } | { kind: 'aborted' };
 
 function createRunTool(
   commandBlockService: ICommandBlockService,
   sshToolService: ISSHToolService,
   logService: ILogService,
-  outputBuffers: OutputBufferManager,
   ptySessionService?: IPTYSessionService
 ): IAgentTool {
-  const promptCheckedSessions = new Set<string>();
-
   return {
     name: 'termlnk_terminal_run',
     label: 'Run Terminal Command',
     category: 'terminal',
-    description: 'Run a command in a terminal session and return a structured result (exit code, ANSI-stripped output, cwd, duration, blockId). Use mode=auto, mode=background, or waitForExit=false for long-running commands — get a blockId when shell integration can track the command, then poll with termlnk_terminal_poll_block. If outputTruncated is true, fetch more via termlnk_terminal_read_block. For destructive commands (rm -rf, dd, mkfs, DROP TABLE, shutdown, git push --force, ...) confirm with the user first.',
+    description: 'Run a command in a terminal session and return a structured result (exit code, ANSI-stripped output, cwd, duration, blockId). Use mode=auto, mode=background, or waitForExit=false for long-running commands, then poll the returned blockId with termlnk_terminal_poll_block. If outputTruncated is true, fetch more via termlnk_terminal_read_block. For destructive commands (rm -rf, dd, mkfs, DROP TABLE, shutdown, git push --force, ...) confirm with the user first.',
     isDestructive: true,
     inputSchema: {
       type: 'object',
@@ -321,10 +257,7 @@ function createRunTool(
       },
       required: ['sessionId', 'command'],
     },
-    /**
-     * Provides per-call SSH/local hint to the permission system. Approval
-     * itself is handled by the universal wrap layer in agent-core, not here.
-     */
+    /** Approval itself is handled by the agent-core wrap layer, not here. */
     resolveMetadata: (args) => {
       const sessionId = String(args.sessionId ?? '');
       if (!sessionId) {
@@ -333,158 +266,114 @@ function createRunTool(
       const isSSH = sshToolService.getSessionStatus(sessionId) !== null;
       return { terminalSessionType: isSSH ? 'ssh' : 'local' };
     },
-    handler: async (args) => {
+    handler: async (args, context) => {
       try {
         const sessionId = String(args.sessionId ?? '');
         const command = String(args.command ?? '');
         const timeoutMs = Math.min(Math.max(Number(args.timeoutMs) || 15000, 1000), 120000);
         const outputPreviewLines = Math.min(Math.max(Number(args.outputPreviewLines) || 200, 1), 10000);
+        const signal = context?.signal;
 
         if (!sessionId || !command) {
           return jsonError('Both sessionId and command are required.');
+        }
+        if (signal?.aborted) {
+          return jsonError('Cancelled before the command was sent.');
         }
 
         const { mode, explicitMode } = resolveRunMode(args.mode, args.waitForExit);
         const autoBackgrounded = mode === 'auto' && explicitMode && isLikelyStreamingCommand(command);
         const waitForExit = mode === 'foreground' || (mode === 'auto' && !autoBackgrounded);
 
-        let justAttached = false;
         if (!commandBlockService.isAttached(sessionId)) {
-          const sshData$ = sshToolService.getSessionData$(sessionId);
-          if (sshData$) {
-            commandBlockService.attachSession(sessionId, sshData$);
-            justAttached = true;
+          const data$ = resolveDataStream(sessionId, sshToolService, ptySessionService);
+          if (!data$) {
+            return jsonError(`Session "${sessionId}" not found.`);
           }
+          commandBlockService.attachSession(sessionId, data$);
         }
 
-        // Arm heuristic buffer in parallel for fallback when shell integration is inactive.
-        const heuristicData$ = resolveHeuristicDataStream(sessionId, sshToolService, ptySessionService);
-        if (heuristicData$) {
-          outputBuffers.ensureBuffering(sessionId, heuristicData$);
+        // Decided before writing, never by waiting: a shell whose hooks report
+        // an idle prompt produces its own C/D block for a single-line command.
+        // Anything else (no hooks, a nested shell under an open block, a
+        // command still running, several lines that would each get a block)
+        // gets an explicit end marker bound to this call.
+        const body = command.replace(/[\r\n]+$/, '');
+        const shellIntegrated = !body.includes('\n') && commandBlockService.isAtPrompt(sessionId);
+        const runId = shellIntegrated ? null : createRunId();
+        if (runId) {
+          commandBlockService.beginRun(sessionId, runId, command);
         }
+        const text = runId ? buildWrappedCommand(body, runId) : body;
 
-        // Wait for shell prompt readiness on sessions we just attached for the
-        // first time. Only runs once per session — prevents 14s blocking on
-        // sessions that never produce OSC 633 events.
-        if (justAttached && !promptCheckedSessions.has(sessionId) && commandBlockService.getOsc633EventCount(sessionId) === 0) {
-          promptCheckedSessions.add(sessionId);
+        const events$ = new ReplaySubject<IRunEvent>();
+        const subscription = trackBlock$(commandBlockService, sessionId, runId).subscribe(events$);
+        let blockId = runId;
+        subscription.add(events$.subscribe((event) => {
+          if (event.type === 'started') {
+            blockId = event.blockId;
+          }
+        }));
 
-          const flowState = commandBlockService.getFlowState(sessionId);
-          if (flowState !== 'at-prompt' && flowState !== 'after-prompt-end') {
-            const promptReady = await firstValueFrom(
-              commandBlockService.promptReached$.pipe(
-                filter((e) => e.sessionId === sessionId),
-                take(1),
-                timeout(PROMPT_WAIT_TIMEOUT_MS)
-              )
-            ).then(() => true).catch(() => false);
+        try {
+          const writeResult = await writeCommandToSession(sessionId, `${text}\r`, sshToolService, ptySessionService);
+          if (!writeResult.ok) {
+            return jsonError(writeResult.error);
+          }
 
-            if (!promptReady) {
-              logService.log('[TerminalTools]', `Session ${sessionId}: no shell prompt within ${PROMPT_WAIT_TIMEOUT_MS}ms, attempting recovery.`);
-              await attemptBlockRecovery(sessionId, commandBlockService, sshToolService, logService, ptySessionService);
+          const runMode = autoBackgrounded ? 'auto-background' : mode;
+          const notStarted = (): IAgentToolResult => jsonOk({
+            status: 'timeout',
+            sessionId,
+            command,
+            shellIntegrated,
+            hint: 'The shell reported an idle prompt but never started the command. It may be waiting for input (password prompt, pager, TUI). Inspect the terminal, or write "\\u0003" to interrupt.',
+          });
+
+          if (!waitForExit) {
+            const started = await waitFor(events$, (e) => e.type === 'started', BLOCK_START_TIMEOUT_MS, signal);
+            if (started.kind === 'aborted') {
+              return cancelledResult(sessionId, command, blockId);
             }
-          }
-        }
-
-        const finishedPromise = firstValueFrom(
-          commandBlockService.blockFinished$.pipe(
-            filter((b) => b.sessionId === sessionId),
-            take(1),
-            timeout(timeoutMs)
-          )
-        );
-
-        const startedPromise = !waitForExit
-          ? firstValueFrom(
-            commandBlockService.blockStarted$.pipe(
-              filter((e) => e.sessionId === sessionId),
-              take(1),
-              timeout(BLOCK_START_TIMEOUT_MS)
-            )
-          ).then((e) => e.blockId)
-          : null;
-
-        finishedPromise.catch(() => {});
-        startedPromise?.catch(() => {});
-
-        const commandWithEnter = command.endsWith('\r') || command.endsWith('\n')
-          ? command
-          : `${command}\r`;
-
-        const writeResult = await writeCommandToSession(sessionId, commandWithEnter, sshToolService, ptySessionService);
-        if (!writeResult.ok) {
-          return jsonError(writeResult.error);
-        }
-
-        if (!waitForExit && startedPromise) {
-          try {
-            const blockId = await startedPromise;
+            if (started.kind === 'timeout' || !blockId) {
+              return notStarted();
+            }
             return jsonOk({
               status: 'running',
               blockId,
               sessionId,
               command,
-              mode: autoBackgrounded ? 'auto-background' : 'background',
+              mode: runMode,
+              shellIntegrated,
               hint: `Command started in background. Poll with termlnk_terminal_poll_block (blockId=${blockId}).`,
             });
-          } catch {
-            if (heuristicData$) {
-              const remainingTimeoutMs = Math.max(0, timeoutMs - BLOCK_START_TIMEOUT_MS);
-              const rawOutput = await outputBuffers.drainBuffer(sessionId, heuristicData$, remainingTimeoutMs);
-              return formatHeuristicResult({
-                status: 'heuristic_timeout',
-                sessionId,
-                command,
-                mode: autoBackgrounded ? 'auto-background' : 'background',
-                rawOutput,
-                outputPreviewLines,
-                timeoutMs,
-                commandBlockService,
-                hint: 'No OSC 633 command block was emitted for this background command. Returned a best-effort snapshot; poll_block cannot track it.',
-              });
-            }
-
-            return jsonError('Command did not emit an OSC 633 start event within 5s. Shell integration may be inactive on this session.');
-          }
-        }
-
-        try {
-          const block = await finishedPromise;
-          return formatBlockResult(block, outputPreviewLines, false);
-        } catch {
-          const pending = commandBlockService.getPendingSnapshot(sessionId);
-          if (pending) {
-            return jsonOk({
-              status: 'timeout',
-              blockId: pending.blockId,
-              sessionId,
-              command: pending.command,
-              output: truncateToLines(pending.output, outputPreviewLines).text,
-              outputTotalBytes: pending.outputTotalBytes,
-              outputTruncated: true,
-              hint: `Not finished after ${timeoutMs}ms. Poll with termlnk_terminal_poll_block (blockId=${pending.blockId}) or send Ctrl-C by writing "\\u0003" to interrupt.`,
-            });
           }
 
-          if (heuristicData$) {
-            const rawOutput = await outputBuffers.drainBuffer(sessionId, heuristicData$, 0);
-            const osc633Events = commandBlockService.getOsc633EventCount(sessionId);
-            const shellIntegrationActive = osc633Events > 0;
-            return formatHeuristicResult({
-              status: 'heuristic_completed',
-              sessionId,
-              command,
-              rawOutput,
-              outputPreviewLines,
-              timeoutMs,
-              commandBlockService,
-              hint: shellIntegrationActive
-                ? `Shell integration produced ${osc633Events} OSC 633 events but no command-end (D) within ${timeoutMs}ms. Returned a best-effort snapshot.`
-                : 'No OSC 633 events observed — shell integration likely did not take effect (unsupported shell, overridden PS1, or script not sourced). Returned a best-effort snapshot.',
-            });
+          const finished = await waitFor(events$, (e) => e.type === 'finished', timeoutMs, signal);
+          if (finished.kind === 'value' && finished.value.type === 'finished') {
+            return formatBlockResult({ ...finished.value.block, command }, outputPreviewLines, false);
           }
-
-          return jsonError(`Command did not complete within ${timeoutMs}ms and no fallback data stream is available.`);
+          if (finished.kind === 'aborted') {
+            return cancelledResult(sessionId, command, blockId);
+          }
+          if (!blockId) {
+            return notStarted();
+          }
+          const running = commandBlockService.getRunningSnapshot(sessionId, blockId);
+          return jsonOk({
+            status: 'timeout',
+            blockId,
+            sessionId,
+            command,
+            shellIntegrated,
+            output: truncateToLines(running?.output ?? '', outputPreviewLines).text,
+            outputTotalBytes: running?.outputTotalBytes ?? 0,
+            outputTruncated: true,
+            hint: `Not finished after ${timeoutMs}ms. Poll with termlnk_terminal_poll_block (blockId=${blockId}) or send Ctrl-C by writing "\\u0003" to interrupt.`,
+          });
+        } finally {
+          subscription.unsubscribe();
+          events$.complete();
         }
       } catch (err) {
         logService.error('[TerminalTools]', 'run failed:', err);
@@ -683,8 +572,7 @@ function createPollBlockTool(
           return formatBlockResult(finishedBlock, outputPreviewLines, true);
         }
 
-        const pending = commandBlockService.getPendingSnapshot(sessionId);
-        if (!pending || pending.blockId !== blockId) {
+        if (!commandBlockService.getRunningSnapshot(sessionId, blockId)) {
           return jsonError(`Block "${blockId}" not found for session "${sessionId}". It may have been evicted or the sessionId is wrong.`);
         }
 
@@ -698,8 +586,8 @@ function createPollBlockTool(
           );
           return formatBlockResult(block, outputPreviewLines, true);
         } catch {
-          const latest = commandBlockService.getPendingSnapshot(sessionId);
-          if (!latest || latest.blockId !== blockId) {
+          const latest = commandBlockService.getRunningSnapshot(sessionId, blockId);
+          if (!latest) {
             const finished = commandBlockService.getBlockById(sessionId, blockId);
             if (finished) {
               return formatBlockResult(finished, outputPreviewLines, true);
@@ -725,10 +613,6 @@ function createPollBlockTool(
     },
   };
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function resolveRunMode(mode: unknown, waitForExit: unknown): IRunModeResolution {
   if (mode === 'auto' || mode === 'foreground' || mode === 'background') {
@@ -781,7 +665,7 @@ function isUnboundedPing(command: string): boolean {
   return !/(?:^|\s)-(?:c|n)\s*\d+\b/.test(command);
 }
 
-function resolveHeuristicDataStream(
+function resolveDataStream(
   sessionId: string,
   sshToolService: ISSHToolService,
   ptySessionService?: IPTYSessionService
@@ -790,18 +674,109 @@ function resolveHeuristicDataStream(
   if (sshData$) {
     return sshData$ as Observable<NodeBuffer | Uint8Array | string>;
   }
-  if (ptySessionService) {
-    const ptySession = ptySessionService.getSession(sessionId);
-    if (ptySession) {
-      return ptySession.data$ as unknown as Observable<NodeBuffer | Uint8Array | string>;
-    }
-  }
-  return null;
+  const ptySession = ptySessionService?.getSession(sessionId);
+  return ptySession ? ptySession.data$ as unknown as Observable<NodeBuffer | Uint8Array | string> : null;
 }
 
-function commandEchoPattern(command: string): RegExp {
-  const escaped = command.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
-  return new RegExp(`^\\s*${escaped}\\s*\\n`);
+function createRunId(): string {
+  return `tl-${randomBytes(6).toString('hex')}`;
+}
+
+/**
+ * Wrap a command so it reports its own end: `<command>; printf '\033]633;R;<runId>;%d\007' $?`.
+ * POSIX syntax, so it works in sh/dash/bash/zsh/ksh whether or not our hooks
+ * are loaded. The marker is written as `\033` text, so the terminal echo of
+ * this line can never be mistaken for the marker itself. A leading space keeps
+ * the line out of history where HISTCONTROL=ignorespace (Debian/Ubuntu default).
+ */
+export function buildWrappedCommand(command: string, runId: string): string {
+  const marker = `printf '\\033]633;R;${runId};%d\\007' $?`;
+  const body = command.replace(/[\r\n]+$/, '');
+  if (body.includes('\n')) {
+    // A separate line keeps heredoc terminators and trailing comments intact.
+    return ` ${body}\n${marker}`;
+  }
+  const line = stripTrailingComment(body).replace(/[\s;]+$/, '');
+  if (!line) {
+    return ` ${marker}`;
+  }
+  // `cmd &; next` is a syntax error; a background job is already terminated by `&`.
+  const separator = /(?:^|[^&])&$/.test(line) ? ' ' : '; ';
+  return ` ${line}${separator}${marker}`;
+}
+
+/** Drop an unquoted `# comment` so the appended marker is not commented out. */
+function stripTrailingComment(line: string): string {
+  let quote: '\'' | '"' | null = null;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote === '\'') {
+      if (ch === '\'') {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '\\') {
+      i++;
+      continue;
+    }
+    if (quote === '"') {
+      if (ch === '"') {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '\'' || ch === '"') {
+      quote = ch;
+    } else if (ch === '#' && (i === 0 || /\s/.test(line[i - 1]))) {
+      return line.slice(0, i);
+    }
+  }
+  return line;
+}
+
+/**
+ * Emits `started` then `finished` for one block. With a known id (wrapped run)
+ * `started` is immediate; otherwise the next block the session starts is
+ * ours. The finished subscription is opened synchronously inside `started`,
+ * so a command that starts and ends within one data chunk is not missed.
+ */
+function trackBlock$(service: ICommandBlockService, sessionId: string, knownId: string | null): Observable<IRunEvent> {
+  const blockId$ = knownId
+    ? of(knownId)
+    : service.blockStarted$.pipe(
+      filter((e) => e.sessionId === sessionId),
+      take(1),
+      map((e) => e.blockId)
+    );
+  return blockId$.pipe(
+    switchMap((blockId) => concat(
+      of<IRunEvent>({ type: 'started', blockId }),
+      service.blockFinished$.pipe(
+        filter((b) => b.sessionId === sessionId && b.id === blockId),
+        take(1),
+        map((block): IRunEvent => ({ type: 'finished', block }))
+      )
+    ))
+  );
+}
+
+function waitFor<T>(source$: Observable<T>, predicate: (value: T) => boolean, ms: number, signal?: AbortSignal): Promise<IWaitOutcome<T>> {
+  return firstValueFrom(merge(
+    source$.pipe(filter(predicate), map((value): IWaitOutcome<T> => ({ kind: 'value', value }))),
+    timer(ms).pipe(map((): IWaitOutcome<T> => ({ kind: 'timeout' }))),
+    (signal ? fromEvent(signal, 'abort') : NEVER).pipe(map((): IWaitOutcome<T> => ({ kind: 'aborted' })))
+  ));
+}
+
+function cancelledResult(sessionId: string, command: string, blockId: string | null): IAgentToolResult {
+  return jsonOk({
+    status: 'cancelled',
+    sessionId,
+    command,
+    blockId,
+    hint: 'Stopped waiting. The command may still be running in the terminal.',
+  });
 }
 
 async function writeCommandToSession(
@@ -850,28 +825,6 @@ function formatBlockResult(block: ITerminalCommand, maxPreviewLines: number, fro
     shellIntegrated: block.shellIntegrated ?? true,
     isRunning: fromPoll ? false : undefined,
     ...(wasTruncated ? { truncationHint: hintSuffix } : {}),
-  });
-}
-
-function formatHeuristicResult(options: IHeuristicResultOptions): IAgentToolResult {
-  const clean = stripAnsi(options.rawOutput).replace(commandEchoPattern(options.command), '');
-  const truncated = truncateToLines(clean.trimStart(), options.outputPreviewLines);
-  const osc633Events = options.commandBlockService.getOsc633EventCount(options.sessionId);
-
-  return jsonOk({
-    status: options.status,
-    sessionId: options.sessionId,
-    command: options.command,
-    mode: options.mode,
-    output: truncated.text,
-    outputTotalBytes: options.rawOutput.length,
-    outputTruncated: truncated.truncated,
-    shellIntegrated: false,
-    shellIntegrationActive: osc633Events > 0,
-    osc633EventCount: osc633Events,
-    exitCode: null,
-    durationMs: options.timeoutMs,
-    hint: options.hint,
   });
 }
 

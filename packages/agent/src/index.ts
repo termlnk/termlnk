@@ -37,7 +37,7 @@ export type { IAddSkillRepositoryInput, ISkillRepository, ISkillRepositoryMarket
 export type { IAIAgentState } from './models/state';
 export { DEFAULT_NL_PREFIX_CHAR, DEFAULT_TERMINAL_SUGGEST_CONFIG } from './models/terminal-suggest';
 export type { ITerminalSuggestConfig, ITerminalSuggestion, ITerminalSuggestionPhaseEvent, TerminalSuggestionKind, TerminalSuggestionPhase } from './models/terminal-suggest';
-export type { AgentToolCategory, IAgentTool, IAgentToolContent, IAgentToolInputSchema, IAgentToolResult } from './models/tool';
+export type { AgentToolCategory, IAgentTool, IAgentToolCallContext, IAgentToolContent, IAgentToolInputSchema, IAgentToolResult } from './models/tool';
 export { AGENT_PLUGIN_NAME, AgentPlugin } from './plugin';
 export type { IGuardInput, IGuardMetadata, IGuardResult } from './services/agent-tool-permission.service';
 export { IAgentToolPermissionService } from './services/agent-tool-permission.service';
