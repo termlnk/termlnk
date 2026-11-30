@@ -15,12 +15,15 @@
 
 import { ICommandService, Inject, Injector, RxDisposable } from '@termlnk/core';
 import { connectInjector, FilesIcon, FilesIconKey } from '@termlnk/design';
+import { ISSHService } from '@termlnk/rpc-client';
+import { IPTYService } from '@termlnk/terminal';
 import { BuiltInUIPart, ComponentManagerService, IMenuManagerService, IShortcutService, IUIPartsService, KeyCode, MetaKeys } from '@termlnk/ui';
 import { ApplyErrorFixCommand } from '../commands/apply-error-fix.command';
 import { OpenLocalTerminalCommand } from '../commands/open-local-terminal.command';
 import { ToggleTabListCommand } from '../commands/toggle-tab-list.command';
 import { ToggleTerminalSearchCommand } from '../commands/toggle-terminal-search.command';
 import { TERMINAL_FOCUSED_CONTEXT } from '../common/context-keys';
+import { ITerminalSessionWriterService } from '../services/terminal/terminal-session-writer.service';
 import { ITerminalViewRegistry } from '../services/terminal/terminal-view-registry.service';
 import { LocalTerminalView } from '../views/local-terminal/LocalTerminalView';
 import { TerminalContainer } from '../views/terminal-container/TerminalContainer';
@@ -37,7 +40,10 @@ export class TerminalUIController extends RxDisposable {
     @IMenuManagerService private readonly _menuManagerService: IMenuManagerService,
     @IShortcutService private readonly _shortcutService: IShortcutService,
     @IUIPartsService private readonly _uiPartsService: IUIPartsService,
-    @ITerminalViewRegistry private readonly _viewRegistry: ITerminalViewRegistry
+    @ITerminalViewRegistry private readonly _viewRegistry: ITerminalViewRegistry,
+    @ITerminalSessionWriterService private readonly _sessionWriterService: ITerminalSessionWriterService,
+    @ISSHService private readonly _sshService: ISSHService,
+    @IPTYService private readonly _ptyService: IPTYService
   ) {
     super();
 
@@ -46,6 +52,7 @@ export class TerminalUIController extends RxDisposable {
     this._initShortcuts();
     this._initMenus();
     this._initViews();
+    this._initWriters();
   }
 
   private _initComponents() {
@@ -104,5 +111,10 @@ export class TerminalUIController extends RxDisposable {
     this.disposeWithMe(this._viewRegistry.registerAddSessionHandler(() => {
       void this._commandService.executeCommand(OpenLocalTerminalCommand.id);
     }));
+  }
+
+  private _initWriters(): void {
+    this.disposeWithMe(this._sessionWriterService.registerWriter('ssh', (sessionId, data) => this._sshService.write(sessionId, data)));
+    this.disposeWithMe(this._sessionWriterService.registerWriter('local', (sessionId, data) => this._ptyService.write(sessionId, data)));
   }
 }

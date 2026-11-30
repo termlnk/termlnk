@@ -18,7 +18,7 @@ import type { ITerminalSession } from '@termlnk/terminal-ui';
 import type { Subscription } from 'rxjs';
 import { ILogService, Inject, LocaleService, Optional, RxDisposable } from '@termlnk/core';
 import { IRemoteSessionService, RemoteSessionStatus } from '@termlnk/shared-terminal';
-import { ITerminalUIService, ITerminalViewRegistry } from '@termlnk/terminal-ui';
+import { ITerminalSessionWriterService, ITerminalUIService, ITerminalViewRegistry } from '@termlnk/terminal-ui';
 import { takeUntil } from 'rxjs';
 import { RemoteTabAdornment } from '../views/RemoteTabAdornment';
 import { RemoteTerminalView } from '../views/RemoteTerminalView';
@@ -40,12 +40,14 @@ export class RemoteSessionBridgeController extends RxDisposable {
     @ITerminalViewRegistry private readonly _viewRegistry: ITerminalViewRegistry,
     @ITerminalUIService private readonly _terminalUIService: ITerminalUIService,
     @Inject(LocaleService) private readonly _localeService: LocaleService,
+    @ITerminalSessionWriterService private readonly _sessionWriterService: ITerminalSessionWriterService,
     @Optional(IRemoteSessionService) private readonly _remote?: IRemoteSessionService
   ) {
     super();
 
     this._registerView();
     if (this._remote) {
+      this._registerWriter(this._remote);
       this._wireSessionLifecycle(this._remote);
       this._wireUserClose(this._remote);
     }
@@ -95,6 +97,10 @@ export class RemoteSessionBridgeController extends RxDisposable {
   private _registerView(): void {
     this.disposeWithMe(this._viewRegistry.registerView(REMOTE_SESSION_TYPE, RemoteTerminalView));
     this.disposeWithMe(this._viewRegistry.registerTabAdornment(REMOTE_SESSION_TYPE, RemoteTabAdornment));
+  }
+
+  private _registerWriter(remote: IRemoteSessionService): void {
+    this.disposeWithMe(this._sessionWriterService.registerWriter(REMOTE_SESSION_TYPE, (sessionId, data) => remote.write(sessionId, data)));
   }
 
   /**

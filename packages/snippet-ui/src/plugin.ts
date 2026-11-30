@@ -17,6 +17,7 @@ import type { Dependency } from '@termlnk/core';
 import type { ISnippetUIConfig } from './controllers/config.schema';
 import { DependentOn, IConfigService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
 import { RPCClientPlugin } from '@termlnk/rpc-client';
+import { TerminalUIPlugin } from '@termlnk/terminal-ui';
 import { UIPlugin } from '@termlnk/ui';
 import { defaultPluginConfig, SNIPPET_UI_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { SnippetDialogController } from './controllers/snippet-dialog.controller';
@@ -26,7 +27,7 @@ import { ISnippetDialogService, SnippetDialogService } from './services/snippet-
 
 export const SNIPPET_UI_PLUGIN_NAME = 'SNIPPET_UI_PLUGIN';
 
-@DependentOn(UIPlugin, RPCClientPlugin)
+@DependentOn(UIPlugin, RPCClientPlugin, TerminalUIPlugin)
 export class SnippetUIPlugin extends Plugin {
   static override pluginName = SNIPPET_UI_PLUGIN_NAME;
 

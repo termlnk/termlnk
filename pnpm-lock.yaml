@@ -2920,6 +2920,9 @@ importers:
       '@termlnk/terminal':
         specifier: workspace:*
         version: link:../terminal
+      '@termlnk/terminal-ui':
+        specifier: workspace:*
+        version: link:../terminal-ui
       '@termlnk/ui':
         specifier: workspace:*
         version: link:../ui

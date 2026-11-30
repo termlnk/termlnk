@@ -18,13 +18,15 @@ import type { ISnippet, ISnippetPackage, ISnippetService as ISnippetServiceType,
 import type { FC, KeyboardEvent, MouseEvent } from 'react';
 import { asyncDataLoaderFeature, dragAndDropFeature, hotkeysCoreFeature, renamingFeature, selectionFeature } from '@headless-tree/core';
 import { AssistiveTreeDescription, useTree } from '@headless-tree/react';
-import { ILogService, LocaleService } from '@termlnk/core';
-import { Button, cn, useDependency } from '@termlnk/design';
+import { ICommandService, ILogService, LocaleService } from '@termlnk/core';
+import { Button, cn, useDependency, useObservable } from '@termlnk/design';
 import { DEFAULT_SNIPPET_ROOT, ISnippetService, SnippetType } from '@termlnk/snippet';
+import { ITerminalSessionWriterService } from '@termlnk/terminal-ui';
 import { IContextMenuService, TooltipWrapper } from '@termlnk/ui';
-import { Braces, ChevronDown, ChevronRight, CirclePlus, FolderPlus, Package } from 'lucide-react';
+import { Braces, ChevronDown, ChevronRight, CirclePlus, FolderPlus, Package, Play } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { buffer, debounceTime, filter, share } from 'rxjs';
+import { RunSnippetCommand } from '../commands/run-snippet.command';
 import { PACKAGE_CONTEXT_MENU, SNIPPET_CONTEXT_MENU } from '../controllers/snippet-context.menu';
 import { ISnippetContextService } from '../services/snippet-context/snippet-context.service';
 import { ISnippetDialogService } from '../services/snippet-dialog.service';
@@ -617,7 +619,55 @@ function SnippetRow({ item, snippet, focusedItemId, treeFocused, suppressSelecti
           </span>
         )}
       </div>
+      <RunSnippetButton snippet={snippet} />
     </div>
+  );
+}
+
+function RunSnippetButton({ snippet }: { snippet: ISnippet }) {
+  const commandService = useDependency(ICommandService);
+  const sessionWriterService = useDependency(ITerminalSessionWriterService);
+  const localeService = useDependency(LocaleService);
+  const logService = useDependency(ILogService);
+  const writableSessionId = useObservable(sessionWriterService.writableActiveSessionId$, null);
+  const hasTargetHosts = Boolean(snippet.targetHostIds?.length);
+  // Snippets with target hosts open their own tabs, so only host-less ones need an active terminal.
+  const disabled = !hasTargetHosts && !writableSessionId;
+  let labelKey = 'snippet-ui.explorer.runInTerminal';
+  if (hasTargetHosts) {
+    labelKey = 'snippet-ui.explorer.runOnTargetHosts';
+  } else if (disabled) {
+    labelKey = 'snippet-ui.explorer.noActiveTerminal';
+  }
+
+  const handleClick = () => {
+    commandService.executeCommand(RunSnippetCommand.id, { snippetId: snippet.id }).catch((err) => {
+      logService.error('[SnippetsExplorer] run snippet failed:', err);
+    });
+  };
+
+  return (
+    <TooltipWrapper
+      side="bottom"
+      labelKey={labelKey}
+    >
+      {/* Disabled buttons emit no pointer events; the wrapper keeps the tooltip and stops clicks from opening the editor. */}
+      <span className="tm:flex tm:shrink-0" onClick={(e) => e.stopPropagation()}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          disabled={disabled}
+          aria-label={localeService.t(labelKey)}
+          className="
+            tm:text-grey-fg2
+            tm:hover:text-green
+          "
+          onClick={handleClick}
+        >
+          <Play size={14} strokeWidth={1.5} />
+        </Button>
+      </span>
+    </TooltipWrapper>
   );
 }
 

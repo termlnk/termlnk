@@ -14,9 +14,8 @@
  */
 
 import type { IAccessor, ICommand } from '@termlnk/core';
-import { ISSHService } from '@termlnk/rpc-client';
 import { ISnippetService } from '@termlnk/snippet';
-import { filter, firstValueFrom, take } from 'rxjs';
+import { ITerminalSessionLauncherService, ITerminalSessionWriterService, ITerminalUIService } from '@termlnk/terminal-ui';
 import { ISnippetContextService } from '../services/snippet-context/snippet-context.service';
 
 export interface ISnippetCommandParams {
@@ -27,33 +26,54 @@ export function resolveSnippetId(accessor: IAccessor, params?: ISnippetCommandPa
   return params?.snippetId ?? accessor.get(ISnippetContextService).target?.id ?? null;
 }
 
+/**
+ * Snippets with target hosts run on those hosts: the active tab is reused when it is
+ * already on a target host, every other target gets a new tab. Snippets without
+ * target hosts run in the active terminal.
+ */
 export const RunSnippetCommand: ICommand<ISnippetCommandParams> = {
   id: 'snippet-ui.command.run-snippet',
   handler: async (accessor: IAccessor, params?: ISnippetCommandParams): Promise<boolean> => {
     const snippetId = resolveSnippetId(accessor, params);
+    const snippetService = accessor.get(ISnippetService);
+    const sessionWriterService = accessor.get(ITerminalSessionWriterService);
+    const sessionLauncherService = accessor.get(ITerminalSessionLauncherService);
+    // Capture the click-time tab before awaiting; opening tabs changes the active session.
+    const activeSessionId = accessor.get(ITerminalUIService).getActiveSessionId();
+    const writableSessionId = sessionWriterService.getWritableActiveSessionId();
     if (!snippetId) {
       return false;
     }
 
-    const snippetService = accessor.get(ISnippetService);
     const snippet = await snippetService.getById(snippetId);
-    if (!snippet?.targetHostIds?.length) {
+    if (!snippet?.content) {
       return false;
     }
+    const payload = `${snippet.content}\r`;
 
-    const sshService = accessor.get(ISSHService);
-
-    for (const hostId of snippet.targetHostIds) {
-      const sessionId = await sshService.createSession(hostId);
-      await firstValueFrom(
-        sshService.status$(sessionId).pipe(
-          filter((status) => status === 'ready'),
-          take(1)
-        )
-      );
-      await snippetService.run(sessionId, snippet.content);
+    const hostIds = [...new Set(snippet.targetHostIds ?? [])];
+    if (hostIds.length === 0) {
+      if (!writableSessionId) {
+        return false;
+      }
+      await sessionWriterService.write(writableSessionId, payload);
+      return true;
     }
 
-    return true;
+    const sessionIds = await Promise.all(hostIds.map((hostId) =>
+      activeSessionId && sessionLauncherService.isHostSession(activeSessionId, hostId)
+        ? activeSessionId
+        : sessionLauncherService.openHostSession(hostId)
+    ));
+
+    // Every tab connects on its own; type into each shell as soon as it is ready.
+    const results = await Promise.all(sessionIds.map(async (sessionId) => {
+      if (!await sessionWriterService.whenWritable(sessionId)) {
+        return false;
+      }
+      await sessionWriterService.write(sessionId, payload);
+      return true;
+    }));
+    return results.every(Boolean);
   },
 };

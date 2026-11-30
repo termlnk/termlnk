@@ -23,6 +23,9 @@ const locale = {
       newPackage: '新建分组',
       search: '搜索...',
       empty: '暂无代码片段',
+      runInTerminal: '在当前终端执行',
+      runOnTargetHosts: '在目标主机上执行',
+      noActiveTerminal: '没有可执行的活动终端',
     },
     editor: {
       createTitle: '新建代码片段',

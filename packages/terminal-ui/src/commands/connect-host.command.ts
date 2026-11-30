@@ -14,8 +14,7 @@
  */
 
 import type { IAccessor, ICommand } from '@termlnk/core';
-import { IHostManagerService, ISSHService } from '@termlnk/rpc-client';
-import { ITerminalUIService } from '../services/terminal/terminal-ui.service';
+import { ITerminalSessionLauncherService } from '../services/terminal/terminal-session-launcher.service';
 
 export interface IConnectHostCommandParams {
   hostId: string;
@@ -24,21 +23,7 @@ export interface IConnectHostCommandParams {
 export const ConnectHostCommand: ICommand<IConnectHostCommandParams> = {
   id: 'terminal-ui.command.connect-host',
   handler: async (accessor: IAccessor, params: IConnectHostCommandParams) => {
-    const { hostId } = params;
-
-    const hostManagerService = accessor.get(IHostManagerService);
-    const uiService = accessor.get(ITerminalUIService);
-    const sshService = accessor.get(ISSHService);
-
-    const host = await hostManagerService.getInfo(hostId);
-    if (!host || host.type !== 'host') {
-      throw new Error(`Host ${hostId} not found or is not a valid host`);
-    }
-
-    const sessionId = await sshService.createSession(hostId);
-    uiService.addSession({ id: sessionId, type: 'ssh', hostId, hostName: host.label });
-    uiService.setActiveSession(sessionId);
-
+    await accessor.get(ITerminalSessionLauncherService).openHostSession(params.hostId);
     return true;
   },
 };

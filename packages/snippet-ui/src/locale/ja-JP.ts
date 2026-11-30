@@ -23,6 +23,9 @@ const locale = {
       newPackage: '新規パッケージ',
       search: '検索...',
       empty: 'スニペットはありません',
+      runInTerminal: '現在のターミナルで実行',
+      runOnTargetHosts: 'ターゲットホストで実行',
+      noActiveTerminal: '実行できるアクティブなターミナルがありません',
     },
     editor: {
       createTitle: '新規スニペット',

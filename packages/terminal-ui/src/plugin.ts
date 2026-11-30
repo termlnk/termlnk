@@ -40,6 +40,8 @@ import { ITerminalInputService, TerminalInputService } from './services/terminal
 import { ITerminalPersistenceService, TerminalPersistenceService } from './services/terminal/terminal-persistence.service';
 import { ITerminalProgressService, TerminalProgressService } from './services/terminal/terminal-progress.service';
 import { ITerminalSearchService, TerminalSearchService } from './services/terminal/terminal-search.service';
+import { ITerminalSessionLauncherService, TerminalSessionLauncherService } from './services/terminal/terminal-session-launcher.service';
+import { ITerminalSessionWriterService, TerminalSessionWriterService } from './services/terminal/terminal-session-writer.service';
 import { ITerminalUIService, TerminalUIService } from './services/terminal/terminal-ui.service';
 import { ITerminalViewRegistry, TerminalViewRegistry } from './services/terminal/terminal-view-registry.service';
 import { IWorkspaceService, WorkspaceService } from './services/workspace/workspace.service';
@@ -92,6 +94,8 @@ export class TerminalUIPlugin extends Plugin {
       [ITerminalProgressService, { useClass: TerminalProgressService }],
       [ITerminalSearchService, { useClass: TerminalSearchService }],
       [ITerminalViewRegistry, { useClass: TerminalViewRegistry }],
+      [ITerminalSessionWriterService, { useClass: TerminalSessionWriterService }],
+      [ITerminalSessionLauncherService, { useClass: TerminalSessionLauncherService }],
       [ITabListDropdownService, { useClass: TabListDropdownService }],
       [IWorkspaceService, { useClass: WorkspaceService }],
       [ITerminalPersistenceService, { useClass: TerminalPersistenceService }],

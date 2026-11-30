@@ -15,8 +15,9 @@
 
 import type { IAccessor } from '@termlnk/core';
 import type { IMenuButtonItem } from '@termlnk/ui';
+import { ITerminalSessionWriterService } from '@termlnk/terminal-ui';
 import { MenuItemType } from '@termlnk/ui';
-import { map } from 'rxjs';
+import { combineLatest, map } from 'rxjs';
 import { DuplicateSnippetCommand } from '../commands/duplicate-snippet.command';
 import { DeleteSnippetCommand, EditSnippetCommand } from '../commands/edit-snippet.command';
 import { DeletePackageCommand, RenamePackageCommand } from '../commands/package.command';
@@ -28,12 +29,16 @@ export const PACKAGE_CONTEXT_MENU = 'snippet-ui.context-menu.package';
 
 export function RunSnippetMenuFactory(accessor: IAccessor): IMenuButtonItem {
   const ctx = accessor.get(ISnippetContextService);
+  const sessionWriterService = accessor.get(ITerminalSessionWriterService);
   return {
     id: RunSnippetCommand.id,
     commandId: RunSnippetCommand.id,
     type: MenuItemType.BUTTON,
     title: 'snippet-ui.contextMenu.run',
-    disabled$: ctx.target$.pipe(map((t) => !t?.targetHostIds?.length)),
+    // Snippets with target hosts open their own tabs, so only host-less ones need an active terminal.
+    disabled$: combineLatest([ctx.target$, sessionWriterService.writableActiveSessionId$]).pipe(
+      map(([snippet, sessionId]) => !snippet?.targetHostIds?.length && !sessionId)
+    ),
   };
 }
 

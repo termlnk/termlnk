@@ -23,6 +23,9 @@ const locale = {
       newPackage: '新增分組',
       search: '搜尋...',
       empty: '尚無程式碼片段',
+      runInTerminal: '在目前終端機執行',
+      runOnTargetHosts: '在目標主機上執行',
+      noActiveTerminal: '沒有可執行的使用中終端機',
     },
     editor: {
       createTitle: '新增程式碼片段',

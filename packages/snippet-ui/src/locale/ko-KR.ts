@@ -23,6 +23,9 @@ const locale = {
       newPackage: '새 패키지',
       search: '검색...',
       empty: '스니펫이 없습니다',
+      runInTerminal: '현재 터미널에서 실행',
+      runOnTargetHosts: '대상 호스트에서 실행',
+      noActiveTerminal: '실행할 수 있는 활성 터미널이 없습니다',
     },
     editor: {
       createTitle: '새 스니펫',

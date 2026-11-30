@@ -23,6 +23,9 @@ const locale = {
       newPackage: 'New Package',
       search: 'Search...',
       empty: 'No snippets yet',
+      runInTerminal: 'Run in current terminal',
+      runOnTargetHosts: 'Run on target hosts',
+      noActiveTerminal: 'No active terminal to run in',
     },
     editor: {
       createTitle: 'New Snippet',

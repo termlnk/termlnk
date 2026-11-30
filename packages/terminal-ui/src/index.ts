@@ -39,6 +39,9 @@ export { ITerminalPersistenceService, TerminalPersistenceService } from './servi
 export type { IPersistedTerminalSession, IPersistedTerminalState, IPersistedTerminalStateV2, IPersistedWorkspace } from './services/terminal/terminal-persistence.service';
 export { ITerminalProgressService, TerminalProgressService } from './services/terminal/terminal-progress.service';
 export { ITerminalSearchService, TerminalSearchService } from './services/terminal/terminal-search.service';
+export { ITerminalSessionLauncherService, TerminalSessionLauncherService } from './services/terminal/terminal-session-launcher.service';
+export { ITerminalSessionWriterService, TerminalSessionWriterService } from './services/terminal/terminal-session-writer.service';
+export type { TerminalSessionWriter } from './services/terminal/terminal-session-writer.service';
 export { ITerminalUIService, TerminalUIService } from './services/terminal/terminal-ui.service';
 export type { AddSessionParams, ITerminalSession, TerminalSessionStatus } from './services/terminal/terminal-ui.service';
 export { ITerminalViewRegistry, TerminalViewRegistry } from './services/terminal/terminal-view-registry.service';
