@@ -26,7 +26,6 @@ import {
   setModelSchema,
   setModeSchema,
   setProviderEnabledSchema,
-  userProviderSchema,
 } from '../schema/acp.schema';
 import { publicProcedure, router } from '../trpc';
 
@@ -43,12 +42,16 @@ export const acpRouter = router({
     return discovery.providers;
   }),
 
-  addUserProvider: publicProcedure.input(userProviderSchema).mutation(async ({ ctx, input }) => {
-    await ctx.injector.get(IACPDiscoveryService).addUserProvider(input);
+  addProvider: publicProcedure.input(z.string().min(1)).mutation(async ({ ctx, input }) => {
+    await ctx.injector.get(IACPDiscoveryService).addProvider(input);
   }),
 
-  removeUserProvider: publicProcedure.input(z.string()).mutation(async ({ ctx, input }) => {
-    await ctx.injector.get(IACPDiscoveryService).removeUserProvider(input);
+  removeProvider: publicProcedure.input(z.string().min(1)).mutation(async ({ ctx, input }) => {
+    await ctx.injector.get(IACPDiscoveryService).removeProvider(input);
+  }),
+
+  installProvider: publicProcedure.input(z.string().min(1)).mutation(async ({ ctx, input }) => {
+    await ctx.injector.get(IACPDiscoveryService).install(input);
   }),
 
   setProviderEnabled: publicProcedure

@@ -13,27 +13,15 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ACPProviderAvailability } from '@termlnk/acp';
 import { execFile } from 'node:child_process';
 import { accessSync, constants as fsConstants } from 'node:fs';
 import { delimiter, isAbsolute, join } from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
-import { DEFAULT_PROBE_TIMEOUT_MS } from '@termlnk/acp';
 
 const execFileAsync = promisify(execFile);
 
-const ON_DEMAND_LAUNCHERS = new Set(['npx', 'bunx', 'pnpx', 'yarn', 'pnpm', 'deno']);
-
-export function isOnDemandLauncher(binary: string): boolean {
-  const base = binary.replace(/\.cmd$/i, '').replace(/\.exe$/i, '');
-  return ON_DEMAND_LAUNCHERS.has(base);
-}
-
-/**
- * Resolve a binary against PATH (and PATHEXT on Windows). Returns the absolute
- * path when found, otherwise null.
- */
+/** Resolves against PATH (and PATHEXT on Windows). */
 export function resolveBinaryOnPath(
   binary: string,
   env: Record<string, string>
@@ -55,32 +43,6 @@ export function resolveBinaryOnPath(
     }
   }
   return null;
-}
-
-export async function probeProviderAvailability(
-  command: readonly [string, ...string[]],
-  env: Record<string, string>,
-  options: { probeTimeoutMs?: number } = {}
-): Promise<ACPProviderAvailability> {
-  const binary = command[0];
-  if (isOnDemandLauncher(binary)) {
-    const launcher = resolveBinaryOnPath(binary, env);
-    return launcher ? { state: 'on-demand' } : { state: 'missing' };
-  }
-
-  const resolvedPath = resolveBinaryOnPath(binary, env);
-  if (!resolvedPath) {
-    return { state: 'missing' };
-  }
-
-  const version = await tryReadVersion(
-    resolvedPath,
-    env,
-    options.probeTimeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
-  );
-  return version
-    ? { state: 'installed', resolvedPath, version }
-    : { state: 'installed', resolvedPath };
 }
 
 function buildCandidates(binary: string, env: Record<string, string>): string[] {
@@ -109,7 +71,8 @@ function isExecutable(path: string): boolean {
   }
 }
 
-async function tryReadVersion(
+/** First line of `<binary> --version`, or undefined when it fails or prints nothing. */
+export async function readBinaryVersion(
   binaryPath: string,
   env: Record<string, string>,
   timeoutMs: number

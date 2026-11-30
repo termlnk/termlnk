@@ -18,7 +18,6 @@ const locale = {
     'new-session': {
       'local-terminal': 'New Local Terminal',
       agents: 'AI Agent',
-      'on-demand': 'on-demand',
       'manage-agents': 'Manage Agents…',
     },
     session: {
@@ -30,6 +29,8 @@ const locale = {
       'failed-title': 'Could not start {0}',
       'failed-body-title': 'The agent failed to start',
       retry: 'Retry',
+      installing: 'Installing the agent…',
+      'installing-hint': 'It is downloaded once on first use; the session starts when it finishes.',
     },
     settings: {
       tab: 'Agents',
@@ -42,10 +43,19 @@ const locale = {
       'install-guide': 'Install guide',
       add: 'Add',
       remove: 'Remove',
+      install: 'Install',
+      update: 'Update',
+      'install-over-path': 'Install {0} for Termlnk; it takes precedence over the copy on PATH',
+      'foreign-on-path': '{0} on PATH comes from {1}, a different package than this agent uses, so it is ignored',
       'model-count': '{0} models',
       status: {
-        available: 'Available',
-        'on-demand': 'Downloads on first run',
+        installed: 'Installed',
+        'from-path': 'PATH',
+        'update-available': 'Update to {0}',
+        installing: 'Installing…',
+        'install-failed': 'Install failed',
+        'not-found': 'Not found on PATH',
+        requires: 'Requires {0}',
         'not-installed': 'Not installed',
         disabled: 'Disabled',
       },

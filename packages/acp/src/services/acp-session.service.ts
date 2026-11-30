@@ -24,7 +24,6 @@ import { createIdentifier } from '@termlnk/core';
 
 export interface IACPSessionService {
   readonly sessions$: Observable<IACPSessionInfo[]>;
-  /** Synchronous snapshot of `sessions$`. */
   get sessions(): IACPSessionInfo[];
 
   createSession(params: ICreateACPSessionParams): Promise<IACPSessionInfo>;

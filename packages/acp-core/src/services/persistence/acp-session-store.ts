@@ -33,10 +33,7 @@ interface IStoredACPSession {
   updatedAt: number;
 }
 
-/**
- * Metadata-only persistence (D4). Conversation history is owned by the agent
- * and restored via session/load; we only keep enough to rebuild tabs.
- */
+/** Metadata only: history is owned by the agent and restored via session/load. */
 export class ACPSessionStore extends Disposable {
   constructor(
     @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository

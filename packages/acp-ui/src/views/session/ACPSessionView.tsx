@@ -19,6 +19,7 @@ import { IACPSessionService } from '@termlnk/acp';
 import { ChatMessages, ConversationContext } from '@termlnk/agent-ui';
 import { LocaleService } from '@termlnk/core';
 import { cn, useDependency, useObservable } from '@termlnk/design';
+import { LoaderCircle } from 'lucide-react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { map } from 'rxjs/operators';
 import { createACPConversationSource } from '../../services/acp-conversation-source';
@@ -57,6 +58,12 @@ export function ACPSessionView({ sessionId }: ITerminalViewProps) {
   );
   const failure = useObservable(failure$, null as string | null);
 
+  const installing$ = useMemo(
+    () => launcher.installingSessions$.pipe(map((ids) => ids.has(sessionId))),
+    [launcher, sessionId]
+  );
+  const installing = useObservable(installing$, false);
+
   const handleSubmit = useCallback(async (text: string) => {
     await sessionService.prompt(sessionId, [{ type: 'text', text }]);
   }, [sessionService, sessionId]);
@@ -83,6 +90,20 @@ export function ACPSessionView({ sessionId }: ITerminalViewProps) {
         title={localeService.t('acp-ui.launch.failed-body-title')}
         onRetry={handleRetry}
       />
+    );
+  }
+
+  if (installing && !session) {
+    return (
+      <div className={cn('tm:flex tm:h-full tm:flex-col tm:items-center tm:justify-center tm:gap-2 tm:bg-black tm:px-6')}>
+        <span className="tm:flex tm:items-center tm:gap-2 tm:text-xs tm:font-medium tm:text-light-grey">
+          <LoaderCircle size={14} className="tm:animate-spin tm:text-blue" />
+          {localeService.t('acp-ui.launch.installing')}
+        </span>
+        <span className="tm:text-center tm:text-[11px] tm:text-grey-fg">
+          {localeService.t('acp-ui.launch.installing-hint')}
+        </span>
+      </div>
     );
   }
 

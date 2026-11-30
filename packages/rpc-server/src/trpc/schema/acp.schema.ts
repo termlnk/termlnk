@@ -63,17 +63,6 @@ export const setModelSchema = z.object({
   modelId: z.string().min(1),
 });
 
-export const userProviderSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1),
-  description: z.string(),
-  command: z.tuple([z.string()]).rest(z.string()),
-  env: z.record(z.string(), z.string()).optional(),
-  installLink: z.string().optional(),
-  version: z.string().optional(),
-  iconId: z.string().optional(),
-});
-
 export const setProviderEnabledSchema = z.object({
   id: z.string().min(1),
   enabled: z.boolean(),

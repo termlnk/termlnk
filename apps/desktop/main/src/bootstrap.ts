@@ -46,10 +46,8 @@ import { enUS, jaJP, koKR, zhCN, zhTW } from './locales';
 import { OsHostnameDeviceNameProvider } from './platform/os-hostname-device-name-provider.service';
 import { fixProcessPath } from './shell-path';
 
-// Load apps/desktop/.env into process.env in unpackaged runs. Vite's `define` doesn't
-// rewrite `process.env.*` in Node-target main bundles, and we don't ship dotenv as a
-// runtime dependency — this tiny loader covers TERMLNK_* style flags the same way
-// EAS/Expo handles `.env` on the mobile side. Packaged builds skip it (no .env on disk).
+// Loads apps/desktop/.env in unpackaged runs: Vite's `define` doesn't rewrite `process.env.*`
+// in Node-target main bundles, and dotenv is not a runtime dependency.
 function loadDotenv(): void {
   if (app.isPackaged) {
     return;
@@ -93,11 +91,9 @@ if (!app.requestSingleInstanceLock()) {
   app.exit(0);
 }
 
-// Boot UI config channel: renderer awaits this via `window.__TERMLNK_BOOT__.getUIConfig()`
-// during Core creation so the initial theme reflects the persisted preference and
-// avoids a mid-boot flash (default -> user pref). The handler is registered once at
-// module top level (before app.whenReady) so the IPC channel exists before any window
-// loads; it resolves only after DatabasePlugin + core.start() bind ConfigRepository.
+// Renderer awaits this during Core creation so the initial theme matches the persisted
+// preference (no mid-boot flash). Registered before app.whenReady so the channel exists before
+// any window loads; resolves only after DatabasePlugin + core.start() bind ConfigRepository.
 const BOOT_UI_CONFIG_CHANNEL = 'termlnk:boot-ui-config';
 let bootConfigResolve!: (repo: ConfigRepository) => void;
 let bootConfigReject!: (err: unknown) => void;
@@ -209,7 +205,6 @@ function withAsarEnabled<T>(fn: () => Promise<T>): Promise<T> {
   });
 }
 
-// Production cloud endpoint baked into the build; used whenever the env var is unset.
 const PRODUCTION_CLOUD_BASE_URL = 'https://cloud.termlnk.com/v1';
 
 function resolveCloudBaseUrl(): string {
@@ -242,11 +237,8 @@ function resolveInviteBaseUrl(cloudBaseUrl: string | undefined): string | undefi
   return cloudBaseUrl.replace(/\/v\d+\/?$/, '').replace(/\/+$/, '');
 }
 
-// Every cloud transport (auth, sync, collab invites) takes a `fetchFn` so it can be routed
-// through the user's configured SOCKS5 / HTTP proxy. They default to `globalThis.fetch`,
-// which ignores that setting entirely — behind a proxy that means sign-in and sync simply
-// never reach the server. IFetchProvider is resolved lazily because plugins bind their
-// dependencies in onStarting(), i.e. after registerPlugin() runs.
+// Cloud transports default to `globalThis.fetch`, which ignores the configured proxy.
+// IFetchProvider is resolved lazily because plugins bind it in onStarting().
 function createProxyAwareCloudFetch(core: Core): CloudFetchFn {
   return async (url, init) => {
     const provider = core.getInjector().get(IFetchProvider);
@@ -357,7 +349,6 @@ app.whenReady().then(async () => {
     ],
   });
 
-  // Cloud endpoint: TERMLNK_CLOUD_BASE_URL when set, otherwise the baked-in PRODUCTION_CLOUD_BASE_URL.
   const cloudBaseUrl = resolveCloudBaseUrl();
   const relayBaseUrl = resolveRelayBaseUrl(cloudBaseUrl);
   const inviteBaseUrl = resolveInviteBaseUrl(cloudBaseUrl);
@@ -380,10 +371,7 @@ app.whenReady().then(async () => {
   core.registerPlugin(SyncPlugin);
   core.registerPlugin(SyncCorePlugin, { cloudBaseUrl, fetchFn: cloudFetch });
 
-  // Shared-terminal must follow AuthCorePlugin because HttpCollabInviteTransportService
-  // resolves TokenManager from the same singleton AuthCorePlugin binds. DatabasePlugin
-  // is already up so CollabInviteTokenRepository / ConfigRepository / ISecretCipherService
-  // are available for DaemonKeypairService and PairingService.
+  // Must follow AuthCorePlugin: HttpCollabInviteTransportService resolves the TokenManager it binds.
   core.registerPlugin(SharedTerminalPlugin, { cloudBaseUrl, relayBaseUrl, inviteBaseUrl, fetchFn: cloudFetch });
   core.registerPlugin(SharedTerminalCorePlugin);
 
@@ -402,7 +390,7 @@ app.whenReady().then(async () => {
     configPath: configDir,
   });
   core.registerPlugin(ACPPlugin);
-  core.registerPlugin(ACPCorePlugin);
+  core.registerPlugin(ACPCorePlugin, { agentsDir: join(configDir, 'acp-agents') });
   core.registerPlugin(ExtensionCorePlugin);
   core.registerPlugin(RPCServerPlugin, {
     override: [

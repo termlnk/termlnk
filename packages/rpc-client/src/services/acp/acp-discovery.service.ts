@@ -16,27 +16,15 @@
 import type {
   IACPDiscoveryService,
   IACPProviderCapabilities,
-  IACPProviderDescriptor,
   IACPProviderStatus,
 } from '@termlnk/acp';
 import type { Observable } from 'rxjs';
+import { compareForMenu, isLaunchable } from '@termlnk/acp';
 import { Disposable } from '@termlnk/core';
 import { trpcSubscriptionToObservable } from '@termlnk/rpc';
 import { BehaviorSubject } from 'rxjs';
 import { map, shareReplay } from 'rxjs/operators';
 import { IRPCClientService } from '../rpc-client.service';
-
-/** Installed first, on-demand last; stable by title within each group. */
-function compareForMenu(a: IACPProviderStatus, b: IACPProviderStatus): number {
-  const rank = (s: IACPProviderStatus) => (s.availability.state === 'installed' ? 0 : 1);
-  const delta = rank(a) - rank(b);
-  return delta !== 0 ? delta : a.descriptor.title.localeCompare(b.descriptor.title);
-}
-
-function isLaunchable(status: IACPProviderStatus): boolean {
-  return status.enabled
-    && (status.availability.state === 'installed' || status.availability.state === 'on-demand');
-}
 
 export class ACPDiscoveryService extends Disposable implements IACPDiscoveryService {
   private readonly _providers$ = new BehaviorSubject<IACPProviderStatus[]>([]);
@@ -85,17 +73,19 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
     this._providers$.next(list);
   }
 
-  async addUserProvider(descriptor: Omit<IACPProviderDescriptor, 'source'>): Promise<void> {
-    await this._client.addUserProvider.mutate({
-      ...descriptor,
-      command: [...descriptor.command] as [string, ...string[]],
-    });
+  async addProvider(id: string): Promise<void> {
+    await this._client.addProvider.mutate(id);
     await this.refresh();
   }
 
-  async removeUserProvider(id: string): Promise<void> {
-    await this._client.removeUserProvider.mutate(id);
+  async removeProvider(id: string): Promise<void> {
+    await this._client.removeProvider.mutate(id);
     await this.refresh();
+  }
+
+  /** Progress (installing → installed / installable + error) arrives through providers$. */
+  async install(id: string): Promise<void> {
+    await this._client.installProvider.mutate(id);
   }
 
   async setProviderEnabled(id: string, enabled: boolean): Promise<void> {

@@ -52,13 +52,15 @@
     "@termlnk/acp": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
+    "@termlnk/network": "workspace:*",
     "rxjs": ">=7.0.0"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^2.2.0",
     "@termlnk/acp": "workspace:*",
     "@termlnk/core": "workspace:*",
-    "@termlnk/database": "workspace:*"
+    "@termlnk/database": "workspace:*",
+    "@termlnk/network": "workspace:*"
   },
   "devDependencies": {
     "@termlnk/shared": "workspace:*",

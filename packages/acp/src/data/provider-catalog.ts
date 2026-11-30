@@ -16,59 +16,67 @@
 import type { IACPProviderDescriptor } from '../models/acp-provider';
 
 /**
- * Providers offered out of the box. Product names are intentional and must not
- * be localized. Availability is probed at runtime against PATH.
+ * Providers offered out of the box. Product names must not be localized.
  *
- * Every command here is verified to actually speak ACP. Neither `claude` nor
- * `codex` does — they have no ACP flag at all — so both go through the
- * maintained Zed bridge packages instead. A command that is merely on PATH but
- * silent on stdio used to hang the handshake, which is why unverified guesses
- * do not belong in this list; candidates live in ACP_PROVIDER_REGISTRY and the
- * user adds them explicitly.
+ * Every entry is verified to speak ACP. `claude` and `codex` have no ACP flag, so both go through
+ * the agentclientprotocol bridge packages. Unverified candidates belong in ACP_PROVIDER_REGISTRY.
  */
 export const ACP_PROVIDER_CATALOG: readonly IACPProviderDescriptor[] = [
   {
     id: 'claude-code',
     title: 'Claude Code',
     description: 'Anthropic Claude Code via the ACP bridge',
-    version: '0.16.2',
-    command: ['npx', '-y', '@zed-industries/claude-code-acp@0.16.2'],
-    installLink: 'https://github.com/zed-industries/claude-code-acp',
-    source: 'catalog',
+    distribution: {
+      type: 'npm',
+      package: '@agentclientprotocol/claude-agent-acp',
+      version: '0.113.0',
+      bin: 'claude-agent-acp',
+    },
+    installLink: 'https://github.com/agentclientprotocol/claude-agent-acp',
   },
   {
     id: 'codex',
     title: 'Codex',
     description: 'OpenAI Codex via the ACP bridge',
-    version: '0.16.0',
-    command: ['npx', '-y', '@zed-industries/codex-acp@0.16.0'],
-    installLink: 'https://github.com/zed-industries/codex-acp',
-    source: 'catalog',
+    distribution: {
+      type: 'npm',
+      package: '@agentclientprotocol/codex-acp',
+      version: '2.12.1',
+      bin: 'codex-acp',
+    },
+    installLink: 'https://github.com/agentclientprotocol/codex-acp',
   },
   {
     id: 'gemini',
     title: 'Gemini CLI',
     description: "Google's official CLI for Gemini",
-    version: '0.52.0',
-    command: ['npx', '-y', '@google/gemini-cli@0.52.0', '--acp'],
+    distribution: {
+      type: 'npm',
+      package: '@google/gemini-cli',
+      version: '0.71.1',
+      bin: 'gemini',
+      args: ['--acp'],
+    },
     installLink: 'https://geminicli.com',
-    source: 'catalog',
   },
   {
     id: 'kimi',
     title: 'Kimi Code CLI',
     description: "Moonshot AI's open-source terminal coding agent",
-    version: '0.11.0',
-    command: ['kimi', 'acp'],
+    distribution: {
+      type: 'npm',
+      package: '@moonshot-ai/kimi-code',
+      version: '2.8.1',
+      bin: 'kimi',
+      args: ['acp'],
+    },
     installLink: 'https://github.com/MoonshotAI/kimi-code',
-    source: 'catalog',
   },
   {
     id: 'cursor',
     title: 'Cursor',
     description: "Cursor's coding agent",
-    command: ['cursor-agent', 'acp'],
-    installLink: 'https://docs.cursor.com/en/cli/overview',
-    source: 'catalog',
+    distribution: { type: 'command', command: ['cursor-agent', 'acp'] },
+    installLink: 'https://cursor.com/docs/cli/acp',
   },
 ];

@@ -14,11 +14,11 @@
  */
 
 import type { IACPProviderDescriptor, IACPProviderStatus } from '@termlnk/acp';
-import { ACP_PROVIDER_REGISTRY, IACPDiscoveryService } from '@termlnk/acp';
+import { ACP_PROVIDER_REGISTRY, getPinnedVersion, hasPendingUpdate, IACPDiscoveryService } from '@termlnk/acp';
 import { LocaleService } from '@termlnk/core';
 import { Button, cn, Input, Switch, useDependency, useObservable } from '@termlnk/design';
 import { IExternalLinkService } from '@termlnk/ui';
-import { ChevronRight, ExternalLink, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { ChevronRight, Download, ExternalLink, LoaderCircle, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { ACPProviderDialog } from './ACPProviderDialog';
 import { ProviderIcon } from './ProviderIcon';
@@ -140,23 +140,15 @@ function ProviderRow({
 }) {
   const localeService = useDependency(LocaleService);
   const discovery = useDependency(IACPDiscoveryService);
+  const externalLinkService = useDependency(IExternalLinkService);
   const { descriptor, availability, enabled } = status;
-
-  const stateLabel = !enabled
-    ? localeService.t('acp-ui.settings.status.disabled')
-    : availability.state === 'installed'
-      ? localeService.t('acp-ui.settings.status.available')
-      : availability.state === 'on-demand'
-        ? localeService.t('acp-ui.settings.status.on-demand')
-        : localeService.t('acp-ui.settings.status.not-installed');
-
-  const stateTone = !enabled
-    ? 'tm:bg-grey'
-    : availability.state === 'installed'
-      ? 'tm:bg-green'
-      : availability.state === 'on-demand'
-        ? 'tm:bg-yellow'
-        : 'tm:bg-red';
+  const pinned = getPinnedVersion(descriptor.distribution);
+  const outdated = hasPendingUpdate(status);
+  const origin = availability.state === 'installed' ? availability.origin : undefined;
+  const { label, tone } = describeState(status, localeService);
+  const installError = availability.state === 'installable' ? availability.error : undefined;
+  const foreign = availability.state === 'installable' ? availability.foreign : undefined;
+  const canInstall = availability.state === 'installable' || outdated;
 
   const modelCount = status.capabilities?.models.length ?? 0;
 
@@ -164,57 +156,140 @@ function ProviderRow({
     <div
       className={cn(
         `
-          tm:group
-          tm:flex tm:items-center tm:gap-2 tm:px-3 tm:py-2.5
+          tm:group tm:flex tm:flex-col tm:gap-1 tm:px-3 tm:py-2.5
           tm:hover:bg-one-bg
         `,
         { 'tm:border-t tm:border-line': !first }
       )}
     >
-      <button
-        type="button"
-        onClick={onOpen}
-        className="tm:flex tm:min-w-0 tm:flex-1 tm:items-center tm:gap-2.5 tm:text-left"
-      >
-        <ChevronRight size={14} className="tm:shrink-0 tm:text-grey" />
-        <ProviderIcon iconId={descriptor.iconId ?? descriptor.id} title={descriptor.title} size={22} />
-        <span className="tm:min-w-0">
-          <span className="tm:flex tm:items-center tm:gap-1.5">
-            <span className="tm:truncate tm:text-sm tm:text-light-grey">{descriptor.title}</span>
-            {descriptor.version && (
-              <span className="tm:shrink-0 tm:text-[10px] tm:text-grey">{descriptor.version}</span>
-            )}
-          </span>
-          <span className="tm:mt-0.5 tm:flex tm:items-center tm:gap-1.5 tm:text-[11px] tm:text-grey">
-            <span className={cn('tm:size-1.5 tm:shrink-0 tm:rounded-full', stateTone)} />
-            {stateLabel}
-            {modelCount > 0 && (
-              <>
-                <span>·</span>
-                <span>{localeService.t('acp-ui.settings.model-count', String(modelCount))}</span>
-              </>
-            )}
-          </span>
-        </span>
-      </button>
-
-      <Switch
-        checked={enabled}
-        onCheckedChange={(next) => void discovery.setProviderEnabled(descriptor.id, next)}
-      />
-
-      {descriptor.source === 'user' && (
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          title={localeService.t('acp-ui.settings.remove')}
-          onClick={() => void discovery.removeUserProvider(descriptor.id)}
+      <div className="tm:flex tm:items-center tm:gap-2">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="tm:flex tm:min-w-0 tm:flex-1 tm:items-center tm:gap-2.5 tm:text-left"
         >
-          <Trash2 size={14} />
-        </Button>
+          <ChevronRight size={14} className="tm:shrink-0 tm:text-grey" />
+          <ProviderIcon iconId={descriptor.iconId ?? descriptor.id} title={descriptor.title} size={22} />
+          <span className="tm:min-w-0">
+            <span className="tm:flex tm:items-center tm:gap-1.5">
+              <span className="tm:truncate tm:text-sm tm:font-medium tm:text-white">{descriptor.title}</span>
+              {pinned && (
+                <span className="tm:shrink-0 tm:text-[10px] tm:text-grey-fg">{pinned}</span>
+              )}
+            </span>
+            <span className="tm:mt-0.5 tm:flex tm:items-center tm:gap-1.5 tm:text-[11px] tm:text-grey-fg">
+              {availability.state === 'installing'
+                ? <LoaderCircle size={10} className="tm:shrink-0 tm:animate-spin tm:text-blue" />
+                : <span className={cn('tm:size-1.5 tm:shrink-0 tm:rounded-full', tone)} />}
+              {label}
+              {modelCount > 0 && (
+                <>
+                  <span>·</span>
+                  <span>{localeService.t('acp-ui.settings.model-count', String(modelCount))}</span>
+                </>
+              )}
+            </span>
+          </span>
+        </button>
+
+        {canInstall && (
+          <Button
+            size="sm"
+            title={origin === 'path' ? localeService.t('acp-ui.settings.install-over-path', pinned ?? '') : undefined}
+            onClick={() => void discovery.install(descriptor.id).catch(() => undefined)}
+          >
+            <Download size={12} />
+            {localeService.t(origin === 'managed' ? 'acp-ui.settings.update' : 'acp-ui.settings.install')}
+          </Button>
+        )}
+        {availability.state === 'missing' && descriptor.installLink && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => externalLinkService.openExternal(descriptor.installLink ?? '')}
+          >
+            {localeService.t('acp-ui.settings.install-guide')}
+            <ExternalLink size={10} />
+          </Button>
+        )}
+
+        <Switch
+          checked={enabled}
+          onCheckedChange={(next) => void discovery.setProviderEnabled(descriptor.id, next)}
+        />
+
+        {status.source === 'added' && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            title={localeService.t('acp-ui.settings.remove')}
+            onClick={() => void discovery.removeProvider(descriptor.id)}
+          >
+            <Trash2 size={14} />
+          </Button>
+        )}
+      </div>
+      {foreign && descriptor.distribution.type !== 'command' && (
+        <p className="tm:ml-14 tm:text-[11px] tm:break-all tm:text-grey-fg">
+          {localeService.t(
+            'acp-ui.settings.foreign-on-path',
+            descriptor.distribution.bin,
+            `${foreign.package}@${foreign.version}`
+          )}
+        </p>
+      )}
+      {installError && (
+        <pre
+          className={cn(`
+            tm:ml-14 tm:max-h-24 tm:overflow-auto tm:font-mono tm:text-[11px] tm:whitespace-pre-wrap tm:text-red
+            tm:select-text
+          `)}
+        >
+          {installError}
+        </pre>
       )}
     </div>
   );
+}
+
+function describeState(
+  status: IACPProviderStatus,
+  localeService: LocaleService
+): { label: string; tone: string } {
+  const { availability } = status;
+  if (!status.enabled) {
+    return { label: localeService.t('acp-ui.settings.status.disabled'), tone: 'tm:bg-grey' };
+  }
+  switch (availability.state) {
+    case 'installed': {
+      if (availability.origin === 'managed' && hasPendingUpdate(status)) {
+        const pinned = getPinnedVersion(status.descriptor.distribution) ?? '';
+        return { label: localeService.t('acp-ui.settings.status.update-available', pinned), tone: 'tm:bg-yellow' };
+      }
+      const parts = [localeService.t('acp-ui.settings.status.installed')];
+      if (availability.version) {
+        parts.push(availability.version);
+      }
+      if (availability.origin === 'path') {
+        parts.push(localeService.t('acp-ui.settings.status.from-path'));
+      }
+      return { label: parts.join(' · '), tone: 'tm:bg-green' };
+    }
+    case 'installing':
+      return { label: localeService.t('acp-ui.settings.status.installing'), tone: 'tm:bg-blue' };
+    case 'installable':
+      return {
+        label: localeService.t(availability.error ? 'acp-ui.settings.status.install-failed' : 'acp-ui.settings.status.not-installed'),
+        tone: availability.error ? 'tm:bg-red' : 'tm:bg-yellow',
+      };
+    case 'missing':
+      return {
+        label: availability.requires === 'command'
+          ? localeService.t('acp-ui.settings.status.not-found')
+          : localeService.t('acp-ui.settings.status.requires', availability.requires),
+        tone: 'tm:bg-red',
+      };
+  }
 }
 
 function CatalogRow({
@@ -229,15 +304,13 @@ function CatalogRow({
   const externalLinkService = useDependency(IExternalLinkService);
   const [adding, setAdding] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const pinned = getPinnedVersion(entry.distribution);
 
   const add = useCallback(async () => {
     setAdding(true);
     setFailure(null);
     try {
-      // Catalog entries are added as user providers: the shipped catalog is a
-      // constant, so anything the user chooses has to live in their config.
-      const { source: _source, ...rest } = entry;
-      await discovery.addUserProvider(rest);
+      await discovery.addProvider(entry.id);
     } catch (err) {
       setFailure(err instanceof Error ? err.message : String(err));
     } finally {
@@ -255,9 +328,9 @@ function CatalogRow({
       <ProviderIcon iconId={entry.iconId ?? entry.id} title={entry.title} size={26} />
       <div className="tm:min-w-0 tm:flex-1">
         <div className="tm:flex tm:items-center tm:gap-1.5">
-          <span className="tm:truncate tm:text-sm tm:text-light-grey">{entry.title}</span>
-          {entry.version && (
-            <span className="tm:shrink-0 tm:text-[10px] tm:text-grey">{entry.version}</span>
+          <span className="tm:truncate tm:text-sm tm:font-medium tm:text-white">{entry.title}</span>
+          {pinned && (
+            <span className="tm:shrink-0 tm:text-[10px] tm:text-grey-fg">{pinned}</span>
           )}
         </div>
         <p className="tm:mt-0.5 tm:line-clamp-2 tm:text-[11px] tm:text-grey-fg">

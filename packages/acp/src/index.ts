@@ -21,8 +21,10 @@ export {
   ACP_SESSION_TYPE,
   AGENT_TERMINATE_GRACE_MS,
   DEFAULT_HANDSHAKE_TIMEOUT_MS,
+  DEFAULT_INSTALL_TIMEOUT_MS,
   DEFAULT_PROBE_TIMEOUT_MS,
 } from './common/constants';
+export { compareForMenu, describeDistribution, getPinnedVersion, hasPendingUpdate, isLaunchable } from './common/provider-status';
 export { ACP_PLUGIN_CONFIG_KEY, defaultPluginConfig } from './controllers/config.schema';
 export type { ACPDefaultCwdStrategy, IACPPluginConfig } from './controllers/config.schema';
 export { ACP_PROVIDER_CATALOG } from './data/provider-catalog';
@@ -48,7 +50,10 @@ export type {
   IACPTurnCompleteEvent,
 } from './models/acp-event';
 export type {
+  ACPInstallToolchain,
   ACPProviderAvailability,
+  ACPProviderDistribution,
+  IACPForeignExecutable,
   IACPProviderCapabilities,
   IACPProviderDescriptor,
   IACPProviderMode,

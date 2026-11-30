@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IACPProviderDescriptor } from '@termlnk/acp';
 import type { ILogService } from '@termlnk/core';
 import { tmpdir } from 'node:os';
 import process from 'node:process';
@@ -28,7 +27,7 @@ const noopLog: ILogService = {
 } as unknown as ILogService;
 
 function connect(
-  command: IACPProviderDescriptor['command'],
+  command: readonly [string, ...string[]],
   handshakeTimeoutMs: number
 ): ACPConnection {
   return new ACPConnection(
@@ -38,9 +37,9 @@ function connect(
         id: 'test-agent',
         title: 'Test Agent',
         description: 'fixture',
-        command,
-        source: 'catalog',
+        distribution: { type: 'command', command },
       },
+      command,
       cwd: tmpdir(),
       env: { ...process.env } as Record<string, string>,
       providerTitle: 'Test Agent',
@@ -52,9 +51,7 @@ function connect(
 
 describe('aCPConnection handshake', () => {
   it('rejects when the agent exits before answering initialize', async () => {
-    // A binary that is on PATH but does not speak ACP: it complains and exits.
-    // The JSON-RPC request never settles on its own, so only the exit handler
-    // can fail the handshake.
+    // The JSON-RPC request never settles on its own, so only the exit handler can fail the handshake.
     const connection = connect(
       ['sh', '-c', 'echo "unknown option --acp" >&2; exit 2'],
       10_000

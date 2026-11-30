@@ -14,11 +14,17 @@
  */
 
 import type { DependencyOverride } from '@termlnk/core';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 export const ACP_CORE_PLUGIN_CONFIG_KEY = 'acp-core.config';
 
 export interface IACPCorePluginConfig {
   override?: DependencyOverride;
+  /** Where Termlnk installs npm / uv agents, one subdirectory per provider (runtime). */
+  agentsDir?: string;
 }
 
-export const defaultPluginConfig: IACPCorePluginConfig = {};
+export const defaultPluginConfig: IACPCorePluginConfig = {
+  agentsDir: join(homedir(), '.config', 'termlnk', 'acp-agents'),
+};

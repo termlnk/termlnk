@@ -21,12 +21,10 @@ import { ILastCwdService, ITerminalUIService } from '@termlnk/terminal-ui';
 import { BehaviorSubject } from 'rxjs';
 
 export interface IACPSessionLauncher {
-  /**
-   * Why a tab has no session, keyed by tab id. The main process drops a session
-   * that fails to hand shake, so this is the only place the reason survives —
-   * a toast alone leaves the opened tab blank and unexplained.
-   */
+  /** The main process drops a session that fails to hand shake, so this is the only place the reason survives. */
   readonly launchFailures$: Observable<ReadonlyMap<string, string>>;
+  /** Tabs whose provider is being installed before the handshake starts. */
+  readonly installingSessions$: Observable<ReadonlySet<string>>;
 
   launch(providerId: string, cwd?: string): Promise<IACPSessionInfo>;
   /** Re-runs a failed launch in the same tab. */
@@ -47,6 +45,8 @@ export class ACPSessionLauncher extends Disposable implements IACPSessionLaunche
   private readonly _failures = new Map<string, IFailedLaunch>();
   private readonly _launchFailures$ = new BehaviorSubject<ReadonlyMap<string, string>>(new Map());
   readonly launchFailures$: Observable<ReadonlyMap<string, string>> = this._launchFailures$.asObservable();
+  private readonly _installingSessions$ = new BehaviorSubject<ReadonlySet<string>>(new Set());
+  readonly installingSessions$: Observable<ReadonlySet<string>> = this._installingSessions$.asObservable();
 
   constructor(
     @IACPSessionService private readonly _sessionService: IACPSessionService,
@@ -66,14 +66,12 @@ export class ACPSessionLauncher extends Disposable implements IACPSessionLaunche
 
     const title = this._titleOf(providerId);
 
-    // The tab is opened before the agent handshake, not after: spawning and
-    // negotiating ACP takes seconds, and if it fails there would otherwise be
-    // no surface at all to report the failure on — the click would look ignored.
+    // Opened before the handshake (which takes seconds) so a failure has a surface to report on.
     const sessionId = `acp_${generateRandomId()}`;
     this._terminalUI.addSession({
       id: sessionId,
       type: ACP_SESSION_TYPE,
-      // hostId/hostName carry provider identity until ITerminalSession is generalized (E7).
+      // hostId/hostName carry provider identity until ITerminalSession is generalized.
       hostId: providerId,
       hostName: title,
       title,
@@ -100,6 +98,7 @@ export class ACPSessionLauncher extends Disposable implements IACPSessionLaunche
     super.dispose();
     this._failures.clear();
     this._launchFailures$.complete();
+    this._installingSessions$.complete();
   }
 
   private async _connect(
@@ -108,6 +107,7 @@ export class ACPSessionLauncher extends Disposable implements IACPSessionLaunche
     cwd: string
   ): Promise<IACPSessionInfo> {
     try {
+      await this._installIfNeeded(sessionId, providerId);
       const info = await this._sessionService.createSession({ sessionId, providerId, cwd });
       this._terminalUI.updateSessionStatus(
         sessionId,
@@ -133,6 +133,30 @@ export class ACPSessionLauncher extends Disposable implements IACPSessionLaunche
       this._logService.error(`[ACPSessionLauncher] launch ${providerId} failed: ${message}`);
       throw err;
     }
+  }
+
+  /** Separate from the handshake: a cold npm download outlasts the handshake deadline. */
+  private async _installIfNeeded(sessionId: string, providerId: string): Promise<void> {
+    const state = this._discovery.getProvider(providerId)?.availability.state;
+    if (state !== 'installable' && state !== 'installing') {
+      return;
+    }
+    this._setInstalling(sessionId, true);
+    try {
+      await this._discovery.install(providerId);
+    } finally {
+      this._setInstalling(sessionId, false);
+    }
+  }
+
+  private _setInstalling(sessionId: string, installing: boolean): void {
+    const next = new Set(this._installingSessions$.getValue());
+    if (installing) {
+      next.add(sessionId);
+    } else {
+      next.delete(sessionId);
+    }
+    this._installingSessions$.next(next);
   }
 
   private _titleOf(providerId: string): string {

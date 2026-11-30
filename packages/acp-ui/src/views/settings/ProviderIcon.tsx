@@ -16,11 +16,7 @@
 import { cn } from '@termlnk/design';
 import { Bot } from 'lucide-react';
 
-/**
- * Provider glyph. Brand marks are hand-written tsx (the project forbids
- * importing svg files), and anything without one falls back to its initial —
- * a generic square is what the reference UI shows for most of the long tail.
- */
+/** Brand marks are hand-written tsx (svg imports are forbidden); anything else falls back to its initial. */
 export interface IProviderIconProps {
   iconId?: string;
   title: string;

@@ -14,6 +14,7 @@
  */
 
 import type {
+  ACPProviderAvailability,
   IACPDiscoveryService,
   IACPPluginConfig,
   IACPProviderCapabilities,
@@ -21,32 +22,32 @@ import type {
   IACPProviderStatus,
 } from '@termlnk/acp';
 import type { Observable } from 'rxjs';
+import type { IACPCorePluginConfig } from '../../controllers/config.schema';
+import type { PackageDistribution } from '../install/agent-installer';
+import type { IInstallProxy } from '../install/proxy-env';
 import process from 'node:process';
 import {
   ACP_PLUGIN_CONFIG_KEY,
   ACP_PROVIDER_CATALOG,
+  ACP_PROVIDER_REGISTRY,
+  compareForMenu,
+  DEFAULT_INSTALL_TIMEOUT_MS,
   DEFAULT_PROBE_TIMEOUT_MS,
+  isLaunchable,
 } from '@termlnk/acp';
 import { Disposable, IConfigService, ILogService, Inject } from '@termlnk/core';
 import { ConfigRepository } from '@termlnk/database';
+import { NETWORK_PLUGIN_CONFIG_KEY } from '@termlnk/network';
 import { BehaviorSubject, map } from 'rxjs';
+import { ACP_CORE_PLUGIN_CONFIG_KEY, defaultPluginConfig } from '../../controllers/config.schema';
+import { installAgent, removeAgentInstall } from '../install/agent-installer';
+import { toProxyEnv } from '../install/proxy-env';
 import { probeProviderCapabilities } from './acp-capability-probe';
 import { resolveLoginShellEnv } from './login-shell-env';
-import { probeProviderAvailability } from './probe-binary';
+import { resolveBinaryOnPath } from './probe-binary';
+import { resolveProviderAvailability } from './provider-availability';
 
 type RecordField = 'providerCapabilities' | 'customModels';
-
-/** Installed first, on-demand last; stable by title within each group. */
-function compareForMenu(a: IACPProviderStatus, b: IACPProviderStatus): number {
-  const rank = (s: IACPProviderStatus) => (s.availability.state === 'installed' ? 0 : 1);
-  const delta = rank(a) - rank(b);
-  return delta !== 0 ? delta : a.descriptor.title.localeCompare(b.descriptor.title);
-}
-
-function isLaunchable(status: IACPProviderStatus): boolean {
-  return status.enabled
-    && (status.availability.state === 'installed' || status.availability.state === 'on-demand');
-}
 
 export class ACPDiscoveryService extends Disposable implements IACPDiscoveryService {
   private readonly _providers$ = new BehaviorSubject<IACPProviderStatus[]>([]);
@@ -58,6 +59,9 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
   private _refreshing: Promise<void> | null = null;
   private _shellEnv: Record<string, string> = { ...process.env } as Record<string, string>;
   private readonly _probing = new Map<string, Promise<IACPProviderCapabilities>>();
+  private readonly _installs = new Map<string, { promise: Promise<void>; abort: AbortController }>();
+  /** Last failed install per provider, shown until the next attempt. */
+  private readonly _installErrors = new Map<string, string>();
 
   constructor(
     @IConfigService private readonly _configService: IConfigService,
@@ -90,23 +94,32 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
     return this._refreshing;
   }
 
-  async addUserProvider(descriptor: Omit<IACPProviderDescriptor, 'source'>): Promise<void> {
-    const full: IACPProviderDescriptor = { ...descriptor, source: 'user' };
-    const current = await this._loadUserProviders();
-    if (current.some((p) => p.id === full.id) || ACP_PROVIDER_CATALOG.some((p) => p.id === full.id)) {
-      throw new Error(`Provider id already exists: ${full.id}`);
+  async addProvider(id: string): Promise<void> {
+    if (ACP_PROVIDER_CATALOG.some((p) => p.id === id)) {
+      throw new Error(`Provider is built in: ${id}`);
     }
-    await this._persist('userProviders', [...current, full]);
+    if (!ACP_PROVIDER_REGISTRY.some((p) => p.id === id)) {
+      throw new Error(`Unknown registry provider: ${id}`);
+    }
+    const added = await this._loadAdded();
+    if (added.includes(id)) {
+      return;
+    }
+    await this._persist('addedProviders', [...added, id]);
     await this.refresh();
   }
 
-  async removeUserProvider(id: string): Promise<void> {
-    const current = await this._loadUserProviders();
-    const next = current.filter((p) => p.id !== id);
-    if (next.length === current.length) {
+  async removeProvider(id: string): Promise<void> {
+    const added = await this._loadAdded();
+    if (!added.includes(id)) {
       return;
     }
-    await this._persist('userProviders', next);
+    const install = this._installs.get(id);
+    if (install) {
+      install.abort.abort();
+      await install.promise.catch(() => undefined);
+    }
+    await this._persist('addedProviders', added.filter((p) => p !== id));
     // Leftover capability / model entries would resurface if the id is re-added.
     await this._patchRecord<IACPProviderCapabilities>('providerCapabilities', (record) => {
       delete record[id];
@@ -114,7 +127,73 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
     await this._patchRecord<string[]>('customModels', (record) => {
       delete record[id];
     });
+    this._installErrors.delete(id);
+    await removeAgentInstall(this._agentsDir(), id).catch((err) => {
+      this._logService.warn(`[ACPDiscovery] failed to delete install of ${id}`, err);
+    });
     await this.refresh();
+  }
+
+  async install(id: string): Promise<void> {
+    // The login-shell env (PATH to npm / uv) is resolved by refresh.
+    if (this._refreshing) {
+      await this._refreshing;
+    }
+    // Synchronous from here until the entry is registered.
+    const inFlight = this._installs.get(id);
+    if (inFlight) {
+      return inFlight.promise;
+    }
+    const status = this.getProvider(id);
+    if (!status) {
+      throw new Error(`Unknown ACP provider: ${id}`);
+    }
+    const distribution = status.descriptor.distribution;
+    if (distribution.type === 'command') {
+      throw new Error(`${status.descriptor.title} is installed by the user, not by Termlnk`);
+    }
+
+    // Registered before the attempt starts so availability reads as installing
+    // from the first frame and a second click joins this attempt.
+    const entry = { abort: new AbortController(), promise: Promise.resolve() };
+    this._installs.set(id, entry);
+    entry.promise = this._runInstall(status.descriptor, distribution, entry.abort.signal);
+    return entry.promise;
+  }
+
+  private async _runInstall(
+    descriptor: IACPProviderDescriptor,
+    distribution: PackageDistribution,
+    signal: AbortSignal
+  ): Promise<void> {
+    const id = descriptor.id;
+    this._installErrors.delete(id);
+    this._setAvailability(id, { state: 'installing' });
+    try {
+      const toolchainPath = resolveBinaryOnPath(distribution.type, this._shellEnv);
+      if (!toolchainPath) {
+        throw new Error(`${distribution.type} was not found on PATH; it is needed to install ${descriptor.title}`);
+      }
+      const proxy = await this._configRepository.getField<IInstallProxy>(NETWORK_PLUGIN_CONFIG_KEY, 'proxy');
+      const manifest = await installAgent({
+        agentsDir: this._agentsDir(),
+        providerId: id,
+        distribution,
+        toolchainPath,
+        env: { ...this._shellEnv, ...toProxyEnv(proxy) },
+        timeoutMs: DEFAULT_INSTALL_TIMEOUT_MS,
+        signal,
+      });
+      this._logService.log(`[ACPDiscovery] installed ${manifest.package}@${manifest.version} for ${id}`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this._installErrors.set(id, message);
+      this._logService.error(`[ACPDiscovery] install of ${id} failed: ${message}`);
+      throw err;
+    } finally {
+      this._installs.delete(id);
+      await this._reprobe(id);
+    }
   }
 
   async setProviderEnabled(id: string, enabled: boolean): Promise<void> {
@@ -138,6 +217,9 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
     if (!force && status.capabilities) {
       return status.capabilities;
     }
+    if (status.availability.state !== 'installed') {
+      throw new Error(`${status.descriptor.title} is not installed`);
+    }
 
     // Coalesce: the settings dialog can ask more than once for the same provider,
     // and each probe costs a process spawn.
@@ -150,6 +232,7 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
     const run = probeProviderCapabilities(
       {
         descriptor: status.descriptor,
+        command: status.availability.command,
         env: this._shellEnv,
         handshakeTimeoutMs: cfg?.handshakeTimeoutMs,
       },
@@ -199,6 +282,11 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
 
   override dispose(): void {
     super.dispose();
+    for (const install of this._installs.values()) {
+      install.abort.abort();
+    }
+    this._installs.clear();
+    this._installErrors.clear();
     this._providers$.complete();
     this._probing.clear();
   }
@@ -211,27 +299,27 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
       this._shellEnv = { ...process.env } as Record<string, string>;
     }
 
-    const cfg = this._configService.getConfig<IACPPluginConfig>(ACP_PLUGIN_CONFIG_KEY);
-    const probeTimeoutMs = cfg?.probeTimeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS;
-    const [userProviders, disabled, capabilities] = await Promise.all([
-      this._loadUserProviders(),
+    const [added, disabled, capabilities] = await Promise.all([
+      this._loadAdded(),
       this._loadDisabled(),
       this._loadRecord('providerCapabilities') as Promise<Record<string, IACPProviderCapabilities>>,
     ]);
     const disabledSet = new Set(disabled);
-    const all = [...ACP_PROVIDER_CATALOG, ...userProviders];
+    const entries: Array<{ descriptor: IACPProviderDescriptor; source: IACPProviderStatus['source'] }> = [
+      ...ACP_PROVIDER_CATALOG.map((descriptor) => ({ descriptor, source: 'builtin' as const })),
+      // Ids that left the registry in an app update simply stop resolving.
+      ...ACP_PROVIDER_REGISTRY
+        .filter((descriptor) => added.includes(descriptor.id))
+        .map((descriptor) => ({ descriptor, source: 'added' as const })),
+    ];
 
     const statuses = await Promise.all(
-      all.map(async (descriptor): Promise<IACPProviderStatus> => {
-        const availability = await probeProviderAvailability(
-          descriptor.command,
-          this._shellEnv,
-          { probeTimeoutMs }
-        );
+      entries.map(async ({ descriptor, source }): Promise<IACPProviderStatus> => {
         const cached = capabilities[descriptor.id];
         return {
           descriptor,
-          availability,
+          source,
+          availability: await this._resolveAvailability(descriptor),
           enabled: !disabledSet.has(descriptor.id),
           capabilities: cached ? await this._withCustomModels(descriptor.id, cached) : undefined,
         };
@@ -239,6 +327,43 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
     );
 
     this._providers$.next(statuses);
+  }
+
+  /** Re-checks one provider after its install settled. */
+  private async _reprobe(id: string): Promise<void> {
+    const status = this.getProvider(id);
+    if (!status) {
+      return;
+    }
+    this._setAvailability(id, await this._resolveAvailability(status.descriptor));
+  }
+
+  private async _resolveAvailability(descriptor: IACPProviderDescriptor): Promise<ACPProviderAvailability> {
+    if (this._installs.has(descriptor.id)) {
+      return { state: 'installing' };
+    }
+    const cfg = this._configService.getConfig<IACPPluginConfig>(ACP_PLUGIN_CONFIG_KEY);
+    const availability = await resolveProviderAvailability(descriptor, {
+      env: this._shellEnv,
+      agentsDir: this._agentsDir(),
+      probeTimeoutMs: cfg?.probeTimeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS,
+    });
+    const error = this._installErrors.get(descriptor.id);
+    return availability.state === 'installable' && error ? { ...availability, error } : availability;
+  }
+
+  private _setAvailability(id: string, availability: ACPProviderAvailability): void {
+    if (this._providers$.closed) {
+      return;
+    }
+    this._providers$.next(
+      this.providers.map((p) => (p.descriptor.id === id ? { ...p, availability } : p))
+    );
+  }
+
+  private _agentsDir(): string {
+    const cfg = this._configService.getConfig<IACPCorePluginConfig>(ACP_CORE_PLUGIN_CONFIG_KEY);
+    return cfg?.agentsDir ?? defaultPluginConfig.agentsDir!;
   }
 
   /** Merges hand-added ids into a probed model list without duplicating them. */
@@ -261,15 +386,12 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
     };
   }
 
-  private async _loadUserProviders(): Promise<IACPProviderDescriptor[]> {
-    const stored = await this._configRepository.getField<IACPProviderDescriptor[]>(
+  private async _loadAdded(): Promise<string[]> {
+    const stored = await this._configRepository.getField<string[]>(
       ACP_PLUGIN_CONFIG_KEY,
-      'userProviders'
+      'addedProviders'
     );
-    if (!Array.isArray(stored)) {
-      return [];
-    }
-    return stored.map((p) => ({ ...p, source: 'user' as const }));
+    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
   }
 
   private async _loadDisabled(): Promise<string[]> {

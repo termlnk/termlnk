@@ -40,6 +40,8 @@ import {
 import { ACP_CLIENT_NAME, ACP_CLIENT_VERSION, AGENT_TERMINATE_GRACE_MS, DEFAULT_HANDSHAKE_TIMEOUT_MS } from '@termlnk/acp';
 import { Disposable, generateRandomId } from '@termlnk/core';
 import { Subject } from 'rxjs';
+import { treeKill } from '../../common/kill-tree';
+import { toSpawnArgs } from '../../common/spawn-args';
 import { ACPTerminalRegistry } from './acp-terminal-registry';
 import { findModelConfigId, translateModelSelection } from './translate/config-options';
 import { translatePermissionRequest } from './translate/permission';
@@ -52,9 +54,10 @@ import {
 export interface IACPConnectionParams {
   sessionId: string;
   descriptor: IACPProviderDescriptor;
+  /** Full argv to spawn, resolved from the provider's installed availability. */
+  command: readonly [string, ...string[]];
   cwd: string;
   env: Record<string, string>;
-  /** Resume handle from a previous session. */
   nativeSessionId?: string;
   autoAccept?: boolean;
   hostId?: string;
@@ -71,9 +74,7 @@ interface IPendingPermission {
 /** Stderr lines retained to explain a failed handshake. */
 const STDERR_TAIL_LINES = 8;
 
-/**
- * One ACP agent process + ClientSideConnection for a single Termlnk tab.
- */
+/** One ACP agent process + ClientSideConnection for a single Termlnk tab. */
 export class ACPConnection extends Disposable {
   private _child: ChildProcessWithoutNullStreams | null = null;
   private _connection: ClientContext | null = null;
@@ -89,11 +90,7 @@ export class ACPConnection extends Disposable {
   private _info: IACPSessionInfo;
   private _starting: Promise<void> | null = null;
   private _promptInFlight = false;
-  /**
-   * Aborts a pending handshake. An agent that is on PATH but does not speak ACP
-   * exits right after spawn without ever answering `initialize`, so the process
-   * lifecycle handlers and the deadline timer need a way to fail that promise.
-   */
+  /** Lets the exit handlers and the deadline timer fail a pending handshake: a non-ACP binary exits without answering `initialize`. */
   private _abortHandshake: ((reason: Error) => void) | null = null;
   private _stderrTail: string[] = [];
   /** Config option id that drives model selection for this agent. */
@@ -239,21 +236,20 @@ export class ACPConnection extends Disposable {
 
   private async _doStart(): Promise<void> {
     this._setStatus('connecting');
-    const { descriptor, cwd, env } = this._params;
-    const [binary, ...args] = descriptor.command;
+    const { descriptor, command, cwd, env } = this._params;
+    const { file, args, shell } = toSpawnArgs(command);
     const childEnv = {
       ...env,
       ...(descriptor.env ?? {}),
     };
 
-    const child = spawn(binary, args, {
+    const child = spawn(file, args, {
       cwd,
       env: childEnv,
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
-      // Own process group so terminating the agent also reaps the helpers it
-      // forks (node wrappers, MCP servers). Without this, killing the direct
-      // child leaves those running.
+      shell,
+      // Own process group so terminating the agent also reaps the helpers it forks (node wrappers, MCP servers).
       detached: process.platform !== 'win32',
     });
     this._child = child;
@@ -296,10 +292,8 @@ export class ACPConnection extends Disposable {
     const connection = handle.agent;
     this._connection = connection;
 
-    // Every handshake round-trip races the process dying and the deadline. The
-    // SDK only rejects pending requests with 'ACP connection closed' once stdout
-    // ends, so a hung-but-alive agent or a spawn error would leave createSession
-    // waiting forever without this.
+    // The SDK only rejects pending requests once stdout ends, so a hung agent or a spawn error
+    // would leave createSession waiting forever without this race.
     const aborted = new Promise<never>((_, reject) => {
       this._abortHandshake = reject;
     });
@@ -380,7 +374,7 @@ export class ACPConnection extends Disposable {
   /** Appends the agent's stderr tail, which is usually the only real diagnosis. */
   private _describeFailure(message: string): string {
     const tail = this._stderrTail.join('\n').trim();
-    const command = this._params.descriptor.command.join(' ');
+    const command = this._params.command.join(' ');
     const base = `${message} (command: ${command})`;
     return tail ? `${base}\n${tail}` : base;
   }
@@ -583,39 +577,4 @@ function buildUserMessage(blocks: IACPPromptBlock[]): IChatMessage {
     parts: text ? [{ type: 'text', text }] : [],
     createdAt: Date.now(),
   };
-}
-
-async function treeKill(pid: number | undefined, graceMs: number): Promise<void> {
-  if (pid == null) {
-    return;
-  }
-  try {
-    if (process.platform === 'win32') {
-      spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
-      return;
-    }
-    // Negative PID targets the whole group (spawned detached above); fall back
-    // to the bare pid when the platform refused the group.
-    try {
-      process.kill(-pid, 'SIGTERM');
-    } catch {
-      process.kill(pid, 'SIGTERM');
-    }
-    await sleep(graceMs);
-    try {
-      process.kill(-pid, 'SIGKILL');
-    } catch {
-      try {
-        process.kill(pid, 'SIGKILL');
-      } catch {
-        // already gone
-      }
-    }
-  } catch {
-    // already gone
-  }
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }

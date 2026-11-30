@@ -16,25 +16,28 @@
 import type { Observable } from 'rxjs';
 import type {
   IACPProviderCapabilities,
-  IACPProviderDescriptor,
   IACPProviderStatus,
 } from '../models/acp-provider';
 import { createIdentifier } from '@termlnk/core';
 
 export interface IACPDiscoveryService {
-  /** All known providers with their current availability. */
   readonly providers$: Observable<IACPProviderStatus[]>;
-  /** Only enabled, installed / on-demand providers, ordered for menu display. */
+  /** Enabled providers that are installed or can be installed, ordered for menu display. */
   readonly launchableProviders$: Observable<IACPProviderStatus[]>;
 
-  /** Synchronous snapshot of `providers$`. */
   get providers(): IACPProviderStatus[];
-  /** Synchronous snapshot of `launchableProviders$`. */
   get launchableProviders(): IACPProviderStatus[];
 
   refresh(): Promise<void>;
-  addUserProvider(descriptor: Omit<IACPProviderDescriptor, 'source'>): Promise<void>;
-  removeUserProvider(id: string): Promise<void>;
+  /** Adds a provider from ACP_PROVIDER_REGISTRY by id. */
+  addProvider(id: string): Promise<void>;
+  /** Removes an added provider and deletes what Termlnk installed for it. */
+  removeProvider(id: string): Promise<void>;
+  /**
+   * Installs (or updates to the pinned version) an npm / uv provider under the
+   * app's agent directory. Concurrent calls for the same id share one install.
+   */
+  install(id: string): Promise<void>;
   getProvider(id: string): IACPProviderStatus | undefined;
 
   setProviderEnabled(id: string, enabled: boolean): Promise<void>;

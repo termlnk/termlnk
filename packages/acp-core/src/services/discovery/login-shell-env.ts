@@ -25,14 +25,8 @@ let cachedEnv: Record<string, string> | null = null;
 let resolvePromise: Promise<Record<string, string>> | null = null;
 
 /**
- * GUI-launched apps on macOS inherit launchd's minimal PATH, not the user's
- * shell PATH, so agents installed via nvm/homebrew/cargo are invisible to a
- * naive PATH probe. Resolve the login shell's environment once and reuse it
- * for every probe and every agent spawn.
- *
- * Desktop bootstrap already patches process.env.PATH via fixProcessPath();
- * this goes further and returns the full env map so agent children inherit
- * the same nvm/cargo/homebrew variables the user sees in a terminal.
+ * GUI-launched apps on macOS inherit launchd's minimal PATH, so agents installed via nvm/homebrew/cargo
+ * are invisible. Resolve the login shell's full env once and reuse it for every probe and agent spawn.
  */
 export async function resolveLoginShellEnv(): Promise<Record<string, string>> {
   if (cachedEnv) {

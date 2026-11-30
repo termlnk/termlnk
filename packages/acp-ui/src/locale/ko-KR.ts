@@ -20,7 +20,6 @@ const locale: typeof enUS = {
     'new-session': {
       'local-terminal': '로컬 터미널 새로 만들기',
       agents: 'AI Agent',
-      'on-demand': '온디맨드',
       'manage-agents': 'Agent 관리…',
     },
     session: {
@@ -32,6 +31,8 @@ const locale: typeof enUS = {
       'failed-title': '{0}을(를) 시작할 수 없습니다',
       'failed-body-title': 'Agent 시작에 실패했습니다',
       retry: '다시 시도',
+      installing: '에이전트 설치 중…',
+      'installing-hint': '처음 한 번만 다운로드합니다. 완료되면 세션이 시작됩니다.',
     },
     settings: {
       tab: 'Agent',
@@ -44,10 +45,19 @@ const locale: typeof enUS = {
       'install-guide': '설치 안내',
       add: '추가',
       remove: '제거',
+      install: '설치',
+      update: '업데이트',
+      'install-over-path': 'Termlnk용으로 {0}을(를) 설치합니다. PATH의 버전보다 우선합니다',
+      'foreign-on-path': 'PATH의 {0}은(는) {1}에서 제공되며 이 에이전트가 사용하는 패키지와 달라 무시됩니다',
       'model-count': 'Model {0}개',
       status: {
-        available: '사용 가능',
-        'on-demand': '첫 실행 시 다운로드',
+        installed: '설치됨',
+        'from-path': 'PATH',
+        'update-available': '{0}(으)로 업데이트 가능',
+        installing: '설치 중…',
+        'install-failed': '설치 실패',
+        'not-found': 'PATH에서 찾을 수 없음',
+        requires: '{0} 필요',
         'not-installed': '설치되지 않음',
         disabled: '비활성화',
       },

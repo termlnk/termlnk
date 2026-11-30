@@ -18,11 +18,9 @@ export type { IACPCorePluginConfig } from './controllers/config.schema';
 export { ACP_CORE_PLUGIN_NAME, ACPCorePlugin } from './plugin';
 export { ACPDiscoveryService } from './services/discovery/acp-discovery.service';
 export { resolveLoginShellEnv } from './services/discovery/login-shell-env';
-export {
-  isOnDemandLauncher,
-  probeProviderAvailability,
-  resolveBinaryOnPath,
-} from './services/discovery/probe-binary';
+export { resolveBinaryOnPath } from './services/discovery/probe-binary';
+export { resolveProviderAvailability } from './services/discovery/provider-availability';
+export type { IAvailabilityContext } from './services/discovery/provider-availability';
 export { ACPSessionStore } from './services/persistence/acp-session-store';
 export { ACPConnection } from './services/session/acp-connection';
 export { ACPSessionService } from './services/session/acp-session.service';

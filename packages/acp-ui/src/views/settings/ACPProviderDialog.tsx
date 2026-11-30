@@ -14,7 +14,7 @@
  */
 
 import type { IACPProviderStatus } from '@termlnk/acp';
-import { IACPDiscoveryService, IACPSessionService } from '@termlnk/acp';
+import { describeDistribution, IACPDiscoveryService, IACPSessionService } from '@termlnk/acp';
 import { LocaleService } from '@termlnk/core';
 import {
   Button,
@@ -110,11 +110,11 @@ export function ACPProviderDialog({ status, onClose }: IACPProviderDialogProps) 
         </DialogHeader>
 
         <p className="tm:font-mono tm:text-[11px] tm:break-all tm:text-grey">
-          {live.descriptor.command.join(' ')}
+          {describeDistribution(live.descriptor.distribution)}
         </p>
-        {live.availability.state === 'installed' && live.availability.resolvedPath && (
+        {live.availability.state === 'installed' && (
           <p className="tm:font-mono tm:text-[11px] tm:break-all tm:text-grey-fg">
-            {live.availability.resolvedPath}
+            {live.availability.command.join(' ')}
           </p>
         )}
 
@@ -223,7 +223,7 @@ export function ACPProviderDialog({ status, onClose }: IACPProviderDialogProps) 
           <Button
             variant="primary"
             size="sm"
-            disabled={probing}
+            disabled={probing || live.availability.state !== 'installed'}
             onClick={() => void probe(true)}
           >
             <RefreshCw size={12} className={cn({ 'tm:animate-spin': probing })} />

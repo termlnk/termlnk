@@ -13,37 +13,89 @@
  * governing permissions and limitations under the License.
  */
 
-/** A launchable ACP agent, either from the built-in catalog or user-defined. */
+/**
+ * How an agent is obtained. Mirrors the distribution kinds of the ACP registry
+ * (https://agentclientprotocol.com/registry) that Termlnk can install itself,
+ * plus plain commands the user installs on their own.
+ */
+export type ACPProviderDistribution =
+  /**
+   * npm package installed under the app's agent directory. `bin` is the
+   * executable the package declares; the same name is looked up on PATH so a
+   * global `npm i -g` install counts as installed.
+   */
+  | {
+    type: 'npm';
+    package: string;
+    version: string;
+    bin: string;
+    args?: readonly string[];
+  }
+  /** PyPI package installed with `uv tool install` under the app's agent directory. */
+  | {
+    type: 'uv';
+    package: string;
+    version: string;
+    bin: string;
+    args?: readonly string[];
+  }
+  /** Command the user installs themselves, resolved on PATH. */
+  | {
+    type: 'command';
+    command: readonly [string, ...string[]];
+  };
+
+/** A launchable ACP agent from the built-in catalog or the registry. */
 export interface IACPProviderDescriptor {
   id: string;
   title: string;
   description: string;
-  /** argv; the first element is probed against PATH. */
-  command: readonly [string, ...string[]];
+  distribution: ACPProviderDistribution;
   env?: Readonly<Record<string, string>>;
   installLink?: string;
-  /**
-   * Version the command pins, for display only. Absent when the command runs
-   * whatever is installed rather than a pinned package.
-   */
-  version?: string;
   /** Key into the provider icon set; falls back to a letter avatar. */
   iconId?: string;
-  /** User-defined providers are editable and removable in settings. */
-  source: 'catalog' | 'user';
 }
 
+/**
+ * An executable on PATH with the provider's bin name that belongs to another
+ * npm package, typically a deprecated predecessor of the pinned bridge. It is
+ * not launched: it is not the software the provider pins.
+ */
+export interface IACPForeignExecutable {
+  path: string;
+  package: string;
+  version: string;
+}
+
+/** Toolchain Termlnk needs to install a distribution. */
+export type ACPInstallToolchain = 'npm' | 'uv';
+
 export type ACPProviderAvailability =
-  /** Binary resolved on PATH — ready to launch. */
-  | { state: 'installed'; resolvedPath: string; version?: string }
-  /** Launcher present (npx/bunx) but the package downloads on first run. */
-  | { state: 'on-demand' }
-  /** Binary not found. */
-  | { state: 'missing' };
+  /**
+   * Ready to launch. `managed` = installed by Termlnk under its agent directory;
+   * `path` = found on the user's PATH. `command` is the full argv to spawn.
+   */
+  | {
+    state: 'installed';
+    origin: 'managed' | 'path';
+    command: readonly [string, ...string[]];
+    version?: string;
+  }
+  /** Not installed yet; Termlnk can install it. `error` is the last failed attempt. */
+  | { state: 'installable'; error?: string; foreign?: IACPForeignExecutable }
+  | { state: 'installing' }
+  /**
+   * Cannot be launched or installed: the user-installed command is not on PATH,
+   * or the toolchain needed to install the package is missing.
+   */
+  | { state: 'missing'; requires: 'command' | ACPInstallToolchain };
 
 export interface IACPProviderStatus {
   descriptor: IACPProviderDescriptor;
   availability: ACPProviderAvailability;
+  /** `builtin` ships with the app; `added` was picked from the registry and can be removed. */
+  source: 'builtin' | 'added';
   /**
    * Disabled providers stay configured but drop out of the launch menu. Being on
    * PATH is not consent to appear in it.
@@ -53,10 +105,6 @@ export interface IACPProviderStatus {
   capabilities?: IACPProviderCapabilities;
 }
 
-/**
- * What an agent reported during a throwaway probe session. Cached because
- * probing spawns the agent, and settings should not respawn it on every render.
- */
 export interface IACPProviderCapabilities {
   models: IACPProviderModel[];
   modes: IACPProviderMode[];

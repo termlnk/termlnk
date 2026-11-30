@@ -20,7 +20,6 @@ const locale: typeof enUS = {
     'new-session': {
       'local-terminal': '新建本地终端',
       agents: 'AI Agent',
-      'on-demand': '按需下载',
       'manage-agents': '管理 Agent…',
     },
     session: {
@@ -32,6 +31,8 @@ const locale: typeof enUS = {
       'failed-title': '无法启动 {0}',
       'failed-body-title': 'Agent 启动失败',
       retry: '重试',
+      installing: '正在安装 Agent…',
+      'installing-hint': '首次使用需要下载一次，下载完成后自动启动会话。',
     },
     settings: {
       tab: 'Agent',
@@ -44,10 +45,19 @@ const locale: typeof enUS = {
       'install-guide': '安装说明',
       add: '添加',
       remove: '移除',
+      install: '安装',
+      update: '更新',
+      'install-over-path': '为 Termlnk 安装 {0}，优先于 PATH 中的版本',
+      'foreign-on-path': 'PATH 中的 {0} 来自 {1}，与此 Agent 使用的包不同，已忽略',
       'model-count': '{0} 个 Model',
       status: {
-        available: '可用',
-        'on-demand': '首次运行时下载',
+        installed: '已安装',
+        'from-path': 'PATH',
+        'update-available': '可更新至 {0}',
+        installing: '安装中…',
+        'install-failed': '安装失败',
+        'not-found': 'PATH 中未找到',
+        requires: '需要 {0}',
         'not-installed': '未安装',
         disabled: '已禁用',
       },

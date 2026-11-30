@@ -24,16 +24,14 @@ import { ACPConnection } from '../session/acp-connection';
 
 export interface IProbeCapabilitiesOptions {
   descriptor: IACPProviderDescriptor;
+  command: readonly [string, ...string[]];
   env: Record<string, string>;
   handshakeTimeoutMs?: number;
 }
 
 /**
- * Starts the agent, reads what the session advertises, then shuts it down.
- *
- * ACP has no way to ask "what models do you have" without a session, so the only
- * honest answer costs a process. Bounded by the same handshake deadline as a real
- * session, and always disposed — a leaked probe is a stray agent process.
+ * ACP cannot list models without a session, so probing costs a process. Bounded by the handshake
+ * deadline and always disposed: a leaked probe is a stray agent process.
  */
 export async function probeProviderCapabilities(
   options: IProbeCapabilitiesOptions,
@@ -43,6 +41,7 @@ export async function probeProviderCapabilities(
     {
       sessionId: `acp_probe_${generateRandomId()}`,
       descriptor: options.descriptor,
+      command: options.command,
       cwd: homedir(),
       env: options.env,
       providerTitle: options.descriptor.title,

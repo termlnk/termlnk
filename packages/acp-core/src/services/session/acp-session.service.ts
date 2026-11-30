@@ -17,6 +17,7 @@ import type {
   IACPDiscoveryService,
   IACPPluginConfig,
   IACPPromptBlock,
+  IACPProviderStatus,
   IACPSessionInfo,
   IACPSessionService,
   IACPStreamEvent,
@@ -26,6 +27,7 @@ import type { Observable } from 'rxjs';
 import { homedir } from 'node:os';
 import {
   ACP_PLUGIN_CONFIG_KEY,
+  describeDistribution,
   IACPDiscoveryService as IACPDiscoveryServiceId,
 } from '@termlnk/acp';
 import { Disposable, generateRandomId, IConfigService, ILogService, Inject } from '@termlnk/core';
@@ -83,13 +85,10 @@ export class ACPSessionService extends Disposable implements IACPSessionService 
     if (!status) {
       throw new Error(`Unknown ACP provider: ${params.providerId}`);
     }
-    if (status.availability.state === 'missing') {
-      throw new Error(
-        `Provider "${status.descriptor.title}" is not installed. ${
-          status.descriptor.installLink
-            ? `Install from ${status.descriptor.installLink}`
-            : 'Install the CLI and ensure it is on PATH.'}`
-      );
+    // Installing is its own step with its own deadline, so the handshake deadline only measures agent startup.
+    const { availability, descriptor } = status;
+    if (availability.state !== 'installed') {
+      throw new Error(describeNotInstalled(status));
     }
 
     const sessionId = params.sessionId ?? `acp_${generateRandomId()}`;
@@ -105,13 +104,14 @@ export class ACPSessionService extends Disposable implements IACPSessionService 
     const connection = new ACPConnection(
       {
         sessionId,
-        descriptor: status.descriptor,
+        descriptor,
+        command: availability.command,
         cwd,
         env,
         nativeSessionId: params.nativeSessionId,
         autoAccept: cfg?.autoAcceptByDefault ?? false,
         hostId: params.hostId,
-        providerTitle: status.descriptor.title,
+        providerTitle: descriptor.title,
         handshakeTimeoutMs: cfg?.handshakeTimeoutMs,
       },
       this._logService
@@ -189,20 +189,32 @@ export class ACPSessionService extends Disposable implements IACPSessionService 
       return `Unknown provider id: ${providerId}`;
     }
     const env = await resolveLoginShellEnv();
+    const { availability, descriptor } = status;
     const lines = [
-      `Provider: ${status.descriptor.title} (${status.descriptor.id})`,
-      `Command: ${status.descriptor.command.join(' ')}`,
-      `Availability: ${status.availability.state}`,
+      `Provider: ${descriptor.title} (${descriptor.id})`,
+      `Distribution: ${describeDistribution(descriptor.distribution)}`,
+      `Availability: ${availability.state}`,
     ];
-    if (status.availability.state === 'installed') {
-      lines.push(`Resolved path: ${status.availability.resolvedPath}`);
-      if (status.availability.version) {
-        lines.push(`Version: ${status.availability.version}`);
+    if (availability.state === 'installed') {
+      lines.push(`Origin: ${availability.origin}`);
+      lines.push(`Command: ${availability.command.join(' ')}`);
+      if (availability.version) {
+        lines.push(`Version: ${availability.version}`);
+      }
+    } else if (availability.state === 'missing') {
+      lines.push(`Requires: ${availability.requires}`);
+    } else if (availability.state === 'installable') {
+      if (availability.foreign) {
+        const { path, package: pkg, version } = availability.foreign;
+        lines.push(`Ignored on PATH: ${path} (${pkg}@${version})`);
+      }
+      if (availability.error) {
+        lines.push(`Last install error: ${availability.error}`);
       }
     }
     lines.push(`PATH: ${env.PATH ?? '(empty)'}`);
-    if (status.descriptor.installLink) {
-      lines.push(`Install: ${status.descriptor.installLink}`);
+    if (descriptor.installLink) {
+      lines.push(`Install: ${descriptor.installLink}`);
     }
     return lines.join('\n');
   }
@@ -238,5 +250,22 @@ export class ACPSessionService extends Disposable implements IACPSessionService 
 
   private _removeFromList(sessionId: string): void {
     this._sessions$.next(this._sessions$.getValue().filter((s) => s.id !== sessionId));
+  }
+}
+
+function describeNotInstalled(status: IACPProviderStatus): string {
+  const { availability, descriptor } = status;
+  const guide = descriptor.installLink ? ` See ${descriptor.installLink}` : '';
+  switch (availability.state) {
+    case 'installing':
+      return `${descriptor.title} is still being installed.`;
+    case 'installable':
+      return `${descriptor.title} is not installed yet. Install it from Settings → Agents.`;
+    case 'missing':
+      return availability.requires === 'command'
+        ? `${descriptor.title} was not found on PATH (${describeDistribution(descriptor.distribution)}).${guide}`
+        : `${availability.requires} was not found on PATH; it is needed to install ${descriptor.title}.${guide}`;
+    default:
+      return `${descriptor.title} is not available.`;
   }
 }

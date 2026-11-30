@@ -14,7 +14,7 @@
  */
 
 import type { DependencyOverride } from '@termlnk/core';
-import type { IACPProviderCapabilities, IACPProviderDescriptor } from '../models/acp-provider';
+import type { IACPProviderCapabilities } from '../models/acp-provider';
 import { DEFAULT_HANDSHAKE_TIMEOUT_MS, DEFAULT_PROBE_TIMEOUT_MS } from '../common/constants';
 
 export const ACP_PLUGIN_CONFIG_KEY = 'acp.config';
@@ -23,8 +23,11 @@ export type ACPDefaultCwdStrategy = 'active-context' | 'home' | 'last-used';
 
 export interface IACPPluginConfig {
   override?: DependencyOverride;
-  /** User-defined providers (persisted). Catalog entries are never stored here. */
-  userProviders?: IACPProviderDescriptor[];
+  /**
+   * Registry provider ids the user added (persisted). Only ids are stored so the
+   * descriptor, and the version it pins, always comes from the shipped registry.
+   */
+  addedProviders?: string[];
   /** Provider ids the user switched off (persisted). */
   disabledProviders?: string[];
   /** Last capability probe per provider id (persisted). */
@@ -42,7 +45,7 @@ export interface IACPPluginConfig {
 }
 
 export const defaultPluginConfig: IACPPluginConfig = {
-  userProviders: [],
+  addedProviders: [],
   disabledProviders: [],
   providerCapabilities: {},
   customModels: {},

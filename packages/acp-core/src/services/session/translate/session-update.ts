@@ -37,7 +37,6 @@ export function createTranslatorState(): ISessionUpdateTranslatorState {
 
 export interface ITranslateResult {
   events: IACPStreamEvent[];
-  /** Side-effect free snapshot of messages produced during history replay accumulation. */
 }
 
 /**
@@ -172,8 +171,7 @@ function contentBlockToText(content: { type: string; text?: string } | undefined
   if (content.type === 'text' && typeof content.text === 'string') {
     return content.text;
   }
-  // Non-text blocks (image/resource) are ignored for streaming text; images can be
-  // added later as IImagePart when we have a dedicated pipeline.
+  // Non-text blocks (image/resource) are ignored for streaming text.
   return null;
 }
 
@@ -225,7 +223,6 @@ function ensureUserMessage(
 }
 
 function cryptoRandomId(): string {
-  // Prefer Web Crypto when available (Node 22 / browsers).
   if (typeof globalThis.crypto?.randomUUID === 'function') {
     return globalThis.crypto.randomUUID();
   }

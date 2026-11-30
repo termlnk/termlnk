@@ -16,12 +16,7 @@
 export const ACP_PLUGIN_NAME = 'ACP_PLUGIN';
 export const ACP_CORE_PLUGIN_NAME = 'ACP_CORE_PLUGIN';
 
-/**
- * Identity reported to agents in the ACP `initialize` handshake. This describes
- * this ACP client implementation*, not the shipped desktop app version — the
- * two are versioned independently, and acp-core has no access to Electron's
- * app.getVersion().
- */
+/** Identity of this ACP client in the `initialize` handshake; versioned independently of the desktop app. */
 export const ACP_CLIENT_NAME = 'termlnk';
 export const ACP_CLIENT_VERSION = '1.0.0';
 
@@ -32,12 +27,13 @@ export const ACP_SESSION_TYPE = 'acp';
 export const DEFAULT_PROBE_TIMEOUT_MS = 3000;
 
 /**
- * Deadline for the `initialize` + session handshake after the agent process is
- * spawned. Without it a binary that is on PATH but does not speak ACP (it
- * prints usage and exits) leaves the handshake promise pending forever, and the
- * caller never learns the session failed.
+ * Without it, a binary on PATH that does not speak ACP leaves the handshake pending forever.
+ * Covers agent startup only; installs have DEFAULT_INSTALL_TIMEOUT_MS.
  */
 export const DEFAULT_HANDSHAKE_TIMEOUT_MS = 15000;
+
+/** Upper bound for installing an agent package (npm / uv download + extract). */
+export const DEFAULT_INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
 
 /** Grace period before SIGKILL when terminating an agent process tree. */
 export const AGENT_TERMINATE_GRACE_MS = 2000;

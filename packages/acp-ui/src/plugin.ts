@@ -64,10 +64,7 @@ export class ACPUIPlugin extends Plugin {
     this._registerSettingsTab();
   }
 
-  /**
-   * The Agents tab belongs to acp-ui; settings-ui only owns the registry.
-   * OPTIONAL injection so deployments without SettingsUIPlugin still boot.
-   */
+  /** OPTIONAL injection so deployments without SettingsUIPlugin still boot. */
   private _registerSettingsTab(): void {
     const registry = this._injector.get(ISettingsTabRegistryService, Quantity.OPTIONAL);
     if (!registry) {

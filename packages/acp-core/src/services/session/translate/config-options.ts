@@ -22,11 +22,8 @@ export interface IACPModelSelection {
 }
 
 /**
- * ACP exposes the model picker as a session config option rather than a
- * dedicated field: `session/new` returns `configOptions`, and selecting a model
- * is `session/set_config_option` with that option's id (see
- * ACPConnection.setModel). Agents disagree on how they identify it, so match on
- * the semantic `category` first and fall back to the conventional `model` id.
+ * ACP exposes the model picker as a session config option. Agents disagree on how they identify it,
+ * so match on the semantic `category` first and fall back to the conventional `model` id.
  */
 export function translateModelSelection(
   options: readonly SessionConfigOption[] | null | undefined

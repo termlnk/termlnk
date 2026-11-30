@@ -20,7 +20,6 @@ const locale: typeof enUS = {
     'new-session': {
       'local-terminal': 'ローカルターミナルを新規作成',
       agents: 'AI Agent',
-      'on-demand': 'オンデマンド',
       'manage-agents': 'Agent を管理…',
     },
     session: {
@@ -32,6 +31,8 @@ const locale: typeof enUS = {
       'failed-title': '{0} を起動できませんでした',
       'failed-body-title': 'Agent の起動に失敗しました',
       retry: '再試行',
+      installing: 'エージェントをインストールしています…',
+      'installing-hint': '初回のみダウンロードします。完了するとセッションが開始されます。',
     },
     settings: {
       tab: 'Agent',
@@ -44,10 +45,19 @@ const locale: typeof enUS = {
       'install-guide': 'インストール手順',
       add: '追加',
       remove: '削除',
+      install: 'インストール',
+      update: '更新',
+      'install-over-path': 'Termlnk 用に {0} をインストールします。PATH 上のものより優先されます',
+      'foreign-on-path': 'PATH 上の {0} は {1} のもので、このエージェントが使うパッケージとは異なるため無視しています',
       'model-count': 'Model {0} 件',
       status: {
-        available: '利用可能',
-        'on-demand': '初回実行時にダウンロード',
+        installed: 'インストール済み',
+        'from-path': 'PATH',
+        'update-available': '{0} に更新可能',
+        installing: 'インストール中…',
+        'install-failed': 'インストールに失敗しました',
+        'not-found': 'PATH に見つかりません',
+        requires: '{0} が必要です',
         'not-installed': '未インストール',
         disabled: '無効',
       },
