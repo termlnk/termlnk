@@ -47,12 +47,10 @@ export interface ITransportConnectOptions {
   readonly mode: 'daemon' | 'client';
   readonly connectionId?: string;
   /**
-   * Relay-claim token minted by /v1/collab/invite/:id/claim. NOT single-use:
-   * its TTL is a reconnect window (server-side default 12h) and the transport
-   * re-presents it on every WS reconnect. Required for cross-account joiners
-   * (and it is the ONLY credential for anonymous joiners); presented to the
-   * relay via a `RelayToken.<token>` subprotocol entry. Same-account flows
-   * leave this undefined.
+   * Relay-claim token from /v1/collab/invite/:id/claim, sent as a
+   * `RelayToken.<token>` subprotocol on every (re)connect. Not single-use; the
+   * server TTL (default 5 min) bounds replay. Required for cross-account
+   * joiners and the only credential for anonymous ones.
    */
   readonly relayClaimToken?: string;
 }

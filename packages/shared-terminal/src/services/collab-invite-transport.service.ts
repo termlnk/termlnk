@@ -37,7 +37,7 @@ export interface ICollabInviteTransportService {
    * Claim an invite as the joining device. Server validates capabilityHash
    * against the stored invite, atomically marks it consumed, and returns the
    * connection metadata the joiner needs to attach to the relay — including
-   * an optional one-shot `relayClaimToken` for cross-account joiners.
+   * an optional `relayClaimToken` for cross-account joiners.
    */
   claim(inviteId: string, input: ICollabInviteClaimInput): Promise<ICollabInviteClaimResponse>;
 }
@@ -87,6 +87,6 @@ export interface ICollabInviteClaimResponse {
   readonly role: SharedTerminalRole;
   readonly connectionId: string;
   readonly consumedAt: string;
-  /** One-shot HMAC; present only for cross-account claims. */
+  /** HMAC bearer with a short TTL, reusable until it expires; cross-account claims only. */
   readonly relayClaimToken?: string;
 }

@@ -77,10 +77,7 @@ export class UIPlugin extends Plugin {
     ]);
   }
 
-  // Defer UpdaterUIController until onReady because IUpdaterService is bound by
-  // host plugins (electron-renderer / web-renderer / mobile) in their own
-  // onStarting. Plugin lifecycle runs all onStarting hooks before any onReady,
-  // so by the time we touch the controller, the service token is resolvable.
+  // IUpdaterService is bound by host plugins in their own onStarting, so it is only resolvable from onReady.
   override onReady(): void {
     touchDependencies(this._injector, [
       [UpdaterUIController],
@@ -111,7 +108,7 @@ export class UIPlugin extends Plugin {
       [IStatusBarService, { useClass: StatusBarService }],
 
       [IUIController, {
-        // eslint-disable-next-line react/no-unnecessary-use-prefix,react/component-hook-factories
+        // eslint-disable-next-line react/no-unnecessary-use-prefix
         useFactory: (injector: Injector) => injector.createInstance(DesktopUIController, this._config),
         deps: [Injector],
       }],

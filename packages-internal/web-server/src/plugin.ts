@@ -28,15 +28,7 @@ import { IWebSessionService, WebSessionService } from './services/web-session.se
 
 export const WEB_SERVER_PLUGIN_NAME = 'WEB_SERVER_PLUGIN';
 
-// HTTP/WS entry point for the termlnk-web process. Mirrors ElectronMainPlugin in shape:
-// both depend on RPCServerPlugin and only differ in transport (IPC vs Node http+ws).
-//
-// Caller responsibilities:
-//   1. Pass `staticRoot` / `port` / TLS material via plugin config.
-//   2. Override IWebServerRouterProvider to supply the appRouter — the package is
-//      intentionally router-shape agnostic.
-//   3. Provide a master password via `masterPassword*` config (literal/file/env). The
-//      browser never sees it; deployer-supplied secrets are the only entry point.
+// Callers must override IWebServerRouterProvider and supply a `masterPassword*` source.
 @DependentOn(RPCServerPlugin)
 export class WebServerPlugin extends Plugin {
   static override pluginName = WEB_SERVER_PLUGIN_NAME;
@@ -58,14 +50,9 @@ export class WebServerPlugin extends Plugin {
       [IWebServerService, { useClass: WebServerService }],
       [IMasterKeyHolderService, { useClass: MasterKeyHolderService }],
       [IWebSessionService, { useClass: WebSessionService }],
-      // IWebServerRouterProvider must always be supplied by the edge process
-      // (apps/web/server) via plugin config override. Register a placeholder
-      // here so `mergeOverrideWithDependencies` recognises the identifier and
-      // can swap in the real provider — without this entry the plugin's
-      // override mechanism silently drops the binding because it only
-      // replaces existing dependencies.
+      // Placeholder required: mergeOverrideWithDependencies only replaces existing entries.
       [IWebServerRouterProvider, {
-        // eslint-disable-next-line react/no-unnecessary-use-prefix, react/component-hook-factories
+        // eslint-disable-next-line react/no-unnecessary-use-prefix
         useFactory: () => {
           throw new Error('[WebServerPlugin] IWebServerRouterProvider was not overridden in plugin config — the edge process must inject the appRouter via `override: [[IWebServerRouterProvider, { useValue: { getRouter: () => appRouter } }]]`.');
         },
@@ -84,17 +71,12 @@ export class WebServerPlugin extends Plugin {
       [BootConfigController],
     ]);
 
-    // Mount auth routes before starting the server so login/status are reachable
-    // even while the master-key holder is still running Argon2id; meanwhile
-    // initialize() runs fire-and-forget — its result is published on state$.
+    // Mounted before start so login/status are reachable while Argon2id is still running.
     const authController = this._injector.get(AuthController);
     authController.mountAndInit();
 
-    // Mount /boot/ui-config so the SPA can seed the initial theme without a
-    // session (unauthenticated, UI-preference-only endpoint).
     this._injector.get(BootConfigController).mount();
 
-    // start() is async; Plugin.onReady does not await it — state$ surfaces the result.
     const controller = this._injector.get(WebServerController);
     void controller.startServer();
   }

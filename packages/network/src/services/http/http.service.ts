@@ -28,20 +28,14 @@ import { HTTPParams } from './params';
 import { HTTPRequest } from './request';
 
 export interface IRequestParams {
-  /** Query params. These params would be append to the url before the request is sent. */
   params?: { [param: string]: string | number | boolean };
 
-  /** Query headers. */
   headers?: { [key: string]: string | number | boolean };
 
-  /** Expected types of the response data. */
   responseType?: HTTPResponseType;
 
   withCredentials?: boolean;
 
-  /**
-   * Should report progress.
-   */
   reportProgress?: boolean;
 }
 
@@ -49,27 +43,13 @@ export interface IPostRequestParams extends IRequestParams {
   body?: unknown;
 }
 
-/**
- * Register an HTTP interceptor. Interceptor could modify requests, responses, headers or errors.
- */
 export interface IHTTPInterceptor {
-  /** The priority of the interceptor. The higher the value, the earlier the interceptor is called. */
+  /** Lower values run earlier (closer to the caller). Defaults to 0. */
   priority?: number;
 
-  /** The interceptor function. */
   interceptor: HTTPInterceptorFn;
 }
 
-/**
- * This service provides http request methods and allows to register http interceptors.
- *
- * You can use interceptors to:
- *
- * 1. modify requests (headers included) before they are sent, or modify responses
- * before they are returned to the caller.
- * 2. threshold, logging, caching, etc.
- * 3. authentication, authorization, etc.
- */
 export class HTTPService extends Disposable {
   private _interceptors: IHTTPInterceptor[] = [];
 
@@ -79,12 +59,6 @@ export class HTTPService extends Disposable {
     super();
   }
 
-  /**
-   * Register an HTTP interceptor.
-   *
-   * @param interceptor the http interceptor
-   * @returns a disposable handler to remove the interceptor
-   */
   registerHTTPInterceptor(interceptor: IHTTPInterceptor): IDisposable {
     if (this._interceptors.includes(interceptor)) {
       throw new Error('[HTTPService]: The interceptor has already been registered!');
@@ -118,24 +92,13 @@ export class HTTPService extends Disposable {
     return this.request<T>('PATCH', url, params);
   }
 
-  /**
-   * The HTTP request implementations. Normally you should use the `get`, `post`, `put`, `delete`,
-   * `patch` methods instead.
-   * @param method HTTP request method, e.g. GET, POST, PUT, DELETE, etc.
-   * @param url The URL to send the request to.
-   * @param options Optional parameters for the request.
-   * @returns A promise that resolves to the HTTP response.
-   */
   async request<T>(method: HTTPRequestMethod, url: string, options?: IRequestParams): Promise<HTTPResponse<T>> {
-    // Things to do when sending a HTTP request:
-    // 1. Generate HTTPRequest/HTTPHeader object
-    // 2. Call interceptors and finally the HTTP implementation.
     const headers = new HTTPHeaders(options?.headers);
     const params = new HTTPParams(options?.params);
     const request = new HTTPRequest(method, url, {
       headers,
       params,
-      withCredentials: options?.withCredentials ?? false, // default value for withCredentials is false by MDN
+      withCredentials: options?.withCredentials ?? false,
       responseType: options?.responseType ?? 'json',
       body: (['GET', 'DELETE'].includes(method)) ? undefined : (options as IPostRequestParams)?.body,
     });
@@ -145,24 +108,14 @@ export class HTTPService extends Disposable {
     );
 
     // The event$ may emit multiple values, but we only care about the first one.
-    // We may need to care about other events (especially progress events) in the future.
     const result = await firstValueFrom(events$);
     return result as HTTPResponse<T>;
   }
 
   /**
-   * Send an HTTP request. It returns an observable that emits HTTP events. For example, it can be used to
-   * send Server-Sent Events (SSE) requests.
    * @deprecated Please use `stream` method instead.
-   * @param method HTTP request method, e.g. GET, POST, PUT, DELETE, etc.
-   * @param url The URL to send the request to.
-   * @param _params Optional parameters for the request.
-   * @returns An observable of the HTTP event.
    */
   stream<T>(method: HTTPRequestMethod, url: string, _params?: IRequestParams): Observable<HTTPEvent<T>> {
-    // Things to do when sending a HTTP request:
-    // 1. Generate HTTPRequest/HTTPHeader object
-    // 2. Call interceptors and finally the HTTP implementation.
     const headers = new HTTPHeaders(_params?.headers);
     const params = new HTTPParams(_params?.params);
     const request = new HTTPRequest(method, url, {
@@ -178,8 +131,6 @@ export class HTTPService extends Disposable {
   }
 
   private _runInterceptorsAndImplementation(request: HTTPRequest): Observable<HTTPEvent<any>> {
-    // In this method we first call all interceptors and finally the HTTP implementation.
-    // And the HTTP response will be passed back through the interceptor chain.
     if (!this._pipe) {
       this._pipe = this._interceptors
         .map((handler) => handler.interceptor)
@@ -190,7 +141,7 @@ export class HTTPService extends Disposable {
         );
     }
 
-    return this._pipe!(request, (requestToNext) => this._http.send(requestToNext) /* final handler */);
+    return this._pipe!(request, (requestToNext) => this._http.send(requestToNext));
   }
 }
 

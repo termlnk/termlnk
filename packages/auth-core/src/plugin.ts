@@ -87,12 +87,12 @@ export class AuthCorePlugin extends Plugin {
       const fetchFn = this._config.fetchFn;
       dependencies.push(
         [ITokenRefresher, {
-          // eslint-disable-next-line react/no-unnecessary-use-prefix, react/component-hook-factories
+          // eslint-disable-next-line react/no-unnecessary-use-prefix
           useFactory: (logService: ILogService) => new HttpTokenRefresher({ baseUrl, fetchFn }, logService),
           deps: [ILogService],
         }],
         [IAuthService, {
-          // eslint-disable-next-line react/no-unnecessary-use-prefix, react/component-hook-factories
+          // eslint-disable-next-line react/no-unnecessary-use-prefix
           useFactory: (masterKey: IMasterKeyServiceType, srp: ISrpClientServiceType, tokenManager: ITokenManagerType, storage: IAuthKeyValueStorageType, userStorage: IUserStorageServiceType, logService: ILogService, deviceNameProvider: IDeviceNameProviderType, rekeyHandler: IVaultRekeyHandlerType | null) =>
             new HttpAuthService(
               { baseUrl, fetchFn },
@@ -105,9 +105,7 @@ export class AuthCorePlugin extends Plugin {
               deviceNameProvider,
               rekeyHandler ?? undefined
             ),
-          // IVaultRekeyHandler is optional: the sync layer binds it when present; a
-          // credential-only deployment simply skips the rekey saga steps. Note: redi's
-          // factory-dep modifier must be an INSTANCE (`new Optional()`), unlike the
+          // redi's factory-dep modifier must be an instance (`new Optional()`), unlike the
           // parameter decorator form.
           deps: [IMasterKeyService, ISrpClientService, ITokenManager, IAuthKeyValueStorage, IUserStorageService, ILogService, IDeviceNameProvider, [new Optional(), IVaultRekeyHandler]],
         }]

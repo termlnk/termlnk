@@ -35,21 +35,13 @@ const DialogDragContext = createContext<IDialogDragContextValue>({
 });
 
 export interface IDialogDragHandleProps {
-  /**
-   * The height of the transparent drag region.
-   * @default 30
-   */
   height?: number | string;
   className?: string;
   style?: CSSProperties;
 }
 
 /**
- * Transparent drag region that hands mousedown back to the parent Dialog's
- * draggable hook. Render inside a Dialog's `children` when the Dialog has no
- * visible title bar but should still be draggable from its top edge.
- *
- * Renders nothing when the surrounding Dialog is not draggable.
+ * Drag region for draggable Dialogs without a visible title bar. Renders nothing when the Dialog is not draggable.
  */
 export function DialogDragHandle({ height = 30, className, style }: IDialogDragHandleProps) {
   const { draggable, onMouseDown } = useContext(DialogDragContext);
@@ -84,90 +76,28 @@ function getViewportSize() {
 
 export interface IDialogProps {
   children: ReactNode;
-
-  /**
-   * The style of the dialog.
-   */
   style?: CSSProperties;
-
-  /**
-   * Whether the dialog is visible.
-   * @default false
-   */
   open?: boolean;
-
-  /**
-   * The width of the dialog.
-   */
   width?: number | string;
-
-  /**
-   * The title of the dialog.
-   */
   title?: ReactNode;
 
-  /**
-   * Whether the dialog can be dragged. If a dialog is draggable, the backdrop would be hidden and
-   * the wrapper container would not response to user's mouse events.
-   *
-   * @default false
-   */
+  /** Drag by the title bar or a DialogDragRegion; disables open/close animation. The backdrop follows `mask`. */
   draggable?: boolean;
-
-  /**
-   * The default position of the dialog.
-   */
   defaultPosition?: { x: number; y: number };
 
-  /**
-   * Whether the dialog should be destroyed on close.
-   * @deprecated
-   * @default false
-   */
+  /** @deprecated */
   destroyOnClose?: boolean;
-
-  /**
-   * Whether the dialog should preserve its position on destroy.
-   * @default false
-   */
   preservePositionOnDestroy?: boolean;
-
-  /**
-   * The footer of the dialog.
-   */
   footer?: ReactNode;
-
-  /**
-   *  Whether the dialog should show a mask.
-   */
   mask?: boolean;
 
   /**
-   * Whether to enable Radix Dialog's modal mode (focus trap + RemoveScroll +
-   * hideOthers + `disableOutsidePointerEvents`).
-   *
-   * Defaults to `mask` so existing callers keep their old behavior: a masked
-   * dialog locks the rest of the page. Set this to `false` when the dialog
-   * embeds Portal-based popups (Popover, Combobox, Select, ...) — Radix
-   * modal's `disableOutsidePointerEvents` sets `body { pointer-events: none }`,
-   * which breaks non-Radix popups (e.g. base-ui Combobox) that don't register
-   * into Radix's DismissableLayer.
+   * Radix modal mode, defaults to `mask`. Set `false` when the dialog embeds non-Radix Portal popups
+   * (e.g. base-ui Combobox): modal mode sets `body { pointer-events: none }`, which breaks them.
    */
   modal?: boolean;
-
-  /**
-   * additional className for dialog
-   */
   className?: string;
-
-  /**
-   * whether show close button
-   */
   closable?: boolean;
-
-  /**
-   * whether click mask to close, default is true
-   */
   maskClosable?: boolean;
 
   /**
@@ -175,28 +105,11 @@ export interface IDialogProps {
    * @default true
    */
   keyboard?: boolean;
-
-  /**
-   * The callback function when the open state changes.
-   */
   onOpenChange?: (open: boolean) => void;
-
-  /**
-   * The callback function when the dialog is closed.
-   */
   onClose?: () => void;
-
-  /**
-   * Disable Radix auto focus behavior on open.
-   * Use this when the default "focus first tabbable element" is not desired.
-   *
-   * @default false
-   */
   disableAutoFocus?: boolean;
-
   showOk?: boolean;
   showCancel?: boolean;
-
   onOk?: () => void;
   onCancel?: () => void;
 }
@@ -205,10 +118,7 @@ function useDraggable(
   options: {
     defaultPosition?: { x: number; y: number };
     enabled?: boolean;
-    /**
-     * Whether the surrounding dialog is currently open. Global listeners
-     * (window resize) must not stay attached for closed dialogs.
-     */
+    /** Global listeners (window resize) must not stay attached for closed dialogs. */
     open?: boolean;
   } = {}
 ) {
@@ -219,9 +129,7 @@ function useDraggable(
   // Once the user drags the dialog manually, we stop auto-recentering on
   // content resize — their deliberate position wins over content-driven layout.
   const userHasDraggedRef = useRef(false);
-  // Observer tracking the dialog element's own size; lets late-arriving content
-  // (e.g. data fetched after mount) re-center the dialog instead of leaving it
-  // anchored at the first render's smaller footprint.
+  // Lets late-arriving content re-center the dialog.
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const lastKnownSizeRef = useRef<{ width: number; height: number } | null>(null);
 
@@ -337,10 +245,7 @@ function useDraggable(
     document.body.style.userSelect = '';
   }, []);
 
-  // Reset centering state when the dialog closes so the next open re-centers
-  // from scratch. This cannot live in setElementRef's null branch: Radix's
-  // composed ref is recreated every render, so React re-fires (null, node)
-  // on each render and the null call cannot tell a real close from ref churn.
+  // Not in setElementRef's null branch: that call cannot tell a real close from ref churn.
   useEffect(() => {
     if (!open) {
       initializedRef.current = false;
@@ -348,10 +253,7 @@ function useDraggable(
     }
   }, [open]);
 
-  // Attach global drag listeners only while a drag is in progress; a closed
-  // (or unmounted) dialog must not keep document-level handlers alive. The
-  // teardown also restores userSelect in case we unmount mid-drag, since
-  // endDrag would never fire then.
+  // Teardown restores userSelect too, since endDrag never fires on unmount mid-drag.
   useEffect(() => {
     if (!isDragging) {
       return;
@@ -387,14 +289,10 @@ function useDraggable(
     return () => window.removeEventListener('resize', handleResize);
   }, [clampPositionToViewport, enabled, open, getElementSize, getCenteredPosition, options.defaultPosition]);
 
-  // React re-invokes this with (null, node) on every render because Radix's
-  // composed ref changes identity each render — so the null call must stay
-  // cheap and idempotent: it only tears down the observer. Close-time state
-  // reset is handled by the `open` effect above.
+  // Radix's composed ref changes identity each render, so React calls this with (null, node)
+  // every render; the null call must stay cheap and idempotent.
   const setElementRef = useCallback((el: HTMLElement | null) => {
-    // Tear down any previous observer before switching elements or when the
-    // element detaches, so we never keep observing a node removed from the
-    // document (which would pin the whole dialog DOM tree in memory).
+    // Observing a detached node would pin the whole dialog DOM tree in memory.
     if (resizeObserverRef.current) {
       resizeObserverRef.current.disconnect();
       resizeObserverRef.current = null;
@@ -408,8 +306,6 @@ function useDraggable(
 
     const nextSize = getElementSize(el);
 
-    // First-paint centering: use the size available now, even if the
-    // dialog's content will grow later (ResizeObserver will catch up).
     if (!initializedRef.current && !options.defaultPosition) {
       const centeredPosition = getCenteredPosition(nextSize);
       setPosition(centeredPosition);
@@ -417,10 +313,6 @@ function useDraggable(
       initializedRef.current = true;
     }
 
-    // Follow-up centering: when content loads asynchronously (e.g. data
-    // fetched after mount), the dialog's size changes and it should
-    // re-center — unless the user has already chosen a position by
-    // dragging it, in which case we leave their choice alone.
     if (!options.defaultPosition && typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(() => {
         if (userHasDraggedRef.current) {
@@ -496,9 +388,6 @@ export function Dialog(props: IDialogProps) {
   const { locale } = useContext(ConfigContext);
   const shouldRenderRootOnly = hasCustomDialogContent(children);
   const resolvedWidth = width ? (typeof width === 'number' ? `${width}px` : width) : undefined;
-  // Decouple visual mask from Radix's modal lock. Default keeps the historical
-  // "mask implies modal" behavior; callers can opt out when they embed Portal
-  // popups that get killed by `disableOutsidePointerEvents`.
   const modal = modalProp ?? mask;
   const renderStandaloneBackdrop = mask && !modal;
 
@@ -527,8 +416,7 @@ export function Dialog(props: IDialogProps) {
     : null);
 
   const handleContentRef = useCallback((node: HTMLDivElement | null) => {
-    // Forward null too: setElementRef's cleanup branch disconnects the
-    // ResizeObserver and resets centering state when the content unmounts.
+    // Forward null too so setElementRef disconnects the ResizeObserver.
     if (draggable) {
       setElementRef(node);
     }
@@ -627,13 +515,8 @@ export function Dialog(props: IDialogProps) {
           e.preventDefault();
         }}
         onFocusOutside={(e) => {
-          // A non-modal Dialog must not close just because focus moved into a
-          // portalled layer outside its React subtree — e.g. a global confirm
-          // dialog opened via IConfirmService, which renders under GLOBAL, not
-          // under this Dialog. Radix's non-modal DismissableLayer treats such
-          // focus as "outside" and would dismiss us. Outside *clicks* still
-          // close via onPointerDownOutside above; focus alone is not a dismiss
-          // intent. Radix's modal path already preventDefaults this internally.
+          // Focus moving into a portalled layer outside this subtree (e.g. IConfirmService
+          // dialogs) is not a dismiss intent; outside clicks still close via onPointerDownOutside.
           e.preventDefault();
         }}
         onOpenAutoFocus={(e) => {

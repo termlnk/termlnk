@@ -73,15 +73,10 @@ function toStat(s: GeneratedRussh.SftpStat): ISftpStat {
   };
 }
 
-// Lightweight uuid (RFC 4122 v4 best-effort). The transfer_id only needs to
-// be unique within the session — we use a 128-bit hex random; the runtime
-// guarantees crypto.getRandomValues via react-native-get-random-values which
-// the mobile-app already imports at boot.
+// transfer_id only needs to be unique within the session; crypto.getRandomValues is
+// polyfilled by react-native-get-random-values at boot.
 function uuid(): string {
   const bytes = new Uint8Array(16);
-  // global crypto is polyfilled in the RN context; if running outside of
-  // RN (unit tests) the test runner provides it via node:crypto webcrypto.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const cryptoApi = (globalThis as any).crypto;
   if (cryptoApi?.getRandomValues) {
     cryptoApi.getRandomValues(bytes);
@@ -90,9 +85,7 @@ function uuid(): string {
       bytes[i] = Math.floor(Math.random() * 256);
     }
   }
-  // Set RFC 4122 version 4 + variant bits. The `?? 0` keeps strict
-  // noUncheckedIndexedAccess happy — bytes[i] is always defined for i<16
-  // but the typesystem doesn't know the Uint8Array length statically.
+  // Set RFC 4122 version 4 + variant bits. `?? 0` satisfies noUncheckedIndexedAccess.
   bytes[6] = ((bytes[6] ?? 0) & 0x0F) | 0x40;
   bytes[8] = ((bytes[8] ?? 0) & 0x3F) | 0x80;
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -114,9 +107,7 @@ function makeTransferHandle(
     cancel: () => callRusshSync(() => sftp.cancelTransfer(transferId)),
     done: callRusshAsync(() =>
       donePromise.then(() => {
-        // discard the SftpTransferInfo — caller already has remotePath/localPath
-        // and we expose total via progress callback. The handle's `done` is
-        // void so a missing transfer doesn't leak Rust types into the UI.
+        // Discard SftpTransferInfo so Rust types don't leak into the UI.
       })
     ),
   };

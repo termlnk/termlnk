@@ -36,7 +36,7 @@ const SF_SYMBOLS: Record<string, string> = {
   profile: 'person.crop.circle.fill',
 };
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+// eslint-disable-next-line ts/no-require-imports
 const SymbolView = Platform.OS === 'ios' ? require('expo-symbols').SymbolView : null;
 
 const TAB_ICONS: Record<string, LucideIcon> = {
