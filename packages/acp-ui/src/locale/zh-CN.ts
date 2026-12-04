@@ -31,12 +31,13 @@ const locale: typeof enUS = {
       'failed-title': '无法启动 {0}',
       'failed-body-title': 'Agent 启动失败',
       retry: '重试',
+      'sign-in': '登录',
       installing: '正在安装 Agent…',
       'installing-hint': '首次使用需要下载一次，下载完成后自动启动会话。',
     },
     settings: {
       tab: 'Agent',
-      'tab-description': '支持 Agent Client Protocol 的编码 Agent。',
+      'tab-description': 'Termlnk 可运行的编码 Agent：Claude Code、Codex，以及支持 Agent Client Protocol 的 Agent。',
       providers: 'Providers',
       'no-providers': '尚未配置任何 Provider。',
       'add-provider': '添加 Provider',
@@ -49,6 +50,7 @@ const locale: typeof enUS = {
       update: '更新',
       'install-over-path': '为 Termlnk 安装 {0}，优先于 PATH 中的版本',
       'foreign-on-path': 'PATH 中的 {0} 来自 {1}，与此 Agent 使用的包不同，已忽略',
+      'outdated-on-path': 'PATH 中的 {0} 版本为 {1}，低于此 Agent 所需的 {2}，已忽略',
       'model-count': '{0} 个 Model',
       status: {
         installed: '已安装',

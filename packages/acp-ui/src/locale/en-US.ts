@@ -29,12 +29,13 @@ const locale = {
       'failed-title': 'Could not start {0}',
       'failed-body-title': 'The agent failed to start',
       retry: 'Retry',
+      'sign-in': 'Sign In',
       installing: 'Installing the agent…',
       'installing-hint': 'It is downloaded once on first use; the session starts when it finishes.',
     },
     settings: {
       tab: 'Agents',
-      'tab-description': 'Coding agents that speak the Agent Client Protocol.',
+      'tab-description': 'Coding agents Termlnk can run: Claude Code, Codex, and agents that speak the Agent Client Protocol.',
       providers: 'Providers',
       'no-providers': 'No providers configured.',
       'add-provider': 'Add Provider',
@@ -47,6 +48,7 @@ const locale = {
       update: 'Update',
       'install-over-path': 'Install {0} for Termlnk; it takes precedence over the copy on PATH',
       'foreign-on-path': '{0} on PATH comes from {1}, a different package than this agent uses, so it is ignored',
+      'outdated-on-path': '{0} on PATH is version {1}, older than the {2} this agent needs, so it is ignored',
       'model-count': '{0} models',
       status: {
         installed: 'Installed',

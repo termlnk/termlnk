@@ -24,6 +24,7 @@ import type {
   ICreateACPSessionParams,
 } from '@termlnk/acp';
 import type { Observable } from 'rxjs';
+import type { AgentConnection } from './agent-connection';
 import { homedir } from 'node:os';
 import {
   ACP_PLUGIN_CONFIG_KEY,
@@ -35,10 +36,10 @@ import { BehaviorSubject, Subject } from 'rxjs';
 import { filter, map, share } from 'rxjs/operators';
 import { resolveLoginShellEnv } from '../discovery/login-shell-env';
 import { ACPSessionStore } from '../persistence/acp-session-store';
-import { ACPConnection } from './acp-connection';
+import { createAgentConnection } from './create-agent-connection';
 
 interface ISessionEntry {
-  connection: ACPConnection;
+  connection: AgentConnection;
   events$: Observable<IACPStreamEvent>;
 }
 
@@ -101,7 +102,7 @@ export class ACPSessionService extends Disposable implements IACPSessionService 
 
     const cwd = params.cwd?.trim() || homedir();
 
-    const connection = new ACPConnection(
+    const connection = createAgentConnection(
       {
         sessionId,
         descriptor,
@@ -111,7 +112,6 @@ export class ACPSessionService extends Disposable implements IACPSessionService 
         nativeSessionId: params.nativeSessionId,
         autoAccept: cfg?.autoAcceptByDefault ?? false,
         hostId: params.hostId,
-        providerTitle: descriptor.title,
         handshakeTimeoutMs: cfg?.handshakeTimeoutMs,
       },
       this._logService
@@ -192,6 +192,7 @@ export class ACPSessionService extends Disposable implements IACPSessionService 
     const { availability, descriptor } = status;
     const lines = [
       `Provider: ${descriptor.title} (${descriptor.id})`,
+      `Protocol: ${descriptor.protocol}`,
       `Distribution: ${describeDistribution(descriptor.distribution)}`,
       `Availability: ${availability.state}`,
     ];
@@ -204,9 +205,10 @@ export class ACPSessionService extends Disposable implements IACPSessionService 
     } else if (availability.state === 'missing') {
       lines.push(`Requires: ${availability.requires}`);
     } else if (availability.state === 'installable') {
-      if (availability.foreign) {
-        const { path, package: pkg, version } = availability.foreign;
-        lines.push(`Ignored on PATH: ${path} (${pkg}@${version})`);
+      if (availability.ignored) {
+        const { path, reason, package: pkg, version } = availability.ignored;
+        const owner = [pkg, version].filter(Boolean).join('@') || 'unknown version';
+        lines.push(`Ignored on PATH (${reason}): ${path} (${owner})`);
       }
       if (availability.error) {
         lines.push(`Last install error: ${availability.error}`);

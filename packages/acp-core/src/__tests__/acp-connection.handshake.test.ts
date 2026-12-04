@@ -37,12 +37,12 @@ function connect(
         id: 'test-agent',
         title: 'Test Agent',
         description: 'fixture',
+        protocol: 'acp',
         distribution: { type: 'command', command },
       },
       command,
       cwd: tmpdir(),
       env: { ...process.env } as Record<string, string>,
-      providerTitle: 'Test Agent',
       handshakeTimeoutMs,
     },
     noopLog

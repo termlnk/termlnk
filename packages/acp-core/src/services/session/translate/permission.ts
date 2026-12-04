@@ -14,13 +14,10 @@
  */
 
 import type { RequestPermissionRequest } from '@agentclientprotocol/sdk';
-import type { IACPPermissionOption, IACPPermissionRequest } from '@termlnk/acp';
+import type { IACPPermissionOption } from '@termlnk/acp';
+import type { IPermissionPrompt } from '../agent-connection';
 
-export function translatePermissionRequest(
-  sessionId: string,
-  requestId: string,
-  params: RequestPermissionRequest
-): IACPPermissionRequest {
+export function translatePermissionRequest(params: RequestPermissionRequest): IPermissionPrompt {
   const options: IACPPermissionOption[] = (params.options ?? []).map((opt) => ({
     optionId: opt.optionId,
     name: opt.name,
@@ -28,13 +25,10 @@ export function translatePermissionRequest(
   }));
 
   return {
-    requestId,
-    sessionId,
     toolCallId: params.toolCall.toolCallId,
     toolName: params.toolCall.name || params.toolCall.title || params.toolCall.kind || 'tool',
     title: params.toolCall.title ?? undefined,
     options,
     input: params.toolCall.rawInput,
-    createdAt: Date.now(),
   };
 }

@@ -15,13 +15,15 @@
 
 import type { IACPSessionInfo } from '@termlnk/acp';
 import type { ITerminalViewProps } from '@termlnk/terminal-ui';
-import { IACPSessionService } from '@termlnk/acp';
+import type { IACPLaunchFailure } from '../../services/acp-session-launcher.service';
+import { IACPDiscoveryService, IACPSessionService } from '@termlnk/acp';
 import { ChatMessages, ConversationContext } from '@termlnk/agent-ui';
-import { LocaleService } from '@termlnk/core';
+import { ICommandService, LocaleService } from '@termlnk/core';
 import { cn, useDependency, useObservable } from '@termlnk/design';
 import { LoaderCircle } from 'lucide-react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { map } from 'rxjs/operators';
+import { SignInACPProviderCommand } from '../../commands/sign-in-acp-provider.command';
 import { createACPConversationSource } from '../../services/acp-conversation-source';
 import { IACPSessionLauncher } from '../../services/acp-session-launcher.service';
 import { ACPInput } from './ACPInput';
@@ -31,6 +33,8 @@ import { ACPSessionHeader } from './ACPSessionHeader';
 export function ACPSessionView({ sessionId }: ITerminalViewProps) {
   const sessionService = useDependency(IACPSessionService);
   const launcher = useDependency(IACPSessionLauncher);
+  const discovery = useDependency(IACPDiscoveryService);
+  const commandService = useDependency(ICommandService);
   const localeService = useDependency(LocaleService);
 
   // Built synchronously so the first paint already has a live source: a state +
@@ -56,7 +60,7 @@ export function ACPSessionView({ sessionId }: ITerminalViewProps) {
     () => launcher.launchFailures$.pipe(map((failures) => failures.get(sessionId) ?? null)),
     [launcher, sessionId]
   );
-  const failure = useObservable(failure$, null as string | null);
+  const failure = useObservable(failure$, null as IACPLaunchFailure | null);
 
   const installing$ = useMemo(
     () => launcher.installingSessions$.pipe(map((ids) => ids.has(sessionId))),
@@ -80,15 +84,25 @@ export function ACPSessionView({ sessionId }: ITerminalViewProps) {
     void launcher.retry(sessionId);
   }, [launcher, sessionId]);
 
+  const failedProviderId = failure?.providerId;
+  const handleSignIn = useCallback(() => {
+    void commandService.executeCommand(SignInACPProviderCommand.id, { providerId: failedProviderId });
+  }, [commandService, failedProviderId]);
+
   // The main process discards a session whose handshake failed, so there is no
   // session to render a conversation for — show why instead of a blank pane.
   if (failure && !session) {
+    // Not signed in is the usual reason a CLI that is installed fails to start.
+    const provider = discovery.getProvider(failure.providerId);
+    const canSignIn = Boolean(provider?.descriptor.loginArgs) && provider?.availability.state === 'installed';
     return (
       <LaunchFailure
-        message={failure}
+        message={failure.message}
         retryLabel={localeService.t('acp-ui.launch.retry')}
+        signInLabel={canSignIn ? localeService.t('acp-ui.launch.sign-in') : undefined}
         title={localeService.t('acp-ui.launch.failed-body-title')}
         onRetry={handleRetry}
+        onSignIn={handleSignIn}
       />
     );
   }
@@ -127,12 +141,16 @@ function LaunchFailure({
   title,
   message,
   retryLabel,
+  signInLabel,
   onRetry,
+  onSignIn,
 }: {
   title: string;
   message: string;
   retryLabel: string;
+  signInLabel?: string;
   onRetry: () => void;
+  onSignIn: () => void;
 }) {
   return (
     <div
@@ -147,16 +165,30 @@ function LaunchFailure({
       >
         {message}
       </pre>
-      <button
-        type="button"
-        onClick={onRetry}
-        className={cn(`
-          tm:rounded-md tm:bg-one-bg2 tm:px-3 tm:py-1 tm:text-xs tm:text-light-grey tm:transition-colors
-          tm:hover:bg-one-bg3
-        `)}
-      >
-        {retryLabel}
-      </button>
+      <div className="tm:flex tm:items-center tm:gap-2">
+        {signInLabel && (
+          <button
+            type="button"
+            onClick={onSignIn}
+            className={cn(`
+              tm:rounded-md tm:bg-one-bg2 tm:px-3 tm:py-1 tm:text-xs tm:text-light-grey tm:transition-colors
+              tm:hover:bg-one-bg3
+            `)}
+          >
+            {signInLabel}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onRetry}
+          className={cn(`
+            tm:rounded-md tm:bg-one-bg2 tm:px-3 tm:py-1 tm:text-xs tm:text-light-grey tm:transition-colors
+            tm:hover:bg-one-bg3
+          `)}
+        >
+          {retryLabel}
+        </button>
+      </div>
     </div>
   );
 }

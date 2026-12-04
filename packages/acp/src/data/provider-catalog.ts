@@ -18,38 +18,50 @@ import type { IACPProviderDescriptor } from '../models/acp-provider';
 /**
  * Providers offered out of the box. Product names must not be localized.
  *
- * Every entry is verified to speak ACP. `claude` and `codex` have no ACP flag, so both go through
- * the agentclientprotocol bridge packages. Unverified candidates belong in ACP_PROVIDER_REGISTRY.
+ * Claude Code and Codex have no ACP mode, so Termlnk drives their own CLIs
+ * directly (the user's copy on PATH, else a managed install of the official
+ * package). Every `acp` entry is verified to speak ACP; unverified candidates
+ * belong in ACP_PROVIDER_REGISTRY.
  */
 export const ACP_PROVIDER_CATALOG: readonly IACPProviderDescriptor[] = [
   {
     id: 'claude-code',
     title: 'Claude Code',
-    description: 'Anthropic Claude Code via the ACP bridge',
+    description: "Anthropic's agentic coding tool",
+    protocol: 'claude-code',
     distribution: {
       type: 'npm',
-      package: '@agentclientprotocol/claude-agent-acp',
-      version: '0.113.0',
-      bin: 'claude-agent-acp',
+      package: '@anthropic-ai/claude-code',
+      version: '2.1.336',
+      bin: 'claude',
     },
-    installLink: 'https://github.com/agentclientprotocol/claude-agent-acp',
+    // The Agent SDK passes MCP servers over stdin, which older CLIs reject at startup.
+    minVersion: '2.1.326',
+    loginArgs: ['auth', 'login'],
+    installLink: 'https://github.com/anthropics/claude-code',
   },
   {
     id: 'codex',
     title: 'Codex',
-    description: 'OpenAI Codex via the ACP bridge',
+    description: "OpenAI's coding agent",
+    protocol: 'codex-app-server',
     distribution: {
       type: 'npm',
-      package: '@agentclientprotocol/codex-acp',
-      version: '2.12.1',
-      bin: 'codex-acp',
+      package: '@openai/codex',
+      version: '0.174.0',
+      bin: 'codex',
+      args: ['app-server'],
     },
-    installLink: 'https://github.com/agentclientprotocol/codex-acp',
+    // The app-server protocol types under acp-core were generated from this version.
+    minVersion: '0.172.0',
+    loginArgs: ['login'],
+    installLink: 'https://github.com/openai/codex',
   },
   {
     id: 'gemini',
     title: 'Gemini CLI',
     description: "Google's official CLI for Gemini",
+    protocol: 'acp',
     distribution: {
       type: 'npm',
       package: '@google/gemini-cli',
@@ -63,6 +75,7 @@ export const ACP_PROVIDER_CATALOG: readonly IACPProviderDescriptor[] = [
     id: 'kimi',
     title: 'Kimi Code CLI',
     description: "Moonshot AI's open-source terminal coding agent",
+    protocol: 'acp',
     distribution: {
       type: 'npm',
       package: '@moonshot-ai/kimi-code',
@@ -76,6 +89,7 @@ export const ACP_PROVIDER_CATALOG: readonly IACPProviderDescriptor[] = [
     id: 'cursor',
     title: 'Cursor',
     description: "Cursor's coding agent",
+    protocol: 'acp',
     distribution: { type: 'command', command: ['cursor-agent', 'acp'] },
     installLink: 'https://cursor.com/docs/cli/acp',
   },

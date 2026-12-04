@@ -52,6 +52,7 @@ const npmAgent: IACPProviderDescriptor = {
   id: 'bridge',
   title: 'Bridge',
   description: 'fixture',
+  protocol: 'acp',
   distribution: { type: 'npm', package: '@scope/bridge', version: '2.0.0', bin: 'bridge-acp', args: ['--acp'] },
 };
 
@@ -69,7 +70,7 @@ describe.skipIf(process.platform === 'win32')('provider availability', () => {
 
   it('reports a user-installed command that is not on PATH as missing', async () => {
     const result = await resolveProviderAvailability(
-      { id: 'x', title: 'X', description: '', distribution: { type: 'command', command: ['definitely-not-installed-xyz', 'acp'] } },
+      { id: 'x', title: 'X', description: '', protocol: 'acp', distribution: { type: 'command', command: ['definitely-not-installed-xyz', 'acp'] } },
       ctx()
     );
     expect(result).toEqual({ state: 'missing', requires: 'command' });
@@ -79,7 +80,7 @@ describe.skipIf(process.platform === 'win32')('provider availability', () => {
     const dir = scratch();
     const path = executable(join(dir, 'ver-agent'));
     const result = await resolveProviderAvailability(
-      { id: 'x', title: 'X', description: '', distribution: { type: 'command', command: ['ver-agent', 'acp'] } },
+      { id: 'x', title: 'X', description: '', protocol: 'acp', distribution: { type: 'command', command: ['ver-agent', 'acp'] } },
       ctx({ env: { PATH: dir } })
     );
     expect(result).toEqual({ state: 'installed', origin: 'path', command: [path, 'acp'], version: '1.2.3' });
@@ -134,7 +135,7 @@ describe.skipIf(process.platform === 'win32')('provider availability', () => {
     const result = await resolveProviderAvailability(npmAgent, ctx({ env: { PATH: join(prefix, 'bin') } }));
     expect(result).toEqual({
       state: 'installable',
-      foreign: { path: join(prefix, 'bin', 'bridge-acp'), package: '@old/bridge', version: '0.22.2' },
+      ignored: { path: join(prefix, 'bin', 'bridge-acp'), reason: 'foreign-package', package: '@old/bridge', version: '0.22.2' },
     });
   });
 
@@ -161,5 +162,49 @@ describe.skipIf(process.platform === 'win32')('provider availability', () => {
     writeManifest(agentsDir, 'bridge', { package: '@scope/bridge', version: '2.0.0', executable: join(agentsDir, 'gone'), installedAt: 1 });
     expect(await resolveProviderAvailability(npmAgent, ctx({ agentsDir, env: { PATH: bin } })))
       .toEqual({ state: 'installable' });
+  });
+
+  describe('minVersion', () => {
+    const cli: IACPProviderDescriptor = {
+      id: 'cli',
+      title: 'CLI',
+      description: 'fixture',
+      protocol: 'codex-app-server',
+      distribution: { type: 'npm', package: '@scope/cli', version: '0.9.0', bin: 'cli', args: ['serve'] },
+      minVersion: '0.5.0',
+    };
+
+    it('launches a native CLI on PATH that meets it, reading the semver from --version', async () => {
+      const dir = scratch();
+      const path = executable(join(dir, 'cli'), 'echo "cli 0.6.1 (build abc)"');
+      const result = await resolveProviderAvailability(cli, ctx({ env: { PATH: dir } }));
+      expect(result).toEqual({ state: 'installed', origin: 'path', command: [path, 'serve'], version: '0.6.1' });
+    });
+
+    it('ignores an older CLI on PATH and offers the pinned install', async () => {
+      const dir = scratch();
+      const path = executable(join(dir, 'cli'), 'echo "cli 0.4.9"');
+      executable(join(dir, 'npm'));
+      const result = await resolveProviderAvailability(cli, ctx({ env: { PATH: dir } }));
+      expect(result).toEqual({ state: 'installable', ignored: { path, reason: 'outdated', version: '0.4.9' } });
+    });
+
+    it('treats an unreadable version as not meeting it', async () => {
+      const dir = scratch();
+      const path = executable(join(dir, 'cli'), 'exit 1');
+      executable(join(dir, 'npm'));
+      const result = await resolveProviderAvailability(cli, ctx({ env: { PATH: dir } }));
+      expect(result).toEqual({ state: 'installable', ignored: { path, reason: 'outdated', version: undefined } });
+    });
+
+    it('skips a managed install older than it', async () => {
+      const agentsDir = scratch();
+      const exe = executable(join(agentsDir, 'cli', 'old', 'cli'));
+      writeManifest(agentsDir, 'cli', { package: '@scope/cli', version: '0.4.0', executable: exe, installedAt: 1 });
+      const bin = scratch();
+      executable(join(bin, 'npm'));
+      expect(await resolveProviderAvailability(cli, ctx({ agentsDir, env: { PATH: bin } })))
+        .toEqual({ state: 'installable' });
+    });
   });
 });

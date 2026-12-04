@@ -40,7 +40,7 @@ import { ConfigRepository } from '@termlnk/database';
 import { NETWORK_PLUGIN_CONFIG_KEY } from '@termlnk/network';
 import { BehaviorSubject, map } from 'rxjs';
 import { ACP_CORE_PLUGIN_CONFIG_KEY, defaultPluginConfig } from '../../controllers/config.schema';
-import { installAgent, removeAgentInstall } from '../install/agent-installer';
+import { installAgent, pruneStaleInstall, removeAgentInstall } from '../install/agent-installer';
 import { toProxyEnv } from '../install/proxy-env';
 import { probeProviderCapabilities } from './acp-capability-probe';
 import { resolveLoginShellEnv } from './login-shell-env';
@@ -313,6 +313,8 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
         .map((descriptor) => ({ descriptor, source: 'added' as const })),
     ];
 
+    await Promise.all(entries.map(({ descriptor }) => this._pruneStaleInstall(descriptor)));
+
     const statuses = await Promise.all(
       entries.map(async ({ descriptor, source }): Promise<IACPProviderStatus> => {
         const cached = capabilities[descriptor.id];
@@ -327,6 +329,17 @@ export class ACPDiscoveryService extends Disposable implements IACPDiscoveryServ
     );
 
     this._providers$.next(statuses);
+  }
+
+  private async _pruneStaleInstall(descriptor: IACPProviderDescriptor): Promise<void> {
+    if (this._installs.has(descriptor.id)) {
+      return;
+    }
+    const { distribution } = descriptor;
+    const packageName = distribution.type === 'command' ? undefined : distribution.package;
+    await pruneStaleInstall(this._agentsDir(), descriptor.id, packageName).catch((err) => {
+      this._logService.warn(`[ACPDiscovery] failed to prune stale install of ${descriptor.id}`, err);
+    });
   }
 
   /** Re-checks one provider after its install settled. */

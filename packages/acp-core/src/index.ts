@@ -24,9 +24,11 @@ export type { IAvailabilityContext } from './services/discovery/provider-availab
 export { ACPSessionStore } from './services/persistence/acp-session-store';
 export { ACPConnection } from './services/session/acp-connection';
 export { ACPSessionService } from './services/session/acp-session.service';
-export {
-  createTranslatorState,
-  reduceStreamEvents,
-  translateSessionUpdate,
-} from './services/session/translate/session-update';
+export { AgentConnection } from './services/session/agent-connection';
+export type { IAgentConnectionParams, ITurnOutcome } from './services/session/agent-connection';
+export { ClaudeCodeConnection } from './services/session/claude-code/claude-code-connection';
+export { CodexConnection } from './services/session/codex/codex-connection';
+export { createAgentConnection } from './services/session/create-agent-connection';
+export { createMessageStreamState, reduceStreamEvents } from './services/session/translate/message-stream';
+export { translateSessionUpdate } from './services/session/translate/session-update';
 export { mapToolStatus, translateToolCall, translateToolCallUpdate } from './services/session/translate/tool-call';

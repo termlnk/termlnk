@@ -20,9 +20,14 @@ import { createIdentifier, Disposable, generateRandomId, ILogService, Inject, IN
 import { ILastCwdService, ITerminalUIService } from '@termlnk/terminal-ui';
 import { BehaviorSubject } from 'rxjs';
 
+export interface IACPLaunchFailure {
+  providerId: string;
+  message: string;
+}
+
 export interface IACPSessionLauncher {
   /** The main process drops a session that fails to hand shake, so this is the only place the reason survives. */
-  readonly launchFailures$: Observable<ReadonlyMap<string, string>>;
+  readonly launchFailures$: Observable<ReadonlyMap<string, IACPLaunchFailure>>;
   /** Tabs whose provider is being installed before the handshake starts. */
   readonly installingSessions$: Observable<ReadonlySet<string>>;
 
@@ -43,8 +48,8 @@ interface IFailedLaunch {
 
 export class ACPSessionLauncher extends Disposable implements IACPSessionLauncher {
   private readonly _failures = new Map<string, IFailedLaunch>();
-  private readonly _launchFailures$ = new BehaviorSubject<ReadonlyMap<string, string>>(new Map());
-  readonly launchFailures$: Observable<ReadonlyMap<string, string>> = this._launchFailures$.asObservable();
+  private readonly _launchFailures$ = new BehaviorSubject<ReadonlyMap<string, IACPLaunchFailure>>(new Map());
+  readonly launchFailures$: Observable<ReadonlyMap<string, IACPLaunchFailure>> = this._launchFailures$.asObservable();
   private readonly _installingSessions$ = new BehaviorSubject<ReadonlySet<string>>(new Set());
   readonly installingSessions$: Observable<ReadonlySet<string>> = this._installingSessions$.asObservable();
 
@@ -171,7 +176,7 @@ export class ACPSessionLauncher extends Disposable implements IACPSessionLaunche
 
   private _publishFailures(): void {
     this._launchFailures$.next(
-      new Map([...this._failures].map(([id, f]) => [id, f.message]))
+      new Map([...this._failures].map(([id, f]) => [id, { providerId: f.providerId, message: f.message }]))
     );
   }
 }

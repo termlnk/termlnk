@@ -36,10 +36,15 @@ export function describeDistribution(distribution: ACPProviderDistribution): str
  * The installed version differs from the pin. For a managed install that is an
  * update; for a PATH install (often a deprecated predecessor exposing the same
  * bin) installing the pinned version gives a managed copy that takes precedence.
+ * A descriptor with a minVersion states compatibility explicitly, so a PATH
+ * copy that passed it is the user's choice, not something to replace.
  */
 export function hasPendingUpdate(status: IACPProviderStatus): boolean {
   const { availability, descriptor } = status;
   if (availability.state !== 'installed' || !availability.version) {
+    return false;
+  }
+  if (availability.origin === 'path' && descriptor.minVersion) {
     return false;
   }
   const pinned = getPinnedVersion(descriptor.distribution);

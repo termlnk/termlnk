@@ -31,12 +31,13 @@ const locale: typeof enUS = {
       'failed-title': '{0} を起動できませんでした',
       'failed-body-title': 'Agent の起動に失敗しました',
       retry: '再試行',
+      'sign-in': 'サインイン',
       installing: 'エージェントをインストールしています…',
       'installing-hint': '初回のみダウンロードします。完了するとセッションが開始されます。',
     },
     settings: {
       tab: 'Agent',
-      'tab-description': 'Agent Client Protocol に対応したコーディング Agent。',
+      'tab-description': 'Termlnk で実行できるコーディング Agent：Claude Code、Codex、Agent Client Protocol に対応した Agent。',
       providers: 'Providers',
       'no-providers': 'Provider が設定されていません。',
       'add-provider': 'Provider を追加',
@@ -49,6 +50,7 @@ const locale: typeof enUS = {
       update: '更新',
       'install-over-path': 'Termlnk 用に {0} をインストールします。PATH 上のものより優先されます',
       'foreign-on-path': 'PATH 上の {0} は {1} のもので、このエージェントが使うパッケージとは異なるため無視しています',
+      'outdated-on-path': 'PATH 上の {0} はバージョン {1} で、このエージェントに必要な {2} より古いため無視しています',
       'model-count': 'Model {0} 件',
       status: {
         installed: 'インストール済み',

@@ -14,12 +14,12 @@
  */
 
 import type { PackageDistribution } from '../services/install/agent-installer';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { afterEach, describe, expect, it } from 'vitest';
-import { installAgent, readInstallManifest, removeAgentInstall } from '../services/install/agent-installer';
+import { INSTALL_MANIFEST_FILE, installAgent, pruneStaleInstall, readInstallManifest, removeAgentInstall } from '../services/install/agent-installer';
 import { toProxyEnv } from '../services/install/proxy-env';
 
 const scratchDirs: string[] = [];
@@ -162,5 +162,40 @@ describe('install proxy env', () => {
   it('passes SOCKS5 as ALL_PROXY only', () => {
     expect(toProxyEnv({ enabled: true, type: 'socks5', host: '::1', port: 1080 }))
       .toEqual({ ALL_PROXY: 'socks5://[::1]:1080', all_proxy: 'socks5://[::1]:1080' });
+  });
+});
+
+describe('prune stale install', () => {
+  function seed(agentsDir: string, pkg: string): string {
+    const exe = join(agentsDir, 'cli', '1.0.0-abc', 'cli');
+    mkdirSync(join(exe, '..'), { recursive: true });
+    writeFileSync(exe, '');
+    writeFileSync(join(agentsDir, 'cli', INSTALL_MANIFEST_FILE), JSON.stringify({ package: pkg, version: '1.0.0', executable: exe, installedAt: 1 }));
+    return exe;
+  }
+
+  it('keeps a complete install of the expected package', async () => {
+    const agentsDir = scratch();
+    seed(agentsDir, '@scope/cli');
+    await pruneStaleInstall(agentsDir, 'cli', '@scope/cli');
+    expect(await readInstallManifest(agentsDir, 'cli')).not.toBeNull();
+  });
+
+  it('removes an install of a package the provider no longer uses', async () => {
+    const agentsDir = scratch();
+    seed(agentsDir, '@scope/bridge');
+    await pruneStaleInstall(agentsDir, 'cli', '@scope/cli');
+    expect(existsSync(join(agentsDir, 'cli'))).toBe(false);
+  });
+
+  it('removes leftovers without a manifest, and installs of command providers', async () => {
+    const agentsDir = scratch();
+    mkdirSync(join(agentsDir, 'cli', 'partial'), { recursive: true });
+    await pruneStaleInstall(agentsDir, 'cli', '@scope/cli');
+    expect(existsSync(join(agentsDir, 'cli'))).toBe(false);
+
+    seed(agentsDir, '@scope/cli');
+    await pruneStaleInstall(agentsDir, 'cli', undefined);
+    expect(existsSync(join(agentsDir, 'cli'))).toBe(false);
   });
 });

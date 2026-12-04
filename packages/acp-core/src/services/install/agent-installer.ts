@@ -141,6 +141,24 @@ export async function removeAgentInstall(agentsDir: string, providerId: string):
   await rm(providerInstallRoot(agentsDir, providerId), { recursive: true, force: true });
 }
 
+/**
+ * Deletes a provider's install directory unless it holds a complete install of
+ * `packageName` (undefined for providers Termlnk never installs): leftovers of
+ * an interrupted install, or of a package the provider no longer uses, are
+ * never launched again. Must not run while an install for the provider is in flight.
+ */
+export async function pruneStaleInstall(
+  agentsDir: string,
+  providerId: string,
+  packageName: string | undefined
+): Promise<void> {
+  const manifest = await readInstallManifest(agentsDir, providerId);
+  if (packageName !== undefined && manifest?.package === packageName) {
+    return;
+  }
+  await removeAgentInstall(agentsDir, providerId);
+}
+
 function npmInstallInvocation(
   distribution: PackageDistribution,
   target: string

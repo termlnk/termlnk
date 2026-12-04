@@ -20,7 +20,7 @@ import type {
 import type { ILogService } from '@termlnk/core';
 import { homedir } from 'node:os';
 import { generateRandomId } from '@termlnk/core';
-import { ACPConnection } from '../session/acp-connection';
+import { createAgentConnection } from '../session/create-agent-connection';
 
 export interface IProbeCapabilitiesOptions {
   descriptor: IACPProviderDescriptor;
@@ -30,21 +30,20 @@ export interface IProbeCapabilitiesOptions {
 }
 
 /**
- * ACP cannot list models without a session, so probing costs a process. Bounded by the handshake
+ * Agents only list models from a live session, so probing costs a process. Bounded by the handshake
  * deadline and always disposed: a leaked probe is a stray agent process.
  */
 export async function probeProviderCapabilities(
   options: IProbeCapabilitiesOptions,
   logService: ILogService
 ): Promise<IACPProviderCapabilities> {
-  const connection = new ACPConnection(
+  const connection = createAgentConnection(
     {
       sessionId: `acp_probe_${generateRandomId()}`,
       descriptor: options.descriptor,
       command: options.command,
       cwd: homedir(),
       env: options.env,
-      providerTitle: options.descriptor.title,
       handshakeTimeoutMs: options.handshakeTimeoutMs,
     },
     logService

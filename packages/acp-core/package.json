@@ -57,13 +57,19 @@
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^2.2.0",
+    "@anthropic-ai/claude-agent-sdk": "0.3.336",
+    "@anthropic-ai/sdk": "^0.129.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@termlnk/acp": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
-    "@termlnk/network": "workspace:*"
+    "@termlnk/network": "workspace:*",
+    "semver": "^7.8.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@termlnk/shared": "workspace:*",
+    "@types/semver": "^7.8.0",
     "rxjs": "^7.8.2",
     "typescript": "^6.0.3",
     "vite": "^8.3.5",

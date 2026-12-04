@@ -45,27 +45,41 @@ export type ACPProviderDistribution =
     command: readonly [string, ...string[]];
   };
 
-/** A launchable ACP agent from the built-in catalog or the registry. */
+/**
+ * What the launched process speaks on stdio. `acp` agents implement the Agent
+ * Client Protocol; the others are vendor CLIs driven through their own
+ * protocol, so the user's CLI runs directly with no bridge in between.
+ */
+export type ACPProviderProtocol = 'acp' | 'claude-code' | 'codex-app-server';
+
+/** A launchable coding agent from the built-in catalog or the registry. */
 export interface IACPProviderDescriptor {
   id: string;
   title: string;
   description: string;
+  protocol: ACPProviderProtocol;
   distribution: ACPProviderDistribution;
+  /** Oldest version the protocol adapter works with (npm / uv distributions); older executables are not launched. */
+  minVersion?: string;
+  /** Arguments that sign the user in when appended to the resolved executable; run in a terminal tab. */
+  loginArgs?: readonly string[];
   env?: Readonly<Record<string, string>>;
   installLink?: string;
   /** Key into the provider icon set; falls back to a letter avatar. */
   iconId?: string;
 }
 
-/**
- * An executable on PATH with the provider's bin name that belongs to another
- * npm package, typically a deprecated predecessor of the pinned bridge. It is
- * not launched: it is not the software the provider pins.
- */
-export interface IACPForeignExecutable {
+/** An executable on PATH with the provider's bin name that is not launched. */
+export interface IACPIgnoredExecutable {
   path: string;
-  package: string;
-  version: string;
+  /**
+   * `foreign-package`: the bin belongs to another npm package, typically a
+   * deprecated predecessor of the pinned bridge. `outdated`: older than the
+   * descriptor's minVersion.
+   */
+  reason: 'foreign-package' | 'outdated';
+  package?: string;
+  version?: string;
 }
 
 /** Toolchain Termlnk needs to install a distribution. */
@@ -83,7 +97,7 @@ export type ACPProviderAvailability =
     version?: string;
   }
   /** Not installed yet; Termlnk can install it. `error` is the last failed attempt. */
-  | { state: 'installable'; error?: string; foreign?: IACPForeignExecutable }
+  | { state: 'installable'; error?: string; ignored?: IACPIgnoredExecutable }
   | { state: 'installing' }
   /**
    * Cannot be launched or installed: the user-installed command is not on PATH,

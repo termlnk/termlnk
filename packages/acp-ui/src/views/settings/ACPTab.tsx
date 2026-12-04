@@ -147,7 +147,7 @@ function ProviderRow({
   const origin = availability.state === 'installed' ? availability.origin : undefined;
   const { label, tone } = describeState(status, localeService);
   const installError = availability.state === 'installable' ? availability.error : undefined;
-  const foreign = availability.state === 'installable' ? availability.foreign : undefined;
+  const ignored = availability.state === 'installable' ? availability.ignored : undefined;
   const canInstall = availability.state === 'installable' || outdated;
 
   const modelCount = status.capabilities?.models.length ?? 0;
@@ -229,13 +229,20 @@ function ProviderRow({
           </Button>
         )}
       </div>
-      {foreign && descriptor.distribution.type !== 'command' && (
+      {ignored && descriptor.distribution.type !== 'command' && (
         <p className="tm:ml-14 tm:text-[11px] tm:break-all tm:text-grey-fg">
-          {localeService.t(
-            'acp-ui.settings.foreign-on-path',
-            descriptor.distribution.bin,
-            `${foreign.package}@${foreign.version}`
-          )}
+          {ignored.reason === 'outdated'
+            ? localeService.t(
+              'acp-ui.settings.outdated-on-path',
+              descriptor.distribution.bin,
+              ignored.version ?? '?',
+              descriptor.minVersion ?? ''
+            )
+            : localeService.t(
+              'acp-ui.settings.foreign-on-path',
+              descriptor.distribution.bin,
+              `${ignored.package}@${ignored.version}`
+            )}
         </p>
       )}
       {installError && (

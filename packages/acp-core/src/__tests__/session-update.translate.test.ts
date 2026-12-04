@@ -15,23 +15,20 @@
 
 import type { SessionUpdate } from '@agentclientprotocol/sdk';
 import { describe, expect, it } from 'vitest';
-import {
-  createTranslatorState,
-  reduceStreamEvents,
-  translateSessionUpdate,
-} from '../services/session/translate/session-update';
+import { createMessageStreamState, reduceStreamEvents } from '../services/session/translate/message-stream';
+import { translateSessionUpdate } from '../services/session/translate/session-update';
 
 const NOW = 1_700_000_000_000;
 let seq = 0;
 const newId = () => `id-${++seq}`;
 
-function translate(update: SessionUpdate, state = createTranslatorState()) {
+function translate(update: SessionUpdate, state = createMessageStreamState()) {
   return translateSessionUpdate(update, state, { now: NOW, newId });
 }
 
 describe('translateSessionUpdate', () => {
   it('streams agent text chunks into one assistant message', () => {
-    const state = createTranslatorState();
+    const state = createMessageStreamState();
     const e1 = translate({
       sessionUpdate: 'agent_message_chunk',
       content: { type: 'text', text: 'Hello' },
@@ -48,7 +45,7 @@ describe('translateSessionUpdate', () => {
   });
 
   it('maps tool_call and tool_call_update by toolCallId', () => {
-    const state = createTranslatorState();
+    const state = createMessageStreamState();
     const created = translate({
       sessionUpdate: 'tool_call',
       toolCallId: 't1',
@@ -86,7 +83,7 @@ describe('translateSessionUpdate', () => {
   });
 
   it('maps plan updates to IPlanPart', () => {
-    const state = createTranslatorState();
+    const state = createMessageStreamState();
     const events = translate({
       sessionUpdate: 'plan',
       entries: [
@@ -125,7 +122,7 @@ describe('translateSessionUpdate', () => {
   });
 
   it('replays user_message_chunk into a user message', () => {
-    const state = createTranslatorState();
+    const state = createMessageStreamState();
     const events = translate({
       sessionUpdate: 'user_message_chunk',
       content: { type: 'text', text: 'hi' },

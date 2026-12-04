@@ -29,6 +29,7 @@ import {
 } from '@termlnk/ui';
 import { map, takeUntil } from 'rxjs/operators';
 import { NewACPSessionCommand } from '../commands/new-acp-session.command';
+import { SignInACPProviderCommand } from '../commands/sign-in-acp-provider.command';
 import { ACPSessionView } from '../views/session/ACPSessionView';
 
 export const NEW_SESSION_MENU = 'acp-ui.context-menu.new-session';
@@ -57,6 +58,7 @@ export class ACPUIController extends RxDisposable {
 
   private _initCommands(): void {
     this.disposeWithMe(this._commandService.registerCommand(NewACPSessionCommand));
+    this.disposeWithMe(this._commandService.registerCommand(SignInACPProviderCommand));
   }
 
   private _initViews(): void {
