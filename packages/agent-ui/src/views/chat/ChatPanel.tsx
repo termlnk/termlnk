@@ -13,40 +13,88 @@
  * governing permissions and limitations under the License.
  */
 
-import { useDependency, useObservable } from '@termlnk/design';
-import { IAIAgentMessagingService } from '@termlnk/rpc-client';
-import { useCallback, useMemo } from 'react';
-import { IChatPanelViewService } from '../../services/chat-panel-view.service';
-import { createBuiltinConversationSource } from './builtin-conversation-source';
+import { ICommandService, LocaleService } from '@termlnk/core';
+import { Button, useDependency } from '@termlnk/design';
+import { IAIAgentMessagingService, IChatSessionService } from '@termlnk/rpc-client';
+import { ToggleRightSidebarCommand, TooltipWrapper } from '@termlnk/ui';
+import { ArrowLeft, History, Plus, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
 import { ChatInput } from './ChatInput';
 import { ChatMessages } from './ChatMessages';
 import { ChatSessionList } from './ChatSessionList';
-import { ConversationContext } from './conversation-context';
 import { PendingApprovalBar } from './PendingApprovalBar';
 
 export function ChatPanel() {
-  const messaging = useDependency(IAIAgentMessagingService);
-  const view = useDependency(IChatPanelViewService);
-  const conversation = useMemo(() => createBuiltinConversationSource(messaging), [messaging]);
-  const showHistory = useObservable(view.showHistory$, false);
-
-  const handleSelectSession = useCallback(() => {
-    view.setShowHistory(false);
-  }, [view]);
+  const [showHistory, setShowHistory] = useState(false);
 
   return (
-    <ConversationContext.Provider value={conversation}>
-      <div className="tm:flex tm:h-full tm:min-w-0 tm:flex-col tm:overflow-hidden tm:bg-black">
-        {showHistory
-          ? <ChatSessionList onSelectSession={handleSelectSession} />
-          : (
-            <>
-              <ChatMessages />
-              <PendingApprovalBar />
-              <ChatInput />
-            </>
-          )}
-      </div>
-    </ConversationContext.Provider>
+    <div className="tm:flex tm:h-full tm:min-w-0 tm:flex-col tm:overflow-hidden tm:bg-black">
+      <ChatHeader showHistory={showHistory} onToggleHistory={() => setShowHistory((v) => !v)} />
+      {showHistory
+        ? <ChatSessionList onSelectSession={() => setShowHistory(false)} />
+        : (
+          <>
+            <ChatMessages />
+            <PendingApprovalBar />
+            <ChatInput />
+          </>
+        )}
+    </div>
+  );
+}
+
+interface IChatHeaderProps {
+  showHistory: boolean;
+  onToggleHistory: () => void;
+}
+
+function ChatHeader({ showHistory, onToggleHistory }: IChatHeaderProps) {
+  const localeService = useDependency(LocaleService);
+  const commandService = useDependency(ICommandService);
+  const messaging = useDependency(IAIAgentMessagingService);
+  const chatSessionService = useDependency(IChatSessionService);
+
+  return (
+    <div className="tm:flex tm:h-9 tm:shrink-0 tm:items-center tm:gap-0.5 tm:border-b tm:border-line tm:px-1.5">
+      <span className="tm:flex-1 tm:truncate tm:pl-1 tm:text-xs tm:text-white">
+        {localeService.t(showHistory ? 'agent-ui.chat.history' : 'agent-ui.menu.ai-panel')}
+      </span>
+      {showHistory
+        ? (
+          <TooltipWrapper side="bottom" labelKey="agent-ui.chat.back-to-chat">
+            <Button variant="ghost" size="icon-xs" onClick={onToggleHistory}>
+              <ArrowLeft size={14} />
+            </Button>
+          </TooltipWrapper>
+        )
+        : (
+          <>
+            <TooltipWrapper side="bottom" labelKey="agent-ui.chat.new-chat">
+              <Button variant="ghost" size="icon-xs" onClick={() => chatSessionService.newSession()}>
+                <Plus size={14} />
+              </Button>
+            </TooltipWrapper>
+            <TooltipWrapper side="bottom" labelKey="agent-ui.chat.history">
+              <Button variant="ghost" size="icon-xs" onClick={onToggleHistory}>
+                <History size={14} />
+              </Button>
+            </TooltipWrapper>
+            <TooltipWrapper side="bottom" labelKey="agent-ui.chat.clear">
+              <Button variant="ghost" size="icon-xs" onClick={() => messaging.clearMessages()}>
+                <Trash2 size={14} />
+              </Button>
+            </TooltipWrapper>
+          </>
+        )}
+      <TooltipWrapper side="bottom" labelKey="ui.right-sidebar-toggle.close-title" commandId={ToggleRightSidebarCommand.id}>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          onClick={() => void commandService.executeCommand(ToggleRightSidebarCommand.id)}
+        >
+          <X size={14} />
+        </Button>
+      </TooltipWrapper>
+    </div>
   );
 }

@@ -17,12 +17,13 @@ import type { ITheme, Nullable } from '@termlnk/core';
 import type { IPaneToTabDragState, ITabItem, IWorkspaceLayoutNode } from '../../models/workspace.model';
 import type { ITerminalSession } from '../../services/terminal/terminal-ui.service';
 import type { ISessionPortalRegistry } from '../workspace/session-portal-context';
-import { IThemeService, Platform, platform } from '@termlnk/core';
+import { ICommandService, IThemeService, Platform, platform } from '@termlnk/core';
 import { cn, useDependency, useObservable } from '@termlnk/design';
 import { base46ToXterm, injectTransparencyToDOM, removeTransparencyFromDOM } from '@termlnk/themes';
 import { BuiltInUIPart, useComponentsOfPart } from '@termlnk/ui';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { OpenLocalTerminalCommand } from '../../commands/open-local-terminal.command';
 import { ITerminalUIService } from '../../services/terminal/terminal-ui.service';
 import { ITerminalViewRegistry } from '../../services/terminal/terminal-view-registry.service';
 import { IWorkspaceService } from '../../services/workspace/workspace.service';
@@ -51,6 +52,7 @@ export function TerminalContainer(): React.JSX.Element {
   const workspaceService = useDependency(IWorkspaceService);
   const themeService = useDependency(IThemeService);
   const viewRegistry = useDependency(ITerminalViewRegistry);
+  const commandService = useDependency(ICommandService);
 
   const sessions = useObservable<ITerminalSession[]>(terminalUIService.sessions$, []);
   const tabItems = useObservable<ITabItem[]>(workspaceService.tabItems$, []);
@@ -172,7 +174,10 @@ export function TerminalContainer(): React.JSX.Element {
     workspaceService.mergeTwoSessions(sourceId, targetId);
   }, [workspaceService]);
 
-  const addSessionHandler = useObservable(viewRegistry.addSessionHandler$, undefined);
+  const handleAddSession = useCallback(() => {
+    void commandService.executeCommand(OpenLocalTerminalCommand.id);
+  }, [commandService]);
+
   const paneToTabDrag = useObservable<IPaneToTabDragState | null>(workspaceService.paneToTabDrag$, null);
 
   const headerComponents = useComponentsOfPart(BuiltInUIPart.HEADER);
@@ -215,7 +220,7 @@ export function TerminalContainer(): React.JSX.Element {
             onCloseTab={handleCloseTab}
             onReorderTab={handleReorderTab}
             onMergeTab={handleMergeTab}
-            onAddSession={addSessionHandler}
+            onAddSession={handleAddSession}
           />
         )}
         <div className="tm:relative tm:flex-1 tm:overflow-hidden">

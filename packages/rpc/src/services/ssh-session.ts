@@ -18,13 +18,6 @@ import type { HostKeyVerifyAction, SSHSessionEvent, SSHSessionStatus } from '../
 import type { ITerminalMiddlewareStack } from './terminal-middleware';
 import { createIdentifier } from '@termlnk/core';
 
-/** Result of a one-shot remote exec (no PTY). */
-export interface ISSHExecResult {
-  stdout: string;
-  stderr: string;
-  code: number;
-}
-
 /** Deliberately narrower than the concrete SSHSession: only the stable contract. */
 export interface ISSHSessionHandle {
   readonly sessionId: string;
@@ -46,7 +39,6 @@ export interface ISSHSessionHandle {
 
   write(data: string | Uint8Array): Promise<void>;
   resize(rows: number, cols: number): Promise<void>;
-  execCommand(command: string): Promise<ISSHExecResult>;
 
   /** Write straight to the channel, bypassing the middleware stack. */
   rawWrite(data: Uint8Array): void;
@@ -64,10 +56,6 @@ export interface ISSHSessionService {
   retrySession(sessionId: string, password: string): Promise<void>;
   getSession(sessionId: string): ISSHSessionHandle | undefined;
   getAllSessions(): ISSHSessionHandle[];
-  /** First session multiplexed onto the given host, if any. */
-  findSessionIdByHostId(hostId: string): string | undefined;
-  /** Runs on the shared socket without touching the interactive shell channel. */
-  execCommand(sessionId: string, command: string): Promise<ISSHExecResult>;
   write(sessionId: string, data: string | Uint8Array): Promise<void>;
   resize(sessionId: string, rows: number, cols: number): Promise<void>;
 }

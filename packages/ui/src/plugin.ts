@@ -19,7 +19,6 @@ import { IConfigService, IConfirmService, IContextService, Inject, Injector, mer
 import { defaultPluginConfig, UI_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { LeftSidebarController } from './controllers/left-sidebar/left-sidebar.controller';
 import { RightSidebarController } from './controllers/right-sidebar/right-sidebar.controller';
-import { SidePanelController } from './controllers/side-panel/side-panel.controller';
 import { DesktopUIController } from './controllers/ui/desktop-ui.controller';
 import { IUIController } from './controllers/ui/ui.controller';
 import { UpdaterUIController } from './controllers/updater/updater-ui.controller';
@@ -37,7 +36,6 @@ import { IPlatformService, PlatformService } from './services/platform/platform.
 import { IRenderManagerService, RenderManagerService } from './services/render/render-manager.service';
 import { ResizableService } from './services/resizable/resizable.service';
 import { IShortcutService, ShortcutService } from './services/shortcut/shortcut.service';
-import { ISidePanelService, SidePanelService } from './services/side-panel/side-panel.service';
 import { SideTabBarService } from './services/side-tab-bar/side-tab-bar.service';
 import { IStatusBarService, StatusBarService } from './services/status-bar/status-bar.service';
 import { IThemeRegistryService, ThemeRegistryService } from './services/theme-registry/theme-registry.service';
@@ -68,12 +66,10 @@ export class UIPlugin extends Plugin {
       [ResizableService],
       [IContentRouterService],
       [IStatusBarService],
-      [ISidePanelService],
 
       [IUIController],
       [LeftSidebarController],
       [RightSidebarController],
-      [SidePanelController],
     ]);
   }
 
@@ -95,7 +91,6 @@ export class UIPlugin extends Plugin {
       [IContentRouterService, { useClass: ContentRouterService }],
 
       [IUIPartsService, { useClass: UIPartsService }],
-      [ISidePanelService, { useClass: SidePanelService }],
       [IRenderManagerService, { useClass: RenderManagerService }],
       [ILayoutService, { useClass: DesktopLayoutService }],
       [IShortcutService, { useClass: ShortcutService }],
@@ -114,7 +109,6 @@ export class UIPlugin extends Plugin {
       }],
       [LeftSidebarController],
       [RightSidebarController],
-      [SidePanelController],
       [UpdaterUIController],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config.override));

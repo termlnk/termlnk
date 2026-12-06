@@ -16,40 +16,40 @@
 import type { IChatMessage, IMessagePart } from '@termlnk/agent';
 import { ILogService, LocaleService } from '@termlnk/core';
 import { useDependency, useObservable } from '@termlnk/design';
+import { IAIAgentMessagingService } from '@termlnk/rpc-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { map } from 'rxjs';
 import { ChatMessageBubble } from './ChatMessageBubble';
 import { DotmatrixLoader } from './components/DotmatrixLoader';
 import { ThinkingIndicator } from './components/ThinkingIndicator';
-import { useConversationSource } from './conversation-context';
 
 function hasVisibleStreamingContent(parts: IMessagePart[]): boolean {
   return parts.some((p) => {
     if (p.type === 'text') {
       return p.text.trim().length > 0;
     }
-    return p.type === 'tool' || p.type === 'image' || p.type === 'plan';
+    return p.type === 'tool' || p.type === 'image';
   });
 }
 
 export function ChatMessages() {
-  const conversation = useConversationSource();
+  const messaging = useDependency(IAIAgentMessagingService);
   const localeService = useDependency(LocaleService);
   const logService = useDependency(ILogService);
-  const messages = useObservable(conversation.messages$, []);
-  const currentMessage = useObservable(conversation.currentMessage$, null);
-  const pendingMessageIds = useObservable(conversation.pendingMessageIds$, []);
+  const messages = useObservable(messaging.messages$, []);
+  const currentMessage = useObservable(messaging.currentMessage$, null);
+  const pendingMessageIds = useObservable(messaging.pendingMessageIds$, []);
   const pendingIdSet = useMemo(() => new Set(pendingMessageIds), [pendingMessageIds]);
   const isStreaming = useObservable(
     useMemo(
-      () => conversation.status$.pipe(
+      () => messaging.status$.pipe(
         map((s) => s === 'streaming' || s === 'thinking' || s === 'tool_calling')
       ),
-      [conversation]
+      [messaging]
     ),
     false
   );
-  const isCompacting = useObservable(conversation.isCompacting$, false);
+  const isCompacting = useObservable(messaging.isCompacting$, false);
 
   const [streamStartedAt, setStreamStartedAt] = useState<number | null>(null);
 
@@ -62,14 +62,14 @@ export function ChatMessages() {
   }, [isStreaming]);
 
   const handleCancelPending = useCallback((messageId: string) => {
-    conversation.cancelPending(messageId).catch((err) => {
+    messaging.cancelPending(messageId).catch((err) => {
       logService.error('[ChatMessages] cancelPending failed:', err);
     });
-  }, [conversation]);
+  }, [messaging]);
 
   const handleStop = useCallback(() => {
-    void conversation.stopStreaming();
-  }, [conversation]);
+    void messaging.stopStreaming();
+  }, [messaging]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);

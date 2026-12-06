@@ -42,7 +42,7 @@ export interface ITerminalTabsProps {
   externalDragDropIndex: Nullable<number>;
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
-  onAddSession?: (event?: MouseEvent) => void;
+  onAddSession: () => void;
   onReorderTab?: (sourceId: string, targetId: string, position: 'before' | 'after') => void;
   onMergeTab?: (sourceId: string, targetId: string) => void;
 }
@@ -596,7 +596,7 @@ export function TerminalTabs(props: ITerminalTabsProps) {
           </div>
         )}
 
-        {onAddSession && !isOverflowing && (
+        {!isOverflowing && (
           <TooltipWrapper
             side="bottom"
             labelKey="terminal-ui.tab-bar.new-session"
@@ -606,7 +606,7 @@ export function TerminalTabs(props: ITerminalTabsProps) {
               variant="ghost"
               size="icon-sm"
               className={cn('electron-no-drag tm:mx-1 tm:my-auto')}
-              onClick={(e) => onAddSession(e.nativeEvent)}
+              onClick={onAddSession}
             >
               <Plus size={14} strokeWidth={1.5} />
             </Button>
@@ -632,21 +632,19 @@ export function TerminalTabs(props: ITerminalTabsProps) {
             </Button>
           </TooltipWrapper>
 
-          {onAddSession && (
-            <TooltipWrapper
-              side="bottom"
-              labelKey="terminal-ui.tab-bar.new-session"
-              commandId={OpenLocalTerminalCommand.id}
+          <TooltipWrapper
+            side="bottom"
+            labelKey="terminal-ui.tab-bar.new-session"
+            commandId={OpenLocalTerminalCommand.id}
+          >
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={onAddSession}
             >
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={(e) => onAddSession(e.nativeEvent)}
-              >
-                <Plus size={14} strokeWidth={1.5} />
-              </Button>
-            </TooltipWrapper>
-          )}
+              <Plus size={14} strokeWidth={1.5} />
+            </Button>
+          </TooltipWrapper>
         </div>
       )}
     </div>

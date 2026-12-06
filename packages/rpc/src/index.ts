@@ -33,7 +33,7 @@ export { IFileTransferService } from './services/file-transfer/file-transfer.ser
 export { INotifyService } from './services/notify.service';
 export { IPortForwardingService } from './services/port-forwarding/port-forwarding.service';
 export { ISSHSessionService } from './services/ssh-session';
-export type { ISSHExecResult, ISSHSessionHandle } from './services/ssh-session';
+export type { ISSHSessionHandle } from './services/ssh-session';
 export { ISSHToolService } from './services/ssh-tool.service';
 export type { IToolHostInfo, IToolSessionInfo } from './services/ssh-tool.service';
 export type { ITerminalMiddleware, ITerminalMiddlewareStack, TerminalMiddlewareState } from './services/terminal-middleware';

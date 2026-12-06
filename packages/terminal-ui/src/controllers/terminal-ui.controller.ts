@@ -86,13 +86,10 @@ export class TerminalUIController extends RxDisposable {
       description: 'terminal-ui.shortcuts.apply-error-fix',
       binding: KeyCode.E | MetaKeys.CTRL_COMMAND | MetaKeys.SHIFT,
     }));
-    // ⌘F — multi-candidate with explorer/browser (higher priority elsewhere).
-    // priority 10 is the terminal fallback when a terminal pane is focused.
     this.disposeWithMe(this._shortcutService.registerShortcut({
       id: ToggleTerminalSearchCommand.id,
       description: 'terminal-ui.shortcuts.toggle-search',
       binding: KeyCode.F | MetaKeys.CTRL_COMMAND,
-      priority: 10,
       preconditions: (ctx) => ctx.getContextValue(TERMINAL_FOCUSED_CONTEXT),
     }));
   }
@@ -104,13 +101,6 @@ export class TerminalUIController extends RxDisposable {
   private _initViews(): void {
     this.disposeWithMe(this._viewRegistry.registerView('ssh', TerminalView));
     this.disposeWithMe(this._viewRegistry.registerView('local', LocalTerminalView));
-
-    // Default "+" handler opens a local terminal. ACPUIPlugin replaces this
-    // slot with a dropdown menu when registered; identity-guarded dispose keeps
-    // that override intact if TerminalUIController is disposed first.
-    this.disposeWithMe(this._viewRegistry.registerAddSessionHandler(() => {
-      void this._commandService.executeCommand(OpenLocalTerminalCommand.id);
-    }));
   }
 
   private _initWriters(): void {

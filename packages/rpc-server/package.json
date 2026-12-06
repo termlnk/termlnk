@@ -49,14 +49,12 @@
     "build": "termlnk-cli build"
   },
   "peerDependencies": {
-    "@termlnk/acp": "workspace:*",
     "@termlnk/agent": "workspace:*",
     "@termlnk/auth": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/extension": "workspace:*",
     "@termlnk/extension-core": "workspace:*",
-    "@termlnk/project": "workspace:*",
     "@termlnk/rpc": "workspace:*",
     "@termlnk/shared-terminal": "workspace:*",
     "@termlnk/snippet": "workspace:*",
@@ -67,14 +65,12 @@
     "ssh2": "^1.17.0"
   },
   "dependencies": {
-    "@termlnk/acp": "workspace:*",
     "@termlnk/agent": "workspace:*",
     "@termlnk/auth": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/extension": "workspace:*",
     "@termlnk/extension-core": "workspace:*",
-    "@termlnk/project": "workspace:*",
     "@termlnk/rpc": "workspace:*",
     "@termlnk/shared-terminal": "workspace:*",
     "@termlnk/snippet": "workspace:*",

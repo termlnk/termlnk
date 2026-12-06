@@ -16,12 +16,13 @@
 import type { Nullable } from '@termlnk/core';
 import type { IPaneToTabDragState, ITabItem, IWorkspaceTabMeta } from '../../models/workspace.model';
 import type { ITerminalSession } from '../../services/terminal/terminal-ui.service';
+import { ICommandService } from '@termlnk/core';
 import { cn, useDependency, useObservable } from '@termlnk/design';
 import { DEFAULT_PAGE_ID, IContentRouterService } from '@termlnk/ui';
 import { useCallback, useMemo } from 'react';
 import { distinctUntilChanged, map } from 'rxjs';
+import { OpenLocalTerminalCommand } from '../../commands/open-local-terminal.command';
 import { ITerminalUIService } from '../../services/terminal/terminal-ui.service';
-import { ITerminalViewRegistry } from '../../services/terminal/terminal-view-registry.service';
 import { IWorkspaceService } from '../../services/workspace/workspace.service';
 import { MultiplayerControl } from './MultiplayerControl';
 import { TerminalTabs } from './TerminalTabs';
@@ -30,13 +31,12 @@ import { useTabDisplayItems } from './use-tab-display-items';
 export function TerminalTabBar() {
   const terminalUIService = useDependency(ITerminalUIService);
   const workspaceService = useDependency(IWorkspaceService);
-  const viewRegistry = useDependency(ITerminalViewRegistry);
+  const commandService = useDependency(ICommandService);
   const contentRouterService = useDependency(IContentRouterService);
 
   const sessions = useObservable<ITerminalSession[]>(terminalUIService.sessions$, []);
   const tabItems = useObservable<ITabItem[]>(workspaceService.tabItems$, []);
   const activeTabItemId = useObservable<Nullable<string>>(workspaceService.activeTabItemId$);
-  const addSessionHandler = useObservable(viewRegistry.addSessionHandler$, undefined);
   const activePage = useObservable(contentRouterService.activePage$, DEFAULT_PAGE_ID);
   const paneToTabDrag = useObservable<IPaneToTabDragState | null>(workspaceService.paneToTabDrag$, null);
   // The tab bar only depends on workspace tab metadata (name/icon/pinned). Layout
@@ -85,10 +85,10 @@ export function TerminalTabBar() {
     workspaceService.mergeTwoSessions(sourceId, targetId);
   }, [workspaceService]);
 
-  const handleAddSession = useCallback((event?: MouseEvent) => {
+  const handleAddSession = useCallback(() => {
     ensureTerminalPage();
-    addSessionHandler?.(event);
-  }, [addSessionHandler, ensureTerminalPage]);
+    void commandService.executeCommand(OpenLocalTerminalCommand.id);
+  }, [commandService, ensureTerminalPage]);
 
   return (
     <div className={cn('tm:flex tm:h-full tm:min-w-0 tm:items-stretch tm:gap-1')}>
@@ -101,7 +101,7 @@ export function TerminalTabBar() {
           onCloseTab={handleCloseTab}
           onReorderTab={handleReorderTab}
           onMergeTab={handleMergeTab}
-          onAddSession={addSessionHandler ? handleAddSession : undefined}
+          onAddSession={handleAddSession}
         />
       </div>
       <div className={cn('electron-no-drag tm:flex tm:items-center tm:px-1')}>

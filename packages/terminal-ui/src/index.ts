@@ -45,7 +45,7 @@ export type { TerminalSessionWriter } from './services/terminal/terminal-session
 export { ITerminalUIService, TerminalUIService } from './services/terminal/terminal-ui.service';
 export type { AddSessionParams, ITerminalSession, TerminalSessionStatus } from './services/terminal/terminal-ui.service';
 export { ITerminalViewRegistry, TerminalViewRegistry } from './services/terminal/terminal-view-registry.service';
-export type { AddSessionHandler, ITabAdornmentProps, ITerminalViewProps } from './services/terminal/terminal-view-registry.service';
+export type { ITabAdornmentProps, ITerminalViewProps } from './services/terminal/terminal-view-registry.service';
 export { IWorkspaceService, WorkspaceService } from './services/workspace/workspace.service';
 export { estimateProjectedFontSize } from './utils/grid-projection';
 export type { IProjectedFontSizeInput } from './utils/grid-projection';

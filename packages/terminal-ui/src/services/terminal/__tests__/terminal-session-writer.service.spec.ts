@@ -43,7 +43,7 @@ describe('terminalSessionWriterService', () => {
   it('ignores active sessions whose type has no writer', () => {
     const { terminalUIService, writerService } = createTestBed();
     writerService.registerWriter('local', vi.fn(async () => {}));
-    terminalUIService.addSession({ id: 'agent', type: 'acp', hostId: '', hostName: 'Agent', status: 'ready' });
+    terminalUIService.addSession({ id: 'other', type: 'custom', hostId: '', hostName: 'Other', status: 'ready' });
 
     expect(writerService.getWritableActiveSessionId()).toBeNull();
     writerService.dispose();
@@ -94,13 +94,13 @@ describe('terminalSessionWriterService', () => {
     const { terminalUIService, writerService } = createTestBed();
     writerService.registerWriter('ssh', vi.fn(async () => {}));
     terminalUIService.addSession({ id: 's1', type: 'ssh', hostId: 'h1', hostName: 'h1' });
-    terminalUIService.addSession({ id: 'agent', type: 'acp', hostId: '', hostName: 'Agent', status: 'ready' });
+    terminalUIService.addSession({ id: 'other', type: 'custom', hostId: '', hostName: 'Other', status: 'ready' });
 
     const closed = writerService.whenWritable('s1');
     terminalUIService.removeSession('s1');
 
     await expect(closed).resolves.toBe(false);
-    await expect(writerService.whenWritable('agent')).resolves.toBe(false);
+    await expect(writerService.whenWritable('other')).resolves.toBe(false);
     writerService.dispose();
   });
 });

@@ -54,7 +54,6 @@ export interface ISSHService {
   respondHostKeyVerify(sessionId: string, action: HostKeyVerifyAction): Promise<void>;
   testConnection(input: ISSHTestConnectionInput): Promise<ISSHTestConnectionResult>;
   setFocusedSession(sessionId: string | null): Promise<void>;
-  getCurrentCwd(sessionId: string): Promise<string>;
 }
 export const ISSHService = createIdentifier<ISSHService>('rpc-client.ssh-service');
 
@@ -130,11 +129,6 @@ export class SSHService extends Disposable implements ISSHService {
 
   async setFocusedSession(sessionId: string | null): Promise<void> {
     await this._client.setFocusedSession.mutate(sessionId);
-  }
-
-  /** Shell-integration cwd (OSC 633/7) for an open SSH session. */
-  async getCurrentCwd(sessionId: string): Promise<string> {
-    return this._client.getCurrentCwd.query(sessionId);
   }
 
   readonly sessionCreated$: Observable<ITerminalSessionCreatedEvent> = trpcSubscriptionToObservable(

@@ -18,11 +18,10 @@ import type { IMenuItem } from '@termlnk/ui';
 import { BotIconKey } from '@termlnk/design';
 import { MenuItemType, ToggleRightSidebarCommand } from '@termlnk/ui';
 import { of } from 'rxjs';
-import { ToggleAIPanelCommand } from '../../commands/toggle-ai-panel.command';
 
 export function aiPanelMenuFactory(_accessor: IAccessor): IMenuItem {
   return {
-    id: ToggleAIPanelCommand.id,
+    id: ToggleRightSidebarCommand.id,
     commandId: ToggleRightSidebarCommand.id,
     type: MenuItemType.BUTTON,
     componentId: '',

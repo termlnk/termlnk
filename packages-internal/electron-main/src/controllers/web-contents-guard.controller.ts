@@ -20,7 +20,7 @@ import { app, shell } from 'electron';
 /**
  * Keeps renderer content inside the app window: `window.open()` and main-frame navigations
  * would create windows IWindowManagerService never tracks, so both are denied and safe URLs
- * go to the system browser. Webview guests are exempt; BrowserWebviewController owns their policy.
+ * go to the system browser.
  */
 export class WebContentsGuardController extends Disposable {
   constructor(
@@ -38,10 +38,6 @@ export class WebContentsGuardController extends Disposable {
   }
 
   private readonly _onWebContentsCreated = (_event: Event, contents: WebContents): void => {
-    if (contents.getType() === 'webview') {
-      return;
-    }
-
     contents.setWindowOpenHandler((details) => this._denyWindowOpen(details));
     contents.on('will-navigate', (details) => this._onWillNavigate(details));
   };

@@ -14,14 +14,13 @@
  */
 
 import type { MenuSchemaType } from '@termlnk/ui';
-import { MenuPosition } from '@termlnk/ui';
-import { ToggleAIPanelCommand } from '../commands/toggle-ai-panel.command';
+import { MenuPosition, ToggleRightSidebarCommand } from '@termlnk/ui';
 import { aiPanelMenuFactory } from './menu/ai-panel.menu';
 import { allowAlwaysMenuFactory, APPROVAL_MENU } from './menu/approval.menu';
 
 export const menuSchema: MenuSchemaType = {
   [MenuPosition.SIDE_TAB_BAR]: {
-    [ToggleAIPanelCommand.id]: {
+    [ToggleRightSidebarCommand.id]: {
       // MenuManagerService sorts orderless entries to the tail
       // (MAX_SAFE_INTEGER fallback), which is the intended position here.
       menuItemFactory: aiPanelMenuFactory,

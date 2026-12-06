@@ -13,31 +13,20 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ACPSessionStatus } from '@termlnk/acp';
 import type { AgentStatus } from '@termlnk/agent';
 import type { IDisposable } from '@termlnk/core';
 import type { IAppSettings } from '@termlnk/electron';
-import { IACPSessionService } from '@termlnk/acp';
 import { IAIAgentService } from '@termlnk/agent';
 import { ILifecycleService, ILogService, Inject, LifecycleStages, RxDisposable } from '@termlnk/core';
 import { ConfigRepository } from '@termlnk/database';
 import { ELECTRON_PLUGIN_CONFIG_KEY, IKeepAwakeService, normalizeAppSettings } from '@termlnk/electron';
 import { BehaviorSubject, combineLatest, distinctUntilChanged, filter, map, takeUntil } from 'rxjs';
 
-const INTERNAL_ACTIVE_STATUSES: ReadonlySet<AgentStatus> = new Set([
+const ACTIVE_STATUSES: ReadonlySet<AgentStatus> = new Set([
   'thinking',
   'tool_calling',
   'streaming',
   'compacting',
-]);
-
-// Only `streaming` means work is in flight: ACPConnection sets it while a prompt
-// request is pending (including turns blocked on a permission request) and
-// returns to `ready` when the turn ends. `connecting` is a short handshake and
-// `idle` / `ready` / `error` / `closed` do no work, so none of them hold the
-// system awake.
-const ACP_ACTIVE_STATUSES: ReadonlySet<ACPSessionStatus> = new Set([
-  'streaming',
 ]);
 
 const ACQUIRE_REASON = 'agent-active';
@@ -49,7 +38,6 @@ export class AgentKeepAwakeController extends RxDisposable {
   constructor(
     @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
     @IAIAgentService private readonly _aiAgentService: IAIAgentService,
-    @IACPSessionService private readonly _acpSessionService: IACPSessionService,
     @ILifecycleService private readonly _lifecycleService: ILifecycleService,
     @ILogService private readonly _logService: ILogService,
     @IKeepAwakeService private readonly _keepAwakeService: IKeepAwakeService
@@ -104,18 +92,8 @@ export class AgentKeepAwakeController extends RxDisposable {
   }
 
   private _reactToCondition(): void {
-    const internalActive$ = this._aiAgentService.status$.pipe(
-      map((status) => INTERNAL_ACTIVE_STATUSES.has(status)),
-      distinctUntilChanged()
-    );
-
-    const acpActive$ = this._acpSessionService.sessions$.pipe(
-      map((sessions) => sessions.some((session) => ACP_ACTIVE_STATUSES.has(session.status))),
-      distinctUntilChanged()
-    );
-
-    const agentActive$ = combineLatest([internalActive$, acpActive$]).pipe(
-      map(([internal, acp]) => internal || acp),
+    const agentActive$ = this._aiAgentService.status$.pipe(
+      map((status) => ACTIVE_STATUSES.has(status)),
       distinctUntilChanged()
     );
 
