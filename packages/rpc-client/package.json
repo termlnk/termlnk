@@ -68,7 +68,7 @@
     "@termlnk/snippet": "workspace:*",
     "@termlnk/sync": "workspace:*",
     "@termlnk/terminal": "workspace:*",
-    "@trpc/client": "^11.23.0"
+    "@trpc/client": "^11.36.6"
   },
   "devDependencies": {
     "@termlnk/agent": "workspace:*",
@@ -79,7 +79,7 @@
     "@termlnk/terminal": "workspace:*",
     "rxjs": "^7.8.2",
     "typescript": "^6.0.3",
-    "vite": "^8.3.5",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }

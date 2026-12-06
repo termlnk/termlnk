@@ -19,12 +19,11 @@ import { createIdentifier, Disposable, ILogService, Inject } from '@termlnk/core
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import { openDatabaseAsync } from 'expo-sqlite';
-import * as entities from '../entities';
 import migrations from '../migrations/index.generated';
 
 const DB_NAME = 'termlnk-mobile.db';
 
-export type DatabaseMobile = ExpoSQLiteDatabase<typeof entities>;
+export type DatabaseMobile = ExpoSQLiteDatabase;
 
 export interface IDatabaseMobileAdaptorService {
   ready(): Promise<DatabaseMobile>;
@@ -95,7 +94,7 @@ export class ExpoSqliteAdaptor extends Disposable implements IDatabaseMobileAdap
     // PRAGMA must run before any query so drizzle's first statement honors WAL.
     sqlite.execSync('PRAGMA journal_mode = WAL;');
     sqlite.execSync('PRAGMA foreign_keys = ON;');
-    const db = drizzle(sqlite, { schema: entities });
+    const db = drizzle(sqlite);
     await migrate(db, migrations);
     this._sqlite = sqlite;
     this._db = db;

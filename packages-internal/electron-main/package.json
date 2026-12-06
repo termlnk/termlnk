@@ -32,7 +32,7 @@
     "@termlnk/rpc-server": "workspace:*",
     "@termlnk/sync": "workspace:*",
     "@termlnk/terminal": "workspace:*",
-    "electron": "45.2.1",
+    "electron": "45.6.1",
     "rxjs": ">=7.0.0"
   },
   "dependencies": {
@@ -47,7 +47,7 @@
     "@termlnk/rpc-server": "workspace:*",
     "@termlnk/sync": "workspace:*",
     "@termlnk/terminal": "workspace:*",
-    "@trpc/server": "^11.23.0",
+    "@trpc/server": "^11.36.6",
     "electron-updater": "^6.8.11",
     "semver": "^7.8.6",
     "uuid": "^14.0.3",
@@ -56,10 +56,10 @@
   "devDependencies": {
     "@termlnk/shared": "workspace:*",
     "@types/semver": "^7.8.0",
-    "electron": "45.2.1",
+    "electron": "45.6.1",
     "rxjs": "^7.8.2",
     "typescript": "^6.0.3",
-    "vite": "^8.3.5",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }

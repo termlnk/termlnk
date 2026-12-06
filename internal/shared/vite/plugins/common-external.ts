@@ -58,7 +58,7 @@ export default {
   electron: {
     global: 'electron',
     name: 'electron',
-    version: '45.2.1',
+    version: '45.6.1',
   },
 
   // Node.js native / server-side packages (not bundleable by Rollup)
