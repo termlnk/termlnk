@@ -280,6 +280,7 @@ const locale = {
       'select-tab': 'Select Tab by Index',
       'split-down': 'Split Down',
       'split-right': 'Split Right',
+      'toggle-search': 'Toggle Terminal Search',
     },
     pane: {
       'split-right': 'Split right',

@@ -282,6 +282,7 @@ const locale: typeof enUS = {
       'select-tab': '按序號選擇分頁',
       'split-down': '向下分割',
       'split-right': '向右分割',
+      'toggle-search': '切換終端機搜尋',
     },
     pane: {
       'split-right': '向右分割',

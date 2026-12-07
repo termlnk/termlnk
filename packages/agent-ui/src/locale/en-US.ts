@@ -18,6 +18,9 @@ const locale = {
     menu: {
       'ai-panel': 'AI Assistant',
     },
+    shortcuts: {
+      'toggle-ai-panel': 'Toggle AI Assistant',
+    },
     provider: {
       title: 'Providers',
       'api-key': 'API Key',

@@ -20,6 +20,9 @@ const locale: typeof enUS = {
     menu: {
       'ai-panel': 'AI 助手',
     },
+    shortcuts: {
+      'toggle-ai-panel': '切換 AI 助手',
+    },
     provider: {
       title: '供應商',
       'api-key': 'API 金鑰',

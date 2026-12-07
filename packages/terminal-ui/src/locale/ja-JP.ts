@@ -282,6 +282,7 @@ const locale: typeof enUS = {
       'select-tab': 'インデックスでタブを選択',
       'split-down': '下に分割',
       'split-right': '右に分割',
+      'toggle-search': 'ターミナル検索の切り替え',
     },
     pane: {
       'split-right': '右に分割',

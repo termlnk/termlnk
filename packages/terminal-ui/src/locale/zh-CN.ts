@@ -282,6 +282,7 @@ const locale: typeof enUS = {
       'select-tab': '按序号选择标签',
       'split-down': '向下分屏',
       'split-right': '向右分屏',
+      'toggle-search': '切换终端搜索',
     },
     pane: {
       'split-right': '向右分屏',
