@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IHostSyncRepository } from '@termlnk/sync';
 import type { HostItem, HostTree, IHost, IHostChangeEvent } from '@termlnk/terminal';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { IHostEntity, IHostEntityInsert } from '../entities';
@@ -53,7 +52,7 @@ export class HostChainInvalidRefError extends Error {
   }
 }
 
-export class HostRepository extends Disposable implements IHostSyncRepository {
+export class HostRepository extends Disposable {
   private readonly _changed$ = new Subject<IHostChangeEvent>();
   readonly changed$ = this._changed$.asObservable();
 
@@ -81,6 +80,11 @@ export class HostRepository extends Disposable implements IHostSyncRepository {
 
   private _decryptEntities<T extends IHostEntity>(entities: T[]): T[] {
     return entities.map((entity) => this._decryptEntity(entity));
+  }
+
+  async getAllRows(): Promise<IHostEntity[]> {
+    const rows = await this._db.select().from(hostEntity);
+    return this._decryptEntities(rows);
   }
 
   async getInfoById(id: string): Promise<IHostEntity> {

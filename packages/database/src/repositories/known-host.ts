@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IKnownHostSyncRepository } from '@termlnk/sync';
 import type { IKnownHostChangeEvent, KnownHostVerdict } from '@termlnk/terminal';
 import type { IKnownHostEntity, IKnownHostEntityInsert } from '../entities';
 import { createHash } from 'node:crypto';
@@ -65,7 +64,7 @@ export function classifyKnownHost(
   return { verdict: 'unknown' };
 }
 
-export class KnownHostRepository extends Disposable implements IKnownHostSyncRepository {
+export class KnownHostRepository extends Disposable {
   private readonly _changed$ = new Subject<IKnownHostChangeEvent>();
   readonly changed$ = this._changed$.asObservable();
 

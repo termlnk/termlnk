@@ -31,6 +31,7 @@ import { IFetchProvider, NetworkPlugin } from '@termlnk/network';
 import { RPCPlugin } from '@termlnk/rpc';
 import { IFileDialogService, RPCServerPlugin } from '@termlnk/rpc-server';
 import { SyncPlugin } from '@termlnk/sync';
+import { SyncCorePlugin } from '@termlnk/sync-core';
 import { termlnkDark } from '@termlnk/themes';
 import { app, ipcMain, protocol } from 'electron';
 import { dirname, join, relative } from 'pathe';
@@ -293,6 +294,7 @@ app.whenReady().then(async () => {
   });
 
   core.registerPlugin(SyncPlugin);
+  core.registerPlugin(SyncCorePlugin);
 
   // Bundled skills must live outside app.asar — Node's fs APIs throw ENOENT
   // on asar virtual directory entries; extraResources drops them into

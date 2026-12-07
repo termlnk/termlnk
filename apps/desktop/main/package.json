@@ -26,6 +26,7 @@
     "@termlnk/rpc": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",
     "@termlnk/sync": "workspace:*",
+    "@termlnk/sync-core": "workspace:*",
     "@termlnk/terminal": "workspace:*",
     "@termlnk/themes": "workspace:*",
     "node-pty": "^1.1.0"

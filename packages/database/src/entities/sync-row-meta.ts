@@ -13,19 +13,21 @@
  * governing permissions and limitations under the License.
  */
 
-import type { SyncResourceId } from '@termlnk/sync';
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /**
- * `version` is the server-assigned version sent back as `baseVersion` for optimistic concurrency;
- * `updated_at` is local epoch ms (distinct from the business table's ISO `updated_at`).
+ * Last-synced state of one record. `hash` is the content hash of the row as last merged, so a
+ * later mismatch means the row was edited locally; `updated_at` (epoch ms) and `device_id` are
+ * the LWW stamp. `deleted` rows are tombstones kept until they expire.
  */
 export const syncRowMetaEntity = sqliteTable('sync_row_meta', {
-  resource: text('resource').notNull().$type<SyncResourceId>(),
+  resource: text('resource').notNull(),
   entityId: text('entity_id').notNull(),
-  version: integer('version').notNull(),
+  hash: text('hash').notNull(),
   updatedAt: integer('updated_at').notNull(),
+  deviceId: text('device_id').notNull(),
+  deleted: integer('deleted', { mode: 'boolean' }).notNull().default(false),
 }, (table) => [
   primaryKey({ columns: [table.resource, table.entityId] }),
 ]);

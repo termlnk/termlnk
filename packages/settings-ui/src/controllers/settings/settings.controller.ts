@@ -16,7 +16,7 @@
 import type { ISettingsTabDescriptor } from '../../services/settings-tab-registry/settings-tab-registry.service';
 import { Disposable, ICommandService, Inject } from '@termlnk/core';
 import { BuiltInUIPart, ComponentManagerService, IDialogService, IShortcutService, IUIPartsService } from '@termlnk/ui';
-import { Info, Keyboard, LayoutDashboard, Monitor, Palette, Terminal, Unplug, Wand2, Wifi } from 'lucide-react';
+import { Info, Keyboard, LayoutDashboard, Monitor, Palette, RefreshCw, Terminal, Unplug, Wand2, Wifi } from 'lucide-react';
 import { SetDarkThemeCommand, SetLightThemeCommand, SetThemeModeCommand } from '../../commands/set-theme-mode.command';
 import { ToggleSettingsCommand } from '../../commands/toggle-settings.command';
 import { SettingsTab } from '../../models/settings.state';
@@ -31,6 +31,7 @@ import { MCPTab } from '../../views/settings-panel/components/McpTab';
 import { NetworkTab } from '../../views/settings-panel/components/NetworkTab';
 import { ShortcutsTab } from '../../views/settings-panel/components/ShortcutsTab';
 import { SkillTab } from '../../views/settings-panel/components/SkillTab';
+import { SyncTab } from '../../views/settings-panel/components/SyncTab';
 import { TerminalTab } from '../../views/settings-panel/components/TerminalTab';
 import { SettingsButton } from '../../views/SettingsButton';
 import { ToggleSettingsShortcut } from './shortcut';
@@ -94,6 +95,14 @@ const BUILTIN_TABS: ISettingsTabDescriptor[] = [
     icon: Wand2,
     component: SkillTab,
     order: 90,
+  },
+  {
+    id: SettingsTab.SYNC,
+    labelKey: 'settings-ui.tab.sync',
+    descriptionKey: 'settings-ui.tab-description.sync',
+    icon: RefreshCw,
+    component: SyncTab,
+    order: 110,
   },
   {
     id: SettingsTab.SHORTCUTS,

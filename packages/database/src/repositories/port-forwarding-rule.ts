@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IPortForwardingRuleSyncRepository, ISyncRowChangeEvent } from '@termlnk/sync';
 import type { IPortForwardingRuleEntity, IPortForwardingRuleEntityInsert, PortForwardingType } from '../entities';
 import { Disposable } from '@termlnk/core';
 import { eq, sql } from 'drizzle-orm';
@@ -44,8 +43,13 @@ export interface IPortForwardingRuleUpdate {
   sort?: number;
 }
 
-export class PortForwardingRuleRepository extends Disposable implements IPortForwardingRuleSyncRepository {
-  private readonly _changed$ = new Subject<ISyncRowChangeEvent>();
+export interface IPortForwardingRuleChangeEvent {
+  readonly type: 'add' | 'update' | 'delete';
+  readonly id: string;
+}
+
+export class PortForwardingRuleRepository extends Disposable {
+  private readonly _changed$ = new Subject<IPortForwardingRuleChangeEvent>();
   readonly changed$ = this._changed$.asObservable();
 
   constructor(

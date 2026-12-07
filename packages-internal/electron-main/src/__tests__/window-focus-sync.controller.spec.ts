@@ -13,11 +13,12 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IDisposable, ILogService, LogLevel } from '@termlnk/core';
+import type { ILogService, LogLevel } from '@termlnk/core';
 import type { ICreateWindowOptions, IWindowManagerService, IWindowState, WindowEvent as WindowEventType } from '@termlnk/electron';
-import type { IResourceSynchroniser, ISyncError, ISyncService, ISyncStats, SyncState } from '@termlnk/sync';
+import type { ISyncError, ISyncService, ISyncSettings, ISyncState, ISyncTestResult } from '@termlnk/sync';
 import type { Observable } from 'rxjs';
 import { WindowEvent } from '@termlnk/electron';
+import { SyncStatus } from '@termlnk/sync';
 import { BehaviorSubject, EMPTY, Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WindowFocusSyncController } from '../controllers/window-focus-sync.controller';
@@ -67,15 +68,17 @@ class FakeWindowManagerService implements IWindowManagerService {
 }
 
 class FakeSyncService implements ISyncService {
-  readonly state$ = new BehaviorSubject<SyncState>('disabled' as SyncState).asObservable();
-  readonly stats$ = new BehaviorSubject<ISyncStats>({ pendingMutations: 0, lastSyncedAt: null, lastPushedAt: null, perResource: {} as never }).asObservable();
-  readonly lastError$ = new BehaviorSubject<ISyncError | null>(null).asObservable();
-  readonly enabled$ = new BehaviorSubject<boolean>(false).asObservable();
+  readonly state$ = new BehaviorSubject<ISyncState>({ status: SyncStatus.Idle, lastSyncedAt: null, error: null, encrypted: false }).asObservable();
   syncNowCalls = 0;
   syncNowShouldThrow = false;
 
-  async enable(): Promise<void> {}
-  async disable(): Promise<void> {}
+  async getSettings(): Promise<ISyncSettings> {
+    return { enabled: true, url: '', username: '', hasPassword: false, remoteDir: '/termlnk' };
+  }
+
+  async saveSettings(): Promise<void> {}
+  async testConnection(): Promise<ISyncTestResult> { return { ok: true, error: null }; }
+  async setEnabled(): Promise<void> {}
   async syncNow(): Promise<void> {
     this.syncNowCalls++;
     if (this.syncNowShouldThrow) {
@@ -83,14 +86,8 @@ class FakeSyncService implements ISyncService {
     }
   }
 
-  async forceFullResync(): Promise<void> {}
-  async rekeyAndResync(): Promise<void> {}
-
-  register(_synchroniser: IResourceSynchroniser): IDisposable {
-    return { dispose: () => {} };
-  }
-
-  async stopRuntime(): Promise<void> {}
+  async unlock(): Promise<ISyncError | null> { return null; }
+  async setEncryption(): Promise<ISyncError | null> { return null; }
 }
 
 interface ITestBed {

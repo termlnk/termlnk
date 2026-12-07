@@ -14,36 +14,33 @@
  */
 
 import type { DependencyOverride } from '@termlnk/core';
-import type { SyncResourceId } from '../common/constants';
 
 export const SYNC_PLUGIN_CONFIG_KEY = 'sync.config';
 
+// Runtime fields (override) plus persisted fields read/written via ConfigRepository subKeys.
+// This key is device-specific and never enters the sync snapshot itself.
 export interface ISyncPluginConfig {
   override?: DependencyOverride;
 
-  // First-login fallback only. Once userEnabled is written this hint is ignored.
-  autoEnableOnLogin?: boolean;
+  enabled?: boolean;
+  url?: string;
+  username?: string;
+  // SecretCipher ciphertext.
+  password?: string;
+  remoteDir?: string;
 
-  // Persisted toggle position. Survives app restart so AuthSyncBridgeController can
-  // restore the in-memory _enabled$ on the next Authenticated tick.
-  userEnabled?: boolean;
+  // Key derived from the sync passphrase (SecretCipher ciphertext, base64 inside) and the
+  // remote salt it was derived with; a salt mismatch means the passphrase changed elsewhere.
+  encryptionKey?: string;
+  encryptionSalt?: string;
 
-  // chat-family resources are never synced regardless of this list.
-  excludedResources?: SyncResourceId[];
-
-  // Per-device client ID for server-side mutation deduplication.
-  clientId?: string;
-
-  // Highest client_mut_id ever emitted; persisted so an emptied outbox does not
-  // restart from 0 (the server would re-dedupe stale mutations).
-  lastClientMutId?: number;
+  // Random per-device id; LWW tie-breaker and author stamp of local changes.
+  deviceId?: string;
+  lastSyncedAt?: number;
+  // Highest updatedAt seen locally or remotely; keeps local stamps monotonic under clock skew.
+  clockHigh?: number;
 }
 
-// Shared subKey for ConfigRepository.getField / setField. Single source for
-// SyncService (writer) and AuthSyncBridgeController (reader).
-export const SYNC_USER_ENABLED_FIELD: keyof ISyncPluginConfig = 'userEnabled';
+export const DEFAULT_SYNC_REMOTE_DIR = '/termlnk';
 
-export const defaultPluginConfig: ISyncPluginConfig = {
-  autoEnableOnLogin: true,
-  excludedResources: [],
-};
+export const defaultPluginConfig: ISyncPluginConfig = {};

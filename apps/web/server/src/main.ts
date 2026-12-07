@@ -34,6 +34,7 @@ import { IFetchProvider, NetworkPlugin } from '@termlnk/network';
 import { RPCPlugin } from '@termlnk/rpc';
 import { appRouter, RPCServerPlugin } from '@termlnk/rpc-server';
 import { SyncPlugin } from '@termlnk/sync';
+import { SyncCorePlugin } from '@termlnk/sync-core';
 import { IWebServerRouterProvider, WebServerPlugin } from '@termlnk/web-server';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -107,6 +108,7 @@ async function bootstrap(): Promise<void> {
     ],
   });
   core.registerPlugin(SyncPlugin);
+  core.registerPlugin(SyncCorePlugin);
   core.registerPlugin(AgentCorePlugin, {
     bundledSkillsDir,
     userSkillsDir,

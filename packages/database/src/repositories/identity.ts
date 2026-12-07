@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IIdentitySyncRepository } from '@termlnk/sync';
 import type { IIdentityChangeEvent } from '@termlnk/terminal';
 import type { IIdentityEntity, IIdentityEntityInsert } from '../entities';
 import { Disposable } from '@termlnk/core';
@@ -25,7 +24,7 @@ import { IDBAdaptorService } from '../services/db-adaptor.service';
 import { ISecretCipherService } from '../services/secret-cipher.service';
 import { decryptIfNeeded, encryptIfNeeded } from '../services/secret-cipher/credential-masker';
 
-export class IdentityRepository extends Disposable implements IIdentitySyncRepository {
+export class IdentityRepository extends Disposable {
   private readonly _changed$ = new Subject<IIdentityChangeEvent>();
   readonly changed$ = this._changed$.asObservable();
 

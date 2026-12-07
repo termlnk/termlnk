@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ISyncConfigRepository } from '@termlnk/sync';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { IConfigChangeEvent, IConfigEntry } from '../models/config';
 import { Disposable } from '@termlnk/core';
@@ -22,7 +21,7 @@ import { Subject } from 'rxjs';
 import { configEntity } from '../entities/config';
 import { IDBAdaptorService } from '../services/db-adaptor.service';
 
-export class ConfigRepository extends Disposable implements ISyncConfigRepository {
+export class ConfigRepository extends Disposable {
   private readonly _changed$ = new Subject<IConfigChangeEvent>();
   readonly changed$ = this._changed$.asObservable();
 

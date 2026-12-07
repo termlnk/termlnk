@@ -34,7 +34,7 @@ export interface ISettingsTabDescriptor {
   /**
    * Ascending. Built-in: APPEARANCE=10, PLATFORM=15, INTERFACE=20, TERMINAL=30,
    * COLOR_SCHEME=40, NETWORK=50, MCP=60, AI_PROVIDER=70, CHAT=80, SKILL=90,
-   * ACCOUNT=110, SHORTCUTS=120, ABOUT=130.
+   * SYNC=110, SHORTCUTS=120, ABOUT=130.
    */
   order: number;
 

@@ -25,8 +25,5 @@ export * from './provider';
 export * from './skill';
 export * from './snippet';
 export * from './ssh-key';
-export * from './sync-cursor';
-export * from './sync-field-meta';
-export * from './sync-outbox';
 export * from './sync-row-meta';
 export * from './terminal-session-backup';

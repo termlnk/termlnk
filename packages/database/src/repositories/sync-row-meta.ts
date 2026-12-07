@@ -13,14 +13,18 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ISyncRowMetaRepository, SyncResourceId } from '@termlnk/sync';
 import type { ISyncRowMetaEntity } from '../entities/sync-row-meta';
 import { Disposable } from '@termlnk/core';
 import { and, eq } from 'drizzle-orm';
 import { syncRowMetaEntity } from '../entities/sync-row-meta';
 import { IDBAdaptorService } from '../services/db-adaptor.service';
 
-export class SyncRowMetaRepository extends Disposable implements ISyncRowMetaRepository {
+export interface ISyncRowMetaKey {
+  readonly resource: string;
+  readonly entityId: string;
+}
+
+export class SyncRowMetaRepository extends Disposable {
   constructor(
     @IDBAdaptorService private readonly _dbService: IDBAdaptorService
   ) {
@@ -31,41 +35,41 @@ export class SyncRowMetaRepository extends Disposable implements ISyncRowMetaRep
     return this._dbService.db;
   }
 
-  async get(resource: SyncResourceId, entityId: string): Promise<ISyncRowMetaEntity | null> {
-    const rows = await this._db
-      .select()
-      .from(syncRowMetaEntity)
-      .where(and(eq(syncRowMetaEntity.resource, resource), eq(syncRowMetaEntity.entityId, entityId)))
-      .limit(1);
-    return rows[0] ?? null;
+  async getAll(): Promise<ISyncRowMetaEntity[]> {
+    return this._db.select().from(syncRowMetaEntity);
   }
 
-  async getAll(resource: SyncResourceId): Promise<ISyncRowMetaEntity[]> {
-    return this._db
-      .select()
-      .from(syncRowMetaEntity)
-      .where(eq(syncRowMetaEntity.resource, resource));
+  async upsertMany(metas: readonly ISyncRowMetaEntity[]): Promise<void> {
+    if (metas.length === 0) {
+      return;
+    }
+    this._db.transaction((tx) => {
+      for (const meta of metas) {
+        tx.insert(syncRowMetaEntity)
+          .values(meta)
+          .onConflictDoUpdate({
+            target: [syncRowMetaEntity.resource, syncRowMetaEntity.entityId],
+            set: { hash: meta.hash, updatedAt: meta.updatedAt, deviceId: meta.deviceId, deleted: meta.deleted },
+          })
+          .run();
+      }
+    });
   }
 
-  async upsert(meta: ISyncRowMetaEntity): Promise<void> {
-    await this._db
-      .insert(syncRowMetaEntity)
-      .values(meta)
-      .onConflictDoUpdate({
-        target: [syncRowMetaEntity.resource, syncRowMetaEntity.entityId],
-        set: { version: meta.version, updatedAt: meta.updatedAt },
-      });
+  async deleteMany(keys: readonly ISyncRowMetaKey[]): Promise<void> {
+    if (keys.length === 0) {
+      return;
+    }
+    this._db.transaction((tx) => {
+      for (const key of keys) {
+        tx.delete(syncRowMetaEntity)
+          .where(and(eq(syncRowMetaEntity.resource, key.resource), eq(syncRowMetaEntity.entityId, key.entityId)))
+          .run();
+      }
+    });
   }
 
-  async delete(resource: SyncResourceId, entityId: string): Promise<void> {
-    await this._db
-      .delete(syncRowMetaEntity)
-      .where(and(eq(syncRowMetaEntity.resource, resource), eq(syncRowMetaEntity.entityId, entityId)));
-  }
-
-  async deleteResource(resource: SyncResourceId): Promise<void> {
-    await this._db
-      .delete(syncRowMetaEntity)
-      .where(eq(syncRowMetaEntity.resource, resource));
+  async clear(): Promise<void> {
+    await this._db.delete(syncRowMetaEntity);
   }
 }

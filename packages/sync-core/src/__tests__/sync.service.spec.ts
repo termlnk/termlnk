@@ -1,0 +1,307 @@
+/**
+ * Copyright 2026-present Termlnk
+ *
+ * Licensed under the PolyForm Noncommercial License 1.0.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://polyformproject.org/licenses/noncommercial/1.0.0
+ *
+ * Use of this software for any commercial purpose is prohibited.
+ * The software is provided "AS IS", WITHOUT WARRANTY OR CONDITION OF ANY KIND,
+ * either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import type { ISyncRowMetaEntity, ISyncRowMetaKey } from '@termlnk/database';
+import type { IResourceAdapter } from '../adapters/resource-adapter';
+import type { SyncResourceId } from '../common/constants';
+import type { IRemoteSyncFile, IWebDAVConnection, IWebDAVTransportService, WritePrecondition, WriteResult } from '../services/webdav-transport.service';
+import { SyncStatus } from '@termlnk/sync';
+import { firstValueFrom, Subject } from 'rxjs';
+import { filter } from 'rxjs/operators';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SyncService } from '../services/sync.service';
+
+class FakeServer implements IWebDAVTransportService {
+  content: string | null = null;
+  private _version = 0;
+  failNextWrites = 0;
+  writes = 0;
+
+  async testConnection(_connection: IWebDAVConnection): Promise<void> {}
+
+  async readFile(_connection: IWebDAVConnection): Promise<IRemoteSyncFile | null> {
+    return this.content === null ? null : { content: this.content, etag: `"${this._version}"` };
+  }
+
+  async writeFile(_connection: IWebDAVConnection, content: string, precondition: WritePrecondition): Promise<WriteResult> {
+    if (this.failNextWrites > 0) {
+      this.failNextWrites--;
+      // Simulate another device writing in between.
+      this._version++;
+      return 'conflict';
+    }
+    if (precondition.kind === 'absent' && this.content !== null) {
+      return 'conflict';
+    }
+    if (precondition.kind === 'match' && precondition.etag !== `"${this._version}"`) {
+      return 'conflict';
+    }
+    this.writes++;
+    this.content = content;
+    this._version++;
+    return 'ok';
+  }
+}
+
+class FakeAdapter implements IResourceAdapter {
+  readonly rows = new Map<string, unknown>();
+  private readonly _changed$ = new Subject<string>();
+  readonly changed$ = this._changed$.asObservable();
+
+  constructor(readonly resource: SyncResourceId) {}
+
+  async list(): Promise<Map<string, unknown>> {
+    return new Map(this.rows);
+  }
+
+  async upsert(entityId: string, data: unknown): Promise<void> {
+    this.rows.set(entityId, data);
+    this._changed$.next(entityId);
+  }
+
+  async delete(entityId: string): Promise<void> {
+    this.rows.delete(entityId);
+    this._changed$.next(entityId);
+  }
+}
+
+class FakeConfigRepository {
+  readonly values = new Map<string, Record<string, unknown>>();
+
+  async get<T>(key: string): Promise<T | null> {
+    return (this.values.get(key) as T) ?? null;
+  }
+
+  async setField(key: string, field: string, value: unknown): Promise<void> {
+    this.values.set(key, { ...this.values.get(key), [field]: value });
+  }
+
+  async deleteField(key: string, field: string): Promise<void> {
+    const next = { ...this.values.get(key) };
+    delete next[field];
+    this.values.set(key, next);
+  }
+}
+
+class FakeMetaRepository {
+  readonly rows = new Map<string, ISyncRowMetaEntity>();
+
+  async getAll(): Promise<ISyncRowMetaEntity[]> {
+    return [...this.rows.values()];
+  }
+
+  async upsertMany(metas: readonly ISyncRowMetaEntity[]): Promise<void> {
+    for (const meta of metas) {
+      this.rows.set(`${meta.resource}|${meta.entityId}`, meta);
+    }
+  }
+
+  async deleteMany(keys: readonly ISyncRowMetaKey[]): Promise<void> {
+    for (const key of keys) {
+      this.rows.delete(`${key.resource}|${key.entityId}`);
+    }
+  }
+
+  async clear(): Promise<void> {
+    this.rows.clear();
+  }
+}
+
+const cipher = {
+  encrypt: (plaintext: string) => `enc:${plaintext}`,
+  decrypt: (ciphertext: string) => ciphertext.slice(4),
+};
+
+const logService = { log: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
+
+interface IDevice {
+  readonly service: SyncService;
+  readonly hosts: FakeAdapter;
+  readonly config: FakeConfigRepository;
+}
+
+const SETTINGS = { url: 'https://dav.example.com', username: 'u', password: 'p', remoteDir: '/termlnk' };
+
+describe('SyncService', () => {
+  let server: FakeServer;
+  const devices: IDevice[] = [];
+  let now = 1_000_000;
+
+  function createDevice(): IDevice {
+    const hosts = new FakeAdapter('host');
+    const config = new FakeConfigRepository();
+    const service = new SyncService(
+      [hosts],
+      server,
+      config as never,
+      new FakeMetaRepository() as never,
+      cipher as never,
+      logService as never
+    );
+    const device = { service, hosts, config };
+    devices.push(device);
+    return device;
+  }
+
+  async function join(device: IDevice): Promise<void> {
+    await device.service.saveSettings(SETTINGS);
+    await device.service.setEnabled(true);
+  }
+
+  function tick(ms = 1000): void {
+    now += ms;
+    vi.setSystemTime(now);
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+    server = new FakeServer();
+  });
+
+  afterEach(() => {
+    for (const device of devices.splice(0)) {
+      device.service.dispose();
+    }
+    vi.useRealTimers();
+  });
+
+  it('merges the rows of two devices on join', async () => {
+    const a = createDevice();
+    const b = createDevice();
+    a.hosts.rows.set('h1', { name: 'a' });
+    b.hosts.rows.set('h2', { name: 'b' });
+
+    await join(a);
+    await join(b);
+    await a.service.syncNow();
+
+    expect([...a.hosts.rows.keys()].sort()).toEqual(['h1', 'h2']);
+    expect([...b.hosts.rows.keys()].sort()).toEqual(['h1', 'h2']);
+    expect(a.service.state.status).toBe(SyncStatus.Idle);
+  });
+
+  it('lets the remote win for a row both devices had before joining', async () => {
+    const a = createDevice();
+    const b = createDevice();
+    a.hosts.rows.set('h1', { name: 'from-a' });
+    b.hosts.rows.set('h1', { name: 'from-b' });
+
+    await join(a);
+    tick();
+    await join(b);
+
+    expect(b.hosts.rows.get('h1')).toEqual({ name: 'from-a' });
+  });
+
+  it('propagates edits and deletes', async () => {
+    const a = createDevice();
+    const b = createDevice();
+    a.hosts.rows.set('h1', { name: 'v1' });
+    a.hosts.rows.set('h2', { name: 'gone soon' });
+    await join(a);
+    await join(b);
+
+    tick();
+    await a.hosts.upsert('h1', { name: 'v2' });
+    await a.hosts.delete('h2');
+    await a.service.syncNow();
+    await b.service.syncNow();
+
+    expect(b.hosts.rows.get('h1')).toEqual({ name: 'v2' });
+    expect(b.hosts.rows.has('h2')).toBe(false);
+
+    // The applied rows must not bounce back as local edits.
+    const writes = server.writes;
+    await b.service.syncNow();
+    expect(server.writes).toBe(writes);
+  });
+
+  it('keeps the later of two concurrent edits', async () => {
+    const a = createDevice();
+    const b = createDevice();
+    a.hosts.rows.set('h1', { name: 'v1' });
+    await join(a);
+    await join(b);
+
+    tick();
+    await a.hosts.upsert('h1', { name: 'a-edit' });
+    tick();
+    await b.hosts.upsert('h1', { name: 'b-edit' });
+    await a.service.syncNow();
+    await b.service.syncNow();
+    await a.service.syncNow();
+
+    expect(a.hosts.rows.get('h1')).toEqual({ name: 'b-edit' });
+    expect(b.hosts.rows.get('h1')).toEqual({ name: 'b-edit' });
+  });
+
+  it('retries when the conditional write loses a race', async () => {
+    const a = createDevice();
+    a.hosts.rows.set('h1', { name: 'v1' });
+    await join(a);
+
+    tick();
+    await a.hosts.upsert('h1', { name: 'v2' });
+    server.failNextWrites = 1;
+    await a.service.syncNow();
+
+    expect(a.service.state.status).toBe(SyncStatus.Idle);
+    expect(server.content).toContain('v2');
+  });
+
+  it('locks a device that lacks the passphrase until it unlocks', async () => {
+    const a = createDevice();
+    const b = createDevice();
+    a.hosts.rows.set('h1', { name: 'secret-host' });
+    await join(a);
+    expect(await a.service.setEncryption('pw')).toBeNull();
+    expect(server.content).not.toContain('secret-host');
+
+    await join(b);
+    expect(b.service.state.status).toBe(SyncStatus.Locked);
+    expect(b.hosts.rows.size).toBe(0);
+
+    expect(await b.service.unlock('nope')).toMatchObject({ code: 'wrong_passphrase' });
+    expect(await b.service.unlock('pw')).toBeNull();
+    expect(b.hosts.rows.get('h1')).toEqual({ name: 'secret-host' });
+    expect(b.service.state).toMatchObject({ status: SyncStatus.Idle, encrypted: true });
+
+    // Turning encryption off elsewhere is picked up without a prompt.
+    expect(await a.service.setEncryption(null)).toBeNull();
+    await b.service.syncNow();
+    expect(b.service.state).toMatchObject({ status: SyncStatus.Idle, encrypted: false });
+  });
+
+  it('clears sync metadata when disabled and re-joins on enable', async () => {
+    const a = createDevice();
+    a.hosts.rows.set('h1', { name: 'v1' });
+    await join(a);
+
+    await a.service.setEnabled(false);
+    expect(a.service.state.status).toBe(SyncStatus.Disabled);
+    expect(a.config.values.get('sync.config')).not.toHaveProperty('lastSyncedAt');
+
+    await a.service.setEnabled(true);
+    expect(a.service.state.status).toBe(SyncStatus.Idle);
+  });
+
+  it('reports a missing server URL as not_configured', async () => {
+    const a = createDevice();
+    await a.service.setEnabled(true);
+    const state = await firstValueFrom(a.service.state$.pipe(filter((s) => s.status === SyncStatus.Error)));
+    expect(state.error?.code).toBe('not_configured');
+  });
+});

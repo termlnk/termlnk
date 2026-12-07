@@ -19,6 +19,7 @@ import { IMcpRegistryService, IMcpService, ISkillService } from '@termlnk/agent'
 import { DependentOn, IConfigService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
 import { IFileTransferService, INotifyService, IPortForwardingService, RPCPlugin } from '@termlnk/rpc';
 import { ISnippetService } from '@termlnk/snippet';
+import { ISyncService } from '@termlnk/sync';
 import { IPTYService } from '@termlnk/terminal';
 import { defaultPluginConfig, RPC_CLIENT_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { AIAgentMessagingService, IAIAgentMessagingService } from './services/ai/ai-agent-messaging.service';
@@ -40,6 +41,7 @@ import { ISFTPService, SFTPClientService } from './services/sftp/sftp.service';
 import { SkillService } from './services/skill/skill.service';
 import { SnippetClientService } from './services/snippet/snippet.service';
 import { ISSHService, SSHService } from './services/ssh/ssh.service';
+import { SyncService } from './services/sync/sync.service';
 import { ITerminalSessionBackupService, TerminalSessionBackupService } from './services/terminal-session-backup/terminal-session-backup.service';
 
 export const RPC_CLIENT_PLUGIN_NAME = 'RPC_CLIENT_PLUGIN';
@@ -94,6 +96,7 @@ export class RPCClientPlugin extends Plugin {
       [ISkillService, { useClass: SkillService }],
       [ISnippetService, { useClass: SnippetClientService }],
       [ISSHService, { useClass: SSHService }],
+      [ISyncService, { useClass: SyncService }],
       [ITerminalSessionBackupService, { useClass: TerminalSessionBackupService }],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config.override));

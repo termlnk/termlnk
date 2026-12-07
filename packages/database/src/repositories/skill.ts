@@ -14,7 +14,6 @@
  */
 
 import type { ISkillChangeEvent } from '@termlnk/agent';
-import type { ISkillSyncRepository } from '@termlnk/sync';
 import type { ISkillEntity, ISkillEntityInsert } from '../entities';
 import { Disposable } from '@termlnk/core';
 import { eq } from 'drizzle-orm';
@@ -23,7 +22,7 @@ import { generateId } from '../entities/base';
 import { skillEntity } from '../entities/skill';
 import { IDBAdaptorService } from '../services/db-adaptor.service';
 
-export class SkillRepository extends Disposable implements ISkillSyncRepository {
+export class SkillRepository extends Disposable {
   private readonly _changed$ = new Subject<ISkillChangeEvent>();
   readonly changed$ = this._changed$.asObservable();
 

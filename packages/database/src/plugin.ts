@@ -16,12 +16,10 @@
 import type { Dependency, Injector } from '@termlnk/core';
 import type { IDatabaseConfig } from './controllers/config.schema';
 import { IConfigService, ILogService, InjectSelf, merge, mergeOverrideWithDependencies, Plugin, registerDependencies } from '@termlnk/core';
-import { IBackupRepository, IHostSyncRepository, IIdentitySyncRepository, IKnownHostSyncRepository, IMcpServerSyncRepository, IPortForwardingRuleSyncRepository, IProviderSyncRepository, ISkillSyncRepository, ISnippetSyncRepository, ISshKeySyncRepository, ISyncConfigRepository, ISyncCursorRepository, ISyncFieldMetaRepository, ISyncOutboxRepository, ISyncRowMetaRepository } from '@termlnk/sync';
 import { DEFAULT_DB_ADAPTOR } from './config/config';
 import { DATABASE_PLUGIN_CONFIG_KEY, defaultPluginConfig } from './controllers/config.schema';
 import { runEncryptSecretsRuntimeMigration } from './migrations/runtime/encrypt-secrets.runtime';
 import { runSkillRelativePathRuntimeMigration } from './migrations/runtime/skill-relative-path.runtime';
-import { BackupRepository } from './repositories/backup';
 import { ChatRepository } from './repositories/chat';
 import { ConfigRepository } from './repositories/config';
 import { HostRepository } from './repositories/host';
@@ -34,9 +32,6 @@ import { ProviderRepository } from './repositories/provider';
 import { SkillRepository } from './repositories/skill';
 import { SnippetRepository } from './repositories/snippet';
 import { SshKeyRepository } from './repositories/ssh-key';
-import { SyncCursorRepository } from './repositories/sync-cursor';
-import { SyncFieldMetaRepository } from './repositories/sync-field-meta';
-import { SyncOutboxRepository } from './repositories/sync-outbox';
 import { SyncRowMetaRepository } from './repositories/sync-row-meta';
 import { TerminalSessionBackupRepository } from './repositories/terminal-session-backup';
 import { IDBAdaptorService } from './services/db-adaptor.service';
@@ -86,7 +81,6 @@ export class DatabasePlugin extends Plugin {
       [IDBAdaptorService, { useClass: dbAdaptor }],
       // apps/desktop/main overrides this with the keystore-backed envelope cipher.
       [ISecretCipherService, { useClass: LocalDerivedSecretCipher }],
-      [BackupRepository, { useClass: BackupRepository }],
       [ConfigRepository, { useClass: ConfigRepository }],
       [ChatRepository, { useClass: ChatRepository }],
       [HostRepository, { useClass: HostRepository }],
@@ -99,31 +93,8 @@ export class DatabasePlugin extends Plugin {
       [SkillRepository, { useClass: SkillRepository }],
       [SnippetRepository, { useClass: SnippetRepository }],
       [SshKeyRepository, { useClass: SshKeyRepository }],
-      [SyncCursorRepository, { useClass: SyncCursorRepository }],
-      [SyncFieldMetaRepository, { useClass: SyncFieldMetaRepository }],
-      [SyncOutboxRepository, { useClass: SyncOutboxRepository }],
       [SyncRowMetaRepository, { useClass: SyncRowMetaRepository }],
       [TerminalSessionBackupRepository, { useClass: TerminalSessionBackupRepository }],
-
-      // useExisting so a single instance backs both the concrete-class and interface tokens.
-      [IBackupRepository, { useExisting: BackupRepository }],
-      [ISyncConfigRepository, { useExisting: ConfigRepository }],
-      [IHostSyncRepository, { useExisting: HostRepository }],
-      [IIdentitySyncRepository, { useExisting: IdentityRepository }],
-      [IKnownHostSyncRepository, { useExisting: KnownHostRepository }],
-      [IMcpServerSyncRepository, { useExisting: McpServerRepository }],
-      [IPortForwardingRuleSyncRepository, { useExisting: PortForwardingRuleRepository }],
-      [IProviderSyncRepository, { useExisting: ProviderRepository }],
-      [ISkillSyncRepository, { useExisting: SkillRepository }],
-      [ISnippetSyncRepository, {
-        useFactory: (repo: SnippetRepository) => SnippetRepository.toSyncRepository(repo),
-        deps: [SnippetRepository],
-      }],
-      [ISshKeySyncRepository, { useExisting: SshKeyRepository }],
-      [ISyncCursorRepository, { useExisting: SyncCursorRepository }],
-      [ISyncFieldMetaRepository, { useExisting: SyncFieldMetaRepository }],
-      [ISyncOutboxRepository, { useExisting: SyncOutboxRepository }],
-      [ISyncRowMetaRepository, { useExisting: SyncRowMetaRepository }],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config.override));
   }

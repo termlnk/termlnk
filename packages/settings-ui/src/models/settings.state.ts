@@ -26,6 +26,7 @@ export enum SettingsTab {
   NETWORK = 'network',
   MCP = 'mcp',
   SKILL = 'skill',
+  SYNC = 'sync',
   SHORTCUTS = 'shortcuts',
   ABOUT = 'about',
 }

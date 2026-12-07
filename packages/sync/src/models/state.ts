@@ -13,63 +13,33 @@
  * governing permissions and limitations under the License.
  */
 
-import type { SyncResourceId } from '../common/constants';
-
-// Top-level sync state surfaced to the user UI.
-export enum SyncState {
-  // Either logged out or sync intentionally disabled by the user.
+export enum SyncStatus {
   Disabled = 'disabled',
   Idle = 'idle',
   Syncing = 'syncing',
-  // Network unreachable.
-  Offline = 'offline',
-  // See lastError for details.
   Error = 'error',
-}
-
-// Per-resource synchroniser status.
-export enum SynchroniserStatus {
-  Idle = 'idle',
-  PushingMutations = 'pushing',
-  PullingPatch = 'pulling',
-  ApplyingPatch = 'applying',
-  Error = 'error',
-  // Local change observed while master key is locked — synchroniser cannot encrypt,
-  // so it cannot enqueue. SyncService maps this to ISyncError.code = 'master_key_locked'
-  // and pauses the pipeline until the user signs in again.
-  CryptoLocked = 'crypto_locked',
-}
-
-export interface ISyncStats {
-  readonly pendingMutations: number;
-  /** Wall-clock of the most recent successful pull (any resource). */
-  readonly lastSyncedAt: number | null;
-  /** Wall-clock of the most recent push round where the outbox emptied to zero; null if none since enable(). */
-  readonly lastPushedAt: number | null;
-  readonly perResource: Record<SyncResourceId, IResourceSyncStats>;
-}
-
-export interface IResourceSyncStats {
-  readonly status: SynchroniserStatus;
-  readonly pendingCount: number;
-  readonly lastSyncedAt: number | null;
-  readonly cursor: string | null;
+  // The remote file is encrypted and this device has no matching key.
+  Locked = 'locked',
 }
 
 export type SyncErrorCode =
-  | 'unauthenticated'
-  | 'master_key_locked'
+  | 'not_configured'
+  | 'unauthorized'
   | 'network'
-  | 'rate_limited'
-  | 'protocol_mismatch'
-  | 'cipher_mismatch'
-  | 'server_error'
+  | 'wrong_passphrase'
+  | 'invalid_remote'
+  | 'conflict'
   | 'unknown';
 
 export interface ISyncError {
-  code: SyncErrorCode;
-  message: string;
-  resource?: SyncResourceId;
-  // Set when the user must intervene (re-login, re-derive key, etc.).
-  requiresUserAction?: boolean;
+  readonly code: SyncErrorCode;
+  readonly message: string;
+}
+
+export interface ISyncState {
+  readonly status: SyncStatus;
+  readonly lastSyncedAt: number | null;
+  readonly error: ISyncError | null;
+  // Whether the remote file is encrypted, as of the last successful read.
+  readonly encrypted: boolean;
 }

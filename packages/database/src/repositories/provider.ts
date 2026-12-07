@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IProviderSyncRepository } from '@termlnk/sync';
 import type { IAICustomModelEntityInsert, IAIProviderEntity, IAIProviderEntityInsert, IAIProviderModelEntityInsert } from '../entities/provider';
 import { Disposable } from '@termlnk/core';
 import { eq } from 'drizzle-orm';
@@ -43,7 +42,7 @@ function decodeJsonColumn(value: unknown): unknown {
   }
 }
 
-export class ProviderRepository extends Disposable implements IProviderSyncRepository {
+export class ProviderRepository extends Disposable {
   private readonly _changed$ = new Subject<IProviderChangeEvent>();
   readonly changed$ = this._changed$.asObservable();
 

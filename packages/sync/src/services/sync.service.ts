@@ -13,46 +13,56 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IDisposable } from '@termlnk/core';
 import type { Observable } from 'rxjs';
-import type { ISyncError, ISyncStats, SyncState } from '../models/state';
-import type { IResourceSynchroniser } from './resource-synchroniser';
+import type { ISyncError, ISyncState } from '../models/state';
 import { createIdentifier } from '@termlnk/core';
 
-// Top-level sync coordinator. The renderer facade in @termlnk/rpc-client implements the
-// same interface but throws on register / stopRuntime — those carry main-process
-// semantics and have no IPC surface.
+export interface ISyncSettings {
+  readonly enabled: boolean;
+  readonly url: string;
+  readonly username: string;
+  readonly hasPassword: boolean;
+  readonly remoteDir: string;
+}
+
+export interface ISyncSettingsInput {
+  readonly url: string;
+  readonly username: string;
+  // Omitted keeps the stored password.
+  readonly password?: string;
+  readonly remoteDir: string;
+}
+
+export interface ISyncTestResult {
+  readonly ok: boolean;
+  readonly error: ISyncError | null;
+}
+
+// WebDAV sync of the syncable resources. Implemented in the main process by @termlnk/sync-core
+// and in the renderer by the @termlnk/rpc-client facade.
 export interface ISyncService {
-  readonly state$: Observable<SyncState>;
-  readonly stats$: Observable<ISyncStats>;
-  readonly lastError$: Observable<ISyncError | null>;
+  readonly state$: Observable<ISyncState>;
 
-  // True when the user is logged in AND has chosen sync on.
-  readonly enabled$: Observable<boolean>;
+  getSettings(): Promise<ISyncSettings>;
 
-  // Verifies auth + master-key state, registers synchronisers, performs an initial pull.
-  enable(): Promise<void>;
+  // Changing url / username / remoteDir points at a different remote, so local sync
+  // metadata is reset and the next sync re-joins it.
+  saveSettings(input: ISyncSettingsInput): Promise<void>;
 
-  // Stops synchronisers but keeps local data and the outbox; re-enabling resumes from there.
-  disable(): Promise<void>;
+  testConnection(input: ISyncSettingsInput): Promise<ISyncTestResult>;
 
-  // Manual trigger outside the debounce / poke cadence.
+  // Disabling clears local sync metadata; the next enable re-joins the remote.
+  setEnabled(enabled: boolean): Promise<void>;
+
+  // Never rejects for sync failures; they surface through state$.
   syncNow(): Promise<void>;
 
-  // Clears cursors and pulls everything from scratch. Useful for cross-device first login or
-  // suspected local corruption.
-  forceFullResync(): Promise<void>;
+  // Derives the key for an encrypted remote; resolves the failure instead of rejecting so
+  // the error code survives IPC.
+  unlock(passphrase: string): Promise<ISyncError | null>;
 
-  register(synchroniser: IResourceSynchroniser): IDisposable;
-
-  // Re-encrypt all synced data after a password change. Stops the runtime, clears all
-  // sync state (row/field meta, cursors, outbox), and re-enables — triggering a full
-  // re-push of local data encrypted with the new master key.
-  rekeyAndResync(): Promise<void>;
-
-  // Sign-out path: tear down the runtime pipeline without flipping the persisted
-  // userEnabled flag, so the next sign-in restores the toggle.
-  stopRuntime(): Promise<void>;
+  // Re-writes the remote file encrypted with `passphrase`, or in plaintext when null.
+  setEncryption(passphrase: string | null): Promise<ISyncError | null>;
 }
 
 export const ISyncService = createIdentifier<ISyncService>('sync.sync-service');

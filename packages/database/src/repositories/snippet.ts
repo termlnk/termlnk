@@ -14,14 +14,13 @@
  */
 
 import type { ISnippetChangeEvent, SnippetTree } from '@termlnk/snippet';
-import type { ISnippetSyncRepository, ISyncEntityRow, ISyncRowChangeEvent } from '@termlnk/sync';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { Observable } from 'rxjs';
 import type { ISnippetEntity, ISnippetEntityInsert } from '../entities';
 import { Disposable } from '@termlnk/core';
 import { SnippetType } from '@termlnk/snippet';
 import { and, asc, desc, eq, gt, gte, inArray, like, lt, lte, not, sql } from 'drizzle-orm';
-import { map, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
 import { generateId } from '../entities/base';
 import { DEFAULT_SNIPPET_ROOT, snippetEntity } from '../entities/snippet';
 import { IDBAdaptorService } from '../services/db-adaptor.service';
@@ -40,20 +39,12 @@ export class SnippetRepository extends Disposable {
     return this._dbService.db;
   }
 
-  static toSyncRepository(repo: SnippetRepository): ISnippetSyncRepository {
-    return {
-      changed$: repo._changed$.pipe(
-        map((e): ISyncRowChangeEvent => ({ type: e.action === 'move' ? 'update' : e.action, id: e.id }))
-      ),
-      getList: () => repo._db.select().from(snippetEntity) as Promise<ISyncEntityRow[]>,
-      getById: (id) => repo.getSnippetById(id) as Promise<ISyncEntityRow | undefined>,
-      syncUpsertRow: (entity) => repo._syncUpsertRow(entity),
-      delete: (id) => repo.delete(id),
-    };
+  async getAllRows(): Promise<ISnippetEntity[]> {
+    return this._db.select().from(snippetEntity);
   }
 
-  private async _syncUpsertRow(entity: ISyncEntityRow): Promise<void> {
-    const row = entity as unknown as ISnippetEntityInsert;
+  // Sync write path: applies a row verbatim (including pid/tree/sort).
+  async syncUpsertRow(row: ISnippetEntityInsert): Promise<void> {
     const exists = await this._db.$count(snippetEntity, eq(snippetEntity.id, row.id));
     if (exists > 0) {
       await this._db.update(snippetEntity).set(row).where(eq(snippetEntity.id, row.id));

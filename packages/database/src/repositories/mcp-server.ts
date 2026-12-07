@@ -14,7 +14,6 @@
  */
 
 import type { IMcpServerChangeEvent, McpConnectionStatus } from '@termlnk/agent';
-import type { IMcpServerSyncRepository } from '@termlnk/sync';
 import type { IMcpServerEntity, IMcpServerEntityInsert } from '../entities';
 import { Disposable } from '@termlnk/core';
 import { eq } from 'drizzle-orm';
@@ -25,7 +24,7 @@ import { IDBAdaptorService } from '../services/db-adaptor.service';
 import { ISecretCipherService } from '../services/secret-cipher.service';
 import { decryptMcpConfig, encryptMcpConfig } from '../services/secret-cipher/credential-masker';
 
-export class McpServerRepository extends Disposable implements IMcpServerSyncRepository {
+export class McpServerRepository extends Disposable {
   private readonly _changed$ = new Subject<IMcpServerChangeEvent>();
   readonly changed$ = this._changed$.asObservable();
 

@@ -26,6 +26,7 @@
     "@termlnk/rpc": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",
     "@termlnk/sync": "workspace:*",
+    "@termlnk/sync-core": "workspace:*",
     "@termlnk/web-server": "workspace:*"
   },
   "devDependencies": {

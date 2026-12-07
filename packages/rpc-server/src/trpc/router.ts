@@ -32,6 +32,7 @@ import { sftpRouter } from './routers/sftp';
 import { skillRouter } from './routers/skill';
 import { snippetRouter } from './routers/snippet';
 import { sshRouter } from './routers/ssh';
+import { syncRouter } from './routers/sync';
 import { terminalSessionBackupRouter } from './routers/terminal-session-backup';
 import { router } from './trpc';
 
@@ -50,6 +51,7 @@ export const appRouter = router({
   skill: skillRouter,
   snippet: snippetRouter,
   ssh: sshRouter,
+  sync: syncRouter,
   fileTransfer: fileTransferRouter,
   sftp: sftpRouter,
   pty: ptyRouter,

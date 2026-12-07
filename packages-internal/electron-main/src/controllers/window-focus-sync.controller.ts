@@ -16,13 +16,13 @@
 import type { ISyncService } from '@termlnk/sync';
 import { ILogService, Inject, Optional, RxDisposable } from '@termlnk/core';
 import { IWindowManagerService, WindowEvent } from '@termlnk/electron';
-import { ISyncService as ISyncServiceId, SYNC_TRIGGER_INTERVALS } from '@termlnk/sync';
+import { ISyncService as ISyncServiceId } from '@termlnk/sync';
 import { debounceTime, filter, map, takeUntil } from 'rxjs';
 
-/**
- * Pushes + pulls once when any window gains focus (cloud-sync-architecture.md §4.6, trigger row 4).
- * `syncNow` errors are swallowed: they already surface via `SyncService.lastError$`.
- */
+// Coalesces focus bursts (e.g. switching between several app windows).
+const FOCUS_DEBOUNCE_MS = 200;
+
+// Syncs once when any window gains focus. `syncNow` reports failures via ISyncService.state$.
 export class WindowFocusSyncController extends RxDisposable {
   constructor(
     @Inject(IWindowManagerService) windowManagerService: IWindowManagerService,
@@ -40,7 +40,7 @@ export class WindowFocusSyncController extends RxDisposable {
       .pipe(
         map((events) => Array.from(events.values())),
         filter((eventList) => eventList.includes(WindowEvent.Focus)),
-        debounceTime(SYNC_TRIGGER_INTERVALS.pullDebounceMs),
+        debounceTime(FOCUS_DEBOUNCE_MS),
         takeUntil(this.dispose$)
       )
       .subscribe(() => {
