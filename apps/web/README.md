@@ -164,7 +164,7 @@ Run `./deploy.sh backup` regularly. Keep both the backup file and `master_passwo
 
 **Can multiple people share one instance?** Not yet — v1 is single-user. For teams, deploy a separate container per person.
 
-**What's the difference from Termlnk Cloud?** termlnk-web is self-hosted and runs everything locally on your server. Termlnk Cloud is a separate sync service — if you use both, your desktop, mobile, and web instances stay in sync.
+**How do I keep it in sync with the desktop app?** Point both at the same WebDAV server in Settings → Sync. Hosts, keys, snippets, AI providers and settings stay in sync, optionally end-to-end encrypted.
 
 ## Security checklist
 

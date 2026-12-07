@@ -335,7 +335,6 @@ export function deriveSemanticColors(theme: ITheme): ISemanticColors;
 
 ### 7. 范围外
 
-- **移动端**（`apps/mobile`，NativeWind）有独立的语义 token 体系，不在本方案内。
 - **背景层级**（`one_bg2` 作为 hover 时对 `black` 的中位对比度 1.34，低于 tweakcn `accent` 的 1.91）略弱。但 tweakcn 的 `accent` 常常是彩色，两者不完全可比。等文字和边框迁移完成后，再评估是否需要调整。
 - **终端配色**：`base46ToXterm()` 继续使用原始 `grey`、`grey_fg`（`packages/themes/src/adapters/base46-to-xterm.ts`），不受本方案影响。
 - **强调色作文字**（`tm:text-red`、`tm:text-blue` 等，约 270 处）：对 `black` 低于 4.5 的主题有 13–26 款（随颜色不同）。需要单独一轮：派生 `--tm-<accent>-text` 之类的文字版强调色，或逐处评估。

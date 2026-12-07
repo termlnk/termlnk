@@ -164,7 +164,7 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 
 **多人能共用一个实例吗？** 暂时不行——v1 是单用户的。团队使用可以为每个人部署独立的容器。
 
-**和 Termlnk Cloud 有什么区别？** termlnk-web 是自托管的，所有数据都在你自己的服务器上运行。Termlnk Cloud 是独立的同步服务——如果两者同时使用，你的桌面端、移动端和 Web 端的数据会保持同步。
+**如何与桌面端保持同步？** 在两端的「设置 → 同步」中填写同一个 WebDAV 服务器即可。主机、密钥、代码片段、AI 服务商和设置会保持同步，可选端到端加密。
 
 ## 安全清单
 

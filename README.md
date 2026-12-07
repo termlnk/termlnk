@@ -6,7 +6,7 @@ Termlnk
 </h1>
 
 A modern, extensible smart terminal for developers.<br />
-**SSH &amp; SFTP &middot; Built-in AI &middot; Snippets &middot; Port forwarding &middot; Cross-device sync &middot; 71 themes &middot; Extensions &middot; Cross-platform.**
+**SSH &amp; SFTP &middot; Built-in AI &middot; Snippets &middot; Port forwarding &middot; WebDAV sync &middot; 71 themes &middot; Extensions &middot; Cross-platform.**
 
 **English** | [简体中文][readme-zh-cn-link] | [繁體中文][readme-zh-tw-link] | [日本語][readme-ja-link] | [한국어][readme-ko-link]
 
@@ -51,7 +51,7 @@ Termlnk combines a fast smart terminal, an SSH &amp; SFTP client, and a built-in
 - 🔀 **Port forwarding** — expose a local service to a remote server, map a remote service back to your machine, or use any SSH connection as a SOCKS5 proxy. All configured in the UI and toggled with one click.
 - ✂️ **Snippets** — save commands you use often, organize them into groups, and run them in any session with a single click. Attach a snippet to a server and it runs the moment you connect.
 - 🤖 **AI Agent** — chat with OpenAI, Claude, Gemini, DeepSeek, Qwen or any OpenAI-compatible model, and switch freely between them. With your approval, it can run terminal commands on your behalf and stays coherent during long conversations.
-- ☁️ **Cross-device sync, end-to-end encrypted** — servers, keys, snippets and port-forwarding rules sync automatically across your devices. Data is encrypted on your device before it leaves, and your master password can be changed at any time without losing existing data.
+- ☁️ **WebDAV sync, optional end-to-end encryption** — servers, keys, snippets, port-forwarding rules, AI providers and settings sync across your devices through your own WebDAV server (Nextcloud, Synology, Fastmail, or any WebDAV host). Turn on a sync passphrase to encrypt everything before it leaves your device.
 - 🔄 **In-app auto-updates** — check, download and install new releases in one click from Settings, on macOS, Windows and Linux.
 - 🧩 **Extension marketplace** — install extensions in one click to add commands, menus, side panels or settings. Developers can build custom extensions with a stable TypeScript API.
 - 🎨 **71 themes, or bring your own** — pick from 71 built-in themes with a live-preview editor, or set separate light and dark themes and let Termlnk follow the system automatically. Blur, transparency, fonts and keyboard shortcuts are all customizable.

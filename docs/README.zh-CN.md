@@ -6,7 +6,7 @@ Termlnk
 </h1>
 
 为开发者打造的现代化、可扩展智能终端。<br />
-**SSH &amp; SFTP &middot; 内置 AI &middot; 常用命令一键跑 &middot; 端口转发 &middot; 多设备同步 &middot; 71 款主题 &middot; 插件扩展 &middot; 全平台。**
+**SSH &amp; SFTP &middot; 内置 AI &middot; 常用命令一键跑 &middot; 端口转发 &middot; WebDAV 同步 &middot; 71 款主题 &middot; 插件扩展 &middot; 全平台。**
 
 [English][readme-en-link] | **简体中文** | [繁體中文][readme-zh-tw-link] | [日本語][readme-ja-link] | [한국어][readme-ko-link]
 
@@ -51,7 +51,7 @@ Termlnk 把一款快速的智能终端、一个 SSH & SFTP 客户端、一个可
 - 🔀 **端口转发** — 支持将本机服务开放到远端、将远端服务映射回本机，也可以把 SSH 连接当作 SOCKS5 代理使用。所有配置都在界面中完成，一键启停。
 - ✂️ **代码片段（Snippets）** — 将常用命令保存并分组管理，在任意会话中一键运行；绑定到指定服务器后，可在连接成功时自动执行。
 - 🤖 **AI Agent** — 支持 OpenAI、Claude、Gemini、DeepSeek、Qwen 及任意 OpenAI 兼容模型，可自由切换。AI 可在你授权后帮助执行终端命令，并在长对话中保持上下文连贯。
-- ☁️ **多设备同步，端到端加密** — 服务器、密钥、代码片段、端口转发规则可在多台设备间自动同步；数据在本机加密后再上传，主密码可以随时修改，修改后原有数据仍能正常读取。
+- ☁️ **WebDAV 同步，可选端到端加密** — 服务器、密钥、代码片段、端口转发规则、AI 服务商和设置通过你自己的 WebDAV 服务器（坚果云、Nextcloud、群晖等）在多台设备间同步；设置同步口令后，数据在本机加密后再上传。
 - 🔄 **自动更新** — 在设置中一键检查、下载并安装新版本，支持 macOS、Windows、Linux。
 - 🧩 **插件市场** — 一键安装扩展，可为软件增加命令、菜单、侧边栏或设置项；也可通过稳定的 TypeScript API 开发自定义插件。
 - 🎨 **71 款主题，亦可自定义** — 内置 71 款主题，并提供支持实时预览的主题编辑器；「Auto / Light / Dark」模式可跟随系统自动切换明暗主题；模糊、透明度、字体、快捷键均可自定义。

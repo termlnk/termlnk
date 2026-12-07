@@ -6,7 +6,7 @@ Termlnk
 </h1>
 
 為開發者打造的現代化、可擴展智慧終端。<br />
-**SSH &amp; SFTP &middot; 內建 AI &middot; 程式碼片段 &middot; 埠轉發 &middot; 多裝置同步 &middot; 71 款主題 &middot; 外掛擴充 &middot; 跨平台。**
+**SSH &amp; SFTP &middot; 內建 AI &middot; 程式碼片段 &middot; 埠轉發 &middot; WebDAV 同步 &middot; 71 款主題 &middot; 外掛擴充 &middot; 跨平台。**
 
 [English][readme-en-link] | [简体中文][readme-zh-cn-link] | **繁體中文** | [日本語][readme-ja-link] | [한국어][readme-ko-link]
 
@@ -51,7 +51,7 @@ Termlnk 將一款快速的智慧終端、一個 SSH & SFTP 用戶端、一個可
 - 🔀 **埠轉發** — 支援將本機服務開放到遠端、將遠端服務映射回本機，也可以把 SSH 連線當作 SOCKS5 代理使用。所有設定都在介面中完成，一鍵啟停。
 - ✂️ **程式碼片段（Snippets）** — 將常用命令儲存並分組管理，在任意工作階段中一鍵執行；綁定到指定主機後，可在連線成功時自動執行。
 - 🤖 **AI Agent** — 支援 OpenAI、Claude、Gemini、DeepSeek、Qwen 及任意 OpenAI 相容模型，可自由切換。AI 可在您授權後協助執行終端命令，並在長對話中保持脈絡連貫。
-- ☁️ **多裝置同步，端對端加密** — 主機、金鑰、程式碼片段、埠轉發規則可在多台裝置間自動同步；資料在本機加密後才上傳，主密碼可隨時修改，修改後原有資料仍能正常讀取。
+- ☁️ **WebDAV 同步，可選端對端加密** — 主機、金鑰、程式碼片段、埠轉發規則、AI 服務商與設定透過你自己的 WebDAV 伺服器（Nextcloud、Synology 等）在多台裝置間同步；設定同步密語後，資料在本機加密後才上傳。
 - 🔄 **自動更新** — 在設定中一鍵檢查、下載並安裝新版本，涵蓋 macOS、Windows、Linux。
 - 🧩 **外掛市集** — 一鍵安裝擴充，可為軟體新增命令、選單、側邊欄或設定項；亦可透過穩定的 TypeScript API 開發自訂外掛。
 - 🎨 **71 款主題，亦可自訂** — 內建 71 款主題，並提供支援即時預覽的主題編輯器；「Auto / Light / Dark」模式可跟隨系統自動切換明暗主題；模糊、透明度、字型、快捷鍵均可自訂。

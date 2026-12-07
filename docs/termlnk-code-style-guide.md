@@ -62,32 +62,30 @@ views/         → 依赖以上所有层（React 组件）
 **正确做法**：
 
 ```typescript
-// packages/shared-terminal/src/services/shared-terminal.service.ts （契约层）
-export interface ISharedTerminalService {
-  readonly sessions$: Observable<readonly ISharedSession[]>;
-  listSessions(): Promise<readonly ISharedSession[]>;
-  setDriver(sessionId: string, clientId: string | null): Promise<void>;
+// packages/sync/src/services/sync.service.ts （契约层）
+export interface ISyncService {
+  readonly state$: Observable<ISyncState>;
+  getSettings(): Promise<ISyncSettings>;
+  syncNow(): Promise<void>;
 }
-export const ISharedTerminalService = createIdentifier<ISharedTerminalService>(
-  'shared-terminal.service'
-);
+export const ISyncService = createIdentifier<ISyncService>('sync.sync-service');
 
-// packages/shared-terminal-core/src/services/shared-terminal.service.ts （主进程实现）
-export class SharedTerminalService extends Disposable implements ISharedTerminalService {
-  // ... 直接操作 PtyMultiplexerService / PairingService / 等本地服务
+// packages/sync-core/src/services/sync.service.ts （主进程实现）
+export class SyncService extends Disposable implements ISyncService {
+  // ... 直接操作 WebDAV 传输、ConfigRepository、各资源适配器等本地服务
 }
 
-// packages/rpc-client/src/services/shared-terminal/shared-terminal.service.ts （渲染端实现）
-export class SharedTerminalService extends Disposable implements ISharedTerminalService {
+// packages/rpc-client/src/services/sync/sync.service.ts （渲染端实现）
+export class SyncService extends Disposable implements ISyncService {
   // ... 把每个方法转成 tRPC mutation/query/subscription
 }
 ```
 
-**两端实现注册**：主进程在 `SharedTerminalCorePlugin` 注册 `[ISharedTerminalService, { useClass: SharedTerminalService }]`；渲染端在 `RPCClientPlugin` 注册 `[ISharedTerminalService, { useClass: SharedTerminalService }]`（两个 `SharedTerminalService` 是不同文件、同名接口的不同实现）。
+**两端实现注册**：主进程在 `SyncCorePlugin` 注册 `[ISyncService, { useClass: SyncService }]`；渲染端在 `RPCClientPlugin` 注册 `[ISyncService, { useClass: SyncService }]`（两个 `SyncService` 是不同文件、同名接口的不同实现）。
 
-**接口的物理位置**：契约接口和 DI 标识符放在与运行时无关的契约包中（如 `@termlnk/shared-terminal`、`@termlnk/terminal`、`@termlnk/auth`）。`rpc-server` 实现这些接口；`rpc-client` 也实现这些接口；二者都不导出新的接口。
+**接口的物理位置**：契约接口和 DI 标识符放在与运行时无关的契约包中（如 `@termlnk/sync`、`@termlnk/terminal`、`@termlnk/snippet`）。`rpc-server` / `*-core` 实现这些接口；`rpc-client` 也实现这些接口；二者都不导出新的接口。
 
-**所有方法签名一律返回 Promise / Observable**：即使主进程实现内部是同步的（如 `setDriver` 直接调本地服务），也声明为 `Promise<void>`，让渲染端可以零摩擦实现。同步 getter 仅用于 BehaviorSubject 当前值（如 `get sessions(): readonly ISharedSession[]`），且必须在主进程独立 API 中提供，不进入跨进程接口。
+**所有方法签名一律返回 Promise / Observable**：即使主进程实现内部是同步的（如 `syncNow` 直接调本地服务），也声明为 `Promise<void>`，让渲染端可以零摩擦实现。同步 getter 仅用于 BehaviorSubject 当前值（如 `get state(): ISyncState`），且必须在主进程独立 API 中提供，不进入跨进程接口。
 
 **禁止事项**：
 
