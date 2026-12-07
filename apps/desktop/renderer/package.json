@@ -26,7 +26,6 @@
     "@termlnk/settings-ui": "workspace:*",
     "@termlnk/sftp-ui": "workspace:*",
     "@termlnk/snippet-ui": "workspace:*",
-    "@termlnk/sync": "workspace:*",
     "@termlnk/terminal": "workspace:*",
     "@termlnk/terminal-ui": "workspace:*",
     "@termlnk/themes": "workspace:*",

@@ -27,7 +27,6 @@ import { RPCClientPlugin } from '@termlnk/rpc-client';
 import { SettingsUIPlugin } from '@termlnk/settings-ui';
 import { SFTPUIPlugin } from '@termlnk/sftp-ui';
 import { SnippetUIPlugin } from '@termlnk/snippet-ui';
-import { SyncPlugin } from '@termlnk/sync';
 import { TerminalPlugin } from '@termlnk/terminal';
 import { TerminalUIPlugin } from '@termlnk/terminal-ui';
 import { ALL_THEMES, termlnkDark, termlnkLight } from '@termlnk/themes';
@@ -125,7 +124,6 @@ export async function createCore(ref: string | HTMLElement, options?: Partial<IC
   });
   core.registerPlugin(ElectronPlugin);
   core.registerPlugin(ElectronRendererPlugin);
-  core.registerPlugin(SyncPlugin);
   core.registerPlugin(TerminalPlugin);
   core.registerPlugin(TerminalUIPlugin, terminalUIConfig);
   core.registerPlugin(SFTPUIPlugin);

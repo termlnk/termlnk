@@ -498,9 +498,6 @@ importers:
       '@termlnk/snippet-ui':
         specifier: workspace:*
         version: link:../../../packages/snippet-ui
-      '@termlnk/sync':
-        specifier: workspace:*
-        version: link:../../../packages/sync
       '@termlnk/terminal':
         specifier: workspace:*
         version: link:../../../packages/terminal
@@ -589,9 +586,6 @@ importers:
       '@termlnk/snippet-ui':
         specifier: workspace:*
         version: link:../../../packages/snippet-ui
-      '@termlnk/sync':
-        specifier: workspace:*
-        version: link:../../../packages/sync
       '@termlnk/terminal':
         specifier: workspace:*
         version: link:../../../packages/terminal
