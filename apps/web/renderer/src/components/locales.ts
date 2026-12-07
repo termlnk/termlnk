@@ -18,11 +18,6 @@ import agentuijaJP from '@termlnk/agent-ui/locale/ja-JP';
 import agentuikoKR from '@termlnk/agent-ui/locale/ko-KR';
 import agentuizhCN from '@termlnk/agent-ui/locale/zh-CN';
 import agentuizhTW from '@termlnk/agent-ui/locale/zh-TW';
-import authuienUS from '@termlnk/auth-ui/locale/en-US';
-import authuijaJP from '@termlnk/auth-ui/locale/ja-JP';
-import authuikoKR from '@termlnk/auth-ui/locale/ko-KR';
-import authuizhCN from '@termlnk/auth-ui/locale/zh-CN';
-import authuizhTW from '@termlnk/auth-ui/locale/zh-TW';
 import { merge } from '@termlnk/core';
 import designenUS from '@termlnk/design/locale/en-US';
 import designjaJP from '@termlnk/design/locale/ja-JP';
@@ -49,21 +44,11 @@ import sftpuijaJP from '@termlnk/sftp-ui/locale/ja-JP';
 import sftpuikoKR from '@termlnk/sftp-ui/locale/ko-KR';
 import sftpuizhCN from '@termlnk/sftp-ui/locale/zh-CN';
 import sftpuizhTW from '@termlnk/sftp-ui/locale/zh-TW';
-import sharedterminaluienUS from '@termlnk/shared-terminal-ui/locale/en-US';
-import sharedterminaluijaJP from '@termlnk/shared-terminal-ui/locale/ja-JP';
-import sharedterminaluikoKR from '@termlnk/shared-terminal-ui/locale/ko-KR';
-import sharedterminaluizhCN from '@termlnk/shared-terminal-ui/locale/zh-CN';
-import sharedterminaluizhTW from '@termlnk/shared-terminal-ui/locale/zh-TW';
 import snippetuienUS from '@termlnk/snippet-ui/locale/en-US';
 import snippetuijaJP from '@termlnk/snippet-ui/locale/ja-JP';
 import snippetuikoKR from '@termlnk/snippet-ui/locale/ko-KR';
 import snippetuizhCN from '@termlnk/snippet-ui/locale/zh-CN';
 import snippetuizhTW from '@termlnk/snippet-ui/locale/zh-TW';
-import syncuienUS from '@termlnk/sync-ui/locale/en-US';
-import syncuijaJP from '@termlnk/sync-ui/locale/ja-JP';
-import syncuikoKR from '@termlnk/sync-ui/locale/ko-KR';
-import syncuizhCN from '@termlnk/sync-ui/locale/zh-CN';
-import syncuizhTW from '@termlnk/sync-ui/locale/zh-TW';
 import terminaluienUS from '@termlnk/terminal-ui/locale/en-US';
 import terminaluijaJP from '@termlnk/terminal-ui/locale/ja-JP';
 import terminaluikoKR from '@termlnk/terminal-ui/locale/ko-KR';
@@ -78,75 +63,60 @@ import uizhTW from '@termlnk/ui/locale/zh-TW';
 export const enUS = merge(
   {},
   agentuienUS,
-  authuienUS,
   designenUS,
   extensionuienUS,
   portforwardinguienUS,
   settingsuienUS,
   sftpuienUS,
-  sharedterminaluienUS,
   snippetuienUS,
-  syncuienUS,
   terminaluienUS,
   uienUS
 );
 export const zhCN = merge(
   {},
   agentuizhCN,
-  authuizhCN,
   designzhCN,
   extensionuizhCN,
   portforwardinguizhCN,
   settingsuizhCN,
   sftpuizhCN,
-  sharedterminaluizhCN,
   snippetuizhCN,
-  syncuizhCN,
   terminaluizhCN,
   uizhCN
 );
 export const jaJP = merge(
   {},
   agentuijaJP,
-  authuijaJP,
   designjaJP,
   extensionuijaJP,
   portforwardinguijaJP,
   settingsuijaJP,
   sftpuijaJP,
-  sharedterminaluijaJP,
   snippetuijaJP,
-  syncuijaJP,
   terminaluijaJP,
   uijaJP
 );
 export const koKR = merge(
   {},
   agentuikoKR,
-  authuikoKR,
   designkoKR,
   extensionuikoKR,
   portforwardinguikoKR,
   settingsuikoKR,
   sftpuikoKR,
-  sharedterminaluikoKR,
   snippetuikoKR,
-  syncuikoKR,
   terminaluikoKR,
   uikoKR
 );
 export const zhTW = merge(
   {},
   agentuizhTW,
-  authuizhTW,
   designzhTW,
   extensionuizhTW,
   portforwardinguizhTW,
   settingsuizhTW,
   sftpuizhTW,
-  sharedterminaluizhTW,
   snippetuizhTW,
-  syncuizhTW,
   terminaluizhTW,
   uizhTW
 );

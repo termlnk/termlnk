@@ -21,10 +21,8 @@ import { RPCServerPlugin } from '@termlnk/rpc-server';
 import { AgentKeepAwakeController } from './controllers/agent-keep-awake.controller';
 import { AppSettingsController } from './controllers/app-settings.controller';
 import { defaultPluginConfig, ELECTRON_MAIN_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
-import { DeepLinkController } from './controllers/deep-link.controller';
 import { MainController } from './controllers/main.controller';
 import { MenuController } from './controllers/menu.controller';
-import { OAuthController } from './controllers/oauth.controller';
 import { RPCController } from './controllers/rpc.controller';
 import { SingleInstanceController } from './controllers/single-instance.controller';
 import { TerminalOutputController } from './controllers/terminal-output.controller';
@@ -71,8 +69,6 @@ export class ElectronMainPlugin extends Plugin {
       [TerminalOutputController],
       [AppSettingsController],
       [WindowFocusSyncController],
-      [DeepLinkController],
-      [OAuthController],
     ]);
   }
 
@@ -102,8 +98,6 @@ export class ElectronMainPlugin extends Plugin {
       [AppSettingsController],
       [WindowFocusSyncController],
       [AgentKeepAwakeController],
-      [DeepLinkController],
-      [OAuthController],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config?.override));
   }

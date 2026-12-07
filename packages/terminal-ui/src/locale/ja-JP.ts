@@ -296,27 +296,6 @@ const locale: typeof enUS = {
       'close-session': 'ターミナルを閉じる',
       'tab-list': 'タブ一覧を表示',
     },
-    multiplayer: {
-      tooltip: 'マルチプレイヤー',
-      title: 'マルチプレイヤー',
-      'copy-link': 'リンクをコピー',
-      stop: 'マルチプレイヤーを停止',
-      'hint-empty': 'リンクをコピーしてこの端末セッションを共有します。参加者はここに表示されます。',
-      participants: '参加者：',
-      you: 'あなた',
-      'take-keyboard': 'キーボードを取得',
-      'release-keyboard': 'キーボードを解放',
-      copied: 'コピー済み',
-      copying: 'コピー中...',
-      'copy-failed': 'リンクのコピーに失敗しました。ネットワークまたはサインイン状態を確認してください。',
-      policy: {
-        label: '共有モード',
-        'allow-input': '入力を許可',
-        'allow-input-hint': '参加者はキーボードをリクエストできます。同時に入力できるのは 1 名のみです。',
-        'view-only': '閲覧のみ',
-        'view-only-hint': '参加者は閲覧のみで入力できません。デモに最適です。',
-      },
-    },
     'terminal-tab': {
       'context-menu': {
         'customize-icon': 'アイコンをカスタマイズ',

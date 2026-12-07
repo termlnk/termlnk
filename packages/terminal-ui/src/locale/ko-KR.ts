@@ -296,27 +296,6 @@ const locale: typeof enUS = {
       'close-session': '터미널 닫기',
       'tab-list': '탭 목록 표시',
     },
-    multiplayer: {
-      tooltip: '멀티플레이어',
-      title: '멀티플레이어',
-      'copy-link': '링크 복사',
-      stop: '멀티플레이어 중지',
-      'hint-empty': '링크를 복사하여 이 터미널 세션을 공유하세요. 참여자는 여기에 표시됩니다.',
-      participants: '참여자:',
-      you: '나',
-      'take-keyboard': '키보드 가져오기',
-      'release-keyboard': '키보드 반환',
-      copied: '복사됨',
-      copying: '복사 중...',
-      'copy-failed': '링크 복사에 실패했습니다. 네트워크 또는 로그인 상태를 확인하세요.',
-      policy: {
-        label: '공유 모드',
-        'allow-input': '입력 허용',
-        'allow-input-hint': '참여자가 키보드를 요청할 수 있습니다. 한 번에 한 사람만 입력할 수 있습니다.',
-        'view-only': '읽기 전용',
-        'view-only-hint': '참여자는 보기만 가능하고 입력할 수 없습니다. 데모에 적합합니다.',
-      },
-    },
     'terminal-tab': {
       'context-menu': {
         'customize-icon': '아이콘 사용자 지정',

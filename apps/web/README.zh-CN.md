@@ -146,7 +146,6 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 | `TERMLNK_WEB_HOST` | `0.0.0.0` | 监听地址 |
 | `TERMLNK_WEB_TAG` | `latest` | 镜像标签（生产环境建议锁定具体版本） |
 | `TERMLNK_WEB_DOMAIN` | — | 内置 Caddy HTTPS 的域名 |
-| `TERMLNK_CLOUD_BASE_URL` | — | 连接 Termlnk Cloud 进行 Vault 同步 |
 
 ## 备份与数据
 

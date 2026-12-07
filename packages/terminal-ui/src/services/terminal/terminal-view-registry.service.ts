@@ -28,38 +28,22 @@ export interface ITerminalViewProps {
   allowTransparency?: boolean;
 }
 
-/**
- * Adornments render in the tab's action area inside a `display: contents`
- * wrapper, so they MUST stop propagation on their own interactive elements.
- */
-export interface ITabAdornmentProps {
-  sessionId: string;
-}
-
 export interface ITerminalViewRegistry {
   registerView(type: string, component: ComponentType<ITerminalViewProps>): IDisposable;
   getView(type: string): ComponentType<ITerminalViewProps> | undefined;
-  registerTabAdornment(type: string, component: ComponentType<ITabAdornmentProps>): IDisposable;
-  getTabAdornment(type: string): ComponentType<ITabAdornmentProps> | undefined;
   viewsChanged$: Observable<void>;
-  adornmentsChanged$: Observable<void>;
 }
 export const ITerminalViewRegistry = createIdentifier<ITerminalViewRegistry>('terminal-ui.terminal-view-registry');
 
 export class TerminalViewRegistry extends Disposable implements ITerminalViewRegistry {
   private readonly _views = new Map<string, ComponentType<ITerminalViewProps>>();
-  private readonly _adornments = new Map<string, ComponentType<ITabAdornmentProps>>();
 
   private readonly _viewsChanged$ = new Subject<void>();
   readonly viewsChanged$ = this._viewsChanged$.asObservable();
 
-  private readonly _adornmentsChanged$ = new Subject<void>();
-  readonly adornmentsChanged$ = this._adornmentsChanged$.asObservable();
-
   override dispose(): void {
     super.dispose();
     this._viewsChanged$.complete();
-    this._adornmentsChanged$.complete();
   }
 
   registerView(type: string, component: ComponentType<ITerminalViewProps>): IDisposable {
@@ -78,21 +62,5 @@ export class TerminalViewRegistry extends Disposable implements ITerminalViewReg
 
   getView(type: string): ComponentType<ITerminalViewProps> | undefined {
     return this._views.get(type);
-  }
-
-  registerTabAdornment(type: string, component: ComponentType<ITabAdornmentProps>): IDisposable {
-    this._adornments.set(type, component);
-    this._adornmentsChanged$.next();
-    return toDisposable(() => {
-      if (this._adornments.get(type) !== component) {
-        return;
-      }
-      this._adornments.delete(type);
-      this._adornmentsChanged$.next();
-    });
-  }
-
-  getTabAdornment(type: string): ComponentType<ITabAdornmentProps> | undefined {
-    return this._adornments.get(type);
   }
 }

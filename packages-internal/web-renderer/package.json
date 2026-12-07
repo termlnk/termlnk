@@ -24,14 +24,12 @@
     "build": "termlnk-cli build"
   },
   "peerDependencies": {
-    "@termlnk/auth": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/design": "workspace:*",
     "@termlnk/electron": "workspace:*",
     "@termlnk/network": "workspace:*",
     "@termlnk/rpc-client": "workspace:*",
     "@termlnk/sftp-ui": "workspace:*",
-    "@termlnk/shared-terminal": "workspace:*",
     "@termlnk/terminal": "workspace:*",
     "@termlnk/ui": "workspace:*",
     "lucide-react": "^1.67.0",
@@ -39,14 +37,12 @@
     "rxjs": ">=7.0.0"
   },
   "dependencies": {
-    "@termlnk/auth": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/design": "workspace:*",
     "@termlnk/electron": "workspace:*",
     "@termlnk/network": "workspace:*",
     "@termlnk/rpc-client": "workspace:*",
     "@termlnk/sftp-ui": "workspace:*",
-    "@termlnk/shared-terminal": "workspace:*",
     "@termlnk/terminal": "workspace:*",
     "@termlnk/ui": "workspace:*",
     "@trpc/client": "^11.36.6",

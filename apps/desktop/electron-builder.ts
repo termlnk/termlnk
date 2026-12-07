@@ -73,13 +73,6 @@ const config: Configuration = {
   releaseInfo: {
     releaseNotesFile: 'build/release-notes.md',
   },
-  // Registers `termlnk://` with Launch Services (macOS), the Windows registry, and .desktop MimeType (Linux).
-  protocols: [
-    {
-      name: 'Termlnk Multiplayer',
-      schemes: ['termlnk'],
-    },
-  ],
 
   mac: {
     category: 'public.app-category.developer-tools',
@@ -87,15 +80,6 @@ const config: Configuration = {
     // The Squirrel.Mac update zip is produced by scripts/prepare-mac-update-artifacts.ts
     // with ditto so framework symlinks survive extraction and codesign validation.
     target: ['dmg'],
-    extendInfo: {
-      // Duplicates `protocols` above so the Info.plist entry is explicit.
-      CFBundleURLTypes: [
-        {
-          CFBundleURLName: 'com.termlnk.desktop.multiplayer',
-          CFBundleURLSchemes: ['termlnk'],
-        },
-      ],
-    },
     ...(isSigningEnabled
       ? {
         hardenedRuntime: true,

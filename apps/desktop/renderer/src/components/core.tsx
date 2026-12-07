@@ -16,8 +16,6 @@
 import type { ICoreConfig } from '@termlnk/core';
 import type { ITerminalUIConfig } from '@termlnk/terminal-ui';
 import { AgentUIPlugin } from '@termlnk/agent-ui';
-import { AuthPlugin } from '@termlnk/auth';
-import { AuthUIPlugin } from '@termlnk/auth-ui';
 import { Core, LocaleType, LogLevel, merge } from '@termlnk/core';
 import { ElectronPlugin } from '@termlnk/electron';
 import { ElectronRendererPlugin } from '@termlnk/electron-renderer';
@@ -28,11 +26,8 @@ import { RPCPlugin } from '@termlnk/rpc';
 import { RPCClientPlugin } from '@termlnk/rpc-client';
 import { SettingsUIPlugin } from '@termlnk/settings-ui';
 import { SFTPUIPlugin } from '@termlnk/sftp-ui';
-import { SharedTerminalPlugin } from '@termlnk/shared-terminal';
-import { SharedTerminalUIPlugin } from '@termlnk/shared-terminal-ui';
 import { SnippetUIPlugin } from '@termlnk/snippet-ui';
 import { SyncPlugin } from '@termlnk/sync';
-import { SyncUIPlugin } from '@termlnk/sync-ui';
 import { TerminalPlugin } from '@termlnk/terminal';
 import { TerminalUIPlugin } from '@termlnk/terminal-ui';
 import { ALL_THEMES, termlnkDark, termlnkLight } from '@termlnk/themes';
@@ -130,16 +125,9 @@ export async function createCore(ref: string | HTMLElement, options?: Partial<IC
   });
   core.registerPlugin(ElectronPlugin);
   core.registerPlugin(ElectronRendererPlugin);
-  // Auth/Sync views resolve IAuthService as OPTIONAL so AuthGate falls back to a
-  // placeholder when cloudBaseUrl is unset.
-  core.registerPlugin(AuthPlugin);
-  core.registerPlugin(AuthUIPlugin);
   core.registerPlugin(SyncPlugin);
-  core.registerPlugin(SyncUIPlugin);
   core.registerPlugin(TerminalPlugin);
   core.registerPlugin(TerminalUIPlugin, terminalUIConfig);
-  core.registerPlugin(SharedTerminalPlugin);
-  core.registerPlugin(SharedTerminalUIPlugin);
   core.registerPlugin(SFTPUIPlugin);
   core.registerPlugin(PortForwardingUIPlugin);
   core.registerPlugin(SnippetUIPlugin);

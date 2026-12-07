@@ -19,18 +19,13 @@
   },
   "dependencies": {
     "@termlnk/agent-core": "workspace:*",
-    "@termlnk/auth": "workspace:*",
-    "@termlnk/auth-core": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/extension-core": "workspace:*",
     "@termlnk/network": "workspace:*",
     "@termlnk/rpc": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",
-    "@termlnk/shared-terminal": "workspace:*",
-    "@termlnk/shared-terminal-core": "workspace:*",
     "@termlnk/sync": "workspace:*",
-    "@termlnk/sync-core": "workspace:*",
     "@termlnk/web-server": "workspace:*"
   },
   "devDependencies": {

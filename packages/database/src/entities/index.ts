@@ -14,7 +14,6 @@
  */
 
 export * from './chat';
-export * from './collab-invite-token';
 export * from './config';
 export * from './host';
 export * from './identity';

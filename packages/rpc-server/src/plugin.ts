@@ -19,13 +19,11 @@ import { ITerminalSessionEnvService, ITerminalSuggestService } from '@termlnk/ag
 import { DependentOn, IConfigService, Inject, Injector, LocaleService, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
 import { ConfigRepository, DatabasePlugin } from '@termlnk/database';
 import { IFileTransferService, INotifyService, IPortForwardingService, ISSHSessionService, ISSHToolService, ITerminalSessionNotifyService } from '@termlnk/rpc';
-import { IInviteService, ISharedSessionService } from '@termlnk/shared-terminal';
 import { ISnippetService } from '@termlnk/snippet';
 import { IPTYSessionService } from '@termlnk/terminal';
 import { defaultPluginConfig, RPC_SERVER_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { McpToolsController } from './controllers/mcp-tools.controller';
 import { TerminalSessionPromptController } from './controllers/terminal-session-prompt.controller';
-import { DeepLinkRouterService, IDeepLinkRouterService } from './services/deep-link/deep-link-router.service';
 import { IFileDialogService, NoopFileDialogService } from './services/file-transfer/file-dialog.service';
 import { FileTransferService } from './services/file-transfer/file-transfer.service';
 import { ISshKeygenService, SshKeygenService } from './services/keychain/ssh-keygen.service';
@@ -34,8 +32,6 @@ import { PortForwardingService } from './services/port-forwarding/port-forwardin
 import { IProxySocketService, ProxySocketService } from './services/proxy/proxy-socket.service';
 import { PTYSessionService } from './services/pty/pty-session.service';
 import { ISFTPSessionService, SFTPSessionService } from './services/sftp/sftp-session.service';
-import { InviteService } from './services/shared-terminal/invite.service';
-import { SharedSessionService } from './services/shared-terminal/shared-session.service';
 import { CommandBlockService, ICommandBlockService } from './services/shell-integration/command-block.service';
 import { TerminalSessionEnvService } from './services/shell-integration/terminal-session-env.service';
 import { SnippetService } from './services/snippet/snippet.service';
@@ -91,9 +87,6 @@ export class RPCServerPlugin extends Plugin {
       [IPTYSessionService, { useClass: PTYSessionService }],
       [ITerminalOutputStreamService, { useClass: TerminalOutputStreamService }],
       [ITerminalSuggestService, { useClass: TerminalSuggestService }],
-      [ISharedSessionService, { useClass: SharedSessionService }],
-      [IDeepLinkRouterService, { useClass: DeepLinkRouterService }],
-      [IInviteService, { useClass: InviteService }],
       [ISnippetService, { useClass: SnippetService }],
       [McpToolsController],
       [TerminalSessionPromptController],
@@ -108,8 +101,6 @@ export class RPCServerPlugin extends Plugin {
       // Touched eagerly so its constructor wires up the OSC 633;Q and
       // blockFinished$ subscriptions before any session is created.
       [ITerminalSuggestService],
-      // Must subscribe to session notify streams before any SSH/PTY session exists, or the join event is missed.
-      [ISharedSessionService],
     ]);
 
     this._loadPersistedLocale();

@@ -296,27 +296,6 @@ const locale: typeof enUS = {
       'close-session': '关闭终端',
       'tab-list': '显示标签列表',
     },
-    multiplayer: {
-      tooltip: '多人协作',
-      title: '多人协作',
-      'copy-link': '复制链接',
-      stop: '停止协作',
-      'hint-empty': '复制链接以共享当前终端会话。加入者将显示在这里。',
-      participants: '参与者：',
-      you: '我',
-      'take-keyboard': '接管键盘',
-      'release-keyboard': '收回键盘',
-      copied: '已复制',
-      copying: '复制中...',
-      'copy-failed': '复制链接失败，请检查网络或登录状态。',
-      policy: {
-        label: '分享模式',
-        'allow-input': '允许输入',
-        'allow-input-hint': '加入者可申请控制键盘，同时只允许一人输入。',
-        'view-only': '只读',
-        'view-only-hint': '加入者只能观看，无法输入。适合演示场景。',
-      },
-    },
     'terminal-tab': {
       'context-menu': {
         'customize-icon': '自定义图标',

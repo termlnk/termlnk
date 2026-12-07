@@ -63,8 +63,6 @@ export interface ICommandInfo<T extends object = object> {
 export interface IExecutionOptions {
   /** This mutation should only be executed on the local machine, and should not be synced to replicas. */
   onlyLocal?: boolean;
-  /** This command is from collaboration peers. */
-  fromCollab?: boolean;
   /** @deprecated */
   fromChangeset?: boolean;
   [key: PropertyKey]: string | number | boolean | undefined;

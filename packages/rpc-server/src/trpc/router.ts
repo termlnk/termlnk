@@ -14,15 +14,11 @@
  */
 
 import { aiRouter } from './routers/ai';
-import { authRouter } from './routers/auth';
-import { backupRouter } from './routers/backup';
 import { chatRouter } from './routers/chat';
 import { configRouter } from './routers/config';
-import { devicePairingRouter } from './routers/device-pairing';
 import { extensionRouter } from './routers/extension';
 import { fileTransferRouter } from './routers/file-transfer';
 import { hostRouter } from './routers/host';
-import { inviteRouter } from './routers/invite';
 import { keychainRouter } from './routers/keychain';
 import { localFsRouter } from './routers/local-fs';
 import { mcpRouter } from './routers/mcp';
@@ -32,25 +28,18 @@ import { permissionRouter } from './routers/permission';
 import { portForwardingRouter } from './routers/port-forwarding';
 import { proxyRouter } from './routers/proxy';
 import { ptyRouter } from './routers/pty';
-import { remoteSessionRouter } from './routers/remote-session';
 import { sftpRouter } from './routers/sftp';
-import { sharedSessionRouter } from './routers/shared-session';
 import { skillRouter } from './routers/skill';
 import { snippetRouter } from './routers/snippet';
 import { sshRouter } from './routers/ssh';
-import { syncRouter } from './routers/sync';
 import { terminalSessionBackupRouter } from './routers/terminal-session-backup';
 import { router } from './trpc';
 
 export const appRouter = router({
   ai: aiRouter,
-  auth: authRouter,
-  backup: backupRouter,
   chat: chatRouter,
   config: configRouter,
-  devicePairing: devicePairingRouter,
   host: hostRouter,
-  invite: inviteRouter,
   keychain: keychainRouter,
   mcp: mcpRouter,
   mcpRegistry: mcpRegistryRouter,
@@ -58,12 +47,9 @@ export const appRouter = router({
   permission: permissionRouter,
   portForwarding: portForwardingRouter,
   proxy: proxyRouter,
-  remoteSession: remoteSessionRouter,
-  sharedSession: sharedSessionRouter,
   skill: skillRouter,
   snippet: snippetRouter,
   ssh: sshRouter,
-  sync: syncRouter,
   fileTransfer: fileTransferRouter,
   sftp: sftpRouter,
   pty: ptyRouter,

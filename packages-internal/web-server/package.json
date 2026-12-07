@@ -24,7 +24,6 @@
     "build": "termlnk-cli build"
   },
   "peerDependencies": {
-    "@termlnk/auth": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",
@@ -32,8 +31,6 @@
     "rxjs": ">=7.0.0"
   },
   "dependencies": {
-    "@noble/hashes": "^2.4.0",
-    "@termlnk/auth": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",

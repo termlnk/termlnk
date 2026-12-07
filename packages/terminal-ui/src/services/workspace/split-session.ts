@@ -28,7 +28,6 @@ export interface ISplitSessionServices {
 
 /**
  * Local sources spawn a new PTY; SSH sources open a parallel connection to the same host.
- * Remote (multiplayer joiner) sessions don't own their PTY and can't be split.
  */
 export async function splitTerminalSession(
   services: ISplitSessionServices,
@@ -38,7 +37,7 @@ export async function splitTerminalSession(
   const { ptyService, sshService, terminalUIService, workspaceService } = services;
 
   const session = terminalUIService.getSession(sourceSessionId);
-  if (!session || session.type === 'remote') {
+  if (!session) {
     return;
   }
 

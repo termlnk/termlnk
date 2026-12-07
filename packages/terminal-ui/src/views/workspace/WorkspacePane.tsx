@@ -328,7 +328,6 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
               e.stopPropagation();
               handleSplit('horizontal');
             }}
-            disabled={session.type === 'remote'}
           >
             <Columns2 size={12} strokeWidth={1.5} />
           </PaneActionButton>
@@ -339,7 +338,6 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
               e.stopPropagation();
               handleSplit('vertical');
             }}
-            disabled={session.type === 'remote'}
           >
             <Rows2 size={12} strokeWidth={1.5} />
           </PaneActionButton>

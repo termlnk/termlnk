@@ -15,13 +15,10 @@
 
 import type { MouseEvent, PointerEventHandler } from 'react';
 import type { TerminalSessionStatus } from '../../services/terminal/terminal-ui.service';
-import { Quantity } from '@termlnk/core';
-import { Button, cn, useDependency, useObservable } from '@termlnk/design';
+import { Button, cn } from '@termlnk/design';
 import { TooltipWrapper } from '@termlnk/ui';
-import { Loader2, Terminal, Users, X } from 'lucide-react';
-import { EMPTY } from 'rxjs';
+import { Loader2, Terminal, X } from 'lucide-react';
 import { CloseActiveTabCommand } from '../../commands/close-active-tab.command';
-import { ITerminalViewRegistry } from '../../services/terminal/terminal-view-registry.service';
 
 export interface ITerminalTabItemProps {
   className?: string;
@@ -55,11 +52,6 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
     onClick,
     onClose,
   } = props;
-
-  const viewRegistry = useDependency(ITerminalViewRegistry, Quantity.OPTIONAL);
-  // Re-render so adornments from a late-loading plugin still appear.
-  useObservable(viewRegistry?.adornmentsChanged$ ?? EMPTY);
-  const AdornmentComponent = isFloating ? undefined : viewRegistry?.getTabAdornment(type);
 
   const handleClose = (e: MouseEvent) => {
     e.stopPropagation();
@@ -129,31 +121,9 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
                 })}
               />
             )
-            : type === 'remote'
-              ? (
-                isConnecting
-                  ? (
-                    <Loader2
-                      size={14}
-                      strokeWidth={1.5}
-                      className="tm:animate-spin"
-                    />
-                  )
-                  : (
-                    <Users
-                      size={14}
-                      strokeWidth={1.5}
-                      className={cn({
-                        'tm:text-green': isReady,
-                        'tm:text-red': isError,
-                        'tm:text-yellow': isClosed,
-                      })}
-                    />
-                  )
-              )
-              : (isConnecting
-                ? <Loader2 size={14} strokeWidth={1.5} className="tm:animate-spin" />
-                : <Terminal size={14} strokeWidth={1.5} />)}
+            : (isConnecting
+              ? <Loader2 size={14} strokeWidth={1.5} className="tm:animate-spin" />
+              : <Terminal size={14} strokeWidth={1.5} />)}
         </div>
 
         <span
@@ -161,10 +131,6 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
         >
           {label}
         </span>
-
-        {AdornmentComponent && (
-          <AdornmentComponent sessionId={id} />
-        )}
 
         <TooltipWrapper
           side="bottom"

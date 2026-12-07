@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { CloudFetchFn } from '@termlnk/core';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -22,26 +21,20 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { is } from '@electron-toolkit/utils';
 import { AgentCorePlugin, NodeProxyFetchProvider } from '@termlnk/agent-core';
-import { AuthPlugin, IDeviceNameProvider, IIdleProbe } from '@termlnk/auth';
-import { AuthCorePlugin } from '@termlnk/auth-core';
 import { Core, ILogService, IUpdaterService, LocaleType, LogLevel } from '@termlnk/core';
 import { ConfigRepository, DatabasePlugin, IDBAdaptorService, ISecretCipherService, migrateLegacySafeStorageSecrets, SQLiteAdaptor } from '@termlnk/database';
 import { ElectronPlugin } from '@termlnk/electron';
-import { createSafeStorageCipher, ElectronIdleProbe, ElectronMainPlugin, FileDialogService, MockUpdaterService } from '@termlnk/electron-main';
+import { createSafeStorageCipher, ElectronMainPlugin, FileDialogService, MockUpdaterService } from '@termlnk/electron-main';
 import { IExtensionStateService, IExtensionStorageService } from '@termlnk/extension';
 import { ExtensionCorePlugin } from '@termlnk/extension-core';
 import { IFetchProvider, NetworkPlugin } from '@termlnk/network';
 import { RPCPlugin } from '@termlnk/rpc';
 import { IFileDialogService, RPCServerPlugin } from '@termlnk/rpc-server';
-import { SharedTerminalPlugin } from '@termlnk/shared-terminal';
-import { SharedTerminalCorePlugin } from '@termlnk/shared-terminal-core';
 import { SyncPlugin } from '@termlnk/sync';
-import { SyncCorePlugin } from '@termlnk/sync-core';
 import { termlnkDark } from '@termlnk/themes';
 import { app, ipcMain, protocol } from 'electron';
 import { dirname, join, relative } from 'pathe';
 import { enUS, jaJP, koKR, zhCN, zhTW } from './locales';
-import { OsHostnameDeviceNameProvider } from './platform/os-hostname-device-name-provider.service';
 import { fixProcessPath } from './shell-path';
 
 // Loads apps/desktop/.env in unpackaged runs: Vite's `define` doesn't rewrite `process.env.*`
@@ -203,54 +196,6 @@ function withAsarEnabled<T>(fn: () => Promise<T>): Promise<T> {
   });
 }
 
-const PRODUCTION_CLOUD_BASE_URL = 'https://cloud.termlnk.com/v1';
-
-function resolveCloudBaseUrl(): string {
-  return process.env.TERMLNK_CLOUD_BASE_URL?.trim() || PRODUCTION_CLOUD_BASE_URL;
-}
-
-// Relay shares the cloud host (HTTPS + WSS on the same origin); derive from cloudBaseUrl
-// for a single source of truth. Dev overrides via TERMLNK_RELAY_BASE_URL.
-function resolveRelayBaseUrl(cloudBaseUrl: string | undefined): string | undefined {
-  const envValue = process.env.TERMLNK_RELAY_BASE_URL?.trim();
-  if (envValue && !app.isPackaged) {
-    return envValue;
-  }
-  if (!cloudBaseUrl) {
-    return undefined;
-  }
-  return cloudBaseUrl.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
-}
-
-// Invite landing page lives at the cloud origin root (outside `/v1`), so the shared URL
-// stays short. Strip `/v1` from cloudBaseUrl to derive.
-function resolveInviteBaseUrl(cloudBaseUrl: string | undefined): string | undefined {
-  const envValue = process.env.TERMLNK_INVITE_BASE_URL?.trim();
-  if (envValue && !app.isPackaged) {
-    return envValue;
-  }
-  if (!cloudBaseUrl) {
-    return undefined;
-  }
-  return cloudBaseUrl.replace(/\/v\d+\/?$/, '').replace(/\/+$/, '');
-}
-
-// Cloud transports default to `globalThis.fetch`, which ignores the configured proxy.
-// IFetchProvider is resolved lazily because plugins bind it in onStarting().
-function createProxyAwareCloudFetch(core: Core): CloudFetchFn {
-  return async (url, init) => {
-    const provider = core.getInjector().get(IFetchProvider);
-    const resp = await provider.fetch(url, init as RequestInit);
-    return {
-      ok: resp.ok,
-      status: resp.status,
-      statusText: resp.statusText,
-      json: () => resp.json() as Promise<unknown>,
-      text: () => resp.text(),
-    };
-  };
-}
-
 function resolveRendererAssetPath(requestURL: string): string | null {
   const { hostname, pathname } = new URL(requestURL);
   if (hostname !== 'termlnk') {
@@ -347,31 +292,7 @@ app.whenReady().then(async () => {
     ],
   });
 
-  const cloudBaseUrl = resolveCloudBaseUrl();
-  const relayBaseUrl = resolveRelayBaseUrl(cloudBaseUrl);
-  const inviteBaseUrl = resolveInviteBaseUrl(cloudBaseUrl);
-  const logService = core.getInjector().get(ILogService);
-  logService.log(`[Bootstrap] cloudBaseUrl = ${cloudBaseUrl}`);
-  logService.log(`[Bootstrap] relayBaseUrl = ${relayBaseUrl ?? '(unset — shared-terminal disabled)'}`);
-  logService.log(`[Bootstrap] inviteBaseUrl = ${inviteBaseUrl ?? '(unset — invite URL cannot be stamped)'}`);
-  core.registerPlugin(AuthPlugin);
-  const cloudFetch = createProxyAwareCloudFetch(core);
-  core.registerPlugin(AuthCorePlugin, {
-    cloudBaseUrl,
-    fetchFn: cloudFetch,
-    // Electron-only overrides for IIdleProbe / IDeviceNameProvider; the adapters live in
-    // ./platform/ so auth-core stays free of node:os imports.
-    override: [
-      [IIdleProbe, { useClass: ElectronIdleProbe }],
-      [IDeviceNameProvider, { useClass: OsHostnameDeviceNameProvider }],
-    ],
-  });
   core.registerPlugin(SyncPlugin);
-  core.registerPlugin(SyncCorePlugin, { cloudBaseUrl, fetchFn: cloudFetch });
-
-  // Must follow AuthCorePlugin: HttpCollabInviteTransportService resolves the TokenManager it binds.
-  core.registerPlugin(SharedTerminalPlugin, { cloudBaseUrl, relayBaseUrl, inviteBaseUrl, fetchFn: cloudFetch });
-  core.registerPlugin(SharedTerminalCorePlugin);
 
   // Bundled skills must live outside app.asar — Node's fs APIs throw ENOENT
   // on asar virtual directory entries; extraResources drops them into

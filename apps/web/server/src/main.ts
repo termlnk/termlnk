@@ -27,20 +27,14 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { AgentCorePlugin, NodeProxyFetchProvider } from '@termlnk/agent-core';
-import { AuthPlugin, IDeviceNameProvider } from '@termlnk/auth';
-import { AuthCorePlugin } from '@termlnk/auth-core';
 import { Core, LocaleType, LogLevel } from '@termlnk/core';
 import { DatabasePlugin, IDBAdaptorService, ISecretCipherService, LocalDerivedSecretCipher, SQLiteAdaptor } from '@termlnk/database';
 import { ExtensionCorePlugin } from '@termlnk/extension-core';
 import { IFetchProvider, NetworkPlugin } from '@termlnk/network';
 import { RPCPlugin } from '@termlnk/rpc';
 import { appRouter, RPCServerPlugin } from '@termlnk/rpc-server';
-import { SharedTerminalPlugin } from '@termlnk/shared-terminal';
-import { SharedTerminalCorePlugin } from '@termlnk/shared-terminal-core';
 import { SyncPlugin } from '@termlnk/sync';
-import { SyncCorePlugin } from '@termlnk/sync-core';
 import { IWebServerRouterProvider, WebServerPlugin } from '@termlnk/web-server';
-import { OsHostnameDeviceNameProvider } from './platform/os-hostname-device-name-provider.service';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const repoRoot = join(here, '../../../..');
@@ -59,15 +53,6 @@ const staticRoot = process.env.TERMLNK_WEB_STATIC_ROOT;
 const tlsCert = process.env.TERMLNK_WEB_TLS_CERT;
 const tlsKey = process.env.TERMLNK_WEB_TLS_KEY;
 const demo = process.env.TERMLNK_WEB_DEMO === 'true';
-
-// Defaults to the production endpoint so a fresh self-hosted deploy can sign in without configuration.
-const PRODUCTION_CLOUD_BASE_URL = 'https://cloud.termlnk.com/v1';
-const cloudBaseUrl = process.env.TERMLNK_CLOUD_BASE_URL?.trim() || PRODUCTION_CLOUD_BASE_URL;
-
-// Relay shares the cloud host (HTTPS + WSS on the same origin).
-const relayBaseUrl = cloudBaseUrl.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
-// Invite landing page lives at the cloud origin root (outside `/v1`).
-const inviteBaseUrl = cloudBaseUrl.replace(/\/v\d+\/?$/, '').replace(/\/+$/, '');
 
 function resolveWebCipherKey(): Buffer {
   let password: string | undefined;
@@ -121,19 +106,7 @@ async function bootstrap(): Promise<void> {
       [IFetchProvider, { useClass: NodeProxyFetchProvider }],
     ],
   });
-  core.registerPlugin(AuthPlugin);
-  core.registerPlugin(AuthCorePlugin, {
-    cloudBaseUrl,
-    override: [
-      [IDeviceNameProvider, { useClass: OsHostnameDeviceNameProvider }],
-    ],
-  });
   core.registerPlugin(SyncPlugin);
-  core.registerPlugin(SyncCorePlugin, {
-    cloudBaseUrl,
-  });
-  core.registerPlugin(SharedTerminalPlugin, { cloudBaseUrl, relayBaseUrl, inviteBaseUrl });
-  core.registerPlugin(SharedTerminalCorePlugin);
   core.registerPlugin(AgentCorePlugin, {
     bundledSkillsDir,
     userSkillsDir,

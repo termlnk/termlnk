@@ -294,27 +294,6 @@ const locale = {
       'close-session': 'Close terminal',
       'tab-list': 'Show tab list',
     },
-    multiplayer: {
-      tooltip: 'Multiplayer',
-      title: 'Multiplayer',
-      'copy-link': 'Copy link',
-      stop: 'Stop multiplayer',
-      'hint-empty': 'Copy link to share this terminal session. People who join will be visible here.',
-      participants: 'Participants:',
-      you: 'You',
-      'take-keyboard': 'Take keyboard',
-      'release-keyboard': 'Release keyboard',
-      copied: 'Copied',
-      copying: 'Copying...',
-      'copy-failed': 'Failed to copy link. Check your network or sign-in.',
-      policy: {
-        label: 'Share mode',
-        'allow-input': 'Allow input',
-        'allow-input-hint': 'Joiners can request the keyboard. Only one person types at a time.',
-        'view-only': 'View only',
-        'view-only-hint': 'Joiners can watch but cannot type. Recommended for demos.',
-      },
-    },
     'terminal-tab': {
       'context-menu': {
         'customize-icon': 'Customize icon',

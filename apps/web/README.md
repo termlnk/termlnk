@@ -146,7 +146,6 @@ First build takes ~5-10 min.
 | `TERMLNK_WEB_HOST` | `0.0.0.0` | Listen address |
 | `TERMLNK_WEB_TAG` | `latest` | Image tag (pin to a specific version in production) |
 | `TERMLNK_WEB_DOMAIN` | — | Domain for built-in Caddy HTTPS |
-| `TERMLNK_CLOUD_BASE_URL` | — | Connect to Termlnk Cloud for vault sync |
 
 ## Backup & data
 

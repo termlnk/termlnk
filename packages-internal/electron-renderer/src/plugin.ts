@@ -15,7 +15,6 @@
 
 import type { Dependency } from '@termlnk/core';
 import type { IElectronRendererConfig } from './controllers/config.schema';
-import { IGoogleSignInLauncher } from '@termlnk/auth';
 import { DependentOn, IConfigService, Inject, Injector, IUpdaterService, merge, mergeOverrideWithDependencies, Plugin, Quantity, registerDependencies, touchDependencies } from '@termlnk/core';
 import { IWindowManagerService } from '@termlnk/electron';
 import { IRPCClientService, RPCClientPlugin } from '@termlnk/rpc-client';
@@ -27,7 +26,6 @@ import { CompositorWarmupController } from './controllers/compositor-warmup.cont
 import { defaultPluginConfig, ELECTRON_RENDERER_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { HeaderController } from './controllers/header.controller';
 import { TransparencyController } from './controllers/transparency.controller';
-import { ElectronGoogleSignInLauncher } from './services/auth/google-sign-in-launcher.service';
 import { RPCClientService } from './services/rpc/rpc-client.service';
 import { ElectronTerminalOutputTransportService } from './services/terminal-output/terminal-output-transport.service';
 import { UpdaterService } from './services/updater/updater.service';
@@ -94,7 +92,6 @@ export class ElectronRendererPlugin extends Plugin {
       [ITerminalOutputTransportService, { useClass: ElectronTerminalOutputTransportService }],
       [IWindowManagerService, { useClass: WindowManagerService }],
       [IUpdaterService, { useClass: UpdaterService }],
-      [IGoogleSignInLauncher, { useClass: ElectronGoogleSignInLauncher }],
 
       [HeaderController],
       [TransparencyController],

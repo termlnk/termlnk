@@ -24,7 +24,6 @@ import { distinctUntilChanged, map } from 'rxjs';
 import { OpenLocalTerminalCommand } from '../../commands/open-local-terminal.command';
 import { ITerminalUIService } from '../../services/terminal/terminal-ui.service';
 import { IWorkspaceService } from '../../services/workspace/workspace.service';
-import { MultiplayerControl } from './MultiplayerControl';
 import { TerminalTabs } from './TerminalTabs';
 import { useTabDisplayItems } from './use-tab-display-items';
 
@@ -103,9 +102,6 @@ export function TerminalTabBar() {
           onMergeTab={handleMergeTab}
           onAddSession={handleAddSession}
         />
-      </div>
-      <div className={cn('electron-no-drag tm:flex tm:items-center tm:px-1')}>
-        <MultiplayerControl />
       </div>
     </div>
   );

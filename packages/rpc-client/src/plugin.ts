@@ -16,24 +16,18 @@
 import type { Dependency } from '@termlnk/core';
 import type { IRPCClientConfig } from './controllers/config.schema';
 import { IMcpRegistryService, IMcpService, ISkillService } from '@termlnk/agent';
-import { IAuthService } from '@termlnk/auth';
 import { DependentOn, IConfigService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
 import { IFileTransferService, INotifyService, IPortForwardingService, RPCPlugin } from '@termlnk/rpc';
-import { IDevicePairingService, IInviteService, IRemoteSessionService, ISharedSessionService } from '@termlnk/shared-terminal';
 import { ISnippetService } from '@termlnk/snippet';
-import { IBackupFileService, ISyncService } from '@termlnk/sync';
 import { IPTYService } from '@termlnk/terminal';
 import { defaultPluginConfig, RPC_CLIENT_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { AIAgentMessagingService, IAIAgentMessagingService } from './services/ai/ai-agent-messaging.service';
 import { ChatSessionClientService, IChatSessionService } from './services/ai/chat-session-client.service';
 import { IProviderConfigService, ProviderConfigClientService } from './services/ai/provider-config-client.service';
-import { AuthService } from './services/auth/auth.service';
 import { ConfigManagerService, IConfigManagerService } from './services/config/config-manager.service';
-import { DevicePairingService } from './services/device-pairing/device-pairing.service';
 import { ExtensionManagementService, IExtensionManagementService } from './services/extension/extension-management.service';
 import { FileTransferService } from './services/file-transfer/file-transfer.service';
 import { HostManagerService, IHostManagerService } from './services/host/host-manager.service';
-import { InviteService } from './services/invite/invite.service';
 import { IKeychainManagerService, KeychainManagerService } from './services/keychain/keychain-manager.service';
 import { McpRegistryService } from './services/mcp/mcp-registry.service';
 import { McpService } from './services/mcp/mcp.service';
@@ -42,14 +36,10 @@ import { AgentToolPermissionService, IAgentToolPermissionService } from './servi
 import { PortForwardingClientService } from './services/port-forwarding/port-forwarding.service';
 import { IProxyService, ProxyClientService } from './services/proxy/proxy.service';
 import { PTYService } from './services/pty/pty.service';
-import { RemoteSessionService } from './services/remote-session/remote-session.service';
 import { ISFTPService, SFTPClientService } from './services/sftp/sftp.service';
-import { SharedSessionService } from './services/shared-session/shared-session.service';
 import { SkillService } from './services/skill/skill.service';
 import { SnippetClientService } from './services/snippet/snippet.service';
 import { ISSHService, SSHService } from './services/ssh/ssh.service';
-import { BackupFileService } from './services/sync/backup-file.service';
-import { SyncClientService } from './services/sync/sync-client.service';
 import { ITerminalSessionBackupService, TerminalSessionBackupService } from './services/terminal-session-backup/terminal-session-backup.service';
 
 export const RPC_CLIENT_PLUGIN_NAME = 'RPC_CLIENT_PLUGIN';
@@ -86,15 +76,12 @@ export class RPCClientPlugin extends Plugin {
   private _registerDependencies() {
     const dependencies: Dependency[] = [
       [IAIAgentMessagingService, { useClass: AIAgentMessagingService }],
-      [IAuthService, { useClass: AuthService }],
       [IChatSessionService, { useClass: ChatSessionClientService }],
       [IProviderConfigService, { useClass: ProviderConfigClientService }],
       [IConfigManagerService, { useClass: ConfigManagerService }],
-      [IDevicePairingService, { useClass: DevicePairingService }],
       [IExtensionManagementService, { useClass: ExtensionManagementService }],
       [IFileTransferService, { useClass: FileTransferService }],
       [IHostManagerService, { useClass: HostManagerService }],
-      [IInviteService, { useClass: InviteService }],
       [IKeychainManagerService, { useClass: KeychainManagerService }],
       [IMcpService, { useClass: McpService }],
       [IMcpRegistryService, { useClass: McpRegistryService }],
@@ -103,14 +90,10 @@ export class RPCClientPlugin extends Plugin {
       [IPortForwardingService, { useClass: PortForwardingClientService }],
       [IProxyService, { useClass: ProxyClientService }],
       [IPTYService, { useClass: PTYService }],
-      [IRemoteSessionService, { useClass: RemoteSessionService }],
       [ISFTPService, { useClass: SFTPClientService }],
-      [ISharedSessionService, { useClass: SharedSessionService }],
       [ISkillService, { useClass: SkillService }],
       [ISnippetService, { useClass: SnippetClientService }],
       [ISSHService, { useClass: SSHService }],
-      [ISyncService, { useClass: SyncClientService }],
-      [IBackupFileService, { useClass: BackupFileService }],
       [ITerminalSessionBackupService, { useClass: TerminalSessionBackupService }],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config.override));

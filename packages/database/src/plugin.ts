@@ -15,7 +15,6 @@
 
 import type { Dependency, Injector } from '@termlnk/core';
 import type { IDatabaseConfig } from './controllers/config.schema';
-import { IAuthKeyValueStorage } from '@termlnk/auth';
 import { IConfigService, ILogService, InjectSelf, merge, mergeOverrideWithDependencies, Plugin, registerDependencies } from '@termlnk/core';
 import { IBackupRepository, IHostSyncRepository, IIdentitySyncRepository, IKnownHostSyncRepository, IMcpServerSyncRepository, IPortForwardingRuleSyncRepository, IProviderSyncRepository, ISkillSyncRepository, ISnippetSyncRepository, ISshKeySyncRepository, ISyncConfigRepository, ISyncCursorRepository, ISyncFieldMetaRepository, ISyncOutboxRepository, ISyncRowMetaRepository } from '@termlnk/sync';
 import { DEFAULT_DB_ADAPTOR } from './config/config';
@@ -24,7 +23,6 @@ import { runEncryptSecretsRuntimeMigration } from './migrations/runtime/encrypt-
 import { runSkillRelativePathRuntimeMigration } from './migrations/runtime/skill-relative-path.runtime';
 import { BackupRepository } from './repositories/backup';
 import { ChatRepository } from './repositories/chat';
-import { CollabInviteTokenRepository } from './repositories/collab-invite-token';
 import { ConfigRepository } from './repositories/config';
 import { HostRepository } from './repositories/host';
 import { IdentityRepository } from './repositories/identity';
@@ -41,7 +39,6 @@ import { SyncFieldMetaRepository } from './repositories/sync-field-meta';
 import { SyncOutboxRepository } from './repositories/sync-outbox';
 import { SyncRowMetaRepository } from './repositories/sync-row-meta';
 import { TerminalSessionBackupRepository } from './repositories/terminal-session-backup';
-import { ConfigRepoAuthKeyValueStorage } from './services/config-repo-auth-key-value-storage.service';
 import { IDBAdaptorService } from './services/db-adaptor.service';
 import { ISecretCipherService } from './services/secret-cipher.service';
 import { LocalDerivedSecretCipher } from './services/secret-cipher/local-derived.cipher';
@@ -89,11 +86,9 @@ export class DatabasePlugin extends Plugin {
       [IDBAdaptorService, { useClass: dbAdaptor }],
       // apps/desktop/main overrides this with the keystore-backed envelope cipher.
       [ISecretCipherService, { useClass: LocalDerivedSecretCipher }],
-      [IAuthKeyValueStorage, { useClass: ConfigRepoAuthKeyValueStorage }],
       [BackupRepository, { useClass: BackupRepository }],
       [ConfigRepository, { useClass: ConfigRepository }],
       [ChatRepository, { useClass: ChatRepository }],
-      [CollabInviteTokenRepository, { useClass: CollabInviteTokenRepository }],
       [HostRepository, { useClass: HostRepository }],
       [IdentityRepository, { useClass: IdentityRepository }],
       [KnownHostRepository, { useClass: KnownHostRepository }],

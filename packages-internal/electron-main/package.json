@@ -24,7 +24,6 @@
   },
   "peerDependencies": {
     "@termlnk/agent": "workspace:*",
-    "@termlnk/auth": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/electron": "workspace:*",
@@ -38,7 +37,6 @@
   "dependencies": {
     "@janwirth/electron-trpc-link": "11.1.2-bugfix-2",
     "@termlnk/agent": "workspace:*",
-    "@termlnk/auth": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/electron": "workspace:*",

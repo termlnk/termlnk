@@ -51,7 +51,6 @@
     "drizzle:studio": "ELECTRON_RUN_AS_NODE=1 ../../node_modules/.bin/electron ../../node_modules/drizzle-kit/bin.cjs studio --config drizzle.config.ts"
   },
   "peerDependencies": {
-    "@termlnk/auth": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/snippet": "workspace:*",
     "@termlnk/sync": "workspace:*",
@@ -61,7 +60,6 @@
     "rxjs": ">=7.0.0"
   },
   "dependencies": {
-    "@termlnk/auth": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/snippet": "workspace:*",
     "@termlnk/sync": "workspace:*",
