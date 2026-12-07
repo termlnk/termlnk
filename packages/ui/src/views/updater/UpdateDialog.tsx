@@ -72,11 +72,11 @@ export function UpdateDialog() {
     <div className="tm:flex tm:flex-col tm:gap-4 tm:p-4">
       {updateInfo && (
         <div className="tm:flex tm:items-center tm:gap-3 tm:py-1">
-          <span className="tm:font-mono tm:text-base tm:tracking-wider tm:text-grey">
+          <span className="tm:font-mono tm:text-title tm:tracking-wider tm:text-fg-subtle">
             {currentVersion}
           </span>
-          <ArrowRight className="tm:size-4 tm:text-grey" />
-          <span className="tm:font-mono tm:text-base tm:font-semibold tm:tracking-wider tm:text-light-grey">
+          <ArrowRight className="tm:size-4 tm:text-fg-subtle" />
+          <span className="tm:font-mono tm:text-title tm:font-semibold tm:tracking-wider tm:text-fg">
             {updateInfo.version}
           </span>
         </div>
@@ -84,9 +84,9 @@ export function UpdateDialog() {
 
       {updateInfo?.releaseNotes && (
         <div className="tm:flex tm:flex-col tm:gap-1">
-          <div className="tm:text-xs tm:font-medium tm:text-white">{localeService.t('ui.updater.release-notes')}</div>
+          <div className="tm:text-small tm:font-medium tm:text-fg">{localeService.t('ui.updater.release-notes')}</div>
           <div
-            className="tm:max-h-[200px] tm:overflow-y-auto tm:rounded-sm tm:border tm:border-line tm:bg-black tm:p-3"
+            className="tm:max-h-[200px] tm:overflow-y-auto tm:rounded-sm tm:border tm:border-border tm:bg-black tm:p-3"
           >
             <ReleaseNotesMarkdown content={updateInfo.releaseNotes} />
           </div>
@@ -94,7 +94,7 @@ export function UpdateDialog() {
       )}
 
       {!supportsInAppInstall && status === UpdateStatus.AVAILABLE && (
-        <div className="tm:rounded-sm tm:border tm:border-line tm:bg-one-bg2/40 tm:p-3 tm:text-xs tm:text-grey-fg">
+        <div className="tm:rounded-sm tm:border tm:border-border tm:bg-one-bg2/40 tm:p-3 tm:text-small tm:text-fg-subtle">
           {localeService.t('ui.updater.manual-update-hint')}
         </div>
       )}
@@ -107,7 +107,7 @@ export function UpdateDialog() {
               style={{ width: `${Math.min(progress.percent, 100)}%` }}
             />
           </div>
-          <div className="tm:flex tm:justify-between tm:text-xs tm:text-grey-fg">
+          <div className="tm:flex tm:justify-between tm:text-small tm:text-fg-subtle">
             <span>
               {formatBytes(progress.transferred)}
               {' '}
@@ -121,7 +121,7 @@ export function UpdateDialog() {
       )}
 
       {status === UpdateStatus.ERROR && error && (
-        <div className="tm:rounded-sm tm:border tm:border-red/30 tm:bg-red/10 tm:p-3 tm:text-xs tm:text-red">
+        <div className="tm:rounded-sm tm:border tm:border-red/30 tm:bg-red/10 tm:p-3 tm:text-small tm:text-red">
           {error.message}
         </div>
       )}

@@ -50,18 +50,18 @@ export function AccountPanel(props: IAccountPanelProps) {
   return (
     <div className={cn('tm:flex tm:flex-col tm:gap-3')}>
       <div className={cn('tm:flex tm:items-start tm:gap-4')}>
-        <Avatar className={cn('tm:size-12 tm:shrink-0 tm:ring-1 tm:ring-line/70')}>
+        <Avatar className={cn('tm:size-12 tm:shrink-0 tm:ring-1 tm:ring-border/70')}>
           {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={displayName} />}
-          <AvatarFallback className={cn('tm:bg-one-bg2 tm:text-base tm:font-semibold tm:text-light-grey')}>
+          <AvatarFallback className={cn('tm:bg-one-bg2 tm:text-title tm:font-semibold tm:text-fg')}>
             {avatarFallback}
           </AvatarFallback>
         </Avatar>
 
         <div className={cn('tm:flex tm:min-w-0 tm:flex-1 tm:flex-col tm:gap-1')}>
-          <span className={cn('tm:truncate tm:text-base tm:font-semibold tm:text-white')}>
+          <span className={cn('tm:truncate tm:text-title tm:font-semibold tm:text-fg')}>
             {displayName}
           </span>
-          <span className={cn('tm:truncate tm:text-sm tm:text-grey-fg')}>
+          <span className={cn('tm:truncate tm:text-body tm:text-fg-subtle')}>
             {user.email}
           </span>
           <div className={cn('tm:mt-1')}>
@@ -91,7 +91,7 @@ export function AccountPanel(props: IAccountPanelProps) {
                   onClick={onChangePassword}
                   aria-label={localeService.t('auth-ui.change-password.title')}
                   className={cn(`
-                    tm:size-8 tm:text-grey-fg
+                    tm:size-8 tm:text-fg-subtle
                     tm:hover:bg-blue/10 tm:hover:text-blue
                   `)}
                 >
@@ -115,7 +115,7 @@ export function AccountPanel(props: IAccountPanelProps) {
                 disabled={busy}
                 aria-label={localeService.t('auth-ui.account.logout')}
                 className={cn(`
-                  tm:size-8 tm:text-grey-fg
+                  tm:size-8 tm:text-fg-subtle
                   tm:hover:bg-red/10 tm:hover:text-red
                 `)}
               >
@@ -134,7 +134,7 @@ export function AccountPanel(props: IAccountPanelProps) {
       </div>
 
       {joinedAt && (
-        <span className={cn('tm:pl-16 tm:text-xs tm:text-grey-fg')}>
+        <span className={cn('tm:pl-16 tm:text-small tm:text-fg-subtle')}>
           {localeService.t('auth-ui.account.joined-at', joinedAt)}
         </span>
       )}

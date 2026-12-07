@@ -55,7 +55,7 @@ export function BackupCard() {
       {!isUnlocked && (
         <div
           className={cn(`
-            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-yellow/10 tm:px-3 tm:py-2 tm:text-xs tm:text-yellow
+            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-yellow/10 tm:px-3 tm:py-2 tm:text-small tm:text-yellow
           `)}
         >
           <LockIcon className={cn('tm:mt-0.5 tm:size-3.5 tm:shrink-0')} />
@@ -98,7 +98,7 @@ function BackupStatusLine({ status }: { status: BackupActionStatus }) {
   }
   if (status.kind === 'busy') {
     return (
-      <div className={cn('tm:text-xs tm:text-grey-fg')}>
+      <div className={cn('tm:text-small tm:text-fg-subtle')}>
         {localeService.t(
           status.action === 'export'
             ? 'sync-ui.backup.exporting'
@@ -111,14 +111,14 @@ function BackupStatusLine({ status }: { status: BackupActionStatus }) {
     return (
       <div
         className={cn(`
-          tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-green/10 tm:px-3 tm:py-2 tm:text-xs tm:text-green
+          tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-green/10 tm:px-3 tm:py-2 tm:text-small tm:text-green
         `)}
       >
         <CheckCircle2Icon className={cn('tm:mt-0.5 tm:size-3.5 tm:shrink-0')} />
         <div className={cn('tm:flex tm:flex-col tm:gap-0.5')}>
           <span>{localeService.t('sync-ui.backup.export-success')}</span>
-          <span className={cn('tm:break-all tm:text-grey-fg')}>{status.result.filePath}</span>
-          <span className={cn('tm:text-grey-fg')}>{describeCounts(status.result.counts, localeService)}</span>
+          <span className={cn('tm:break-all tm:text-fg-subtle')}>{status.result.filePath}</span>
+          <span className={cn('tm:text-fg-subtle')}>{describeCounts(status.result.counts, localeService)}</span>
         </div>
       </div>
     );
@@ -127,21 +127,21 @@ function BackupStatusLine({ status }: { status: BackupActionStatus }) {
     return (
       <div
         className={cn(`
-          tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-green/10 tm:px-3 tm:py-2 tm:text-xs tm:text-green
+          tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-green/10 tm:px-3 tm:py-2 tm:text-small tm:text-green
         `)}
       >
         <CheckCircle2Icon className={cn('tm:mt-0.5 tm:size-3.5 tm:shrink-0')} />
         <div className={cn('tm:flex tm:flex-col tm:gap-0.5')}>
           <span>{localeService.t('sync-ui.backup.import-success')}</span>
-          <span className={cn('tm:break-all tm:text-grey-fg')}>{status.result.filePath}</span>
-          <span className={cn('tm:text-grey-fg')}>{describeCounts(status.result.counts, localeService)}</span>
+          <span className={cn('tm:break-all tm:text-fg-subtle')}>{status.result.filePath}</span>
+          <span className={cn('tm:text-fg-subtle')}>{describeCounts(status.result.counts, localeService)}</span>
         </div>
       </div>
     );
   }
   return (
     <div
-      className={cn('tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-xs tm:text-red')}
+      className={cn('tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-small tm:text-red')}
     >
       <TriangleAlertIcon className={cn('tm:mt-0.5 tm:size-3.5 tm:shrink-0')} />
       <span>{status.message}</span>

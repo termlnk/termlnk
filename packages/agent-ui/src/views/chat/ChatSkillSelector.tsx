@@ -260,17 +260,17 @@ export function ChatSkillSelector() {
           variant="ghost"
           size="icon-xs"
           className={cn(
-            'tm:relative tm:flex tm:size-7 tm:text-light-grey tm:transition-colors'
+            'tm:relative tm:flex tm:size-7 tm:text-fg-muted tm:transition-colors'
           )}
           title={localeService.t('agent-ui.chat.skills')}
           aria-label={localeService.t('agent-ui.chat.skills')}
         >
-          <Wand2 size={12} />
+          <Wand2 />
           {selectedCount > 0 && (
             <span
               className="
                 tm:absolute tm:-top-1 tm:-right-1.5 tm:flex tm:h-3 tm:min-w-3 tm:items-center tm:justify-center
-                tm:rounded-full tm:bg-blue tm:px-0.5 tm:text-[6px] tm:leading-none tm:font-bold tm:text-[#fff]
+                tm:rounded-full tm:bg-blue tm:px-0.5 tm:text-badge tm:text-on-blue
               "
             >
               {triggerCountLabel}
@@ -282,9 +282,7 @@ export function ChatSkillSelector() {
       <HoverPanelContent
         side="top"
         align="start"
-        className={`
-          tm:min-h-87 tm:w-62 tm:min-w-62 tm:border-line tm:bg-black tm:p-0 tm:shadow-none tm:[box-shadow:none]
-        `}
+        className="tm:min-h-87 tm:w-62 tm:min-w-62 tm:border-border tm:p-0 tm:shadow-md"
       >
         <HoverPanelHeader
           className={`
@@ -294,12 +292,12 @@ export function ChatSkillSelector() {
         >
           <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-1">
             <div
-              className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-light-grey"
+              className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-fg-muted"
             >
               <Wand2 className="tm:size-3" />
             </div>
             <div className="tm:min-w-0">
-              <div className="tm:text-[12px] tm:font-semibold tm:text-white">
+              <div className="tm:text-small tm:font-semibold tm:text-fg">
                 {localeService.t('agent-ui.chat.skills')}
               </div>
             </div>
@@ -310,21 +308,21 @@ export function ChatSkillSelector() {
               variant="ghost"
               size="xs"
               className="
-                tm:h-auto tm:px-0 tm:text-[10px] tm:font-normal tm:text-light-grey
-                tm:hover:bg-transparent tm:hover:text-white
+                tm:h-auto tm:px-0 tm:text-caption tm:font-normal tm:text-fg-muted
+                tm:hover:bg-transparent tm:hover:text-fg
               "
               onClick={handleSelectAll}
               disabled={skills.length === 0 || selectedCount === skills.length}
             >
               {localeService.t('agent-ui.chat.skills-select-all')}
             </Button>
-            <span className="tm:text-[10px] tm:text-line">|</span>
+            <span className="tm:text-caption tm:text-border">|</span>
             <Button
               variant="ghost"
               size="xs"
               className="
-                tm:h-auto tm:px-0 tm:text-[10px] tm:font-normal tm:text-light-grey
-                tm:hover:bg-transparent tm:hover:text-white
+                tm:h-auto tm:px-0 tm:text-caption tm:font-normal tm:text-fg-muted
+                tm:hover:bg-transparent tm:hover:text-fg
               "
               onClick={handleClearAll}
               disabled={skills.length === 0 || selectedCount === 0}
@@ -332,12 +330,12 @@ export function ChatSkillSelector() {
               {localeService.t('agent-ui.chat.skills-clear-all')}
             </Button>
           </div>
-          <div className="tm:col-span-2 tm:text-[9px]/3.5 tm:text-light-grey">
+          <div className="tm:col-span-2 tm:text-caption/3.5 tm:text-fg-muted">
             {localeService.t('agent-ui.chat.skills-hint')}
           </div>
         </HoverPanelHeader>
 
-        <HoverPanelBody className="tm:max-h-88 tm:min-h-55 tm:bg-black">
+        <HoverPanelBody className="tm:max-h-88 tm:min-h-55">
           {skills.length === 0
             ? (
               <div
@@ -346,10 +344,10 @@ export function ChatSkillSelector() {
                   tm:select-none
                 "
               >
-                <div className="tm:text-[0.76rem] tm:font-medium tm:text-white">
+                <div className="tm:text-caption tm:font-medium tm:text-fg">
                   {localeService.t('agent-ui.chat.skills-empty')}
                 </div>
-                <div className="tm:max-w-52 tm:text-[0.62rem]/4 tm:text-light-grey">
+                <div className="tm:max-w-52 tm:text-caption/4 tm:text-fg-muted">
                   {localeService.t('agent-ui.chat.skills-empty-hint')}
                 </div>
               </div>
@@ -358,8 +356,8 @@ export function ChatSkillSelector() {
               <div className="tm:flex tm:flex-col">
                 <div
                   className="
-                    tm:flex tm:items-center tm:gap-1 tm:px-3.5 tm:py-1.5 tm:text-[0.64rem] tm:font-medium
-                    tm:text-light-grey tm:select-none
+                    tm:flex tm:items-center tm:gap-1 tm:px-3.5 tm:py-1.5 tm:text-caption tm:font-medium tm:text-fg-muted
+                    tm:select-none
                   "
                 >
                   <UserRound className="tm:size-3" />
@@ -376,10 +374,10 @@ export function ChatSkillSelector() {
                       className={cn(
                         `
                           tm:flex tm:items-start tm:gap-2 tm:px-3.5 tm:py-1.5 tm:transition-colors
-                          tm:hover:bg-one-bg/60
+                          tm:hover:bg-one-bg2
                         `,
                         {
-                          'tm:border-t tm:border-line': index > 0,
+                          'tm:border-t tm:border-border': index > 0,
                         }
                       )}
                     >
@@ -388,7 +386,7 @@ export function ChatSkillSelector() {
                         checked={isChecked}
                         onCheckedChange={(checked) => handleSkillToggle(skill.id, checked === true)}
                         className={cn(`
-                          tm:mt-0.5 tm:size-3.5 tm:rounded-sm tm:border-one-bg
+                          tm:mt-0.5 tm:size-3.5 tm:rounded-sm tm:border-border
                           tm:[&_svg]:size-2.5
                         `, {
                           'tm:data-[state=checked]:border-blue tm:data-[state=checked]:bg-blue': isChecked,
@@ -397,14 +395,12 @@ export function ChatSkillSelector() {
                       <div className="tm:min-w-0 tm:flex-1">
                         <div className="tm:flex tm:items-center tm:gap-2">
                           <span
-                            className="
-                              tm:min-w-0 tm:flex-1 tm:truncate tm:text-[0.74rem] tm:font-semibold tm:text-white
-                            "
+                            className="tm:min-w-0 tm:flex-1 tm:truncate tm:text-caption tm:font-semibold tm:text-fg"
                           >
                             {skill.name}
                           </span>
                         </div>
-                        <div className="tm:mt-0.5 tm:truncate tm:text-[0.62rem] tm:text-light-grey">
+                        <div className="tm:mt-0.5 tm:truncate tm:text-caption tm:text-fg-muted">
                           {skill.description}
                         </div>
                       </div>
@@ -416,9 +412,9 @@ export function ChatSkillSelector() {
         </HoverPanelBody>
 
         <HoverPanelFooter
-          className="tm:justify-start tm:border-t tm:border-line tm:bg-black tm:px-3.5 tm:py-1.5"
+          className="tm:justify-start tm:border-t tm:border-border tm:px-3.5 tm:py-1.5"
         >
-          <div className="tm:flex tm:items-center tm:gap-1.5 tm:text-[0.6rem] tm:text-light-grey">
+          <div className="tm:flex tm:items-center tm:gap-1.5 tm:text-caption tm:text-fg-muted">
             {isSaving && <Loader2 className="tm:size-2.5 tm:animate-spin" />}
             <span>
               {isSaving

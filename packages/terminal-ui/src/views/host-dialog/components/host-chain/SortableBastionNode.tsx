@@ -55,8 +55,8 @@ export function SortableBastionNode(props: ISortableBastionNodeProps) {
         className={cn(
           `
             tm:group
-            tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-line tm:bg-one-bg tm:px-2 tm:py-1.5
-            tm:text-xs tm:transition-colors
+            tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:px-2 tm:py-1.5
+            tm:text-small tm:transition-colors
             tm:hover:bg-one-bg2
           `,
           {
@@ -71,7 +71,7 @@ export function SortableBastionNode(props: ISortableBastionNodeProps) {
           aria-label={localeService.t('terminal-ui.host-dialog.hostChain.dragHandle')}
           className={cn(
             `
-              tm:flex tm:size-5 tm:flex-none tm:items-center tm:justify-center tm:rounded-sm tm:text-white
+              tm:flex tm:size-5 tm:flex-none tm:items-center tm:justify-center tm:rounded-sm tm:text-fg
               tm:hover:bg-one-bg
             `,
             {
@@ -85,14 +85,14 @@ export function SortableBastionNode(props: ISortableBastionNodeProps) {
 
         <div className="tm:min-w-0 tm:flex-1 tm:truncate">
           <span
-            className={cn('tm:font-medium tm:text-white', {
+            className={cn('tm:font-medium tm:text-fg', {
               'tm:text-red': missing,
             })}
           >
             {displayLabel}
           </span>
           <span
-            className={cn('tm:ml-2 tm:text-grey-fg2', {
+            className={cn('tm:ml-2 tm:text-fg-muted', {
               'tm:text-red/80': missing,
             })}
           >
@@ -106,7 +106,7 @@ export function SortableBastionNode(props: ISortableBastionNodeProps) {
           variant="ghost"
           aria-label={localeService.t('terminal-ui.host-dialog.hostChain.removeBastion')}
           className={`
-            tm:size-6 tm:text-white
+            tm:size-6 tm:text-fg
             tm:hover:bg-transparent tm:hover:text-red
           `}
           onClick={onRemove}

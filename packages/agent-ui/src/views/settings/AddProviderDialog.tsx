@@ -20,7 +20,7 @@ import { IProviderConfigService } from '@termlnk/rpc-client';
 import { Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
-const labelCls = 'tm:text-xs tm:font-medium tm:text-white';
+const labelCls = 'tm:text-small tm:font-medium tm:text-fg';
 
 export function AddProviderDialog() {
   const localeService = useDependency(LocaleService);
@@ -66,8 +66,8 @@ export function AddProviderDialog() {
           variant="ghost"
           size="sm"
           className="
-            tm:w-full tm:gap-1.5 tm:text-xs tm:text-white/70
-            tm:hover:text-white
+            tm:w-full tm:gap-1.5 tm:text-small tm:text-fg-muted
+            tm:hover:text-fg
           "
         >
           <Plus size={13} />
@@ -83,7 +83,7 @@ export function AddProviderDialog() {
           <div>
             <label className={labelCls}>Name *</label>
             <Input
-              className="tm:mt-1.5 tm:h-8 tm:text-xs"
+              className="tm:mt-1.5 tm:h-8 tm:text-small"
               placeholder="My Provider"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -93,7 +93,7 @@ export function AddProviderDialog() {
           <div>
             <label className={labelCls}>Base URL *</label>
             <Input
-              className="tm:mt-1.5 tm:h-8 tm:text-xs"
+              className="tm:mt-1.5 tm:h-8 tm:text-small"
               placeholder="http://localhost:11434/v1"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
@@ -104,7 +104,7 @@ export function AddProviderDialog() {
             <label className={labelCls}>API Type</label>
             <div className="tm:mt-1.5">
               <Select value={apiType} onValueChange={setApiType}>
-                <SelectTrigger size="sm" className="tm:w-full tm:text-xs">
+                <SelectTrigger size="sm" className="tm:w-full tm:text-small">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -121,7 +121,7 @@ export function AddProviderDialog() {
           <div>
             <label className={labelCls}>API Key (Optional)</label>
             <Input
-              className="tm:mt-1.5 tm:h-8 tm:text-xs"
+              className="tm:mt-1.5 tm:h-8 tm:text-small"
               type="password"
               placeholder="sk-..."
               value={apiKey}

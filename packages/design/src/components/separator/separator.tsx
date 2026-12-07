@@ -30,7 +30,7 @@ function Separator({
       orientation={orientation}
       className={cn(
         `
-          tm:shrink-0 tm:bg-line
+          tm:shrink-0 tm:bg-border
           tm:data-[orientation=horizontal]:h-px tm:data-[orientation=horizontal]:w-full
           tm:data-[orientation=vertical]:h-full tm:data-[orientation=vertical]:w-px
         `,

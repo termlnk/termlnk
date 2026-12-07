@@ -69,7 +69,7 @@ const baseSteps: ReadonlyArray<IStepDef> = [
 const chainStep: IStepDef = { id: 'chain', icon: Network };
 
 const outlineBtnClass = `
-  tm:border-one-bg tm:text-light-grey tm:shadow-none
+  tm:border-border tm:text-fg-muted tm:shadow-none
   tm:hover:border-blue tm:hover:text-blue
 `;
 
@@ -139,7 +139,7 @@ function getStepStateClass(hasError: boolean, isErrorStep: boolean, isActive: bo
   if (isDone || isActive) {
     return 'tm:border-blue tm:bg-blue/20 tm:text-blue';
   }
-  return 'tm:border-one-bg3 tm:bg-one-bg2 tm:text-grey-fg';
+  return 'tm:border-border tm:bg-one-bg2 tm:text-fg-subtle';
 }
 
 function getStepIcon(Icon: typeof PlugZap, hasError: boolean, isErrorStep: boolean, isActive: boolean, isDone: boolean) {
@@ -232,9 +232,9 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
 
   return (
     <Card className="tm:w-full tm:max-w-180">
-      <CardHeader className="tm:border-b tm:border-b-line tm:pb-2">
+      <CardHeader className="tm:border-b tm:border-b-border tm:pb-2">
         <CardTitle>{hostName}</CardTitle>
-        <CardDescription className="tm:text-[12px]">
+        <CardDescription className="tm:text-small">
           SSH
           {' '}
           {hostAddress || '--'}
@@ -313,7 +313,7 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
         >
           {steps.map((step, index) => (
             <Fragment key={`${step.id}-label`}>
-              <span className="tm:text-[12px] tm:text-light-grey">
+              <span className="tm:text-small tm:text-fg-muted">
                 {localeService.t(`terminal-ui.connection.step.${step.id}`)}
               </span>
               {index < segmentCount && <span />}
@@ -324,10 +324,10 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
         {effectiveStatusText && mode !== 'progress' && mode !== 'error' && (
           <div
             className={cn(
-              'tm:mt-3 tm:text-[12px] tm:leading-[1.4]',
+              'tm:mt-3 tm:text-small tm:leading-[1.4]',
               {
                 'tm:text-red': hasError,
-                'tm:text-white': !hasError,
+                'tm:text-fg': !hasError,
               }
             )}
           >
@@ -337,15 +337,15 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
 
         {mode === 'password' && (
           <div className="tm:mt-4 tm:space-y-3">
-            <div className="tm:text-[14px] tm:font-medium tm:text-light-grey">
+            <div className="tm:text-body tm:font-medium tm:text-fg-muted">
               {localeService.t('terminal-ui.connection.password.title')}
               {viaHopLabel && (
-                <span className="tm:ml-2 tm:text-[12px] tm:font-normal tm:text-blue">
+                <span className="tm:ml-2 tm:text-small tm:font-normal tm:text-blue">
                   {localeService.t('terminal-ui.connection.password.viaHop', viaHopLabel)}
                 </span>
               )}
             </div>
-            <InputGroup className="tm:h-10 tm:rounded-lg tm:border-line tm:bg-one-bg3">
+            <InputGroup className="tm:h-10 tm:rounded-lg tm:border-border tm:bg-black">
               <InputGroupAddon>
                 <KeyRound size={16} strokeWidth={1.6} />
               </InputGroupAddon>
@@ -364,7 +364,7 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
               </InputGroupButton>
             </InputGroup>
             <div className="tm:flex tm:items-center tm:justify-between">
-              <label className="tm:flex tm:items-center tm:gap-2 tm:text-[12px] tm:text-grey-fg2">
+              <label className="tm:flex tm:items-center tm:gap-2 tm:text-small tm:text-fg-muted">
                 <Switch
                   checked={savePassword}
                   onCheckedChange={setSavePassword}
@@ -386,14 +386,14 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
         {mode === 'fingerprint' && (
           <div className="tm:mt-4 tm:space-y-3">
             <div className="tm:rounded-xl tm:border tm:border-red/40 tm:bg-red/10 tm:p-4">
-              <div className="tm:text-[14px] tm:font-semibold tm:text-red">
+              <div className="tm:text-body tm:font-semibold tm:text-red">
                 {fingerprint?.title}
               </div>
-              <div className="tm:mt-1 tm:text-[12px] tm:text-light-grey">
+              <div className="tm:mt-1 tm:text-small tm:text-fg-muted">
                 {fingerprint?.subtitle}
               </div>
               {fingerprint?.value && (
-                <div className="tm:mt-3 tm:text-[12px] tm:text-light-grey">
+                <div className="tm:mt-3 tm:text-small tm:text-fg-muted">
                   {fingerprint?.label}
                   {' '}
                   {fingerprint.value}
@@ -431,15 +431,15 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
         {(mode === 'progress' || mode === 'error') && (
           <div
             className="
-              tm:mt-4 tm:flex tm:items-center tm:justify-between tm:gap-3 tm:border-t tm:border-line/70 tm:pt-4
+              tm:mt-4 tm:flex tm:items-center tm:justify-between tm:gap-3 tm:border-t tm:border-border/70 tm:pt-4
             "
           >
             <div
               className={cn(
-                'tm:flex tm:items-center tm:gap-2 tm:text-[12px]',
+                'tm:flex tm:items-center tm:gap-2 tm:text-small',
                 {
                   'tm:text-red': hasError,
-                  'tm:text-light-grey': !hasError,
+                  'tm:text-fg-muted': !hasError,
                 }
               )}
             >

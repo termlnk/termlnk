@@ -43,23 +43,23 @@ export function ExtensionMarketplaceCard({ item, installed, installing, error, o
   return (
     <section
       className={cn(`
-        tm:rounded-2xl tm:border tm:border-line tm:bg-one-bg/65 tm:p-3 tm:transition-all
+        tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/65 tm:p-3 tm:transition-all
         tm:hover:border-blue/30 tm:hover:bg-one-bg/80
       `)}
     >
       <div className="tm:flex tm:items-start tm:justify-between tm:gap-3">
         <div className="tm:min-w-0 tm:flex-1">
           <div className="tm:flex tm:flex-wrap tm:items-center tm:gap-1.5">
-            <span className="tm:truncate tm:text-sm tm:font-semibold tm:text-white">
+            <span className="tm:truncate tm:text-body tm:font-semibold tm:text-fg">
               {item.displayName}
             </span>
-            <span className="tm:shrink-0 tm:text-[10px] tm:text-grey">
+            <span className="tm:shrink-0 tm:text-caption tm:text-fg-subtle">
               v
               {item.latestVersion}
             </span>
             <Badge
               variant="secondary"
-              className="tm:gap-1 tm:border-blue/25 tm:bg-blue/10 tm:text-[10px] tm:text-blue"
+              className="tm:gap-1 tm:border-blue/25 tm:bg-blue/10 tm:text-caption tm:text-blue"
             >
               <BadgeCheck className="tm:size-2" />
               {item.publisher.name}
@@ -67,17 +67,17 @@ export function ExtensionMarketplaceCard({ item, installed, installing, error, o
           </div>
 
           {item.description && (
-            <p className="tm:mt-0.5 tm:line-clamp-2 tm:text-[11px]/relaxed tm:text-light-grey">
+            <p className="tm:mt-0.5 tm:line-clamp-2 tm:text-caption/relaxed tm:text-fg-muted">
               {item.description}
             </p>
           )}
 
-          <div className="tm:mt-2 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:text-white">
+          <div className="tm:mt-2 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:text-fg">
             {item.categories?.slice(0, 2).map((cat) => (
               <Badge
                 key={cat}
                 variant="secondary"
-                className="tm:bg-blue/8 tm:px-1.5 tm:py-0.5 tm:text-[9px] tm:text-blue"
+                className="tm:bg-blue/8 tm:px-1.5 tm:py-0.5 tm:text-caption tm:text-blue"
               >
                 {cat}
               </Badge>
@@ -86,18 +86,18 @@ export function ExtensionMarketplaceCard({ item, installed, installing, error, o
               <Badge
                 key={tag}
                 variant="secondary"
-                className="tm:bg-one-bg2 tm:px-1.5 tm:py-0.5 tm:text-[9px]"
+                className="tm:bg-one-bg2 tm:px-1.5 tm:py-0.5 tm:text-caption"
               >
                 {tag}
               </Badge>
             ))}
             {installsLabel && (
-              <span className="tm:text-[10px] tm:text-grey-fg">{installsLabel}</span>
+              <span className="tm:text-caption tm:text-fg-subtle">{installsLabel}</span>
             )}
           </div>
 
           {error && (
-            <div className="tm:mt-2 tm:flex tm:items-center tm:gap-1 tm:text-[10px] tm:text-red">
+            <div className="tm:mt-2 tm:flex tm:items-center tm:gap-1 tm:text-caption tm:text-red">
               <TriangleAlert className="tm:size-3" />
               <span className="tm:truncate">{error}</span>
             </div>

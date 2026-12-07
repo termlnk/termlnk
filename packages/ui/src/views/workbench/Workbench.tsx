@@ -114,7 +114,7 @@ export function DesktopWorkbenchContent(props: ITermlnkWorkbenchProps) {
         >
           {header && (
             <div
-              className="tm:relative tm:flex tm:min-h-0 tm:flex-col tm:text-white"
+              className="tm:relative tm:flex tm:min-h-0 tm:flex-col tm:text-fg"
             >
               <ComponentContainer key="header" components={headerComponents} />
             </div>

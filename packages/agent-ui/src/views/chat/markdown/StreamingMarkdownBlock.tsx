@@ -30,7 +30,7 @@ const MERMAID_FENCE_RE = /^\s*```mermaid\b/;
 // fall back to plain code while the block is still streaming.
 function PlainPre({ children, ...rest }: React.HTMLAttributes<HTMLPreElement>) {
   return (
-    <pre {...rest} className="tm:my-2 tm:overflow-x-auto tm:rounded-md tm:bg-darker-black tm:p-3 tm:text-xs">
+    <pre {...rest} className="tm:my-2 tm:overflow-x-auto tm:rounded-md tm:bg-darker-black tm:p-3 tm:text-small">
       {children}
     </pre>
   );

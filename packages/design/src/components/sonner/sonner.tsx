@@ -35,8 +35,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={{
         '--normal-bg': 'var(--tm-one-bg)',
-        '--normal-text': 'var(--tm-light-grey)',
-        '--normal-border': 'var(--tm-line)',
+        '--normal-text': 'var(--tm-fg)',
+        '--normal-border': 'var(--tm-border)',
         '--border-radius': 'var(--radius)',
       } as CSSProperties}
       {...props}

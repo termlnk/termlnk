@@ -25,10 +25,10 @@ export function BrandHeader(props: IBrandHeaderProps) {
     <div className={cn('tm:flex tm:flex-col tm:items-center tm:gap-3 tm:py-1 tm:text-center')}>
       <LogoIcon className={cn('tm:size-11')} />
       <div className={cn('tm:flex tm:flex-col tm:gap-1.5')}>
-        <h2 className={cn('tm:text-lg tm:font-semibold tm:text-white')}>
+        <h2 className={cn('tm:text-title tm:font-semibold tm:text-fg')}>
           {props.title}
         </h2>
-        <p className={cn('tm:text-sm tm:text-grey-fg')}>
+        <p className={cn('tm:text-body tm:text-fg-subtle')}>
           {props.subtitle}
         </p>
       </div>

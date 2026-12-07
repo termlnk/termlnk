@@ -19,7 +19,7 @@ import { IProviderConfigService } from '@termlnk/rpc-client';
 import { Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
-const labelCls = 'tm:text-xs tm:font-medium tm:text-white';
+const labelCls = 'tm:text-small tm:font-medium tm:text-fg';
 
 interface IAddCustomModelDialogProps {
   providerId: string;
@@ -69,8 +69,8 @@ export function AddCustomModelDialog({ providerId }: IAddCustomModelDialogProps)
           variant="ghost"
           size="xs"
           className="
-            tm:h-6 tm:gap-1 tm:text-[11px] tm:text-white
-            tm:hover:text-white
+            tm:h-6 tm:gap-1 tm:text-caption tm:text-fg
+            tm:hover:text-fg
           "
         >
           <Plus size={11} />
@@ -86,7 +86,7 @@ export function AddCustomModelDialog({ providerId }: IAddCustomModelDialogProps)
           <div>
             <label className={labelCls}>Model ID *</label>
             <Input
-              className="tm:mt-1.5 tm:h-8 tm:text-xs"
+              className="tm:mt-1.5 tm:h-8 tm:text-small"
               placeholder="mistral:latest"
               value={modelId}
               onChange={(e) => setModelId(e.target.value)}
@@ -96,7 +96,7 @@ export function AddCustomModelDialog({ providerId }: IAddCustomModelDialogProps)
           <div>
             <label className={labelCls}>Name (Optional)</label>
             <Input
-              className="tm:mt-1.5 tm:h-8 tm:text-xs"
+              className="tm:mt-1.5 tm:h-8 tm:text-small"
               placeholder={modelId || 'Display name'}
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -107,7 +107,7 @@ export function AddCustomModelDialog({ providerId }: IAddCustomModelDialogProps)
             <div>
               <label className={labelCls}>Context Window</label>
               <Input
-                className="tm:mt-1.5 tm:h-8 tm:text-xs"
+                className="tm:mt-1.5 tm:h-8 tm:text-small"
                 type="number"
                 value={contextWindow}
                 onChange={(e) => setContextWindow(e.target.value)}
@@ -116,7 +116,7 @@ export function AddCustomModelDialog({ providerId }: IAddCustomModelDialogProps)
             <div>
               <label className={labelCls}>Max Tokens</label>
               <Input
-                className="tm:mt-1.5 tm:h-8 tm:text-xs"
+                className="tm:mt-1.5 tm:h-8 tm:text-small"
                 type="number"
                 value={maxTokens}
                 onChange={(e) => setMaxTokens(e.target.value)}

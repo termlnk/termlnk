@@ -200,7 +200,7 @@ export function KeyDialog() {
             <FieldLabel>{t('terminal-ui.keychain.field.privateKey')}</FieldLabel>
             <FieldContent>
               <Textarea
-                className="tm:min-h-28 tm:font-mono tm:text-[12px]"
+                className="tm:min-h-28 tm:font-mono tm:text-small"
                 value={privateKey}
                 onChange={(e) => setPrivateKey(e.target.value)}
               />
@@ -210,7 +210,7 @@ export function KeyDialog() {
             <FieldLabel>{t('terminal-ui.keychain.field.publicKey')}</FieldLabel>
             <FieldContent>
               <Textarea
-                className="tm:min-h-28 tm:font-mono tm:text-[12px]"
+                className="tm:min-h-28 tm:font-mono tm:text-small"
                 value={publicKey}
                 onChange={(e) => setPublicKey(e.target.value)}
               />
@@ -255,7 +255,7 @@ export function KeyDialog() {
           <FieldLabel>{t('terminal-ui.keychain.field.privateKey')}</FieldLabel>
           <FieldContent>
             <Textarea
-              className="tm:min-h-28 tm:font-mono tm:text-[12px]"
+              className="tm:min-h-28 tm:font-mono tm:text-small"
               value={privateKey}
               onChange={(e) => setPrivateKey(e.target.value)}
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
@@ -299,13 +299,13 @@ export function KeyDialog() {
                 value={rounds}
                 onChange={(e) => setRounds(e.target.value)}
               />
-              <p className="tm:mt-1 tm:text-[11px] tm:text-grey-fg">{t('terminal-ui.keychain.field.roundsHelp')}</p>
+              <p className="tm:mt-1 tm:text-caption tm:text-fg-subtle">{t('terminal-ui.keychain.field.roundsHelp')}</p>
             </FieldContent>
           </Field>
         </>
       )}
 
-      <label className="tm:flex tm:items-center tm:gap-2 tm:text-[12px] tm:text-grey-fg2">
+      <label className="tm:flex tm:items-center tm:gap-2 tm:text-small tm:text-fg-muted">
         <Switch checked={savePassphrase} onCheckedChange={setSavePassphrase} />
         {t('terminal-ui.keychain.field.savePassphrase')}
       </label>
@@ -314,7 +314,7 @@ export function KeyDialog() {
         <FieldLabel>{t('terminal-ui.keychain.field.certificate')}</FieldLabel>
         <FieldContent>
           <Textarea
-            className="tm:font-mono tm:text-[12px]"
+            className="tm:font-mono tm:text-small"
             value={certificate}
             onChange={(e) => setCertificate(e.target.value)}
             placeholder="ssh-ed25519-cert-v01@openssh.com ..."
@@ -322,7 +322,7 @@ export function KeyDialog() {
         </FieldContent>
       </Field>
 
-      {error && <div className="tm:text-[12px] tm:text-red">{error}</div>}
+      {error && <div className="tm:text-small tm:text-red">{error}</div>}
 
       <div className="tm:flex tm:justify-end tm:gap-2 tm:pt-1">
         <Button variant="outline" size="sm" onClick={handleClose}>{t('terminal-ui.keychain.action.cancel')}</Button>
@@ -347,7 +347,7 @@ function SegmentedToggle({ value, options, onValueChange }: ISegmentedToggleProp
       value={value}
       spacing={2}
       onValueChange={(next) => next && onValueChange(next)}
-      className="tm:w-full tm:border tm:border-line tm:bg-one-bg3 tm:p-0.5"
+      className="tm:w-full tm:border tm:border-border tm:bg-one-bg tm:p-0.5"
     >
       {options.map((option) => (
         <ToggleGroupItem
@@ -355,9 +355,9 @@ function SegmentedToggle({ value, options, onValueChange }: ISegmentedToggleProp
           value={option.value}
           size="sm"
           className={`
-            tm:h-8 tm:flex-1 tm:rounded-md tm:text-[12px] tm:text-grey-fg2
-            tm:hover:bg-one-bg2 tm:hover:text-light-grey
-            tm:data-[state=on]:bg-blue tm:data-[state=on]:text-white
+            tm:h-8 tm:flex-1 tm:rounded-md tm:text-small tm:text-fg-muted
+            tm:hover:bg-one-bg2 tm:hover:text-fg-muted
+            tm:data-[state=on]:bg-blue tm:data-[state=on]:text-on-blue
           `}
         >
           {option.label}

@@ -67,22 +67,22 @@ export function PermissionsDialog({ filename, currentMode, onSubmit, onCancel }:
   const octalValue = computeMode().toString(8).padStart(3, '0');
 
   return (
-    <div className="tm:fixed tm:inset-0 tm:z-50 tm:flex tm:items-center tm:justify-center tm:bg-black/50">
-      <div className="tm:w-80 tm:rounded-lg tm:border tm:border-line tm:bg-one-bg tm:p-4">
-        <div className="tm:mb-1 tm:text-[14px] tm:font-medium tm:text-light-grey">Permissions</div>
-        <div className="tm:mb-3 tm:truncate tm:text-[12px] tm:text-grey-fg2">{filename}</div>
+    <div className="tm:fixed tm:inset-0 tm:z-50 tm:flex tm:items-center tm:justify-center tm:bg-scrim">
+      <div className="tm:w-80 tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:p-4">
+        <div className="tm:mb-1 tm:text-body tm:font-medium tm:text-fg-muted">Permissions</div>
+        <div className="tm:mb-3 tm:truncate tm:text-small tm:text-fg-muted">{filename}</div>
 
         <div className="tm:mb-3 tm:space-y-2">
           {groups.map((group, gi) => (
             <div key={group} className="tm:flex tm:items-center tm:gap-3">
-              <span className="tm:w-14 tm:text-[12px] tm:text-grey-fg2">{group}</span>
+              <span className="tm:w-14 tm:text-small tm:text-fg-muted">{group}</span>
               {permLabels.map((label, pi) => (
-                <label key={label} className="tm:flex tm:items-center tm:gap-1 tm:text-[11px] tm:text-grey-fg2">
+                <label key={label} className="tm:flex tm:items-center tm:gap-1 tm:text-caption tm:text-fg-muted">
                   <input
                     type="checkbox"
                     checked={perms[gi][pi]}
                     onChange={() => handleToggle(gi, pi)}
-                    className="tm:rounded-sm tm:border-line"
+                    className="tm:rounded-sm tm:border-border"
                   />
                   {label[0]}
                 </label>
@@ -91,10 +91,10 @@ export function PermissionsDialog({ filename, currentMode, onSubmit, onCancel }:
           ))}
         </div>
 
-        <div className="tm:mb-3 tm:text-[12px] tm:text-grey-fg">
+        <div className="tm:mb-3 tm:text-small tm:text-fg-subtle">
           Octal:
           {' '}
-          <span className="tm:font-mono tm:text-light-grey">{octalValue}</span>
+          <span className="tm:font-mono tm:text-fg-muted">{octalValue}</span>
         </div>
 
         <div className="tm:flex tm:justify-end tm:gap-2">

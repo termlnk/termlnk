@@ -202,7 +202,7 @@ function SectionHeader({
   const Icon = icon;
 
   return (
-    <div className={cn('tm:mb-4 tm:flex tm:items-center tm:gap-2 tm:text-sm tm:font-semibold tm:text-white')}>
+    <div className={cn('tm:mb-4 tm:flex tm:items-center tm:gap-2 tm:text-body tm:font-semibold tm:text-fg')}>
       <Icon className={cn('tm:size-4 tm:text-blue')} />
       <span>{title}</span>
     </div>
@@ -363,10 +363,10 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader className="tm:gap-1">
-          <DialogTitle className="tm:text-base">
+          <DialogTitle className="tm:text-title">
             {dialogTitle}
           </DialogTitle>
-          <DialogDescription className="tm:text-xs/relaxed tm:text-light-grey">
+          <DialogDescription className="tm:text-small/relaxed tm:text-fg-muted">
             {dialogDescription}
           </DialogDescription>
         </DialogHeader>
@@ -374,13 +374,13 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
         <FieldGroup className="tm:gap-5">
           <FieldGroup className="tm:gap-2">
             <Field>
-              <FieldLabel htmlFor="mcp-client-name" className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+              <FieldLabel htmlFor="mcp-client-name" className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                 {localeService.t('settings-ui.mcp-client.name')}
               </FieldLabel>
               <FieldContent>
                 <Input
                   id="mcp-client-name"
-                  className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                  className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                   value={form.name}
                   onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
                   placeholder={localeService.t('settings-ui.mcp-client.placeholder-name')}
@@ -389,12 +389,12 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
             </Field>
 
             <Field>
-              <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+              <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                 {localeService.t('settings-ui.mcp-client.description')}
               </FieldLabel>
               <FieldContent>
                 <Input
-                  className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                  className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                   value={form.description}
                   onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
                   placeholder={localeService.t('settings-ui.mcp-client.placeholder-description')}
@@ -405,7 +405,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
 
           {isMarketplaceMode
             ? (
-              <div className={cn('tm:rounded-2xl tm:border tm:border-line/70 tm:bg-black/10 tm:p-4')}>
+              <div className={cn('tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-4')}>
                 <SectionHeader
                   icon={selectedInstallOption?.transport === 'http' ? Globe : TerminalSquare}
                   title={localeService.t('settings-ui.mcp-client.installation-method')}
@@ -414,7 +414,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                 <FieldGroup className="tm:gap-4">
                   {registryItem.installOptions.length > 1 && (
                     <Field>
-                      <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                      <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                         {localeService.t('settings-ui.mcp-client.installation-method')}
                       </FieldLabel>
                       <FieldContent>
@@ -431,7 +431,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                             }));
                           }}
                         >
-                          <SelectTrigger className="tm:h-9 tm:border-line/70 tm:bg-one-bg/65 tm:px-3 tm:text-xs">
+                          <SelectTrigger className="tm:h-9 tm:border-border/70 tm:bg-one-bg/65 tm:px-3 tm:text-small">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -443,7 +443,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                           </SelectContent>
                         </Select>
                         {selectedInstallOption?.description && (
-                          <FieldDescription className="tm:text-xs">
+                          <FieldDescription className="tm:text-small">
                             {selectedInstallOption.description}
                           </FieldDescription>
                         )}
@@ -453,13 +453,13 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
 
                   {!!selectedInstallOption?.prerequisites.length && (
                     <Field>
-                      <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                      <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                         {localeService.t('settings-ui.mcp-client.prerequisites')}
                       </FieldLabel>
                       <FieldContent>
                         <div className="tm:flex tm:flex-wrap tm:gap-1.5">
                           {selectedInstallOption.prerequisites.map((item) => (
-                            <Badge key={item} variant="secondary" className="tm:bg-one-bg2 tm:text-[10px]">
+                            <Badge key={item} variant="secondary" className="tm:bg-one-bg2 tm:text-caption">
                               {item}
                             </Badge>
                           ))}
@@ -470,26 +470,26 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
 
                   {registryRequiredInputs.length > 0 && (
                     <div className="tm:flex tm:flex-col tm:gap-3">
-                      <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                      <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                         {localeService.t('settings-ui.mcp-client.required-parameters')}
                       </FieldLabel>
                       {registryRequiredInputs.map((input) => (
                         <Field key={input.key}>
-                          <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                          <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                             {input.name}
                             {' '}
                             *
                           </FieldLabel>
                           <FieldContent>
                             <Input
-                              className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                              className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                               type={input.secret ? 'password' : 'text'}
                               value={parameterValues[input.key] ?? ''}
                               onChange={(event) => setParameterValues((prev) => ({ ...prev, [input.key]: event.target.value }))}
                               placeholder={input.placeholder}
                             />
                             {input.description && (
-                              <FieldDescription className="tm:text-xs">
+                              <FieldDescription className="tm:text-small">
                                 {input.description}
                               </FieldDescription>
                             )}
@@ -501,24 +501,24 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
 
                   {registryOptionalInputs.length > 0 && (
                     <div className="tm:flex tm:flex-col tm:gap-3">
-                      <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                      <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                         {localeService.t('settings-ui.mcp-client.optional-parameters')}
                       </FieldLabel>
                       {registryOptionalInputs.map((input) => (
                         <Field key={input.key}>
-                          <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                          <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                             {input.name}
                           </FieldLabel>
                           <FieldContent>
                             <Input
-                              className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                              className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                               type={input.secret ? 'password' : 'text'}
                               value={parameterValues[input.key] ?? ''}
                               onChange={(event) => setParameterValues((prev) => ({ ...prev, [input.key]: event.target.value }))}
                               placeholder={input.placeholder}
                             />
                             {input.description && (
-                              <FieldDescription className="tm:text-xs">
+                              <FieldDescription className="tm:text-small">
                                 {input.description}
                               </FieldDescription>
                             )}
@@ -529,21 +529,21 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                   )}
 
                   {generatedRegistryConfig && (
-                    <div className="tm:rounded-xl tm:border tm:border-line/70 tm:bg-one-bg/55 tm:p-3">
-                      <p className="tm:text-xs tm:font-medium tm:text-white">
+                    <div className="tm:rounded-xl tm:border tm:border-border/70 tm:bg-one-bg/55 tm:p-3">
+                      <p className="tm:text-small tm:font-medium tm:text-fg">
                         {localeService.t('settings-ui.mcp-client.generated-config')}
                       </p>
                       {generatedRegistryConfig.type === 'stdio'
                         ? (
-                          <div className="tm:mt-2 tm:flex tm:flex-col tm:gap-2 tm:text-[11px] tm:text-light-grey">
+                          <div className="tm:mt-2 tm:flex tm:flex-col tm:gap-2 tm:text-caption tm:text-fg-muted">
                             <p>
-                              <span className="tm:text-white">{localeService.t('settings-ui.mcp-client.command')}</span>
+                              <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.command')}</span>
                               {': '}
                               {generatedRegistryConfig.command}
                             </p>
                             {!!generatedRegistryConfig.args?.length && (
                               <p>
-                                <span className="tm:text-white">{localeService.t('settings-ui.mcp-client.arguments')}</span>
+                                <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.arguments')}</span>
                                 {': '}
                                 {generatedRegistryConfig.args.join(' ')}
                               </p>
@@ -551,8 +551,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                             {!!generatedRegistryConfig.env && (
                               <pre
                                 className="
-                                  tm:overflow-x-auto tm:rounded-lg tm:bg-black/20 tm:p-2 tm:text-[10px]
-                                  tm:text-light-grey
+                                  tm:overflow-x-auto tm:rounded-lg tm:bg-black tm:p-2 tm:text-caption tm:text-fg-muted
                                 "
                               >
                                 {stringifyKeyValueLines(generatedRegistryConfig.env)}
@@ -561,22 +560,21 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                           </div>
                         )
                         : (
-                          <div className="tm:mt-2 tm:flex tm:flex-col tm:gap-2 tm:text-[11px] tm:text-light-grey">
+                          <div className="tm:mt-2 tm:flex tm:flex-col tm:gap-2 tm:text-caption tm:text-fg-muted">
                             <p>
-                              <span className="tm:text-white">{localeService.t('settings-ui.mcp-client.url')}</span>
+                              <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.url')}</span>
                               {': '}
                               {generatedRegistryConfig.url}
                             </p>
                             <p>
-                              <span className="tm:text-white">{localeService.t('settings-ui.mcp-client.protocol')}</span>
+                              <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.protocol')}</span>
                               {': '}
                               {generatedRegistryConfig.protocol}
                             </p>
                             {!!generatedRegistryConfig.headers && (
                               <pre
                                 className="
-                                  tm:overflow-x-auto tm:rounded-lg tm:bg-black/20 tm:p-2 tm:text-[10px]
-                                  tm:text-light-grey
+                                  tm:overflow-x-auto tm:rounded-lg tm:bg-black tm:p-2 tm:text-caption tm:text-fg-muted
                                 "
                               >
                                 {stringifyKeyValueLines(generatedRegistryConfig.headers)}
@@ -596,13 +594,13 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                 className={cn('tm:gap-2')}
               >
                 <Field>
-                  <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                  <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                     {localeService.t('settings-ui.mcp-client.transport')}
                   </FieldLabel>
                   <FieldContent>
                     <TabsList
                       className={cn(`
-                        tm:grid tm:h-auto tm:w-full tm:rounded-2xl tm:border tm:border-line tm:bg-one-bg tm:p-1
+                        tm:grid tm:h-auto tm:w-full tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-1
                       `, {
                         'tm:grid-cols-2': showStdioOption && showHttpOption,
                         'tm:grid-cols-1': showStdioOption !== showHttpOption,
@@ -613,7 +611,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                           value="stdio"
                           className={cn(`
                             tm:justify-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent tm:px-1
-                            tm:text-[12px] tm:font-semibold tm:text-white
+                            tm:text-small tm:font-semibold tm:text-fg
                             tm:data-[state=active]:border-blue/35 tm:data-[state=active]:bg-blue/15
                             tm:data-[state=active]:shadow-none
                           `)}
@@ -628,7 +626,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                           value="http"
                           className={cn(`
                             tm:justify-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent tm:px-1
-                            tm:text-[12px] tm:font-semibold tm:text-white
+                            tm:text-small tm:font-semibold tm:text-fg
                             tm:data-[state=active]:border-blue/35 tm:data-[state=active]:bg-blue/15
                             tm:data-[state=active]:shadow-none
                           `)}
@@ -642,7 +640,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                 </Field>
 
                 <TabsContent value="stdio" className="tm:m-0">
-                  <div className={cn('tm:rounded-2xl tm:border tm:border-line/70 tm:bg-black/10 tm:p-4')}>
+                  <div className={cn('tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-4')}>
                     <SectionHeader
                       icon={TerminalSquare}
                       title={localeService.t('settings-ui.mcp-client.command-configuration')}
@@ -650,51 +648,51 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
 
                     <FieldGroup className="tm:gap-4">
                       <Field>
-                        <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                           {localeService.t('settings-ui.mcp-client.command')}
                         </FieldLabel>
                         <FieldContent>
                           <Input
-                            className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                            className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                             value={form.command}
                             onChange={(event) => setForm((prev) => ({ ...prev, command: event.target.value }))}
                             placeholder={localeService.t('settings-ui.mcp-client.placeholder-command')}
                           />
-                          <FieldDescription className="tm:text-xs">
+                          <FieldDescription className="tm:text-small">
                             {localeService.t('settings-ui.mcp-client.command-description')}
                           </FieldDescription>
                         </FieldContent>
                       </Field>
 
                       <Field>
-                        <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                           {localeService.t('settings-ui.mcp-client.arguments')}
                         </FieldLabel>
                         <FieldContent>
                           <Input
-                            className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                            className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                             value={form.args}
                             onChange={(event) => setForm((prev) => ({ ...prev, args: event.target.value }))}
                             placeholder={localeService.t('settings-ui.mcp-client.placeholder-arguments')}
                           />
-                          <FieldDescription className="tm:text-xs">
+                          <FieldDescription className="tm:text-small">
                             {localeService.t('settings-ui.mcp-client.arguments-description')}
                           </FieldDescription>
                         </FieldContent>
                       </Field>
 
                       <Field>
-                        <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                           {localeService.t('settings-ui.mcp-client.environment')}
                         </FieldLabel>
                         <FieldContent>
                           <Textarea
-                            className={cn('tm:min-h-22 tm:p-2 tm:text-xs')}
+                            className={cn('tm:min-h-22 tm:p-2 tm:text-small')}
                             value={form.env}
                             onChange={(event) => setForm((prev) => ({ ...prev, env: event.target.value }))}
                             placeholder={localeService.t('settings-ui.mcp-client.placeholder-environment')}
                           />
-                          <FieldDescription className="tm:text-xs">
+                          <FieldDescription className="tm:text-small">
                             {localeService.t('settings-ui.mcp-client.environment-description')}
                           </FieldDescription>
                         </FieldContent>
@@ -704,7 +702,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                 </TabsContent>
 
                 <TabsContent value="http" className="tm:m-0">
-                  <div className={cn('tm:rounded-2xl tm:border tm:border-line/70 tm:bg-black/10 tm:p-4')}>
+                  <div className={cn('tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-4')}>
                     <SectionHeader
                       icon={Globe}
                       title={localeService.t('settings-ui.mcp-client.remote-configuration')}
@@ -712,24 +710,24 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
 
                     <FieldGroup className="tm:gap-4">
                       <Field>
-                        <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                           {localeService.t('settings-ui.mcp-client.url')}
                         </FieldLabel>
                         <FieldContent>
                           <Input
-                            className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                            className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                             value={form.url}
                             onChange={(event) => setForm((prev) => ({ ...prev, url: event.target.value }))}
                             placeholder={localeService.t('settings-ui.mcp-client.placeholder-url')}
                           />
-                          <FieldDescription className="tm:text-xs">
+                          <FieldDescription className="tm:text-small">
                             {localeService.t('settings-ui.mcp-client.url-description')}
                           </FieldDescription>
                         </FieldContent>
                       </Field>
 
                       <Field>
-                        <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                           {localeService.t('settings-ui.mcp-client.protocol')}
                         </FieldLabel>
                         <FieldContent>
@@ -740,7 +738,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                           >
                             <TabsList
                               className={cn(`
-                                tm:grid tm:h-auto tm:w-full tm:grid-cols-2 tm:rounded-2xl tm:border tm:border-line
+                                tm:grid tm:h-auto tm:w-full tm:grid-cols-2 tm:rounded-2xl tm:border tm:border-border
                                 tm:bg-one-bg tm:p-1
                               `)}
                             >
@@ -748,7 +746,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                                 value="streamable-http"
                                 className={cn(`
                                   tm:justify-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent tm:px-1
-                                  tm:text-[12px] tm:font-semibold tm:text-white
+                                  tm:text-small tm:font-semibold tm:text-fg
                                   tm:data-[state=active]:border-blue/35 tm:data-[state=active]:bg-blue/15
                                   tm:data-[state=active]:shadow-none
                                 `)}
@@ -761,7 +759,7 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                                 value="sse"
                                 className={cn(`
                                   tm:justify-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent tm:px-1
-                                  tm:text-[12px] tm:font-semibold tm:text-white
+                                  tm:text-small tm:font-semibold tm:text-fg
                                   tm:data-[state=active]:border-blue/35 tm:data-[state=active]:bg-blue/15
                                   tm:data-[state=active]:shadow-none
                                 `)}
@@ -771,24 +769,24 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
                               </TabsTrigger>
                             </TabsList>
                           </Tabs>
-                          <FieldDescription className="tm:text-xs">
+                          <FieldDescription className="tm:text-small">
                             {localeService.t('settings-ui.mcp-client.protocol-description')}
                           </FieldDescription>
                         </FieldContent>
                       </Field>
 
                       <Field>
-                        <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                           {localeService.t('settings-ui.mcp-client.headers')}
                         </FieldLabel>
                         <FieldContent>
                           <Textarea
-                            className={cn('tm:min-h-22 tm:p-2 tm:text-xs')}
+                            className={cn('tm:min-h-22 tm:p-2 tm:text-small')}
                             value={form.headers}
                             onChange={(event) => setForm((prev) => ({ ...prev, headers: event.target.value }))}
                             placeholder={localeService.t('settings-ui.mcp-client.placeholder-headers')}
                           />
-                          <FieldDescription className="tm:text-xs">
+                          <FieldDescription className="tm:text-small">
                             {localeService.t('settings-ui.mcp-client.headers-description')}
                           </FieldDescription>
                         </FieldContent>

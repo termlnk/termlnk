@@ -77,22 +77,22 @@ export function AddSkillRepositoryDialog({ open, onOpenChange, onAdded }: IAddSk
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader className="tm:gap-1">
-          <DialogTitle className="tm:text-base">
+          <DialogTitle className="tm:text-title">
             {localeService.t('settings-ui.skill.add-repository')}
           </DialogTitle>
-          <DialogDescription className="tm:text-xs tm:text-light-grey">
+          <DialogDescription className="tm:text-small tm:text-fg-muted">
             {localeService.t('settings-ui.skill.add-repository-description')}
           </DialogDescription>
         </DialogHeader>
 
         <FieldGroup className="tm:gap-4">
           <Field>
-            <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+            <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
               {localeService.t('settings-ui.skill.repository')}
             </FieldLabel>
             <FieldContent>
               <Input
-                className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                 value={repository}
                 onChange={(event) => setRepository(event.target.value)}
                 placeholder={localeService.t('settings-ui.skill.repository-placeholder')}
@@ -101,12 +101,12 @@ export function AddSkillRepositoryDialog({ open, onOpenChange, onAdded }: IAddSk
           </Field>
 
           <Field>
-            <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+            <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
               {localeService.t('settings-ui.skill.repository-branch')}
             </FieldLabel>
             <FieldContent>
               <Input
-                className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                 value={branch}
                 onChange={(event) => setBranch(event.target.value)}
                 placeholder={localeService.t('settings-ui.skill.repository-branch-placeholder')}
@@ -115,12 +115,12 @@ export function AddSkillRepositoryDialog({ open, onOpenChange, onAdded }: IAddSk
           </Field>
 
           <Field>
-            <FieldLabel className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+            <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
               {localeService.t('settings-ui.skill.repository-subdirectory')}
             </FieldLabel>
             <FieldContent>
               <Input
-                className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                 value={subdirectory}
                 onChange={(event) => setSubdirectory(event.target.value)}
                 placeholder={localeService.t('settings-ui.skill.repository-subdirectory-placeholder')}
@@ -130,7 +130,7 @@ export function AddSkillRepositoryDialog({ open, onOpenChange, onAdded }: IAddSk
 
           {error && (
             <div
-              className="tm:rounded-xl tm:border tm:border-red/25 tm:bg-red/10 tm:px-3 tm:py-2 tm:text-xs tm:text-red"
+              className="tm:rounded-xl tm:border tm:border-red/25 tm:bg-red/10 tm:px-3 tm:py-2 tm:text-small tm:text-red"
             >
               {error}
             </div>

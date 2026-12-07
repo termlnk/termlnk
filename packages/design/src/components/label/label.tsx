@@ -26,7 +26,7 @@ function Label({
       data-slot="label"
       className={cn(
         `
-          tm:flex tm:items-center tm:gap-2 tm:text-sm tm:leading-none tm:font-medium tm:select-none
+          tm:flex tm:items-center tm:gap-2 tm:text-body tm:leading-none tm:font-medium tm:select-none
           tm:group-data-[disabled=true]:pointer-events-none tm:group-data-[disabled=true]:opacity-50
           tm:peer-disabled:cursor-not-allowed tm:peer-disabled:opacity-50
         `,

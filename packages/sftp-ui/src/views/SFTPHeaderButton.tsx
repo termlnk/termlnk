@@ -39,13 +39,13 @@ export function SFTPHeaderButton() {
         variant="ghost"
         size="icon-sm"
         className={cn('tm:relative', {
-          'tm:text-white': isActive,
+          'tm:text-fg': isActive,
         })}
         onClick={handleClick}
         type="button"
       >
         <div
-          className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-white"
+          className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-fg"
         >
           <FolderSync size={14} strokeWidth={1.5} />
         </div>

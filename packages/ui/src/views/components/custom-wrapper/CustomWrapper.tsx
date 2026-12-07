@@ -77,7 +77,7 @@ export function CustomWrapper(props: ICustomWrapperProps) {
       nodes.push(
         <Icon
           key={index++}
-          className="tm:text-base"
+          className="tm:text-body"
         />
       );
     }

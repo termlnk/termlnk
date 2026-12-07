@@ -126,7 +126,7 @@ export const DeviceListCard = forwardRef<IDeviceListCardHandle, IDeviceListCardP
       {!isUnlocked && (
         <div
           className={cn(`
-            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-yellow/10 tm:px-3 tm:py-2 tm:text-xs tm:text-yellow
+            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-yellow/10 tm:px-3 tm:py-2 tm:text-small tm:text-yellow
           `)}
         >
           <LockIcon className={cn('tm:size-4 tm:shrink-0 tm:translate-y-px')} />
@@ -137,7 +137,7 @@ export const DeviceListCard = forwardRef<IDeviceListCardHandle, IDeviceListCardP
       {isUnlocked && error && (
         <div
           className={cn(`
-            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-xs tm:text-red
+            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-small tm:text-red
           `)}
         >
           <TriangleAlertIcon className={cn('tm:size-4 tm:shrink-0 tm:translate-y-px')} />
@@ -146,7 +146,7 @@ export const DeviceListCard = forwardRef<IDeviceListCardHandle, IDeviceListCardP
       )}
 
       {isUnlocked && !error && devices.length === 0 && !loading && (
-        <div className={cn('tm:rounded-md tm:bg-black2 tm:px-3 tm:py-2 tm:text-xs tm:text-grey-fg')}>
+        <div className={cn('tm:rounded-md tm:bg-black2 tm:px-3 tm:py-2 tm:text-small tm:text-fg-subtle')}>
           {localeService.t('auth-ui.devices.empty')}
         </div>
       )}
@@ -186,15 +186,15 @@ function DeviceListItem({ device, revoking, onRevoke }: IDeviceListItemProps) {
   return (
     <li
       className={cn(`
-        tm:flex tm:items-start tm:justify-between tm:gap-3 tm:rounded-md tm:border tm:border-line tm:bg-black2 tm:px-3
+        tm:flex tm:items-start tm:justify-between tm:gap-3 tm:rounded-md tm:border tm:border-border tm:bg-black2 tm:px-3
         tm:py-2.5
       `)}
     >
       <div className={cn('tm:flex tm:min-w-0 tm:items-start tm:gap-2.5')}>
-        <LaptopIcon className={cn('tm:size-4 tm:shrink-0 tm:translate-y-0.5 tm:text-grey-fg')} />
+        <LaptopIcon className={cn('tm:size-4 tm:shrink-0 tm:translate-y-0.5 tm:text-fg-subtle')} />
         <div className={cn('tm:flex tm:min-w-0 tm:flex-col tm:gap-1')}>
           <div className={cn('tm:flex tm:flex-wrap tm:items-center tm:gap-2')}>
-            <span className={cn('tm:truncate tm:text-sm tm:font-medium tm:text-light-grey')}>
+            <span className={cn('tm:truncate tm:text-body tm:font-medium tm:text-fg-muted')}>
               {label}
             </span>
             {device.isCurrent && (
@@ -203,13 +203,13 @@ function DeviceListItem({ device, revoking, onRevoke }: IDeviceListItemProps) {
               </Badge>
             )}
           </div>
-          <span className={cn('tm:truncate tm:text-xs tm:text-grey-fg')}>
+          <span className={cn('tm:truncate tm:text-small tm:text-fg-subtle')}>
             {localeService.t('auth-ui.devices.last-seen', lastSeen)}
             {' · '}
             {localeService.t('auth-ui.devices.created', created)}
           </span>
           {device.userAgent && (
-            <span className={cn('tm:truncate tm:font-mono tm:text-[11px] tm:text-grey')}>
+            <span className={cn('tm:truncate tm:font-mono tm:text-caption tm:text-fg-subtle')}>
               {device.userAgent}
             </span>
           )}

@@ -24,7 +24,7 @@ export const ErrorPart = memo(function ErrorPart({ part }: IErrorPartProps) {
   return (
     <div
       className="
-        tm:rounded-lg tm:border tm:border-red/20 tm:bg-red/5 tm:px-3 tm:py-2 tm:text-sm tm:text-red tm:select-text
+        tm:rounded-lg tm:border tm:border-red/20 tm:bg-red/5 tm:px-3 tm:py-2 tm:text-body tm:text-red tm:select-text
       "
     >
       {part.message}

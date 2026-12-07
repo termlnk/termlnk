@@ -212,7 +212,7 @@ function MultiplayerControlInner({ activeSessionId }: IMultiplayerControlInnerPr
       >
         <div className={cn('tm:flex tm:flex-col tm:gap-3')}>
           <div className={cn('tm:flex tm:items-center tm:justify-between tm:gap-2')}>
-            <div className={cn('tm:flex tm:items-center tm:gap-2 tm:text-sm tm:text-white')}>
+            <div className={cn('tm:flex tm:items-center tm:gap-2 tm:text-body tm:text-fg')}>
               <UsersIcon className={cn('tm:size-4')} />
               <span>{localeService.t('terminal-ui.multiplayer.title')}</span>
             </div>
@@ -224,7 +224,7 @@ function MultiplayerControlInner({ activeSessionId }: IMultiplayerControlInnerPr
                 onClick={() => { void handleCopyLink(); }}
                 className={cn('tm:gap-1.5', {
                   'tm:text-green': copied && !copying,
-                  'tm:text-grey-fg': copying,
+                  'tm:text-fg-subtle': copying,
                 })}
               >
                 {copying
@@ -265,7 +265,7 @@ function MultiplayerControlInner({ activeSessionId }: IMultiplayerControlInnerPr
 
           {showShareModePicker && (
             <>
-              <div className={cn('tm:h-px tm:bg-line')} />
+              <div className={cn('tm:h-px tm:bg-border')} />
               <InputPolicyToggle
                 policy={pendingPolicy}
                 onChange={setPendingPolicy}
@@ -274,17 +274,17 @@ function MultiplayerControlInner({ activeSessionId }: IMultiplayerControlInnerPr
             </>
           )}
 
-          <div className={cn('tm:h-px tm:bg-line')} />
+          <div className={cn('tm:h-px tm:bg-border')} />
 
           {participants.length === 0
             ? (
-              <p className={cn('tm:text-center tm:text-xs tm:text-grey-fg')}>
+              <p className={cn('tm:text-center tm:text-small tm:text-fg-subtle')}>
                 {localeService.t('terminal-ui.multiplayer.hint-empty')}
               </p>
             )
             : (
               <div className={cn('tm:flex tm:flex-col tm:gap-2')}>
-                <span className={cn('tm:text-xs tm:text-white')}>
+                <span className={cn('tm:text-small tm:text-fg')}>
                   {localeService.t('terminal-ui.multiplayer.participants')}
                 </span>
                 {participants.map((p) => {
@@ -300,12 +300,12 @@ function MultiplayerControlInner({ activeSessionId }: IMultiplayerControlInnerPr
                         <span
                           className={cn(`
                             tm:flex tm:size-7 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-full
-                            tm:bg-one-bg2 tm:text-grey-fg
+                            tm:bg-one-bg2 tm:text-fg-subtle
                           `)}
                         >
                           <UserIcon className={cn('tm:size-3.5')} />
                         </span>
-                        <span className={cn('tm:truncate tm:text-sm tm:text-light-grey')}>
+                        <span className={cn('tm:truncate tm:text-body tm:text-fg-muted')}>
                           {p.displayName || p.connectionId.slice(0, 8)}
                         </span>
                         {p.isCurrent && (
@@ -323,7 +323,7 @@ function MultiplayerControlInner({ activeSessionId }: IMultiplayerControlInnerPr
                             onClick={() => { void handleToggleKeyboard(p.connectionId, isDriver); }}
                             className={cn('tm:size-7', {
                               'tm:bg-blue/15 tm:text-blue tm:hover:bg-blue/25': isDriver,
-                              'tm:text-grey-fg tm:hover:text-light-grey': !isDriver,
+                              'tm:text-fg-subtle tm:hover:text-fg-muted': !isDriver,
                             })}
                           >
                             <KeyboardIcon className={cn('tm:size-3.5')} />
@@ -357,7 +357,7 @@ function InputPolicyToggle({ policy, onChange, localeService }: IInputPolicyTogg
   const isView = policy === 'view-only';
   return (
     <div className={cn('tm:flex tm:flex-col tm:gap-1.5')}>
-      <span className={cn('tm:text-xs tm:text-white')}>
+      <span className={cn('tm:text-small tm:text-fg')}>
         {localeService.t('terminal-ui.multiplayer.policy.label')}
       </span>
       <div className={cn('tm:grid tm:grid-cols-2 tm:gap-2')}>
@@ -398,20 +398,20 @@ function PolicyChoiceButton(props: IPolicyChoiceButtonProps): React.JSX.Element 
         'tm:flex tm:flex-col tm:items-start tm:gap-1 tm:rounded-md tm:border tm:p-2 tm:text-left tm:transition-colors',
         {
           'tm:border-blue tm:bg-blue/10': selected,
-          'tm:border-line tm:bg-black tm:hover:bg-one-bg2': !selected,
+          'tm:border-border tm:bg-black tm:hover:bg-one-bg2': !selected,
         }
       )}
     >
       <span
-        className={cn('tm:flex tm:items-center tm:gap-1.5 tm:text-xs', {
+        className={cn('tm:flex tm:items-center tm:gap-1.5 tm:text-small', {
           'tm:text-blue': selected,
-          'tm:text-light-grey': !selected,
+          'tm:text-fg-muted': !selected,
         })}
       >
         {icon}
         <span>{label}</span>
       </span>
-      <span className={cn('tm:text-[11px] tm:leading-tight tm:text-grey-fg')}>
+      <span className={cn('tm:text-caption/tight tm:text-fg-subtle')}>
         {description}
       </span>
     </button>

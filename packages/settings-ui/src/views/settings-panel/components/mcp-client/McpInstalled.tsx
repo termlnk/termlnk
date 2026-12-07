@@ -21,7 +21,7 @@ import { Pencil, Plus, RefreshCw, Trash2, Unplug, Zap } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
 const STATUS_TEXT_COLORS: Record<McpConnectionStatus, string> = {
-  disconnected: 'tm:text-grey-fg',
+  disconnected: 'tm:text-fg-subtle',
   connecting: 'tm:text-yellow',
   connected: 'tm:text-green',
   error: 'tm:text-red',
@@ -102,7 +102,7 @@ export function McpInstalled({ servers, onServersChanged, onAddServerClick, onEd
           className={cn('tm:rounded-2xl tm:p-5 tm:transition-all')}
         >
           <div className="tm:flex tm:flex-col tm:items-center tm:gap-3 tm:text-center">
-            <p className="tm:text-sm tm:text-grey-fg">
+            <p className="tm:text-body tm:text-fg-subtle">
               {localeService.t('settings-ui.mcp-client.installed-empty')}
             </p>
             <Button type="button" variant="secondary" size="sm" onClick={onAddServerClick}>
@@ -121,35 +121,35 @@ export function McpInstalled({ servers, onServersChanged, onAddServerClick, onEd
           <section
             key={server.id}
             className={cn(`
-              tm:rounded-2xl tm:border tm:border-line tm:bg-one-bg/65 tm:p-5 tm:transition-all
+              tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/65 tm:p-5 tm:transition-all
               tm:hover:border-blue/30 tm:hover:bg-one-bg/80
             `)}
           >
             <div className="tm:flex tm:items-start tm:justify-between">
               <div className="tm:min-w-0 tm:flex-1">
                 <div className="tm:flex tm:flex-wrap tm:items-center tm:gap-1">
-                  <span className="tm:text-sm tm:font-semibold tm:text-white">
+                  <span className="tm:text-body tm:font-semibold tm:text-fg">
                     {server.name}
                   </span>
-                  <Badge variant="secondary" className={cn('tm:border-transparent tm:text-[10px]', STATUS_TEXT_COLORS[server.status])}>
+                  <Badge variant="secondary" className={cn('tm:border-transparent tm:text-caption', STATUS_TEXT_COLORS[server.status])}>
                     {localeService.t(`settings-ui.mcp-client.status-${server.status}`)}
                   </Badge>
-                  <Badge variant="secondary" className="tm:text-[10px]">
+                  <Badge variant="secondary" className="tm:text-caption">
                     {localeService.t(`settings-ui.mcp-client.transport-${server.transport}`) || TRANSPORT_LABELS[server.transport] || server.transport}
                   </Badge>
                 </div>
 
                 {server.description && (
-                  <p className="tm:mt-0.5 tm:text-[11px] tm:text-light-grey">
+                  <p className="tm:mt-0.5 tm:text-caption tm:text-fg-muted">
                     {server.description}
                   </p>
                 )}
 
-                <div className="tm:mt-2 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:text-[11px] tm:text-white">
-                  <Badge variant="secondary" className="tm:text-[10px]">
+                <div className="tm:mt-2 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:text-caption tm:text-fg">
+                  <Badge variant="secondary" className="tm:text-caption">
                     {localeService.t('settings-ui.mcp-client.tools-count', String(server.toolCount))}
                   </Badge>
-                  <Badge variant="secondary" className="tm:text-[10px]">
+                  <Badge variant="secondary" className="tm:text-caption">
                     {localeService.t('settings-ui.mcp-client.resources-count', String(server.resourceCount))}
                   </Badge>
                   {server.lastError && (

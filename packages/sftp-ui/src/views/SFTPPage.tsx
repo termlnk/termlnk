@@ -87,12 +87,12 @@ export function SFTPPage() {
     <div className="tm:relative tm:flex tm:size-full tm:flex-col tm:overflow-hidden tm:bg-black">
       <div
         className={`
-          tm:flex tm:h-9 tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-line tm:bg-statusline-bg tm:px-3
+          tm:flex tm:h-9 tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-divider tm:bg-statusline-bg tm:px-3
         `}
       >
-        <FolderSync size={16} strokeWidth={1.6} className="tm:text-white" />
-        <span className="tm:text-[13px] tm:font-medium tm:text-white tm:select-none">SFTP</span>
-        <div className="tm:mx-1 tm:h-4 tm:w-px tm:bg-line" />
+        <FolderSync size={16} strokeWidth={1.6} className="tm:text-fg" />
+        <span className="tm:text-body tm:font-semibold tm:text-fg tm:select-none">SFTP</span>
+        <div className="tm:mx-1 tm:h-4 tm:w-px tm:bg-divider" />
         <HostSelector
           selectedHostId={selectedHost?.id ?? null}
           selectedHostName={selectedHost?.name ?? ''}
@@ -106,7 +106,7 @@ export function SFTPPage() {
               variant="ghost"
               size="sm"
               className="
-                tm:gap-1 tm:text-light-grey
+                tm:gap-1 tm:text-fg-muted
                 tm:hover:text-red
               "
               onClick={handleDisconnect}
@@ -123,7 +123,7 @@ export function SFTPPage() {
           <div className="tm:flex tm:h-full tm:items-center tm:justify-center">
             <div className="tm:text-center">
               <FolderSync size={48} strokeWidth={1} className="tm:mx-auto tm:text-one-bg3" />
-              <div className="tm:mt-3 tm:text-[14px] tm:text-grey-fg tm:select-none">
+              <div className="tm:mt-3 tm:text-body tm:text-fg-subtle tm:select-none">
                 Select a host to start SFTP session
               </div>
             </div>

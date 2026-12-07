@@ -81,15 +81,15 @@ export function SettingsPanel() {
       >
         <div
           className="
-            tm:flex tm:min-h-0 tm:w-40 tm:shrink-0 tm:basis-40 tm:flex-col tm:border-r tm:border-line
-            tm:bg-statusline-bg
+            tm:flex tm:min-h-0 tm:w-40 tm:shrink-0 tm:basis-40 tm:flex-col tm:border-r tm:border-divider
+            tm:bg-black2
           "
         >
           <div
             className="tm:flex tm:h-12 tm:shrink-0 tm:items-center tm:gap-2 tm:px-3 tm:select-none"
           >
             <LogoIcon className="tm:size-6 tm:shrink-0" />
-            <span className="tm:text-sm tm:font-semibold tm:text-white">
+            <span className="tm:text-body tm:font-semibold tm:text-fg">
               Termlnk
             </span>
           </div>
@@ -110,19 +110,19 @@ export function SettingsPanel() {
                     `
                       tm:group
                       tm:relative tm:h-10 tm:w-full tm:justify-start tm:gap-2 tm:rounded-none tm:border-0
-                      tm:bg-transparent tm:px-3.5 tm:text-[13px] tm:font-semibold tm:text-white tm:transition-colors
+                      tm:bg-transparent tm:px-3.5 tm:text-body tm:font-normal tm:text-fg-muted tm:transition-colors
                       tm:duration-200 tm:select-none
-                      tm:hover:bg-blue/10 tm:hover:text-white
+                      tm:hover:bg-one-bg2 tm:hover:text-fg
                       tm:focus-visible:ring tm:focus-visible:ring-blue/35 tm:focus-visible:outline-none
                       tm:focus-visible:ring-inset
-                      tm:data-[state=active]:bg-blue/20 tm:data-[state=active]:text-blue
+                      tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:font-medium tm:data-[state=active]:text-fg
                       tm:data-[state=active]:shadow-none
                       tm:data-[state=active]:after:absolute tm:data-[state=active]:after:top-0
                       tm:data-[state=active]:after:right-0 tm:data-[state=active]:after:z-10
                       tm:data-[state=active]:after:h-full tm:data-[state=active]:after:w-0.5
                       tm:data-[state=active]:after:rounded-none tm:data-[state=active]:after:bg-blue
                       tm:data-[state=active]:after:content-[""]
-                      tm:data-[state=active]:hover:bg-blue/20 tm:data-[state=active]:hover:text-blue
+                      tm:data-[state=active]:hover:bg-blue/15 tm:data-[state=active]:hover:text-fg
                     `
                   )}
                 >
@@ -136,17 +136,17 @@ export function SettingsPanel() {
 
         <div className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col tm:overflow-hidden">
           <div
-            className="tm:flex tm:items-start tm:justify-between tm:gap-3 tm:border-b tm:border-line tm:px-6 tm:py-3"
+            className="tm:flex tm:items-start tm:justify-between tm:gap-3 tm:border-b tm:border-divider tm:px-6 tm:py-3"
           >
             <div className="tm:min-w-0 tm:flex-1">
               <div className="tm:flex tm:items-center tm:gap-2">
-                <ActiveIcon className="tm:size-3.5 tm:text-blue" />
-                <h2 className="tm:text-sm tm:font-semibold tm:text-white">
+                <ActiveIcon className="tm:size-4 tm:text-blue" />
+                <h2 className="tm:text-title tm:font-semibold tm:text-fg">
                   {localeService.t(activeTab.labelKey)}
                 </h2>
               </div>
               {activeTab.descriptionKey && (
-                <p className="tm:mt-0.5 tm:text-[11px] tm:text-grey-fg">
+                <p className="tm:mt-0.5 tm:text-small tm:text-fg-subtle">
                   {localeService.t(activeTab.descriptionKey)}
                 </p>
               )}

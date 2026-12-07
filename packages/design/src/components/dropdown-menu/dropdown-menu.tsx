@@ -19,13 +19,13 @@ import * as React from 'react';
 import { cn } from '../../common/cn';
 
 const ITEM_INTERACTIVE_STYLES = `
-  tm:data-[highlighted]:bg-one-bg tm:data-[highlighted]:text-white
-  tm:hover:bg-one-bg tm:hover:text-white
-  tm:focus:bg-one-bg tm:focus:text-white
+  tm:data-[highlighted]:bg-one-bg2 tm:data-[highlighted]:text-fg
+  tm:hover:bg-one-bg2 tm:hover:text-fg
+  tm:focus:bg-one-bg2 tm:focus:text-fg
 `;
 
 const ITEM_SVG_STYLES = `
-  tm:[&_svg:not([class*='size-'])]:size-4 tm:[&_svg:not([class*='text-'])]:text-white/80
+  tm:[&_svg:not([class*='size-'])]:size-4 tm:[&_svg:not([class*='text-'])]:text-fg-muted
   tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
 `;
 
@@ -68,7 +68,7 @@ function DropdownMenuContent({
           `
             tm:z-50 tm:max-h-(--radix-dropdown-menu-content-available-height) tm:min-w-32
             tm:origin-(--radix-dropdown-menu-content-transform-origin) tm:overflow-x-hidden tm:overflow-y-auto
-            tm:rounded-md tm:border tm:border-line tm:bg-black tm:p-1 tm:text-white tm:shadow-xs
+            tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
             tm:data-[side=bottom]:slide-in-from-top-2
             tm:data-[side=left]:slide-in-from-right-2
             tm:data-[side=right]:slide-in-from-left-2
@@ -108,8 +108,8 @@ function DropdownMenuItem({
       data-variant={variant}
       className={cn(
         `
-          tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-sm
-          tm:text-white tm:outline-hidden tm:select-none
+          tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body
+          tm:text-fg tm:outline-hidden tm:select-none
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
           tm:data-inset:pl-8
           tm:data-[variant=destructive]:text-red
@@ -138,7 +138,7 @@ function DropdownMenuCheckboxItem({
       className={cn(
         `
           tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8
-          tm:text-sm tm:text-white tm:outline-hidden tm:select-none
+          tm:text-body tm:text-fg tm:outline-hidden tm:select-none
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
           ${ITEM_INTERACTIVE_STYLES}
           ${ITEM_SVG_STYLES}
@@ -182,7 +182,7 @@ function DropdownMenuRadioItem({
       className={cn(
         `
           tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8
-          tm:text-sm tm:text-white tm:outline-hidden tm:select-none
+          tm:text-body tm:text-fg tm:outline-hidden tm:select-none
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
           ${ITEM_INTERACTIVE_STYLES}
           ${ITEM_SVG_STYLES}
@@ -216,7 +216,7 @@ function DropdownMenuLabel({
       data-inset={inset}
       className={cn(
         `
-          tm:px-2 tm:py-1.5 tm:text-sm tm:font-medium tm:text-white
+          tm:px-2 tm:py-1.5 tm:text-caption tm:text-fg-subtle
           tm:data-inset:pl-8
         `,
         className
@@ -233,7 +233,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn('tm:-mx-1 tm:my-1 tm:h-px tm:bg-line', className)}
+      className={cn('tm:-mx-1 tm:my-1 tm:h-px tm:bg-border', className)}
       {...props}
     />
   );
@@ -247,7 +247,7 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        'tm:ml-auto tm:text-xs tm:tracking-widest tm:text-grey-fg',
+        'tm:ml-auto tm:text-caption tm:tracking-widest tm:text-fg-subtle',
         className
       )}
       {...props}
@@ -275,10 +275,10 @@ function DropdownMenuSubTrigger({
       data-inset={inset}
       className={cn(
         `
-          tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-sm tm:text-white
+          tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body tm:text-fg
           tm:outline-hidden tm:select-none
           tm:data-inset:pl-8
-          tm:data-[state=open]:bg-one-bg tm:data-[state=open]:text-white
+          tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-fg
           ${ITEM_INTERACTIVE_STYLES}
           ${ITEM_SVG_STYLES}
         `,
@@ -302,7 +302,7 @@ function DropdownMenuSubContent({
       className={cn(
         `
           tm:z-50 tm:min-w-32 tm:origin-(--radix-dropdown-menu-content-transform-origin) tm:overflow-hidden
-          tm:rounded-md tm:border tm:border-line tm:bg-black tm:p-1 tm:text-white tm:shadow-xs
+          tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
           tm:data-[side=bottom]:slide-in-from-top-2
           tm:data-[side=left]:slide-in-from-right-2
           tm:data-[side=right]:slide-in-from-left-2

@@ -102,13 +102,13 @@ export function McpClientTab() {
     <FieldGroup className="tm:gap-4">
       <Card className="tm:h-[min(520px,calc(100vh-332px))] tm:gap-0 tm:py-0">
         <CardHeader
-          className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3 tm:pb-3"
+          className="tm:border-b tm:border-border tm:py-3 tm:pb-3"
         >
           <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
-            <CardTitle className="tm:text-sm tm:font-semibold tm:text-white">
+            <CardTitle className="tm:text-body tm:font-semibold tm:text-fg">
               {localeService.t('settings-ui.mcp-client.section-title')}
             </CardTitle>
-            <CardDescription className="tm:text-xs tm:text-light-grey">
+            <CardDescription className="tm:text-small tm:text-fg-muted">
               {localeService.t('settings-ui.mcp-client.section-description')}
             </CardDescription>
           </div>
@@ -120,14 +120,14 @@ export function McpClientTab() {
             onValueChange={(value) => value && setSubView(value as McpClientSubView)}
             className="tm:flex tm:h-full tm:min-h-0 tm:flex-col tm:gap-4"
           >
-            <div className="tm:rounded-2xl tm:border tm:border-line tm:bg-black/10 tm:p-2.5 tm:text-white">
+            <div className="tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-2.5 tm:text-fg">
               <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-between tm:gap-3">
-                <TabsList className="tm:h-auto tm:rounded-xl tm:border tm:border-line/70 tm:bg-one-bg/60 tm:p-1">
+                <TabsList className="tm:h-auto tm:rounded-xl tm:border tm:border-border/70 tm:bg-one-bg/60 tm:p-1">
                   <TabsTrigger
                     value="marketplace"
                     className={cn(
                       `
-                        tm:min-w-33 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-xs
+                        tm:min-w-33 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-small
                         tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-blue
                         tm:data-[state=active]:shadow-none
                       `
@@ -140,7 +140,7 @@ export function McpClientTab() {
                     value="installed"
                     className={cn(
                       `
-                        tm:min-w-33 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-xs
+                        tm:min-w-33 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-small
                         tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-blue
                         tm:data-[state=active]:shadow-none
                       `
@@ -166,18 +166,18 @@ export function McpClientTab() {
               {subView === 'marketplace' && (
                 <div
                   className="
-                    tm:mt-3 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:border-t tm:border-line/70 tm:pt-3
+                    tm:mt-3 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:border-t tm:border-border/70 tm:pt-3
                   "
                 >
                   <div className="tm:relative tm:min-w-60 tm:flex-1">
                     <Search
                       className="
                         tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2.5 tm:size-3.5 tm:-translate-y-1/2
-                        tm:text-grey
+                        tm:text-fg-subtle
                       "
                     />
                     <Input
-                      className="tm:h-7 tm:pr-3 tm:pl-8 tm:text-xs"
+                      className="tm:h-7 tm:pr-3 tm:pl-8 tm:text-small"
                       placeholder={localeService.t('settings-ui.mcp-client.marketplace-search-placeholder')}
                       value={searchQuery}
                       onChange={(event) => setSearchQuery(event.target.value)}
@@ -189,7 +189,7 @@ export function McpClientTab() {
                     onValueChange={(value) => setActiveCategory(value as McpMarketplaceCategory)}
                   >
                     <SelectTrigger
-                      className="tm:w-33 tm:text-xs"
+                      className="tm:w-33 tm:text-small"
                       size="xs"
                     >
                       <SelectValue />
@@ -206,7 +206,7 @@ export function McpClientTab() {
                   <Button
                     variant="primary"
                     size="lg"
-                    className="tm:h-7 tm:px-2 tm:text-xs"
+                    className="tm:h-7 tm:px-2 tm:text-small"
                     onClick={handleAddServerClick}
                   >
                     <Plus className="tm:size-3" />

@@ -49,7 +49,7 @@ export function SimpleMode({ theme, onThemeChange }: SimpleModeProps) {
 
   return (
     <div className="tm:space-y-6">
-      <div className="tm:mb-4 tm:text-sm tm:text-grey-fg">
+      <div className="tm:mb-4 tm:text-body tm:text-fg-subtle">
         调整 4 个关键颜色，快速自定义主题外观
       </div>
 
@@ -61,10 +61,10 @@ export function SimpleMode({ theme, onThemeChange }: SimpleModeProps) {
           >
             <div className="tm:flex tm:items-start tm:gap-4">
               <div className="tm:flex-1">
-                <div className="tm:mb-1 tm:text-sm tm:font-medium tm:text-base05">
+                <div className="tm:mb-1 tm:text-body tm:font-medium tm:text-base05">
                   {label}
                 </div>
-                <div className="tm:text-xs tm:text-grey-fg">
+                <div className="tm:text-small tm:text-fg-subtle">
                   {description}
                 </div>
               </div>

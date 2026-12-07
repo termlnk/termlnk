@@ -319,7 +319,7 @@ export function DiagramFigure({ type }: IDiagramFigureProps) {
       data-port-forwarding-diagram=""
       data-type={type}
       className={cn(
-        'tm:relative tm:overflow-hidden tm:rounded-lg tm:border tm:border-line tm:bg-one-bg tm:px-5 tm:py-4'
+        'tm:relative tm:overflow-hidden tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:px-5 tm:py-4'
       )}
     >
       <div data-diagram-aura="" />

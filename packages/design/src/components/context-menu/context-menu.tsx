@@ -79,14 +79,14 @@ function ContextMenuSubTrigger({
       data-inset={inset}
       className={cn(
         `
-          tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-sm tm:outline-hidden
+          tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body tm:outline-hidden
           tm:select-none
-          tm:focus:bg-one-bg3 tm:focus:text-light-grey
+          tm:focus:bg-one-bg2 tm:focus:text-fg
           tm:data-inset:pl-8
-          tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-light-grey
+          tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-fg
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
           tm:[&_svg:not([class*='size-'])]:size-4
-          tm:[&_svg:not([class*='text-'])]:text-grey-fg
+          tm:[&_svg:not([class*='text-'])]:text-fg-subtle
         `,
         className
       )}
@@ -108,7 +108,7 @@ function ContextMenuSubContent({
       className={cn(
         `
           tm:z-50 tm:min-w-32 tm:origin-(--radix-context-menu-content-transform-origin) tm:overflow-hidden tm:rounded-md
-          tm:border tm:bg-one-bg tm:p-1 tm:text-light-grey tm:shadow-lg
+          tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
           tm:data-[side=bottom]:slide-in-from-top-2
           tm:data-[side=left]:slide-in-from-right-2
           tm:data-[side=right]:slide-in-from-left-2
@@ -135,7 +135,7 @@ function ContextMenuContent({
           `
             tm:z-50 tm:max-h-(--radix-context-menu-content-available-height) tm:min-w-32
             tm:origin-(--radix-context-menu-content-transform-origin) tm:overflow-x-hidden tm:overflow-y-auto
-            tm:rounded-md tm:border tm:bg-one-bg tm:p-1 tm:text-light-grey tm:shadow-md
+            tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
             tm:data-[side=bottom]:slide-in-from-top-2
             tm:data-[side=left]:slide-in-from-right-2
             tm:data-[side=right]:slide-in-from-left-2
@@ -167,9 +167,9 @@ function ContextMenuItem({
       data-variant={variant}
       className={cn(
         `
-          tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-sm
+          tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body
           tm:outline-hidden tm:select-none
-          tm:focus:bg-one-bg3 tm:focus:text-light-grey
+          tm:focus:bg-one-bg2 tm:focus:text-fg
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
           tm:data-inset:pl-8
           tm:data-[variant=destructive]:text-red
@@ -177,7 +177,7 @@ function ContextMenuItem({
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
           tm:data-[variant=destructive]:[&_svg]:text-red!
           tm:[&_svg:not([class*='size-'])]:size-4
-          tm:[&_svg:not([class*='text-'])]:text-grey-fg
+          tm:[&_svg:not([class*='text-'])]:text-fg-subtle
         `,
         className
       )}
@@ -198,8 +198,8 @@ function ContextMenuCheckboxItem({
       className={cn(
         `
           tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8
-          tm:text-sm tm:outline-hidden tm:select-none
-          tm:focus:bg-one-bg3 tm:focus:text-light-grey
+          tm:text-body tm:outline-hidden tm:select-none
+          tm:focus:bg-one-bg2 tm:focus:text-fg
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
           tm:[&_svg:not([class*='size-'])]:size-4
@@ -232,8 +232,8 @@ function ContextMenuRadioItem({
       className={cn(
         `
           tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8
-          tm:text-sm tm:outline-hidden tm:select-none
-          tm:focus:bg-one-bg3 tm:focus:text-light-grey
+          tm:text-body tm:outline-hidden tm:select-none
+          tm:focus:bg-one-bg2 tm:focus:text-fg
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
           tm:[&_svg:not([class*='size-'])]:size-4
@@ -267,7 +267,7 @@ function ContextMenuLabel({
       data-inset={inset}
       className={cn(
         `
-          tm:px-2 tm:py-1.5 tm:text-sm tm:font-medium tm:text-light-grey
+          tm:px-2 tm:py-1.5 tm:text-caption tm:text-fg-subtle
           tm:data-inset:pl-8
         `,
         className
@@ -284,7 +284,7 @@ function ContextMenuSeparator({
   return (
     <ContextMenuPrimitive.Separator
       data-slot="context-menu-separator"
-      className={cn('tm:-mx-1 tm:my-1 tm:h-px tm:bg-line', className)}
+      className={cn('tm:-mx-1 tm:my-1 tm:h-px tm:bg-border', className)}
       {...props}
     />
   );
@@ -298,7 +298,7 @@ function ContextMenuShortcut({
     <span
       data-slot="context-menu-shortcut"
       className={cn(
-        'tm:ml-auto tm:text-xs tm:tracking-widest tm:text-grey-fg',
+        'tm:ml-auto tm:text-caption tm:tracking-widest tm:text-fg-subtle',
         className
       )}
       {...props}

@@ -99,11 +99,11 @@ export function InstallFromNpmDialog({ open, onOpenChange }: IInstallFromNpmDial
     >
       <div className="tm:flex tm:flex-col tm:gap-3 tm:py-2">
         <div className="tm:flex tm:flex-col tm:gap-1">
-          <label className="tm:text-xs tm:text-light-grey">
+          <label className="tm:text-small tm:text-fg-muted">
             {localeService.t('extension-ui.dialog.installFromNpm.extensionId')}
           </label>
           <Input
-            className="tm:h-8 tm:text-xs"
+            className="tm:h-8 tm:text-small"
             placeholder="publisher.extension-name"
             value={extensionId}
             disabled={submitting}
@@ -112,11 +112,11 @@ export function InstallFromNpmDialog({ open, onOpenChange }: IInstallFromNpmDial
         </div>
 
         <div className="tm:flex tm:flex-col tm:gap-1">
-          <label className="tm:text-xs tm:text-light-grey">
+          <label className="tm:text-small tm:text-fg-muted">
             {localeService.t('extension-ui.dialog.installFromNpm.packageName')}
           </label>
           <Input
-            className="tm:h-8 tm:text-xs"
+            className="tm:h-8 tm:text-small"
             placeholder="@scope/termlnk-ext-name"
             value={npmPackage}
             disabled={submitting}
@@ -125,11 +125,11 @@ export function InstallFromNpmDialog({ open, onOpenChange }: IInstallFromNpmDial
         </div>
 
         <div className="tm:flex tm:flex-col tm:gap-1">
-          <label className="tm:text-xs tm:text-light-grey">
+          <label className="tm:text-small tm:text-fg-muted">
             {localeService.t('extension-ui.dialog.installFromNpm.version')}
           </label>
           <Input
-            className="tm:h-8 tm:text-xs"
+            className="tm:h-8 tm:text-small"
             placeholder="latest"
             value={version}
             disabled={submitting}
@@ -140,7 +140,7 @@ export function InstallFromNpmDialog({ open, onOpenChange }: IInstallFromNpmDial
         {error && (
           <div
             className="
-              tm:flex tm:items-start tm:gap-1.5 tm:rounded-md tm:bg-red/10 tm:px-2 tm:py-1.5 tm:text-xs tm:text-red
+              tm:flex tm:items-start tm:gap-1.5 tm:rounded-md tm:bg-red/10 tm:px-2 tm:py-1.5 tm:text-small tm:text-red
             "
           >
             <TriangleAlert className="tm:mt-0.5 tm:size-3 tm:shrink-0" />

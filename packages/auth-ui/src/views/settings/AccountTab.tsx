@@ -35,13 +35,13 @@ export function AccountTab() {
     <div className="tm:flex tm:flex-col tm:gap-6">
       {authClient && (
         <Card className="tm:gap-0 tm:py-0">
-          <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
+          <CardHeader className="tm:border-b tm:border-border tm:py-3">
             <div className={cn('tm:flex tm:items-start tm:justify-between')}>
               <div>
-                <h3 className="tm:text-base tm:font-semibold tm:text-white">
+                <h3 className="tm:text-body tm:font-semibold tm:text-fg">
                   {localeService.t('settings-ui.account.section-devices')}
                 </h3>
-                <CardDescription className="tm:mt-2 tm:text-xs/5">
+                <CardDescription className="tm:mt-2 tm:text-small/5">
                   {localeService.t('settings-ui.account.section-devices-description')}
                 </CardDescription>
               </div>
@@ -50,7 +50,7 @@ export function AccountTab() {
                 size="icon"
                 onClick={() => deviceListRef.current?.refresh()}
                 disabled={deviceLoading}
-                className={cn('tm:-mt-1 tm:-mr-1 tm:size-8 tm:shrink-0 tm:text-grey-fg')}
+                className={cn('tm:-mt-1 tm:-mr-1 tm:size-8 tm:shrink-0 tm:text-fg-subtle')}
                 aria-label={localeService.t('auth-ui.devices.refresh')}
               >
                 <RefreshCwIcon className={cn('tm:size-3.5', { 'tm:animate-spin': deviceLoading })} />
@@ -65,11 +65,11 @@ export function AccountTab() {
 
       {backupClient && (
         <Card className="tm:gap-0 tm:py-0">
-          <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
-            <h3 className="tm:text-base tm:font-semibold tm:text-white">
+          <CardHeader className="tm:border-b tm:border-border tm:py-3">
+            <h3 className="tm:text-body tm:font-semibold tm:text-fg">
               {localeService.t('settings-ui.account.section-backup')}
             </h3>
-            <CardDescription className="tm:mt-2 tm:text-xs/5">
+            <CardDescription className="tm:mt-2 tm:text-small/5">
               {localeService.t('settings-ui.account.section-backup-description')}
             </CardDescription>
           </CardHeader>

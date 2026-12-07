@@ -51,7 +51,7 @@ export const ThinkingIndicator = memo(function ThinkingIndicator({ startedAt, on
   return (
     <div
       className={cn(
-        'tm:mt-3 tm:flex tm:items-center tm:gap-2 tm:text-xs',
+        'tm:mt-3 tm:flex tm:items-center tm:gap-2 tm:text-small',
         className
       )}
     >
@@ -67,9 +67,9 @@ export const ThinkingIndicator = memo(function ThinkingIndicator({ startedAt, on
           type="button"
           onClick={onStop}
           className="
-            tm:ml-1 tm:inline-flex tm:items-center tm:gap-1 tm:rounded-sm tm:px-1.5 tm:py-0.5 tm:text-[0.66rem]
-            tm:text-light-grey tm:transition-colors
-            tm:hover:bg-one-bg tm:hover:text-white
+            tm:ml-1 tm:inline-flex tm:items-center tm:gap-1 tm:rounded-sm tm:px-1.5 tm:py-0.5 tm:text-caption
+            tm:text-fg-muted tm:transition-colors
+            tm:hover:bg-one-bg tm:hover:text-fg
           "
           aria-label={localeService.t('agent-ui.chat.action-stop')}
         >

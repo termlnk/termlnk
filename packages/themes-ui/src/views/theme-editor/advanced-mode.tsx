@@ -134,16 +134,16 @@ export function AdvancedMode(props: IAdvancedModeProps) {
 
   return (
     <div className="tm:space-y-4">
-      <div className="tm:flex tm:gap-2 tm:border-b tm:border-line">
+      <div className="tm:flex tm:gap-2 tm:border-b tm:border-border">
         <button
           type="button"
           onClick={() => setActiveTab('ui')}
           className={`
-            tm:-mb-px tm:border-b-2 tm:px-4 tm:py-2 tm:text-sm tm:transition-colors
+            tm:-mb-px tm:border-b-2 tm:px-4 tm:py-2 tm:text-body tm:transition-colors
             ${activeTab === 'ui'
       ? 'tm:border-blue tm:text-blue'
       : `
-        tm:border-transparent tm:text-grey-fg
+        tm:border-transparent tm:text-fg-subtle
         tm:hover:text-base05
       `
     }
@@ -155,11 +155,11 @@ export function AdvancedMode(props: IAdvancedModeProps) {
           type="button"
           onClick={() => setActiveTab('syntax')}
           className={`
-            tm:-mb-px tm:border-b-2 tm:px-4 tm:py-2 tm:text-sm tm:transition-colors
+            tm:-mb-px tm:border-b-2 tm:px-4 tm:py-2 tm:text-body tm:transition-colors
             ${activeTab === 'syntax'
       ? 'tm:border-blue tm:text-blue'
       : `
-        tm:border-transparent tm:text-grey-fg
+        tm:border-transparent tm:text-fg-subtle
         tm:hover:text-base05
       `
     }
@@ -173,7 +173,7 @@ export function AdvancedMode(props: IAdvancedModeProps) {
         <div className="tm:space-y-6">
           {uiColorGroups.map((group) => (
             <div key={group.title}>
-              <h4 className="tm:mb-3 tm:text-sm tm:font-medium tm:text-base05">
+              <h4 className="tm:mb-3 tm:text-body tm:font-medium tm:text-base05">
                 {group.title}
               </h4>
               <div className="tm:grid tm:grid-cols-2 tm:gap-3">

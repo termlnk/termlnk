@@ -15,3 +15,5 @@
 
 export { generateCSSVariables, injectThemeToDOM, injectTransparencyToDOM, removeThemeFromDOM, removeTransparencyFromDOM } from './css-generator';
 export { ALL_THEMES, THEME_MAP } from './registry';
+export type { AccentColorKey, ISemanticColors } from './semantic-colors';
+export { deriveSemanticColors } from './semantic-colors';

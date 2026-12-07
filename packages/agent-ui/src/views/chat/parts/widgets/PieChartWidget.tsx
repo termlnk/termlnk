@@ -112,18 +112,18 @@ export const PieChartWidget = memo(function PieChartWidget({
     <div className="tm:my-3 tm:w-full" data-testid="pie-chart-widget">
       {(title || description) && (
         <div className="tm:mb-3 tm:px-1">
-          {title && <h3 className="tm:text-sm tm:font-semibold tm:text-light-grey">{title}</h3>}
-          {description && <p className="tm:mt-1 tm:text-xs tm:text-grey-fg">{description}</p>}
+          {title && <h3 className="tm:text-body tm:font-semibold tm:text-fg">{title}</h3>}
+          {description && <p className="tm:mt-1 tm:text-small tm:text-fg-subtle">{description}</p>}
         </div>
       )}
       {isEmpty
         ? (
-          <div className="tm:rounded-lg tm:border tm:border-line tm:bg-one-bg tm:p-4 tm:text-xs tm:text-grey-fg">
+          <div className="tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:p-4 tm:text-small tm:text-fg-subtle">
             {isStreaming ? '正在生成图表数据…' : '暂无数据'}
           </div>
         )
         : (
-          <div className="tm:flex tm:items-center tm:gap-4 tm:rounded-lg tm:border tm:border-line tm:bg-one-bg tm:p-4">
+          <div className="tm:flex tm:items-center tm:gap-4 tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:p-4">
             <svg width={240} height={240} viewBox="0 0 240 240" role="img">
               {arcs.map((a, i) => (
                 <path
@@ -139,10 +139,10 @@ export const PieChartWidget = memo(function PieChartWidget({
               <circle cx={cx} cy={cy} r={r * 0.55} fill="var(--tm-one-bg)" />
               {hoverIdx != null && arcs[hoverIdx] && (
                 <g>
-                  <text x={cx} y={cy - 4} textAnchor="middle" fontSize={14} fill="var(--tm-light-grey)">
+                  <text x={cx} y={cy - 4} textAnchor="middle" fontSize={14} fill="var(--tm-fg)">
                     {arcs[hoverIdx].label}
                   </text>
-                  <text x={cx} y={cy + 14} textAnchor="middle" fontSize={11} fill="var(--tm-grey-fg2)">
+                  <text x={cx} y={cy + 14} textAnchor="middle" fontSize={11} fill="var(--tm-fg-muted)">
                     {arcs[hoverIdx].value}
                     {' · '}
                     {(arcs[hoverIdx].fraction * 100).toFixed(1)}
@@ -158,7 +158,7 @@ export const PieChartWidget = memo(function PieChartWidget({
                   type="button"
                   className="
                     tm:flex tm:items-center tm:gap-2 tm:rounded-sm tm:bg-transparent tm:px-2 tm:py-1 tm:text-left
-                    tm:text-xs tm:text-light-grey tm:transition-colors
+                    tm:text-small tm:text-fg-muted tm:transition-colors
                     tm:hover:bg-one-bg2
                   "
                   onMouseEnter={() => setHoverIdx(i)}
@@ -169,7 +169,7 @@ export const PieChartWidget = memo(function PieChartWidget({
                     style={{ background: a.color }}
                   />
                   <span className="tm:flex-1 tm:truncate">{a.label}</span>
-                  <span className="tm:text-grey-fg2">
+                  <span className="tm:text-fg-muted">
                     {a.value}
                     {' · '}
                     {(a.fraction * 100).toFixed(0)}

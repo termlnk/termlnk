@@ -45,14 +45,14 @@ function SearchSelectContent({
 }) {
   return (
     <PopoverContent
-      className={cn('tm:w-auto tm:bg-black tm:p-0', className)}
+      className={cn('tm:w-auto tm:bg-one-bg tm:p-0', className)}
       {...props}
     >
       <CommandPrimitive
         data-slot="search-select"
         loop={loop}
         filter={filter}
-        className="tm:flex tm:size-full tm:flex-col tm:overflow-hidden tm:text-white"
+        className="tm:flex tm:size-full tm:flex-col tm:overflow-hidden tm:text-fg"
       >
         {children}
       </CommandPrimitive>
@@ -68,7 +68,7 @@ function SearchSelectInput({
     <div data-slot="search-select-input-wrapper" className="tm:p-1 tm:pb-0">
       <InputGroup
         className="
-          tm:h-8! tm:rounded-lg! tm:border-line/30 tm:bg-line/30 tm:shadow-none!
+          tm:h-8! tm:rounded-lg! tm:border-border tm:bg-black tm:shadow-none!
           tm:*:data-[slot=input-group-addon]:pl-2!
         "
       >
@@ -76,7 +76,7 @@ function SearchSelectInput({
           data-slot="search-select-input"
           className={cn(
             `
-              tm:w-full tm:text-sm tm:outline-hidden
+              tm:w-full tm:text-body tm:outline-hidden
               tm:disabled:cursor-not-allowed tm:disabled:opacity-50
             `,
             className
@@ -114,7 +114,7 @@ function SearchSelectEmpty({
   return (
     <CommandPrimitive.Empty
       data-slot="search-select-empty"
-      className={cn('tm:py-6 tm:text-center tm:text-sm tm:text-grey-fg', className)}
+      className={cn('tm:py-6 tm:text-center tm:text-body tm:text-fg-subtle', className)}
       {...props}
     />
   );
@@ -128,9 +128,9 @@ function SearchSelectGroup({
     <CommandPrimitive.Group
       data-slot="search-select-group"
       className={cn(`
-        tm:overflow-hidden tm:p-1 tm:text-white
-        tm:**:[[cmdk-group-heading]]:px-2 tm:**:[[cmdk-group-heading]]:py-1.5 tm:**:[[cmdk-group-heading]]:text-xs
-        tm:**:[[cmdk-group-heading]]:font-medium tm:**:[[cmdk-group-heading]]:text-grey-fg
+        tm:overflow-hidden tm:p-1 tm:text-fg
+        tm:**:[[cmdk-group-heading]]:px-2 tm:**:[[cmdk-group-heading]]:py-1.5 tm:**:[[cmdk-group-heading]]:text-small
+        tm:**:[[cmdk-group-heading]]:font-medium tm:**:[[cmdk-group-heading]]:text-fg-subtle
       `, className)}
       {...props}
     />
@@ -151,7 +151,7 @@ function SearchSelectItem({
       data-selected-value={selected || undefined}
       className={cn(
         `
-          tm:relative tm:flex tm:items-center tm:gap-2 tm:rounded-sm tm:px-2 tm:py-1.5 tm:text-sm tm:outline-hidden
+          tm:relative tm:flex tm:items-center tm:gap-2 tm:rounded-sm tm:px-2 tm:py-1.5 tm:text-body tm:outline-hidden
           tm:transition-colors tm:duration-150 tm:select-none
           tm:hover:bg-blue/20
           tm:data-[disabled=true]:pointer-events-none tm:data-[disabled=true]:opacity-50
@@ -175,7 +175,7 @@ function SearchSelectSeparator({
   return (
     <CommandPrimitive.Separator
       data-slot="search-select-separator"
-      className={cn('tm:-mx-1 tm:h-px tm:bg-line', className)}
+      className={cn('tm:-mx-1 tm:h-px tm:bg-border', className)}
       {...props}
     />
   );

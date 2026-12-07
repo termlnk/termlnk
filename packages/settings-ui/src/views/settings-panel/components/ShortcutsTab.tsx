@@ -75,14 +75,14 @@ export function ShortcutsTab() {
                 tm:hover:bg-one-bg
               "
             >
-              <span className="tm:text-xs tm:text-white">
+              <span className="tm:text-small tm:text-fg">
                 {localeService.t(row.label)}
               </span>
               <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-end tm:gap-1.5">
                 {row.displays.map((display) => (
                   <KbdGroup key={display}>
                     {display.split('+').map((key) => (
-                      <Kbd key={key.trim()} className="tm:text-white">
+                      <Kbd key={key.trim()} className="tm:text-fg">
                         {key.trim()}
                       </Kbd>
                     ))}
@@ -95,7 +95,7 @@ export function ShortcutsTab() {
       ))}
 
       {groups.size === 0 && (
-        <div className="tm:py-8 tm:text-center tm:text-xs tm:text-grey-fg">
+        <div className="tm:py-8 tm:text-center tm:text-small tm:text-fg-subtle">
           {localeService.t('settings-ui.shortcuts.empty')}
         </div>
       )}

@@ -54,7 +54,7 @@ function TabsList({
       data-slot="tabs-list"
       className={cn(
         orientation === 'vertical'
-          ? 'tm:flex tm:w-fit tm:flex-col tm:items-stretch tm:gap-1 tm:p-1 tm:text-grey-fg2'
+          ? 'tm:flex tm:w-fit tm:flex-col tm:items-stretch tm:gap-1 tm:p-1 tm:text-fg-muted'
           : `
             tm:inline-flex tm:h-10 tm:w-fit tm:items-center tm:justify-center tm:gap-1 tm:rounded-lg tm:bg-one-bg tm:p-1
           `,
@@ -80,22 +80,22 @@ function TabsTrigger({
       className={cn(
         orientation === 'vertical'
           ? `
-            tm:relative tm:flex tm:items-center tm:justify-start tm:gap-2 tm:px-4 tm:py-2.5 tm:text-sm tm:font-medium
-            tm:whitespace-nowrap tm:text-white tm:transition-colors
-            tm:hover:text-white
+            tm:relative tm:flex tm:items-center tm:justify-start tm:gap-2 tm:px-4 tm:py-2.5 tm:text-body tm:font-medium
+            tm:whitespace-nowrap tm:text-fg tm:transition-colors
+            tm:hover:text-fg
             tm:focus-visible:ring-2 tm:focus-visible:ring-blue/50 tm:focus-visible:outline-none
             tm:disabled:pointer-events-none tm:disabled:opacity-50
-            tm:data-[state=active]:text-white
+            tm:data-[state=active]:text-fg
             tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
             tm:[&_svg:not([class*='size-'])]:size-4
           `
           : `
             tm:inline-flex tm:h-full tm:items-center tm:justify-center tm:gap-1.5 tm:rounded-md tm:px-3 tm:py-1.5
-            tm:text-sm tm:font-medium tm:whitespace-nowrap tm:text-white tm:transition-all
-            tm:hover:text-white
+            tm:text-body tm:font-medium tm:whitespace-nowrap tm:text-fg tm:transition-all
+            tm:hover:text-fg
             tm:focus-visible:ring-2 tm:focus-visible:ring-blue/50 tm:focus-visible:outline-none
             tm:disabled:pointer-events-none tm:disabled:opacity-50
-            tm:data-[state=active]:bg-one-bg3 tm:data-[state=active]:text-white tm:data-[state=active]:shadow-xs
+            tm:data-[state=active]:bg-one-bg3 tm:data-[state=active]:text-fg tm:data-[state=active]:shadow-xs
             tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
             tm:[&_svg:not([class*='size-'])]:size-4
           `,

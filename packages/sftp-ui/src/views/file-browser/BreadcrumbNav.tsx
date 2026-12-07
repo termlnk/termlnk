@@ -26,7 +26,7 @@ export function BreadcrumbNav({ path, separator = '/', onNavigate }: IBreadcrumb
   const parts = path.split(separator).filter(Boolean);
 
   return (
-    <div className="tm:flex tm:items-center tm:gap-0.5 tm:overflow-hidden tm:text-[12px] tm:text-white">
+    <div className="tm:flex tm:items-center tm:gap-0.5 tm:overflow-hidden tm:text-small tm:text-fg">
       <button
         type="button"
         className="
@@ -48,8 +48,8 @@ export function BreadcrumbNav({ path, separator = '/', onNavigate }: IBreadcrumb
             <button
               type="button"
               className={cn('tm:truncate tm:rounded-sm tm:px-1 tm:py-0.5', {
-                'tm:font-medium tm:text-white': isLast,
-                'tm:text-white tm:hover:bg-one-bg2': !isLast,
+                'tm:font-medium tm:text-fg': isLast,
+                'tm:text-fg tm:hover:bg-one-bg2': !isLast,
               })}
               onClick={() => !isLast && onNavigate(fullPath)}
               disabled={isLast}

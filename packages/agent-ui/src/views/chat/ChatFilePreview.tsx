@@ -53,8 +53,8 @@ export function ChatFilePreview({ files, onRemove }: IChatFilePreviewProps) {
           className={cn(
             `
               tm:group
-              tm:relative tm:flex tm:shrink-0 tm:items-center tm:gap-2 tm:rounded-lg tm:border tm:border-line
-              tm:bg-one-bg/30 tm:px-2 tm:py-1
+              tm:relative tm:flex tm:shrink-0 tm:items-center tm:gap-2 tm:rounded-lg tm:border tm:border-border
+              tm:bg-one-bg tm:px-2 tm:py-1
             `
           )}
         >
@@ -64,22 +64,22 @@ export function ChatFilePreview({ files, onRemove }: IChatFilePreviewProps) {
             className="tm:size-9 tm:rounded-md tm:object-cover"
           />
           <div className="tm:flex tm:max-w-30 tm:min-w-0 tm:flex-col">
-            <span className="tm:truncate tm:text-xs tm:text-white">{f.file.name}</span>
-            <span className="tm:text-[10px] tm:text-light-grey">{formatFileSize(f.file.size)}</span>
+            <span className="tm:truncate tm:text-small tm:text-fg">{f.file.name}</span>
+            <span className="tm:text-caption tm:text-fg-muted">{formatFileSize(f.file.size)}</span>
           </div>
           <Button
             variant="ghost"
             size="icon-xs"
             className={cn(
               `
-                tm:flex tm:size-5 tm:text-light-grey
-                tm:hover:bg-one-bg3 tm:hover:text-white
+                tm:flex tm:size-5 tm:text-fg-muted
+                tm:hover:bg-one-bg3 tm:hover:text-fg
               `
             )}
             onClick={() => onRemove(f.id)}
             title={localeService.t('agent-ui.chat.remove-file')}
           >
-            <X size={10} />
+            <X className="tm:size-3" />
           </Button>
         </div>
       ))}

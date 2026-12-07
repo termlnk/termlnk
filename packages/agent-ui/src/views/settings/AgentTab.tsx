@@ -91,10 +91,10 @@ export function AgentTab() {
   return (
     <div className="tm:flex tm:flex-col tm:gap-5">
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
           <div className="tm:flex tm:items-center tm:gap-2">
             <Sparkles className="tm:size-4 tm:text-blue" />
-            <h3 className="tm:text-sm tm:font-semibold tm:text-white">
+            <h3 className="tm:text-body tm:font-semibold tm:text-fg">
               {localeService.t('agent-ui.compact.title')}
             </h3>
           </div>
@@ -107,11 +107,11 @@ export function AgentTab() {
                   checked={config.enabled}
                   onCheckedChange={handleEnabledChange}
                 />
-                <span className="tm:text-sm tm:font-medium tm:text-white">
+                <span className="tm:text-body tm:font-medium tm:text-fg">
                   {localeService.t('agent-ui.compact.enable')}
                 </span>
               </label>
-              <p className="tm:pl-7 tm:text-xs tm:text-grey-fg">
+              <p className="tm:pl-7 tm:text-small tm:text-fg-muted">
                 {localeService.t('agent-ui.compact.enable-description')}
               </p>
             </div>
@@ -122,10 +122,10 @@ export function AgentTab() {
               })}
             >
               <div className="tm:flex tm:items-center tm:justify-between">
-                <span className="tm:text-sm tm:font-medium tm:text-white">
+                <span className="tm:text-body tm:font-medium tm:text-fg">
                   {localeService.t('agent-ui.compact.threshold')}
                 </span>
-                <span className="tm:text-sm tm:font-semibold tm:text-blue">
+                <span className="tm:text-body tm:font-semibold tm:text-blue">
                   {config.thresholdPercent}
                   %
                 </span>
@@ -138,7 +138,7 @@ export function AgentTab() {
                 onValueChange={handleThresholdChange}
                 disabled={!config.enabled}
               />
-              <div className="tm:flex tm:justify-between tm:text-[10px] tm:text-grey">
+              <div className="tm:flex tm:justify-between tm:text-caption tm:text-fg-subtle">
                 <span>
                   {localeService.t('agent-ui.compact.threshold-early')}
                   {' '}
@@ -154,7 +154,7 @@ export function AgentTab() {
                   %)
                 </span>
               </div>
-              <p className="tm:text-xs tm:text-grey-fg">
+              <p className="tm:text-small tm:text-fg-muted">
                 {localeService.t('agent-ui.compact.threshold-description')}
               </p>
             </div>
@@ -164,7 +164,7 @@ export function AgentTab() {
                 'tm:pointer-events-none tm:opacity-55': !config.enabled,
               })}
             >
-              <label className="tm:text-sm tm:font-medium tm:text-white" htmlFor="agent-compact-keep-recent">
+              <label className="tm:text-body tm:font-medium tm:text-fg" htmlFor="agent-compact-keep-recent">
                 {localeService.t('agent-ui.compact.keep-recent')}
               </label>
               <Input
@@ -177,9 +177,9 @@ export function AgentTab() {
                 onChange={handleKeepRecentInputChange}
                 onBlur={handleKeepRecentBlur}
                 disabled={!config.enabled}
-                className="tm:h-8 tm:w-24 tm:text-xs"
+                className="tm:h-8 tm:w-24 tm:text-small"
               />
-              <p className="tm:text-xs tm:text-grey-fg">
+              <p className="tm:text-small tm:text-fg-muted">
                 {localeService.t(
                   'agent-ui.compact.keep-recent-description',
                   String(COMPACT_CONFIG_MIN_KEEP_RECENT),

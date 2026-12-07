@@ -49,7 +49,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(`
-        tm:fixed tm:inset-0 tm:z-50 tm:bg-black/10 tm:duration-100
+        tm:fixed tm:inset-0 tm:z-50 tm:bg-scrim tm:duration-100
         tm:data-closed:animate-out tm:data-closed:fade-out-0
         tm:data-ending-style:opacity-0
         tm:data-open:animate-in tm:data-open:fade-in-0
@@ -78,7 +78,7 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(`
-          tm:fixed tm:z-50 tm:flex tm:flex-col tm:gap-4 tm:bg-one-bg tm:bg-clip-padding tm:text-sm tm:shadow-lg
+          tm:fixed tm:z-50 tm:flex tm:flex-col tm:gap-4 tm:border-border tm:bg-black tm:bg-clip-padding tm:text-body tm:shadow-lg
           tm:transition tm:duration-200 tm:ease-in-out
           tm:data-closed:animate-out tm:data-closed:fade-out-0
           tm:data-open:animate-in tm:data-open:fade-in-0
@@ -143,7 +143,7 @@ function SheetTitle({
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn('tm:text-base tm:font-medium tm:text-light-grey', className)}
+      className={cn('tm:text-title tm:font-medium tm:text-fg-muted', className)}
       {...props}
     />
   );
@@ -156,7 +156,7 @@ function SheetDescription({
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn('tm:text-sm tm:text-grey-fg', className)}
+      className={cn('tm:text-body tm:text-fg-subtle', className)}
       {...props}
     />
   );

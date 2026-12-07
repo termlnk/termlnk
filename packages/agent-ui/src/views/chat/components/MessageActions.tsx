@@ -44,7 +44,7 @@ function ActionButton({ labelKey, icon, onClick, disabled }: IActionButtonProps)
         disabled={disabled}
         className={cn(
           `
-            tm:inline-flex tm:items-center tm:justify-center tm:rounded-sm tm:p-1 tm:text-white tm:transition-colors
+            tm:inline-flex tm:items-center tm:justify-center tm:rounded-sm tm:p-1 tm:text-fg tm:transition-colors
             tm:hover:bg-one-bg
             tm:focus-visible:bg-one-bg tm:focus-visible:outline-none
           `,

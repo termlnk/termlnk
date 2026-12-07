@@ -31,10 +31,10 @@ const STATUS_DOT_CLASS: Record<UpdateState, string> = {
 };
 
 const STATUS_TEXT_CLASS: Record<UpdateState, string> = {
-  idle: 'tm:text-white',
-  checking: 'tm:text-white',
+  idle: 'tm:text-fg',
+  checking: 'tm:text-fg',
   available: 'tm:text-green',
-  latest: 'tm:text-white',
+  latest: 'tm:text-fg',
   error: 'tm:text-red',
 };
 
@@ -160,12 +160,12 @@ export function AboutTab() {
         <div className="tm:relative tm:flex tm:flex-col tm:items-center tm:gap-3 tm:text-center">
           <div className="tm:flex tm:items-center tm:justify-center tm:gap-3">
             <LogoIcon className="tm:size-14 tm:rounded-2xl tm:shadow-lg" />
-            <div className="tm:text-2xl tm:font-bold tm:tracking-tight tm:text-white">Termlnk</div>
+            <div className="tm:text-heading tm:font-bold tm:tracking-tight tm:text-fg">Termlnk</div>
           </div>
-          <p className="tm:max-w-xl tm:text-sm tm:text-light-grey">
+          <p className="tm:max-w-xl tm:text-body tm:text-fg-muted">
             {localeService.t('settings-ui.about.description')}
           </p>
-          <p className="tm:text-xs tm:text-light-grey">
+          <p className="tm:text-small tm:text-fg-muted">
             {localeService.t('settings-ui.about.copyright')}
             {' '}
             {new Date().getFullYear()}
@@ -177,7 +177,7 @@ export function AboutTab() {
                 openExternal(AUTHOR_URL);
               }}
               className="
-                tm:text-light-grey
+                tm:text-fg-muted
                 tm:hover:text-blue tm:hover:underline
               "
             >
@@ -202,7 +202,7 @@ export function AboutTab() {
 
       <section
         className={`
-          tm:flex tm:items-start tm:justify-between tm:gap-4 tm:rounded-xl tm:border tm:border-line tm:px-4 tm:py-3
+          tm:flex tm:items-start tm:justify-between tm:gap-4 tm:rounded-xl tm:border tm:border-border tm:px-4 tm:py-3
         `}
       >
         <div className="tm:flex tm:min-w-0 tm:items-start tm:gap-3">
@@ -211,10 +211,10 @@ export function AboutTab() {
             className={cn('tm:mt-1.5 tm:size-2 tm:shrink-0 tm:rounded-full', STATUS_DOT_CLASS[updateState])}
           />
           <div className="tm:min-w-0">
-            <p className={cn('tm:text-sm/tight tm:font-medium', STATUS_TEXT_CLASS[updateState])}>
+            <p className={cn('tm:text-body/tight tm:font-medium', STATUS_TEXT_CLASS[updateState])}>
               {statusText}
             </p>
-            <p className="tm:mt-1 tm:truncate tm:text-xs tm:text-grey-fg">
+            <p className="tm:mt-1 tm:truncate tm:text-small tm:text-fg-subtle">
               {hasUpdate && latestVersion !== '-'
                 ? (
                   <>
@@ -263,7 +263,7 @@ export function AboutTab() {
         </Button>
       </section>
 
-      <section className="tm:rounded-2xl tm:border tm:border-line tm:p-2">
+      <section className="tm:rounded-2xl tm:border tm:border-border tm:p-2">
         <ActionButton
           icon={<ScrollText className="tm:size-4" />}
           iconClassName="tm:bg-orange/10 tm:text-orange"
@@ -310,14 +310,14 @@ function ActionButton({ icon, iconClassName, title, description, onClick, disabl
           {icon}
         </span>
         <span>
-          <span className="tm:block tm:text-sm tm:text-white">{title}</span>
-          <span className="tm:block tm:text-xs tm:text-light-grey">{description}</span>
+          <span className="tm:block tm:text-body tm:text-fg">{title}</span>
+          <span className="tm:block tm:text-small tm:text-fg-muted">{description}</span>
         </span>
       </span>
       <ArrowUpRight
         className="
-          tm:size-4 tm:text-grey-fg tm:transition-colors
-          tm:group-hover/button:text-light-grey
+          tm:size-4 tm:text-fg-subtle tm:transition-colors
+          tm:group-hover/button:text-fg-muted
         "
       />
     </Button>

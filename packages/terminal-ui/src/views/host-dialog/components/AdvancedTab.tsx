@@ -28,9 +28,9 @@ export interface IAdvancedTabProps {
   getError: (path: string) => string | undefined;
 }
 
-const compactInputCls = 'tm:h-8 tm:px-2 tm:py-1 tm:text-xs';
-const compactSelectCls = 'tm:h-8 tm:w-32 tm:px-2 tm:text-xs';
-const horizontalLabelCls = 'tm:w-28 tm:shrink-0 tm:flex-none tm:text-xs tm:h-8 tm:leading-8';
+const compactInputCls = 'tm:h-8 tm:px-2 tm:py-1 tm:text-small';
+const compactSelectCls = 'tm:h-8 tm:w-32 tm:px-2 tm:text-small';
+const horizontalLabelCls = 'tm:w-28 tm:shrink-0 tm:flex-none tm:text-small tm:h-8 tm:leading-8';
 
 interface IFontMetadata {
   family?: string;
@@ -266,13 +266,13 @@ export function AdvancedTab(props: IAdvancedTabProps) {
       </Field>
 
       <Field>
-        <FieldLabel htmlFor="advanced-runscript" className="tm:text-xs">
+        <FieldLabel htmlFor="advanced-runscript" className="tm:text-small">
           {localeService.t('terminal-ui.host-dialog.advanced.runScript')}
         </FieldLabel>
         <FieldContent>
           <Textarea
             id="advanced-runscript"
-            className="tm:min-h-12 tm:px-2 tm:py-1 tm:text-xs"
+            className="tm:min-h-12 tm:px-2 tm:py-1 tm:text-small"
             value={settings.runScript ?? ''}
             onChange={(e) => updateSettings({ runScript: e.target.value })}
             rows={3}

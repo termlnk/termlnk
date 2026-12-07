@@ -30,8 +30,8 @@ export const ThinkingPart = memo(function ThinkingPart({ part }: IThinkingPartPr
       <button
         type="button"
         className="
-          tm:flex tm:items-center tm:gap-1 tm:text-xs tm:text-grey
-          tm:hover:text-grey-fg
+          tm:flex tm:items-center tm:gap-1 tm:text-small tm:text-fg-subtle
+          tm:hover:text-fg-subtle
         "
         onClick={() => setExpanded(!expanded)}
       >
@@ -42,7 +42,7 @@ export const ThinkingPart = memo(function ThinkingPart({ part }: IThinkingPartPr
         <span>Thinking</span>
       </button>
       {expanded && (
-        <div className="tm:mt-1 tm:rounded-sm tm:bg-one-bg tm:p-2 tm:text-xs/relaxed tm:text-grey-fg tm:select-text">
+        <div className="tm:mt-1 tm:rounded-sm tm:bg-one-bg tm:p-2 tm:text-small/relaxed tm:text-fg-subtle tm:select-text">
           {part.thinking}
         </div>
       )}

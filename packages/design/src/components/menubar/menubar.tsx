@@ -56,7 +56,7 @@ const Menubar = React.forwardRef<
     ref={ref}
     className={cn(
       `
-        tm:flex tm:h-9 tm:items-center tm:space-x-1 tm:rounded-md tm:border tm:border-line tm:bg-black tm:p-1
+        tm:flex tm:h-9 tm:items-center tm:space-x-1 tm:rounded-md tm:border tm:border-border tm:bg-black tm:p-1
         tm:shadow-xs
       `,
       className
@@ -74,10 +74,10 @@ const MenubarTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       `
-        tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-3 tm:py-1 tm:text-sm tm:font-medium
+        tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-3 tm:py-1 tm:text-body tm:font-medium
         tm:outline-hidden tm:select-none
-        tm:focus:bg-one-bg3 tm:focus:text-light-grey
-        tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-light-grey
+        tm:focus:bg-one-bg2 tm:focus:text-fg
+        tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-fg
       `,
       className
     )}
@@ -96,10 +96,10 @@ const MenubarSubTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       `
-        tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-sm tm:outline-hidden
+        tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body tm:outline-hidden
         tm:select-none
-        tm:focus:bg-one-bg3 tm:focus:text-light-grey
-        tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-light-grey
+        tm:focus:bg-one-bg2 tm:focus:text-fg
+        tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-fg
       `,
       inset && 'tm:pl-8',
       className
@@ -121,7 +121,7 @@ const MenubarSubContent = React.forwardRef<
     className={cn(
       `
         tm:z-50 tm:min-w-32 tm:origin-[--radix-menubar-content-transform-origin] tm:overflow-hidden tm:rounded-md
-        tm:border tm:bg-one-bg tm:p-1 tm:text-light-grey tm:shadow-lg
+        tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
         tm:data-[side=bottom]:slide-in-from-top-2
         tm:data-[side=left]:slide-in-from-right-2
         tm:data-[side=right]:slide-in-from-left-2
@@ -153,7 +153,7 @@ const MenubarContent = React.forwardRef<
         className={cn(
           `
             tm:z-50 tm:min-w-48 tm:origin-[--radix-menubar-content-transform-origin] tm:overflow-hidden tm:rounded-md
-            tm:border tm:bg-one-bg tm:p-1 tm:text-light-grey tm:shadow-md
+            tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
             tm:data-[side=bottom]:slide-in-from-top-2
             tm:data-[side=left]:slide-in-from-right-2
             tm:data-[side=right]:slide-in-from-left-2
@@ -180,9 +180,9 @@ const MenubarItem = React.forwardRef<
     ref={ref}
     className={cn(
       `
-        tm:relative tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-sm
+        tm:relative tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body
         tm:outline-hidden tm:select-none
-        tm:focus:bg-one-bg3 tm:focus:text-light-grey
+        tm:focus:bg-one-bg2 tm:focus:text-fg
         tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
       `,
       inset && 'tm:pl-8',
@@ -201,9 +201,9 @@ const MenubarCheckboxItem = React.forwardRef<
     ref={ref}
     className={cn(
       `
-        tm:relative tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8 tm:text-sm
+        tm:relative tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8 tm:text-body
         tm:outline-hidden tm:select-none
-        tm:focus:bg-one-bg3 tm:focus:text-light-grey
+        tm:focus:bg-one-bg2 tm:focus:text-fg
         tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
       `,
       className
@@ -229,9 +229,9 @@ const MenubarRadioItem = React.forwardRef<
     ref={ref}
     className={cn(
       `
-        tm:relative tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8 tm:text-sm
+        tm:relative tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8 tm:text-body
         tm:outline-hidden tm:select-none
-        tm:focus:bg-one-bg3 tm:focus:text-light-grey
+        tm:focus:bg-one-bg2 tm:focus:text-fg
         tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
       `,
       className
@@ -257,7 +257,7 @@ const MenubarLabel = React.forwardRef<
   <MenubarPrimitive.Label
     ref={ref}
     className={cn(
-      'tm:px-2 tm:py-1.5 tm:text-sm tm:font-semibold',
+      'tm:px-2 tm:py-1.5 tm:text-body tm:font-semibold',
       inset && 'tm:pl-8',
       className
     )}
@@ -272,7 +272,7 @@ const MenubarSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <MenubarPrimitive.Separator
     ref={ref}
-    className={cn('tm:-mx-1 tm:my-1 tm:h-px tm:bg-line', className)}
+    className={cn('tm:-mx-1 tm:my-1 tm:h-px tm:bg-border', className)}
     {...props}
   />
 ));
@@ -285,7 +285,7 @@ const MenubarShortcut = ({
   return (
     <span
       className={cn(
-        'tm:ml-auto tm:text-xs tm:tracking-widest tm:text-grey-fg',
+        'tm:ml-auto tm:text-caption tm:tracking-widest tm:text-fg-subtle',
         className
       )}
       {...props}

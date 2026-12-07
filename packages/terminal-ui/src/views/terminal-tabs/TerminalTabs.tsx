@@ -539,7 +539,7 @@ export function TerminalTabs(props: ITerminalTabsProps) {
                 >
                   <div
                     className={cn(
-                      'tm:h-[calc(100%-6px)] tm:w-full tm:rounded-lg tm:border tm:border-line tm:bg-one-bg2/50',
+                      'tm:h-[calc(100%-6px)] tm:w-full tm:rounded-lg tm:border tm:border-border tm:bg-one-bg2/50',
                       'tm:opacity-80 tm:transition-all tm:duration-180',
                       'tm:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--tm-blue)_25%,transparent)]'
                     )}

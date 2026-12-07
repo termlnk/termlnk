@@ -125,7 +125,7 @@ export function ChatMessages() {
     >
       {allMessages.length === 0
         ? (
-          <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-xs tm:text-grey">
+          <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-small tm:text-fg-subtle">
             <span>Start a conversation</span>
           </div>
         )
@@ -145,7 +145,7 @@ export function ChatMessages() {
         <ThinkingIndicator startedAt={streamStartedAt} onStop={handleStop} />
       )}
       {isCompacting && (
-        <div className="tm:mt-3 tm:flex tm:items-center tm:gap-2 tm:text-xs tm:text-blue">
+        <div className="tm:mt-3 tm:flex tm:items-center tm:gap-2 tm:text-small tm:text-blue">
           <DotmatrixLoader size={5} cellPx={3} gapPx={1} pattern="wave" />
           <span>{localeService.t('agent-ui.chat.compacting')}</span>
         </div>

@@ -112,7 +112,7 @@ export function TreeItem(props: ITreeItemProps) {
       `, {
         'tm:bg-one-bg3': shouldShowFocusStyle || shouldShowBlurredSelectionStyle,
         'tm:ring-1 tm:ring-blue tm:ring-inset': isActiveSelected,
-        'tm:bg-blue': item.isDragTarget(),
+        'tm:bg-blue tm:text-on-blue': item.isDragTarget(),
       })}
       style={{
         paddingLeft: `${item.getItemMeta().level * 15}px`,
@@ -122,7 +122,7 @@ export function TreeItem(props: ITreeItemProps) {
       <TreeItemIcon item={item} />
       <div
         key="hosts-explorer-title"
-        className="tm:min-w-0 tm:flex-1 tm:truncate tm:text-[13px]"
+        className="tm:min-w-0 tm:flex-1 tm:truncate tm:text-body"
       >
         {item.getItemName()}
       </div>
@@ -182,7 +182,7 @@ function TreeItemRenaming(props: ITreeItemProps) {
       <input
         {...item.getRenameInputProps()}
         className={cn(`
-          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-one-bg3 tm:px-1 tm:text-[13px]
+          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-black tm:px-1 tm:text-body
           tm:outline-hidden
         `)}
       />

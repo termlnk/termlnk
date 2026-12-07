@@ -180,13 +180,13 @@ export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, on
         'tm:absolute tm:top-3 tm:right-3 tm:z-50 tm:w-90 tm:max-w-[calc(100vw-0.75rem)]',
         'tm:animate-in tm:duration-100 tm:fade-in tm:slide-in-from-top-1',
         `
-          tm:flex tm:items-center tm:gap-1 tm:rounded-md tm:border tm:border-line tm:bg-black/85 tm:p-1
+          tm:flex tm:items-center tm:gap-1 tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:shadow-md
           tm:backdrop-blur-sm
         `,
         'tm:shadow-[0_8px_16px_rgba(0,0,0,0.28)]'
       )}
     >
-      <InputGroup className="tm:h-8 tm:flex-1 tm:rounded-md tm:border-one-bg3 tm:bg-one-bg2/70">
+      <InputGroup className="tm:h-8 tm:flex-1 tm:rounded-md tm:border-border tm:bg-black">
         <InputGroupInput
           type="text"
           value={searchText}
@@ -195,8 +195,8 @@ export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, on
           placeholder="查找"
           aria-invalid={searchState === 'not-found'}
           className="
-            tm:h-full tm:text-[0.92rem] tm:text-light-grey
-            tm:placeholder:text-grey-fg
+            tm:h-full tm:text-body tm:text-fg-muted
+            tm:placeholder:text-fg-subtle
           "
         />
         <InputGroupAddon align="inline-end" className="tm:gap-0 tm:py-0 tm:pr-0.5 tm:pl-0">
@@ -225,10 +225,10 @@ export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, on
 
       <div
         className={cn(
-          'tm:flex tm:h-6 tm:min-w-6 tm:items-center tm:justify-center tm:text-xs tm:leading-none tm:tabular-nums',
-          !hasQuery && 'tm:text-grey-fg',
+          'tm:flex tm:h-6 tm:min-w-6 tm:items-center tm:justify-center tm:text-small tm:leading-none tm:tabular-nums',
+          !hasQuery && 'tm:text-fg-subtle',
           hasQuery && resultCount === 0 && 'tm:text-red',
-          hasQuery && resultCount > 0 && 'tm:text-light-grey'
+          hasQuery && resultCount > 0 && 'tm:text-fg-muted'
         )}
       >
         {hasQuery ? resultCount : ''}
@@ -252,8 +252,8 @@ export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, on
         onClick={handleClose}
         title="Close (Escape)"
         className={cn(
-          'tm:size-6 tm:rounded-xs tm:text-grey-fg',
-          'tm:hover:bg-one-bg2 tm:hover:text-light-grey'
+          'tm:size-6 tm:rounded-xs tm:text-fg-subtle',
+          'tm:hover:bg-one-bg2 tm:hover:text-fg-muted'
         )}
       >
         <X className="tm:size-3.5" />
@@ -280,8 +280,8 @@ function SearchButton({ direction, disabled, onClick, title }: ISearchButtonProp
       disabled={disabled}
       title={title}
       className={cn(
-        'tm:size-6 tm:rounded-xs tm:text-grey-fg',
-        'tm:hover:bg-one-bg2 tm:hover:text-light-grey',
+        'tm:size-6 tm:rounded-xs tm:text-fg-subtle',
+        'tm:hover:bg-one-bg2 tm:hover:text-fg-muted',
         'tm:disabled:opacity-40'
       )}
     >
@@ -307,11 +307,11 @@ function SearchOption({ label, checked, onChange, title }: ISearchOptionProps) {
       title={title}
       className={cn(
         `
-          tm:h-6 tm:min-w-5 tm:rounded-md tm:border tm:border-transparent tm:px-0.5 tm:text-[10px] tm:font-medium
-          tm:text-grey-fg2
+          tm:h-6 tm:min-w-5 tm:rounded-md tm:border tm:border-transparent tm:px-0.5 tm:text-caption tm:font-medium
+          tm:text-fg-muted
         `,
-        'tm:hover:bg-one-bg3/70 tm:hover:text-light-grey',
-        'tm:data-[state=on]:border-blue tm:data-[state=on]:bg-one-bg3/80 tm:data-[state=on]:text-light-grey',
+        'tm:hover:bg-one-bg3/70 tm:hover:text-fg-muted',
+        'tm:data-[state=on]:border-blue tm:data-[state=on]:bg-one-bg3/80 tm:data-[state=on]:text-fg-muted',
         'tm:data-[state=on]:underline tm:data-[state=on]:underline-offset-2'
       )}
     >

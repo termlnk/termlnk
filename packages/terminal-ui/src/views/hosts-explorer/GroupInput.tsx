@@ -55,7 +55,7 @@ export function InlineGroupInput({ level, onConfirm, onCancel }: IInlineGroupInp
       <input
         ref={(el) => el?.focus()}
         className={cn(`
-          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-one-bg2 tm:px-1 tm:text-[13px]
+          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-black tm:px-1 tm:text-body
           tm:outline-hidden
         `)}
         onKeyDown={handleKeyDown}

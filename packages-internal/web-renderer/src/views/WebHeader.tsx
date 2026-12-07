@@ -27,10 +27,7 @@ function DecorativeTrafficLights() {
   return (
     <div className="tm:flex tm:shrink-0 tm:items-center tm:pl-3">
       <div
-        className="
-          tm:group
-          tm:flex tm:items-center tm:gap-2
-        "
+        className="tm:group tm:flex tm:items-center tm:gap-2"
       >
         <div
           className={cn(`
@@ -158,7 +155,7 @@ export function WebHeader() {
     <div ref={headerRef} className="tm:relative">
       <div
         className={`
-          tm:flex tm:h-8.75 tm:min-h-8.75 tm:w-full tm:border-b tm:border-line tm:bg-darker-black tm:select-none
+          tm:flex tm:h-8.75 tm:min-h-8.75 tm:w-full tm:border-b tm:border-divider tm:bg-darker-black tm:select-none
         `}
       >
         <div
@@ -176,7 +173,7 @@ export function WebHeader() {
               <ComponentContainer components={headerActionComponents} />
             </div>
           )}
-          <div className="tm:absolute tm:top-[25%] tm:right-0 tm:h-[50%] tm:w-px tm:bg-line" />
+          <div className="tm:absolute tm:top-[25%] tm:right-0 tm:h-[50%] tm:w-px tm:bg-divider" />
         </div>
 
         <div className="tm:flex tm:h-full tm:min-w-0 tm:flex-1 tm:overflow-hidden">
@@ -214,7 +211,7 @@ export function WebHeader() {
           ref={notificationPanelRef}
           className={`
             tm:absolute tm:top-8.5 tm:z-50 tm:h-80 tm:w-70 tm:animate-in tm:overflow-hidden tm:rounded-xl tm:border
-            tm:border-line tm:bg-black tm:shadow-2xl tm:shadow-black/50 tm:duration-200 tm:ease-out tm:fade-in-0
+            tm:border-border tm:bg-one-bg tm:shadow-2xl tm:shadow-black/50 tm:duration-200 tm:ease-out tm:fade-in-0
             tm:zoom-in-95 tm:slide-in-from-top-2
           `}
           style={{ right: `${notificationPanelRight}px` }}

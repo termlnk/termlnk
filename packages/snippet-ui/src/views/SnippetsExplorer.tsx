@@ -343,17 +343,17 @@ export const SnippetsExplorer: FC = () => {
     <div
       key="snippets-explorer"
       ref={containerRef}
-      className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-light-grey"
+      className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-fg-muted"
       onBlur={handleContainerBlur}
       onFocus={handleContainerFocus}
     >
       <div
         className={cn(`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-[12px] tm:font-normal
+          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
           tm:select-none
         `)}
       >
-        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-white">
+        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-fg">
           {t('snippet-ui.menu.snippets')}
         </div>
         <TooltipWrapper
@@ -365,7 +365,7 @@ export const SnippetsExplorer: FC = () => {
             size="icon-xs"
             onClick={handleAddPackage}
           >
-            <FolderPlus strokeWidth={1.5} size={14} />
+            <FolderPlus strokeWidth={1.5} />
           </Button>
         </TooltipWrapper>
         <TooltipWrapper
@@ -377,7 +377,7 @@ export const SnippetsExplorer: FC = () => {
             size="icon-xs"
             onClick={handleAdd}
           >
-            <CirclePlus strokeWidth={1.5} size={14} />
+            <CirclePlus strokeWidth={1.5} />
           </Button>
         </TooltipWrapper>
       </div>
@@ -387,11 +387,11 @@ export const SnippetsExplorer: FC = () => {
           <div
             className={cn(`
               tm:flex tm:flex-1 tm:flex-col tm:items-center tm:justify-center tm:gap-2 tm:p-6 tm:text-center
-              tm:text-grey-fg
+              tm:text-fg-subtle
             `)}
           >
             <Braces className="tm:size-10 tm:opacity-40" />
-            <span className="tm:text-sm">{t('snippet-ui.explorer.empty')}</span>
+            <span className="tm:text-body">{t('snippet-ui.explorer.empty')}</span>
           </div>
         )
         : (
@@ -525,7 +525,7 @@ function PackageRow({ item, pkg, focusedItemId, treeFocused, suppressSelectionSt
       {...itemProps}
       onContextMenu={handleContextMenu}
       className={cn(`
-        tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:px-2 tm:py-1.5 tm:text-left tm:text-[12px]
+        tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:px-2 tm:py-1.5 tm:text-left tm:text-small
         tm:outline-hidden tm:select-none
         tm:hover:bg-one-bg2
       `, {
@@ -539,11 +539,11 @@ function PackageRow({ item, pkg, focusedItemId, treeFocused, suppressSelectionSt
       }}
     >
       {item.isExpanded()
-        ? <ChevronDown className="tm:size-3.5 tm:shrink-0 tm:text-grey-fg2" />
-        : <ChevronRight className="tm:size-3.5 tm:shrink-0 tm:text-grey-fg2" />}
+        ? <ChevronDown className="tm:size-3.5 tm:shrink-0 tm:text-fg-muted" />
+        : <ChevronRight className="tm:size-3.5 tm:shrink-0 tm:text-fg-muted" />}
       <Package className="tm:size-3.5 tm:shrink-0 tm:text-yellow" />
-      <span className="tm:flex-1 tm:truncate tm:font-medium tm:text-white">{pkg.label}</span>
-      <span className="tm:text-[11px] tm:text-white">{childCount ?? 0}</span>
+      <span className="tm:flex-1 tm:truncate tm:font-medium tm:text-fg">{pkg.label}</span>
+      <span className="tm:text-caption tm:text-fg">{childCount ?? 0}</span>
     </div>
   );
 }
@@ -589,7 +589,7 @@ function SnippetRow({ item, snippet, focusedItemId, treeFocused, suppressSelecti
       onContextMenu={handleContextMenu}
       className={cn(
         `
-          tm:flex tm:items-center tm:gap-2.5 tm:rounded-lg tm:border tm:border-line tm:bg-black tm:p-2.5 tm:text-left
+          tm:flex tm:items-center tm:gap-2.5 tm:rounded-lg tm:border tm:border-border tm:bg-black tm:p-2.5 tm:text-left
           tm:outline-hidden
           tm:hover:bg-one-bg2
         `,
@@ -606,15 +606,15 @@ function SnippetRow({ item, snippet, focusedItemId, treeFocused, suppressSelecti
     >
       <span
         className={cn(`
-          tm:flex tm:size-9 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-lg tm:bg-blue tm:text-[#fff]
+          tm:flex tm:size-9 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-lg tm:bg-blue tm:text-on-blue
         `)}
       >
         <Braces size={18} strokeWidth={1.6} />
       </span>
       <div className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col tm:gap-0.5">
-        <span className="tm:truncate tm:text-[13px] tm:font-semibold tm:text-white">{snippet.label}</span>
+        <span className="tm:truncate tm:text-body tm:font-semibold tm:text-fg">{snippet.label}</span>
         {snippet.content && (
-          <span className="tm:truncate tm:text-[11px] tm:text-grey-fg">
+          <span className="tm:truncate tm:text-caption tm:text-fg-subtle">
             {snippet.content.split('\n')[0]}
           </span>
         )}
@@ -659,7 +659,7 @@ function RunSnippetButton({ snippet }: { snippet: ISnippet }) {
           disabled={disabled}
           aria-label={localeService.t(labelKey)}
           className="
-            tm:text-grey-fg2
+            tm:text-fg-muted
             tm:hover:text-green
           "
           onClick={handleClick}
@@ -679,13 +679,13 @@ function SnippetTreeItemRenaming({ item }: { item: ItemInstance<SnippetItem> }) 
       )}
       style={{ paddingLeft: `${item.getItemMeta().level * 16 + 8}px` }}
     >
-      <ChevronRight className="tm:size-3.5 tm:shrink-0 tm:text-grey" />
+      <ChevronRight className="tm:size-3.5 tm:shrink-0 tm:text-fg-subtle" />
       <Package className="tm:size-3.5 tm:shrink-0 tm:text-yellow" />
       <input
         {...item.getRenameInputProps()}
         className={cn(`
-          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-one-bg2 tm:px-1 tm:text-[12px]
-          tm:text-white tm:outline-hidden
+          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-black tm:px-1 tm:text-small
+          tm:text-fg tm:outline-hidden
         `)}
       />
     </div>
@@ -718,13 +718,13 @@ const InlinePackageInput: FC<IInlinePackageInputProps> = ({ depth, onConfirm, on
       className={cn('tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:px-2 tm:py-1.5')}
       style={{ paddingLeft: `${depth * 16 + 8}px` }}
     >
-      <ChevronRight className="tm:size-3.5 tm:shrink-0 tm:text-grey" />
+      <ChevronRight className="tm:size-3.5 tm:shrink-0 tm:text-fg-subtle" />
       <Package className="tm:size-3.5 tm:shrink-0 tm:text-yellow" />
       <input
         ref={(el) => el?.focus()}
         className={cn(`
-          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-one-bg2 tm:px-1 tm:text-[12px]
-          tm:text-white tm:outline-hidden
+          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-black tm:px-1 tm:text-small
+          tm:text-fg tm:outline-hidden
         `)}
         onKeyDown={handleKeyDown}
         onBlur={onCancel}

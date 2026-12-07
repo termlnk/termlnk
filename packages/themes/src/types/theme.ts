@@ -32,8 +32,8 @@ export interface IBase30Colors {
   one_bg: string; // black + 10%
   one_bg2: string; // black + 16%
   one_bg3: string; // black + 22%
-  // 前景色
-  grey: string; // 次要文本 black + 40%
+  // Editor chrome greys (line numbers, comments, scrollbars); UI text uses deriveSemanticColors()
+  grey: string; // black + 40%
   grey_fg: string; // grey + 10%
   grey_fg2: string; // grey + 20%
   light_grey: string; // grey + 28%

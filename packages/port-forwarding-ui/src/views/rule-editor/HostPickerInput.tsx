@@ -84,7 +84,7 @@ export function HostPickerInput({ hostId, label, onChange }: IHostPickerInputPro
               <SelectItem key={h.id} value={h.id}>
                 {h.label}
                 {' '}
-                <span className="tm:text-[11px] tm:text-grey-fg">
+                <span className="tm:text-caption tm:text-fg-subtle">
                   (
                   {h.addr}
                   :

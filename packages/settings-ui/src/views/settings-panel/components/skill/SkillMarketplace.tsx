@@ -95,10 +95,10 @@ export function SkillMarketplace(props: ISkillMarketplaceProps) {
       >
         <div className="tm:flex tm:flex-col tm:items-center tm:gap-3 tm:py-4 tm:text-center">
           <div className="tm:flex tm:flex-col tm:gap-1">
-            <p className="tm:text-sm tm:font-medium tm:text-white">
+            <p className="tm:text-body tm:font-medium tm:text-fg">
               {localeService.t('settings-ui.skill.marketplace-empty')}
             </p>
-            <p className="tm:text-xs tm:text-grey-fg">
+            <p className="tm:text-small tm:text-fg-subtle">
               {localeService.t('settings-ui.skill.marketplace-empty-hint')}
             </p>
           </div>
@@ -117,46 +117,46 @@ export function SkillMarketplace(props: ISkillMarketplaceProps) {
           <section
             key={item.id}
             className={cn(`
-              tm:rounded-2xl tm:border tm:border-line tm:p-5 tm:transition-all
+              tm:rounded-2xl tm:border tm:border-border tm:p-5 tm:transition-all
               tm:hover:border-blue tm:hover:bg-one-bg
             `)}
           >
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
               <div className="tm:min-w-0 tm:flex-1">
                 <div className="tm:flex tm:flex-wrap tm:items-center tm:gap-1.5">
-                  <span className="tm:text-sm tm:font-semibold tm:text-white">
+                  <span className="tm:text-body tm:font-semibold tm:text-fg">
                     {item.name}
                   </span>
                   <Badge variant="secondary" className="tm:border-transparent tm:bg-purple/10 tm:text-purple">
                     {item.repositoryName}
                   </Badge>
                   {item.version && (
-                    <span className="tm:text-[10px] tm:text-grey-fg">
+                    <span className="tm:text-caption tm:text-fg-subtle">
                       v
                       {item.version}
                     </span>
                   )}
                 </div>
 
-                <p className="tm:mt-1 tm:text-[11px]/relaxed tm:text-light-grey">
+                <p className="tm:mt-1 tm:text-caption/relaxed tm:text-fg-muted">
                   {item.description}
                 </p>
 
                 <div className="tm:mt-3 tm:flex tm:flex-wrap tm:items-center tm:gap-2">
                   {item.author && (
-                    <span className="tm:text-[10px] tm:text-white">
+                    <span className="tm:text-caption tm:text-fg">
                       {item.author}
                     </span>
                   )}
-                  {item.author && <span className="tm:text-[10px] tm:text-grey">·</span>}
-                  <span className="tm:text-[10px] tm:text-white">
+                  {item.author && <span className="tm:text-caption tm:text-fg-subtle">·</span>}
+                  <span className="tm:text-caption tm:text-fg">
                     {item.repositoryUrl}
                   </span>
                   {(item.repositoryBranch || item.repositorySubdirectory) && (
-                    <span className="tm:text-[10px] tm:text-white">·</span>
+                    <span className="tm:text-caption tm:text-fg">·</span>
                   )}
                   {item.repositoryBranch && (
-                    <span className="tm:text-[10px] tm:text-white">
+                    <span className="tm:text-caption tm:text-fg">
                       {localeService.t('settings-ui.skill.repository-branch')}
                       :
                       {' '}
@@ -164,7 +164,7 @@ export function SkillMarketplace(props: ISkillMarketplaceProps) {
                     </span>
                   )}
                   {item.repositorySubdirectory && (
-                    <span className="tm:text-[10px] tm:text-white">
+                    <span className="tm:text-caption tm:text-fg">
                       {localeService.t('settings-ui.skill.repository-subdirectory')}
                       :
                       {' '}
@@ -174,7 +174,7 @@ export function SkillMarketplace(props: ISkillMarketplaceProps) {
                   {item.tags.slice(0, 4).map((tag) => (
                     <span
                       key={tag}
-                      className="tm:rounded-full tm:bg-one-bg2 tm:px-2 tm:py-0.5 tm:text-[9px] tm:text-white"
+                      className="tm:rounded-full tm:bg-one-bg2 tm:px-2 tm:py-0.5 tm:text-caption tm:text-fg"
                     >
                       {tag}
                     </span>

@@ -102,10 +102,7 @@ export const UserMessageBubble = memo(function UserMessageBubble({
     const rows = Math.min(EDITOR_MAX_ROWS, Math.max(EDITOR_MIN_ROWS, editValue.split('\n').length));
     return (
       <div
-        className="
-          tm:group
-          tm:flex tm:flex-col tm:items-end tm:gap-1
-        "
+        className="tm:group tm:flex tm:flex-col tm:items-end tm:gap-1"
       >
         <div className="tm:flex tm:w-full tm:flex-col tm:items-end tm:gap-1">
           <textarea
@@ -116,8 +113,7 @@ export const UserMessageBubble = memo(function UserMessageBubble({
             rows={rows}
             placeholder={localeService.t('agent-ui.chat.edit-placeholder')}
             className={`
-              tm:w-full tm:resize-none tm:rounded-lg tm:bg-one-bg tm:px-3 tm:py-2 tm:text-sm tm:text-white
-              tm:outline-none
+              tm:w-full tm:resize-none tm:rounded-lg tm:bg-one-bg tm:px-3 tm:py-2 tm:text-body tm:text-fg tm:outline-none
               tm:focus:ring-1 tm:focus:ring-blue
             `}
           />
@@ -126,8 +122,8 @@ export const UserMessageBubble = memo(function UserMessageBubble({
               type="button"
               onClick={handleCancelEdit}
               className={`
-                tm:rounded-sm tm:px-2 tm:py-1 tm:text-xs tm:text-grey-fg tm:transition-colors
-                tm:hover:bg-one-bg2 tm:hover:text-light-grey
+                tm:rounded-sm tm:px-2 tm:py-1 tm:text-small tm:text-fg-subtle tm:transition-colors
+                tm:hover:bg-one-bg2 tm:hover:text-fg-muted
               `}
             >
               {localeService.t('agent-ui.chat.action-cancel-edit')}
@@ -138,9 +134,9 @@ export const UserMessageBubble = memo(function UserMessageBubble({
               disabled={!canSubmit}
               className={cn(
                 `
-                  tm:rounded-sm tm:bg-nord-blue tm:px-2.5 tm:py-1 tm:text-xs tm:font-medium tm:text-white
+                  tm:rounded-sm tm:bg-nord-blue tm:px-2.5 tm:py-1 tm:text-small tm:font-medium tm:text-on-nord-blue
                   tm:transition-colors
-                  tm:hover:bg-blue
+                  tm:hover:bg-blue tm:hover:text-on-blue
                 `,
                 { 'tm:cursor-not-allowed tm:opacity-50': !canSubmit }
               )}
@@ -155,14 +151,11 @@ export const UserMessageBubble = memo(function UserMessageBubble({
 
   return (
     <div
-      className="
-        tm:group
-        tm:flex tm:flex-col tm:items-end tm:gap-1
-      "
+      className="tm:group tm:flex tm:flex-col tm:items-end tm:gap-1"
     >
       <div
         className={cn(
-          'tm:max-w-[85%] tm:rounded-xl tm:rounded-br-sm tm:px-3 tm:py-2 tm:text-sm tm:text-white tm:transition-colors',
+          'tm:max-w-[85%] tm:rounded-xl tm:rounded-br-sm tm:px-3 tm:py-2 tm:text-body tm:text-fg tm:transition-colors',
           {
             'tm:bg-one-bg2': !isPending,
             'tm:bg-one-bg tm:opacity-80 tm:ring-1 tm:ring-blue/40': isPending,
@@ -185,7 +178,7 @@ export const UserMessageBubble = memo(function UserMessageBubble({
         />
       )}
       {isPending && (
-        <div className="tm:flex tm:items-center tm:gap-1 tm:text-[0.68rem] tm:text-blue">
+        <div className="tm:flex tm:items-center tm:gap-1 tm:text-caption tm:text-blue">
           <Hourglass size={10} className="tm:animate-pulse" />
           <span>{localeService.t('agent-ui.chat.pending-queued')}</span>
           <button
@@ -193,8 +186,8 @@ export const UserMessageBubble = memo(function UserMessageBubble({
             onClick={onCancelPending}
             className={`
               tm:ml-1 tm:flex tm:items-center tm:gap-0.5 tm:rounded-sm tm:bg-one-bg tm:px-1.5 tm:py-0.5
-              tm:text-[0.66rem] tm:text-grey-fg tm:transition-colors
-              tm:hover:bg-one-bg2 tm:hover:text-white
+              tm:text-caption tm:text-fg-subtle tm:transition-colors
+              tm:hover:bg-one-bg2 tm:hover:text-fg
             `}
             title={localeService.t('agent-ui.chat.pending-cancel')}
           >

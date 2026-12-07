@@ -425,16 +425,16 @@ export function ChatToolSelector() {
         <Button
           variant="ghost"
           size="icon-xs"
-          className="tm:relative tm:flex tm:size-7 tm:text-light-grey tm:transition-colors"
+          className="tm:relative tm:flex tm:size-7 tm:text-fg-muted tm:transition-colors"
           title={localeService.t('agent-ui.chat.tools')}
           aria-label={localeService.t('agent-ui.chat.tools')}
         >
-          <Wrench size={12} />
+          <Wrench />
           {selectedCount > 0 && (
             <span
               className="
                 tm:absolute tm:-top-1 tm:-right-1.5 tm:flex tm:h-3 tm:min-w-3 tm:items-center tm:justify-center
-                tm:rounded-full tm:bg-blue tm:px-0.5 tm:text-[6px] tm:leading-none tm:font-bold tm:text-[#fff]
+                tm:rounded-full tm:bg-blue tm:px-0.5 tm:text-badge tm:text-on-blue
               "
             >
               {triggerCountLabel}
@@ -446,9 +446,7 @@ export function ChatToolSelector() {
       <HoverPanelContent
         side="top"
         align="start"
-        className="
-          tm:min-h-90 tm:w-70 tm:min-w-65 tm:border-line tm:bg-black tm:p-0 tm:shadow-none tm:[box-shadow:none]
-        "
+        className="tm:min-h-90 tm:w-70 tm:min-w-65 tm:border-border tm:p-0 tm:shadow-md"
       >
         <HoverPanelHeader
           className="
@@ -458,12 +456,12 @@ export function ChatToolSelector() {
         >
           <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-1">
             <div
-              className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-light-grey"
+              className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-fg-muted"
             >
               <Wrench className="tm:size-3" />
             </div>
             <div className="tm:min-w-0">
-              <div className="tm:text-[12px] tm:font-semibold tm:text-white">
+              <div className="tm:text-small tm:font-semibold tm:text-fg">
                 {localeService.t('agent-ui.chat.tools')}
               </div>
             </div>
@@ -474,8 +472,8 @@ export function ChatToolSelector() {
               variant="ghost"
               size="xs"
               className="
-                tm:h-auto tm:px-0 tm:text-[10px] tm:font-normal tm:text-light-grey
-                tm:hover:bg-transparent tm:hover:text-white
+                tm:h-auto tm:px-0 tm:text-caption tm:font-normal tm:text-fg-muted
+                tm:hover:bg-transparent tm:hover:text-fg
               "
               onClick={handleSelectAll}
               disabled={tools.length === 0 || selectedCount === tools.length}
@@ -483,14 +481,14 @@ export function ChatToolSelector() {
               {localeService.t('agent-ui.chat.tools-select-all')}
             </Button>
 
-            <span className="tm:text-[10px] tm:text-line">|</span>
+            <span className="tm:text-caption tm:text-border">|</span>
 
             <Button
               variant="ghost"
               size="xs"
               className="
-                tm:h-auto tm:px-0 tm:text-[10px] tm:font-normal tm:text-light-grey
-                tm:hover:bg-transparent tm:hover:text-white
+                tm:h-auto tm:px-0 tm:text-caption tm:font-normal tm:text-fg-muted
+                tm:hover:bg-transparent tm:hover:text-fg
               "
               onClick={handleSelectNone}
               disabled={selectedCount === 0}
@@ -499,7 +497,7 @@ export function ChatToolSelector() {
             </Button>
           </div>
 
-          <div className="tm:col-span-2 tm:text-[9px]/3.5 tm:text-light-grey">
+          <div className="tm:col-span-2 tm:text-caption/3.5 tm:text-fg-muted">
             {localeService.t('agent-ui.chat.tools-hint')}
           </div>
         </HoverPanelHeader>
@@ -512,10 +510,10 @@ export function ChatToolSelector() {
                   tm:flex tm:flex-col tm:items-center tm:justify-center tm:gap-1.5 tm:px-3 tm:py-12 tm:text-center
                 "
               >
-                <div className="tm:text-[10px] tm:font-semibold tm:text-white">
+                <div className="tm:text-caption tm:font-semibold tm:text-fg">
                   {localeService.t('agent-ui.chat.tools-empty')}
                 </div>
-                <div className="tm:max-w-full tm:text-[10px]/4.5 tm:text-light-grey">
+                <div className="tm:max-w-full tm:text-caption/4.5 tm:text-fg-muted">
                   {localeService.t('agent-ui.chat.tools-empty-hint')}
                 </div>
               </div>
@@ -536,8 +534,8 @@ export function ChatToolSelector() {
                     >
                       <div
                         className="
-                          tm:flex tm:items-center tm:justify-between tm:px-3.5 tm:py-1.5 tm:text-[10px] tm:font-semibold
-                          tm:text-light-grey tm:select-none
+                          tm:flex tm:items-center tm:justify-between tm:px-3.5 tm:py-1.5 tm:text-caption
+                          tm:font-semibold tm:text-fg-muted tm:select-none
                         "
                       >
                         <div className="tm:flex tm:items-center tm:gap-2">
@@ -557,7 +555,7 @@ export function ChatToolSelector() {
                               htmlFor={checkboxId}
                               className="
                                 tm:flex tm:items-start tm:gap-2 tm:px-3.5 tm:py-1.5 tm:transition-colors
-                                tm:hover:bg-one-bg/60
+                                tm:hover:bg-one-bg2
                               "
                             >
                               <Checkbox
@@ -565,7 +563,7 @@ export function ChatToolSelector() {
                                 checked={isChecked}
                                 onCheckedChange={(checked) => handleToolToggle(tool.id, checked === true)}
                                 className={cn(`
-                                  tm:mt-0.5 tm:size-3.5 tm:rounded-sm tm:border-one-bg
+                                  tm:mt-0.5 tm:size-3.5 tm:rounded-sm tm:border-border
                                   tm:[&_svg]:size-2.5
                                 `, {
                                   'tm:data-[state=checked]:border-blue tm:data-[state=checked]:bg-blue': isChecked,
@@ -573,10 +571,10 @@ export function ChatToolSelector() {
                               />
 
                               <div className="tm:min-w-0 tm:flex-1">
-                                <div className="tm:truncate tm:text-[12px] tm:font-semibold tm:text-white">
+                                <div className="tm:truncate tm:text-small tm:font-semibold tm:text-fg">
                                   {resolveToolLabel(localeService, tool)}
                                 </div>
-                                <div className="tm:mt-1 tm:line-clamp-2 tm:text-[9px]/3 tm:text-light-grey">
+                                <div className="tm:mt-1 tm:line-clamp-2 tm:text-caption/3 tm:text-fg-muted">
                                   {resolveToolDescription(localeService, tool)}
                                 </div>
                               </div>
@@ -600,8 +598,8 @@ export function ChatToolSelector() {
             <CollapsibleTrigger asChild className={cn('tm:px-3 tm:py-1 tm:select-none')}>
               <div
                 className={cn(`
-                  tm:flex tm:w-full tm:flex-1 tm:text-white tm:outline-hidden tm:transition-colors
-                  tm:hover:bg-one-bg/50
+                  tm:flex tm:w-full tm:flex-1 tm:text-fg tm:outline-hidden tm:transition-colors
+                  tm:hover:bg-one-bg2
                 `)}
               >
                 <div
@@ -609,15 +607,15 @@ export function ChatToolSelector() {
                   aria-label={localeService.t('agent-ui.chat.tools-connected-servers')}
                 >
                   {isServerSectionOpen
-                    ? <ChevronDown className="tm:size-3 tm:text-light-grey" />
-                    : <ChevronRight className="tm:size-3 tm:text-light-grey" />}
-                  <span className="tm:text-[12px] tm:font-semibold tm:text-white">
+                    ? <ChevronDown className="tm:size-3 tm:text-fg-muted" />
+                    : <ChevronRight className="tm:size-3 tm:text-fg-muted" />}
+                  <span className="tm:text-small tm:font-semibold tm:text-fg">
                     {localeService.t('agent-ui.chat.tools-connected-servers')}
                   </span>
                   <span
                     className="
-                      tm:inline-flex tm:h-3 tm:items-center tm:justify-center tm:rounded-full tm:bg-blue/50 tm:p-1
-                      tm:text-[10px] tm:text-[#fff]
+                      tm:inline-flex tm:h-3 tm:items-center tm:justify-center tm:rounded-full tm:bg-blue tm:p-1
+                      tm:text-caption tm:text-on-blue
                     "
                   >
                     {enabledServerCountLabel}
@@ -628,8 +626,8 @@ export function ChatToolSelector() {
                   variant="ghost"
                   size="icon-xs"
                   className="
-                    tm:flex tm:rounded-md tm:text-white
-                    tm:hover:bg-one-bg
+                    tm:flex tm:rounded-md tm:text-fg
+                    tm:hover:bg-one-bg3
                   "
                   onClick={(event) => {
                     event.stopPropagation();
@@ -645,7 +643,7 @@ export function ChatToolSelector() {
             </CollapsibleTrigger>
 
             <CollapsibleContent className="tm:px-5 tm:pb-2">
-              <div className="tm:mt-1 tm:text-[10px] tm:text-light-grey">
+              <div className="tm:mt-1 tm:text-caption tm:text-fg-muted">
                 {localeService.t('agent-ui.chat.tools-connected-servers-hint')}
               </div>
 
@@ -653,7 +651,7 @@ export function ChatToolSelector() {
                 {servers.length === 0
                   ? (
                     <div
-                      className="tm:rounded-md tm:bg-one-bg/50 tm:px-3.5 tm:py-3 tm:text-[10px] tm:text-light-grey"
+                      className="tm:rounded-md tm:bg-black tm:px-3.5 tm:py-3 tm:text-caption tm:text-fg-muted"
                     >
                       {localeService.t('agent-ui.chat.tools-connected-servers-empty')}
                     </div>
@@ -696,7 +694,7 @@ export function ChatToolSelector() {
                           `,
                           {
                             'tm:border-blue/20 tm:bg-blue/5': server.enabled,
-                            'tm:border-line': !server.enabled,
+                            'tm:border-border': !server.enabled,
                           }
                         )}
                       >
@@ -708,16 +706,15 @@ export function ChatToolSelector() {
                             tm:hover:border-transparent
                             tm:focus-visible:ring-blue/25
                             tm:data-[state=checked]:bg-blue
-                            tm:data-[state=unchecked]:bg-one-bg
                           "
                         />
 
                         <div className="tm:flex tm:min-w-0 tm:flex-1 tm:items-center tm:gap-2">
                           <div className="tm:min-w-0 tm:flex-1">
-                            <div className="tm:truncate tm:text-[10px] tm:font-semibold tm:text-white">
+                            <div className="tm:truncate tm:text-caption tm:font-semibold tm:text-fg">
                               {server.name}
                             </div>
-                            <div className="tm:mt-0.5 tm:text-[9px] tm:text-light-grey">
+                            <div className="tm:mt-0.5 tm:text-caption tm:text-fg-muted">
                               {localeService.t('agent-ui.chat.tools-connected-server-tools-count', String(server.toolCount))}
                             </div>
                           </div>
@@ -735,7 +732,7 @@ export function ChatToolSelector() {
                                   align="end"
                                   style={{ width: 'max-content', maxWidth: '18rem' }}
                                   className="
-                                    tm:rounded-md tm:bg-black tm:p-2 tm:text-[10px]/4 tm:wrap-break-word tm:text-white
+                                    tm:rounded-md tm:bg-black tm:p-2 tm:text-caption/4 tm:wrap-break-word tm:text-fg
                                     tm:shadow-lg tm:ring-1 tm:ring-black/20
                                   "
                                 >
@@ -750,7 +747,7 @@ export function ChatToolSelector() {
                   })}
               </div>
 
-              <div className="tm:mt-2 tm:flex tm:items-center tm:gap-1 tm:text-[9px] tm:text-light-grey">
+              <div className="tm:mt-2 tm:flex tm:items-center tm:gap-1 tm:text-caption tm:text-fg-muted">
                 {isSaving && <Loader2 className="tm:size-3 tm:animate-spin" />}
                 <span>
                   {isSaving

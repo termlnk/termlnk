@@ -51,7 +51,7 @@ export function AccountButton() {
       <div
         className={`
           tm:grid tm:h-[2.8rem] tm:w-full tm:grid-cols-[2px_1fr_2px] tm:items-center tm:overflow-hidden tm:text-center
-          tm:hover:text-white
+          tm:hover:text-fg
         `}
         onClick={openAccountDialog}
       >
@@ -61,7 +61,7 @@ export function AccountButton() {
             ? (
               <Avatar className={cn('tm:size-[1.6rem]')}>
                 {currentUser.avatarUrl && <AvatarImage src={currentUser.avatarUrl} alt={displayName} />}
-                <AvatarFallback className={cn('tm:text-[0.65rem]')}>{avatarFallback}</AvatarFallback>
+                <AvatarFallback className={cn('tm:text-caption')}>{avatarFallback}</AvatarFallback>
               </Avatar>
             )
             : <UserRoundIcon size="1.2rem" />}

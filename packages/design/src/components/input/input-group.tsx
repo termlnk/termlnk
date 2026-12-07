@@ -29,7 +29,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<'div'>) {
       className={cn(
         `
           tm:group/input-group
-          tm:relative tm:flex tm:h-8 tm:w-full tm:min-w-0 tm:items-center tm:rounded-lg tm:border tm:border-one-bg3
+          tm:relative tm:flex tm:h-8 tm:w-full tm:min-w-0 tm:items-center tm:rounded-lg tm:border tm:border-border
           tm:bg-black tm:outline-hidden tm:transition-colors
           tm:has-disabled:opacity-50
           tm:has-[[data-slot=input-group-control]:focus-visible]:border-blue
@@ -54,8 +54,8 @@ function InputGroup({ className, ...props }: React.ComponentProps<'div'>) {
 
 const inputGroupAddonVariants = cva(
   `
-    tm:flex tm:h-auto tm:cursor-text tm:items-center tm:justify-center tm:gap-2 tm:py-1.5 tm:text-sm tm:font-medium
-    tm:text-grey-fg tm:select-none
+    tm:flex tm:h-auto tm:cursor-text tm:items-center tm:justify-center tm:gap-2 tm:py-1.5 tm:text-body tm:font-medium
+    tm:text-fg-subtle tm:select-none
     tm:group-data-[disabled=true]/input-group:opacity-50
     tm:[&>kbd]:rounded-[calc(var(--radius)-5px)]
     tm:[&>svg:not([class*='size-'])]:size-4
@@ -114,7 +114,7 @@ function InputGroupAddon({
 }
 
 const inputGroupButtonVariants = cva(
-  'tm:flex tm:items-center tm:gap-2 tm:text-sm tm:shadow-none',
+  'tm:flex tm:items-center tm:gap-2 tm:text-body tm:shadow-none',
   {
     variants: {
       size: {
@@ -163,7 +163,7 @@ function InputGroupText({ className, ...props }: React.ComponentProps<'span'>) {
     <span
       className={cn(
         `
-          tm:flex tm:items-center tm:gap-2 tm:text-sm tm:text-grey-fg
+          tm:flex tm:items-center tm:gap-2 tm:text-body tm:text-fg-subtle
           tm:[&_svg]:pointer-events-none
           tm:[&_svg:not([class*='size-'])]:size-4
         `,

@@ -65,7 +65,7 @@ export function SidebarButton(props: ISidebarButtonProps) {
     <button
       className={cn(`
         tm:flex tm:h-[48px] tm:w-full tm:animate-in tm:justify-center tm:overflow-hidden tm:border-none
-        tm:bg-transparent tm:text-center tm:text-light-grey tm:outline-hidden tm:transition-colors
+        tm:bg-transparent tm:text-center tm:text-fg-muted tm:outline-hidden tm:transition-colors
         tm:hover:bg-one-bg2
       `, {
         '': noIcon,

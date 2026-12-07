@@ -52,9 +52,9 @@ export function TabItem(props: IDisplayMenuItem<IMenuItem>) {
     <div
       className={cn(`
         tm:grid tm:h-[2.8rem] tm:w-full tm:grid-cols-[2px_1fr_2px] tm:items-center tm:overflow-hidden tm:text-center
-        tm:hover:text-white
+        tm:hover:text-fg
       `, {
-        'tm:text-white': activated && expand,
+        'tm:text-fg': activated && expand,
       })}
       onClick={() => executeCommand(commandId ?? id)}
     >

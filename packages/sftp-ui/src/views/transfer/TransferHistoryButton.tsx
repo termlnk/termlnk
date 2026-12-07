@@ -42,10 +42,10 @@ export function TransferHistoryButton() {
     <button
       type="button"
       className={cn(
-        'tm:relative tm:flex tm:items-center tm:gap-1 tm:rounded-md tm:px-2 tm:py-1 tm:text-[12px] tm:transition-colors',
+        'tm:relative tm:flex tm:items-center tm:gap-1 tm:rounded-md tm:px-2 tm:py-1 tm:text-small tm:transition-colors',
         {
           'tm:bg-blue/20 tm:text-blue': visible,
-          'tm:text-light-grey tm:hover:text-white': !visible,
+          'tm:text-fg-muted tm:hover:text-fg': !visible,
         }
       )}
       onClick={() => historyService.toggleOverlay()}
@@ -57,7 +57,7 @@ export function TransferHistoryButton() {
         <span
           className={`
             tm:flex tm:h-4 tm:min-w-4 tm:items-center tm:justify-center tm:rounded-full tm:bg-blue tm:px-1
-            tm:text-[10px] tm:font-medium tm:text-white
+            tm:text-caption tm:font-medium tm:text-on-blue
           `}
         >
           {activeCount}

@@ -81,27 +81,27 @@ export function RuleListItem({ rule, selected, onSelect }: IRuleListItemProps) {
       onContextMenu={handleContextMenu}
       className={cn(`
         tm:group
-        tm:flex tm:flex-col tm:gap-2 tm:rounded-md tm:border tm:border-line/70 tm:bg-black tm:px-2.5 tm:py-2
+        tm:flex tm:flex-col tm:gap-2 tm:rounded-md tm:border tm:border-border/70 tm:bg-black tm:px-2.5 tm:py-2
         tm:transition-[background-color,border-color,box-shadow]
-        tm:hover:border-one-bg3 tm:hover:bg-one-bg2 tm:hover:shadow-xs
+        tm:hover:border-border tm:hover:bg-one-bg2 tm:hover:shadow-xs
       `, {
-        'tm:border-blue/45 tm:bg-one-bg2 tm:shadow-xs': selected,
+        'tm:border-blue/45 tm:bg-blue/15 tm:shadow-xs': selected,
       })}
     >
       <div className={cn('tm:flex tm:items-start tm:gap-2')}>
         <div
           className={cn(`
-            tm:flex tm:size-8 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-md tm:bg-blue tm:text-sm
-            tm:font-semibold tm:text-[#fff]
+            tm:flex tm:size-8 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-md tm:bg-blue tm:text-body
+            tm:font-semibold tm:text-on-blue
           `)}
         >
           {LETTER_BY_TYPE[rule.type]}
         </div>
         <div className={cn('tm:flex tm:min-w-0 tm:flex-1 tm:flex-col tm:gap-0.5')}>
-          <span className={cn('tm:truncate tm:text-sm/5 tm:font-medium tm:text-white')}>
+          <span className={cn('tm:truncate tm:text-body/5 tm:font-medium tm:text-fg')}>
             {rule.label || localeService.t(FALLBACK_LABEL_BY_TYPE[rule.type])}
           </span>
-          <span className={cn('tm:truncate tm:text-[11px]/4 tm:text-grey-fg2')}>
+          <span className={cn('tm:truncate tm:text-caption/4 tm:text-fg-muted')}>
             {formatRuleFlow(rule)}
           </span>
         </div>
@@ -112,9 +112,9 @@ export function RuleListItem({ rule, selected, onSelect }: IRuleListItemProps) {
           onMouseDown={(e) => e.stopPropagation()}
           onClick={toggle}
           className={cn(`
-            tm:-mr-1 tm:shrink-0 tm:text-grey-fg tm:opacity-65
+            tm:-mr-1 tm:shrink-0 tm:text-fg-subtle tm:opacity-65
             tm:group-hover:opacity-100
-            tm:hover:bg-one-bg3 tm:hover:text-white tm:hover:opacity-100
+            tm:hover:bg-one-bg3 tm:hover:text-fg tm:hover:opacity-100
           `, {
             'tm:text-green': running,
             'tm:opacity-100': selected,
@@ -136,7 +136,7 @@ export function RuleListItem({ rule, selected, onSelect }: IRuleListItemProps) {
           />
         )}
         {state?.error && status === PortForwardingTunnelStatus.FAILED && (
-          <span className={cn('tm:truncate tm:text-[11px] tm:text-red')}>{state.error}</span>
+          <span className={cn('tm:truncate tm:text-caption tm:text-red')}>{state.error}</span>
         )}
       </div>
     </div>

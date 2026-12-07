@@ -32,7 +32,7 @@ function AccordionItem({
     <AccordionPrimitive.Item
       data-slot="accordion-item"
       className={cn(`
-        tm:border-b
+        tm:border-b tm:border-border
         tm:last:border-b-0
       `, className)}
       {...props}
@@ -51,7 +51,7 @@ function AccordionTrigger({
         data-slot="accordion-trigger"
         className={cn(
           `
-            tm:flex tm:flex-1 tm:items-start tm:justify-between tm:gap-4 tm:rounded-md tm:py-4 tm:text-left tm:text-sm
+            tm:flex tm:flex-1 tm:items-start tm:justify-between tm:gap-4 tm:rounded-md tm:py-4 tm:text-left tm:text-body
             tm:font-medium tm:outline-hidden tm:transition-all
             tm:hover:underline
             tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
@@ -65,7 +65,7 @@ function AccordionTrigger({
         {children}
         <ChevronDownIcon
           className={`
-            tm:pointer-events-none tm:size-4 tm:shrink-0 tm:translate-y-0.5 tm:text-grey-fg tm:transition-transform
+            tm:pointer-events-none tm:size-4 tm:shrink-0 tm:translate-y-0.5 tm:text-fg-subtle tm:transition-transform
             tm:duration-200
           `}
         />
@@ -83,7 +83,7 @@ function AccordionContent({
     <AccordionPrimitive.Content
       data-slot="accordion-content"
       className={`
-        tm:overflow-hidden tm:text-sm
+        tm:overflow-hidden tm:text-body
         tm:data-[state=closed]:animate-accordion-up
         tm:data-[state=open]:animate-accordion-down
       `}

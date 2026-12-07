@@ -120,10 +120,7 @@ export function TrafficLightWindowControls({ windowId, isFullScreen, minimizable
   return (
     <div className="electron-no-drag tm:flex tm:shrink-0 tm:items-center tm:pl-3">
       <div
-        className="
-          tm:group
-          tm:flex tm:items-center tm:gap-2
-        "
+        className="tm:group tm:flex tm:items-center tm:gap-2"
       >
         <button
           type="button"
@@ -240,8 +237,8 @@ export function WindowsWindowControls({ windowId, isMaximized, isFullScreen, min
         onClick={handleMinimize}
         disabled={!minimizable}
         className={cn({
-          'tm:text-white': isFocused,
-          'tm:text-light-grey': !isFocused,
+          'tm:text-fg': isFocused,
+          'tm:text-fg-muted': !isFocused,
         })}
       >
         <Minus className="tm:size-3.5" />
@@ -252,8 +249,8 @@ export function WindowsWindowControls({ windowId, isMaximized, isFullScreen, min
         onClick={handleMaximize}
         disabled={!maximizable}
         className={cn({
-          'tm:text-white': isFocused,
-          'tm:text-light-grey': !isFocused,
+          'tm:text-fg': isFocused,
+          'tm:text-fg-muted': !isFocused,
         })}
       >
         {isMaximized ?
@@ -271,8 +268,8 @@ export function WindowsWindowControls({ windowId, isMaximized, isFullScreen, min
             tm:active:bg-[#c50f1f]
           `,
           {
-            'tm:text-white': isFocused,
-            'tm:text-light-grey': !isFocused,
+            'tm:text-fg': isFocused,
+            'tm:text-fg-muted': !isFocused,
           }
         )}
       >

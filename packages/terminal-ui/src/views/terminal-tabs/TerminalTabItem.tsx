@@ -86,9 +86,9 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
       className={cn(
         `
           tm:group
-          tm:relative tm:flex tm:h-full tm:max-w-50 tm:min-w-30 tm:items-center tm:px-1 tm:text-white tm:select-none
+          tm:relative tm:flex tm:h-full tm:max-w-50 tm:min-w-30 tm:items-center tm:px-1 tm:text-fg tm:select-none
           tm:[&+&]:before:absolute tm:[&+&]:before:top-1/4 tm:[&+&]:before:left-0 tm:[&+&]:before:h-1/2
-          tm:[&+&]:before:w-px tm:[&+&]:before:bg-line tm:[&+&]:before:opacity-40 tm:[&+&]:before:transition-opacity
+          tm:[&+&]:before:w-px tm:[&+&]:before:bg-divider tm:[&+&]:before:opacity-40 tm:[&+&]:before:transition-opacity
           tm:[&+&]:before:duration-150 tm:[&+&]:before:content-['']
         `,
         {
@@ -116,7 +116,7 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
         )}
       >
         <div
-          className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-white"
+          className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-fg"
         >
           {type === 'ssh'
             ? (
@@ -157,7 +157,7 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
         </div>
 
         <span
-          className="tm:flex-1 tm:truncate tm:text-[12px]/4 tm:font-medium tm:text-white"
+          className="tm:flex-1 tm:truncate tm:text-small/4 tm:font-medium tm:text-fg"
         >
           {label}
         </span>
@@ -180,14 +180,14 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
                 tm:hover:bg-transparent
               `,
               {
-                'tm:text-light-grey tm:opacity-100': isActive,
-                'tm:scale-90 tm:text-grey-fg tm:opacity-0 tm:group-hover:scale-100 tm:group-hover:opacity-100': !isActive,
+                'tm:text-fg-muted tm:opacity-100': isActive,
+                'tm:scale-90 tm:text-fg-subtle tm:opacity-0 tm:group-hover:scale-100 tm:group-hover:opacity-100': !isActive,
               }
             )}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={handleClose}
           >
-            <X size={12} strokeWidth={1.5} />
+            <X className="tm:size-3" strokeWidth={1.5} />
           </Button>
         </TooltipWrapper>
       </div>

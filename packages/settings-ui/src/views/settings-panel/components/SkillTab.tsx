@@ -157,12 +157,12 @@ export function SkillTab() {
   return (
     <FieldGroup className="tm:gap-4">
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:py-3">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
           <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1">
-            <CardTitle className="tm:text-sm tm:font-semibold tm:text-white">
+            <CardTitle className="tm:text-body tm:font-semibold tm:text-fg">
               {localeService.t('settings-ui.skill.section-title')}
             </CardTitle>
-            <CardDescription className="tm:text-[11px]/5 tm:text-light-grey">
+            <CardDescription className="tm:text-caption/5 tm:text-fg-muted">
               {localeService.t('settings-ui.skill.section-description')}
             </CardDescription>
           </div>
@@ -174,14 +174,14 @@ export function SkillTab() {
             onValueChange={(value) => value && setSubView(value as SkillSubView)}
             className="tm:flex tm:h-full tm:min-h-0 tm:flex-col tm:gap-4"
           >
-            <div className="tm:rounded-2xl tm:border tm:border-line tm:bg-black/10 tm:p-2.5 tm:text-white">
+            <div className="tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-2.5 tm:text-fg">
               <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-between tm:gap-3">
-                <TabsList className="tm:h-auto tm:rounded-xl tm:border tm:border-line tm:bg-one-bg/50 tm:p-1">
+                <TabsList className="tm:h-auto tm:rounded-xl tm:border tm:border-border tm:bg-one-bg/50 tm:p-1">
                   <TabsTrigger
                     value="marketplace"
                     className={cn(
                       `
-                        tm:min-w-30 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-xs
+                        tm:min-w-30 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-small
                         tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-blue
                         tm:data-[state=active]:shadow-none
                       `
@@ -192,7 +192,7 @@ export function SkillTab() {
                     <span
                       className="
                         tm:inline-flex tm:min-w-5 tm:items-center tm:justify-center tm:rounded-full tm:bg-blue/15
-                        tm:px-1.5 tm:py-0.5 tm:text-[10px] tm:font-medium tm:text-blue
+                        tm:px-1.5 tm:py-0.5 tm:text-caption tm:font-medium tm:text-blue
                       "
                     >
                       {marketplaceCount}
@@ -202,7 +202,7 @@ export function SkillTab() {
                     value="installed"
                     className={cn(
                       `
-                        tm:min-w-30 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-xs
+                        tm:min-w-30 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-small
                         tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-blue
                         tm:data-[state=active]:shadow-none
                       `
@@ -213,7 +213,7 @@ export function SkillTab() {
                     <span
                       className="
                         tm:inline-flex tm:min-w-5 tm:items-center tm:justify-center tm:rounded-full tm:bg-blue/15
-                        tm:px-1.5 tm:py-0.5 tm:text-[10px] tm:font-medium tm:text-blue
+                        tm:px-1.5 tm:py-0.5 tm:text-caption tm:font-medium tm:text-blue
                       "
                     >
                       {skills.length}
@@ -223,7 +223,7 @@ export function SkillTab() {
                     value="repositories"
                     className={cn(
                       `
-                        tm:min-w-33 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-xs
+                        tm:min-w-33 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-small
                         tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-blue
                         tm:data-[state=active]:shadow-none
                       `
@@ -234,7 +234,7 @@ export function SkillTab() {
                     <span
                       className="
                         tm:inline-flex tm:min-w-5 tm:items-center tm:justify-center tm:rounded-full tm:bg-purple/15
-                        tm:px-1.5 tm:py-0.5 tm:text-[10px] tm:font-medium tm:text-purple
+                        tm:px-1.5 tm:py-0.5 tm:text-caption tm:font-medium tm:text-purple
                       "
                     >
                       {repositories.length}
@@ -267,17 +267,17 @@ export function SkillTab() {
 
               {subView === 'marketplace' && (
                 <div
-                  className="tm:mt-3 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:border-t tm:border-line tm:pt-3"
+                  className="tm:mt-3 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:border-t tm:border-border tm:pt-3"
                 >
                   <div className="tm:relative tm:min-w-60 tm:flex-1">
                     <Search
                       className="
                         tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2.5 tm:size-3.5 tm:-translate-y-1/2
-                        tm:text-grey
+                        tm:text-fg-subtle
                       "
                     />
                     <Input
-                      className="tm:h-7 tm:pr-3 tm:pl-8 tm:text-xs"
+                      className="tm:h-7 tm:pr-3 tm:pl-8 tm:text-small"
                       placeholder={localeService.t('settings-ui.skill.marketplace-search-placeholder')}
                       value={searchQuery}
                       onChange={(event) => setSearchQuery(event.target.value)}
@@ -285,7 +285,7 @@ export function SkillTab() {
                   </div>
 
                   <Select value={marketplaceRepositoryId} onValueChange={setMarketplaceRepositoryId}>
-                    <SelectTrigger className="tm:w-55 tm:text-xs" size="xs">
+                    <SelectTrigger className="tm:w-55 tm:text-small" size="xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

@@ -94,11 +94,11 @@ export function NotificationPanel() {
   const t = localeService.t;
 
   return (
-    <div className="tm:flex tm:h-full tm:flex-col tm:bg-black tm:text-light-grey">
+    <div className="tm:flex tm:h-full tm:flex-col tm:bg-one-bg tm:text-fg-muted">
       <div
         className={`
-          tm:flex tm:h-7.5 tm:items-center tm:justify-between tm:border-b tm:border-line tm:bg-statusline-bg tm:px-3
-          tm:py-0 tm:text-[10px] tm:text-white tm:select-none
+          tm:flex tm:h-7.5 tm:items-center tm:justify-between tm:border-b tm:border-border tm:px-3 tm:py-0
+          tm:text-caption tm:text-fg tm:select-none
         `}
       >
         <div className="tm:flex tm:items-center tm:gap-2">
@@ -107,7 +107,7 @@ export function NotificationPanel() {
             <span
               className={`
                 tm:flex tm:h-4 tm:min-w-4 tm:items-center tm:justify-center tm:rounded-full tm:bg-red tm:px-1
-                tm:text-[10px] tm:leading-none tm:font-medium tm:text-[#fff]
+                tm:text-caption tm:leading-none tm:font-medium tm:text-on-red
               `}
             >
               {unreadCount}
@@ -123,7 +123,7 @@ export function NotificationPanel() {
         </div>
       </div>
 
-      <div className="tm:flex-1 tm:overflow-y-auto tm:bg-black tm:p-2">
+      <div className="tm:flex-1 tm:overflow-y-auto tm:p-2">
         {filteredNotifications.length === 0
           ? (
             <EmptyState t={t} />
@@ -146,7 +146,7 @@ export function NotificationPanel() {
       </div>
 
       {notifications.length > 0 && (
-        <div className="tm:border-t tm:border-line tm:bg-black tm:px-4 tm:py-2 tm:text-xs tm:text-grey-fg">
+        <div className="tm:border-t tm:border-border tm:px-4 tm:py-2 tm:text-small tm:text-fg-subtle">
           {unreadCount > 0
             ? t('ui.notification-panel.footer.total-with-unread', String(notifications.length), String(unreadCount))
             : t('ui.notification-panel.footer.total', String(notifications.length))}
@@ -168,8 +168,8 @@ function FilterButton({ active, onClick, t }: IFilterButtonProps) {
       variant="ghost"
       size="xs"
       onClick={onClick}
-      className={cn('tm:text-[10px]', {
-        'tm:bg-blue tm:text-[#fff] tm:hover:bg-blue tm:hover:text-[#fff]': active,
+      className={cn('tm:text-caption', {
+        'tm:bg-blue tm:text-on-blue tm:hover:bg-blue tm:hover:text-on-blue': active,
       })}
     >
       <Filter />
@@ -189,7 +189,7 @@ function MarkAllReadButton({ onClick, t }: IMarkAllReadButtonProps) {
       variant="ghost"
       size="xs"
       onClick={onClick}
-      className={cn('tm:text-[10px]')}
+      className={cn('tm:text-caption')}
       title={t('ui.notification-panel.actions.mark-all-read-title')}
     >
       <CheckCheck />

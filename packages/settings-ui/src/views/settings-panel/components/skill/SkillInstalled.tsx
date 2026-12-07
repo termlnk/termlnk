@@ -22,7 +22,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { getSkillRepositoryForPath } from './utils';
 
 const cardCls = `
-  tm:rounded-2xl tm:border tm:border-line tm:bg-one-bg/65 tm:p-5 tm:transition-all
+  tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/65 tm:p-5 tm:transition-all
   tm:hover:border-blue/30 tm:hover:bg-one-bg/80
 `;
 
@@ -154,10 +154,10 @@ export function SkillInstalled(props: ISkillInstalledProps) {
             <Wand2 className="tm:size-5" />
           </div>
           <div className="tm:flex tm:flex-col tm:gap-1">
-            <p className="tm:text-sm tm:font-medium tm:text-white">
+            <p className="tm:text-body tm:font-medium tm:text-fg">
               {localeService.t('settings-ui.skill.installed-empty')}
             </p>
-            <p className="tm:text-xs tm:text-grey-fg">
+            <p className="tm:text-small tm:text-fg-subtle">
               {localeService.t('settings-ui.skill.installed-empty-hint')}
             </p>
           </div>
@@ -178,10 +178,10 @@ export function SkillInstalled(props: ISkillInstalledProps) {
             <Wand2 className="tm:size-5" />
           </div>
           <div className="tm:flex tm:flex-col tm:gap-1">
-            <p className="tm:text-sm tm:font-medium tm:text-white">
+            <p className="tm:text-body tm:font-medium tm:text-fg">
               {localeService.t('settings-ui.skill.filtered-empty')}
             </p>
-            <p className="tm:text-xs tm:text-grey-fg">
+            <p className="tm:text-small tm:text-fg-subtle">
               {localeService.t('settings-ui.skill.filtered-empty-hint')}
             </p>
           </div>
@@ -194,7 +194,7 @@ export function SkillInstalled(props: ISkillInstalledProps) {
     <div className="tm:flex tm:flex-col tm:gap-5">
       {groupedSkills.map(({ source, skills: groupSkills }) => (
         <div key={source} className="tm:flex tm:flex-col tm:gap-3">
-          <span className="tm:text-[11px] tm:font-medium tm:tracking-wider tm:text-grey tm:uppercase">
+          <span className="tm:text-caption tm:font-medium tm:tracking-wider tm:text-fg-subtle tm:uppercase">
             {getSourceLabel(source)}
             {' '}
             (
@@ -228,26 +228,26 @@ export function SkillInstalled(props: ISkillInstalledProps) {
                     </Button>
                     <div className="tm:min-w-0 tm:flex-1">
                       <div className="tm:flex tm:flex-wrap tm:items-center tm:gap-1.5">
-                        <span className="tm:text-sm tm:font-semibold tm:text-white">
+                        <span className="tm:text-body tm:font-semibold tm:text-fg">
                           {skill.name}
                         </span>
                         <Badge
                           variant="secondary"
-                          className={cn('tm:border-transparent tm:text-[10px]', SOURCE_ACCENTS[skill.source] ?? `
-                            tm:text-grey-fg
+                          className={cn('tm:border-transparent tm:text-caption', SOURCE_ACCENTS[skill.source] ?? `
+                            tm:text-fg-subtle
                           `)}
                         >
                           {getSourceLabel(skill.source)}
                         </Badge>
                         {skill.version && (
-                          <span className="tm:text-[10px] tm:text-grey-fg">
+                          <span className="tm:text-caption tm:text-fg-subtle">
                             v
                             {skill.version}
                           </span>
                         )}
                       </div>
 
-                      <p className="tm:mt-1 tm:text-[11px]/relaxed tm:break-all tm:text-light-grey">
+                      <p className="tm:mt-1 tm:text-caption/relaxed tm:break-all tm:text-fg-muted">
                         {skill.path}
                       </p>
                     </div>
@@ -274,17 +274,17 @@ export function SkillInstalled(props: ISkillInstalledProps) {
                 </div>
 
                 {isExpanded && (
-                  <div className="tm:mt-4 tm:rounded-xl tm:border tm:border-line/70 tm:bg-darker-black/70 tm:p-4">
+                  <div className="tm:mt-4 tm:rounded-xl tm:border tm:border-border/70 tm:bg-darker-black/70 tm:p-4">
                     <div className="tm:mb-2 tm:flex tm:items-center tm:justify-between tm:gap-3">
-                      <span className="tm:text-[10px] tm:font-medium tm:tracking-wider tm:text-grey tm:uppercase">
+                      <span className="tm:text-caption tm:font-medium tm:tracking-wider tm:text-fg-subtle tm:uppercase">
                         SKILL.md
                       </span>
-                      <span className="tm:max-w-80 tm:truncate tm:text-[10px] tm:text-grey-fg" title={skill.path}>
+                      <span className="tm:max-w-80 tm:truncate tm:text-caption tm:text-fg-subtle" title={skill.path}>
                         {skill.path}
                       </span>
                     </div>
                     <pre
-                      className="tm:overflow-x-auto tm:text-[11px]/relaxed tm:whitespace-pre-wrap tm:text-grey-fg"
+                      className="tm:overflow-x-auto tm:text-caption/relaxed tm:whitespace-pre-wrap tm:text-fg-subtle"
                     >
                       {isLoadingContent
                         ? localeService.t('settings-ui.skill.content-loading')

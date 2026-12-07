@@ -55,7 +55,7 @@ export function ColorPicker({
           onChange={handleColorChange}
           disabled={disabled}
           className={`
-            tm:size-10 tm:rounded-sm tm:border tm:border-line
+            tm:size-10 tm:rounded-sm tm:border tm:border-border
             tm:disabled:cursor-not-allowed tm:disabled:opacity-50
           `}
           style={{ backgroundColor: value }}
@@ -64,7 +64,7 @@ export function ColorPicker({
 
       <div className="tm:flex-1">
         {label && (
-          <label className="tm:mb-1 tm:block tm:text-xs tm:text-grey-fg">
+          <label className="tm:mb-1 tm:block tm:text-small tm:text-fg-subtle">
             {label}
           </label>
         )}
@@ -75,7 +75,7 @@ export function ColorPicker({
           disabled={disabled}
           placeholder="#000000"
           className={`
-            tm:w-full tm:rounded-sm tm:border tm:border-line tm:bg-one-bg tm:px-2 tm:py-1 tm:font-mono tm:text-sm
+            tm:w-full tm:rounded-sm tm:border tm:border-border tm:bg-one-bg tm:px-2 tm:py-1 tm:font-mono tm:text-body
             tm:text-base05
             tm:focus:border-blue tm:focus:outline-none
             tm:disabled:cursor-not-allowed tm:disabled:opacity-50

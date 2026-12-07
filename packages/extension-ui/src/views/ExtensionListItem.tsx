@@ -45,17 +45,17 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
     >
       <div className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col">
         <div className="tm:flex tm:items-center tm:gap-1.5">
-          <span className="tm:truncate tm:text-sm tm:font-medium tm:text-white">
+          <span className="tm:truncate tm:text-body tm:font-medium tm:text-fg">
             {manifest.name}
           </span>
-          <span className="tm:shrink-0 tm:text-xs tm:text-grey">
+          <span className="tm:shrink-0 tm:text-small tm:text-fg-subtle">
             v
             {manifest.version}
           </span>
           {isDev && (
             <span
               className={`
-                tm:shrink-0 tm:rounded-sm tm:bg-yellow/15 tm:px-1 tm:py-0.5 tm:text-[10px] tm:leading-none
+                tm:shrink-0 tm:rounded-sm tm:bg-yellow/15 tm:px-1 tm:py-0.5 tm:text-caption tm:leading-none
                 tm:font-medium tm:text-yellow
               `}
             >
@@ -70,17 +70,17 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
           )}
         </div>
         {manifest.description && (
-          <span className="tm:truncate tm:text-xs tm:text-light-grey">
+          <span className="tm:truncate tm:text-small tm:text-fg-muted">
             {manifest.description}
           </span>
         )}
         {isError && error && (
-          <span className="tm:truncate tm:text-xs tm:text-red">
+          <span className="tm:truncate tm:text-small tm:text-red">
             {error}
           </span>
         )}
         {manifest.author && (
-          <span className="tm:truncate tm:text-[10px] tm:text-grey">
+          <span className="tm:truncate tm:text-caption tm:text-fg-subtle">
             {typeof manifest.author === 'string' ? manifest.author : manifest.author.name}
           </span>
         )}
@@ -90,8 +90,8 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
         {isDev && (
           <button
             className="
-              tm:rounded-sm tm:p-1 tm:text-grey-fg
-              tm:hover:bg-one-bg3 tm:hover:text-light-grey
+              tm:rounded-sm tm:p-1 tm:text-fg-subtle
+              tm:hover:bg-one-bg3 tm:hover:text-fg-muted
             "
             onClick={() => onReload(id)}
             title="Reload"
@@ -104,7 +104,7 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
           ? (
             <button
               className="
-                tm:rounded-sm tm:p-1 tm:text-grey-fg
+                tm:rounded-sm tm:p-1 tm:text-fg-subtle
                 tm:hover:bg-one-bg3 tm:hover:text-green
               "
               onClick={() => onEnable(id)}
@@ -116,7 +116,7 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
           : (
             <button
               className="
-                tm:rounded-sm tm:p-1 tm:text-grey-fg
+                tm:rounded-sm tm:p-1 tm:text-fg-subtle
                 tm:hover:bg-one-bg3 tm:hover:text-yellow
               "
               onClick={() => onDisable(id)}
@@ -128,7 +128,7 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
 
         <button
           className="
-            tm:rounded-sm tm:p-1 tm:text-grey-fg
+            tm:rounded-sm tm:p-1 tm:text-fg-subtle
             tm:hover:bg-one-bg3 tm:hover:text-red
           "
           onClick={() => onUninstall(isDev ? id : id)}

@@ -20,7 +20,7 @@ import { ELECTRON_PLUGIN_CONFIG_KEY, normalizeAppSettings } from '@termlnk/elect
 import { IConfigManagerService } from '@termlnk/rpc-client';
 import { useCallback, useEffect, useState } from 'react';
 
-const horizontalFieldLabelCls = 'tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-white';
+const horizontalFieldLabelCls = 'tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg';
 
 /** Desktop-only: registered by ElectronRendererPlugin, which web and mobile shells never mount. */
 export function PlatformTab() {
@@ -63,13 +63,13 @@ export function PlatformTab() {
     <FieldGroup className="tm:gap-5">
       <Card className="tm:gap-0 tm:py-0">
         <CardHeader
-          className={cn('tm:bg-black/10 tm:py-3', {
-            'tm:border-b tm:border-line tm:pb-3': appSettings.trayEnabled,
+          className={cn('tm:py-3', {
+            'tm:border-b tm:border-border tm:pb-3': appSettings.trayEnabled,
           })}
         >
           <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <FieldLabel htmlFor="settings-tray-enabled" className="tm:text-sm tm:font-semibold tm:text-white">
+              <FieldLabel htmlFor="settings-tray-enabled" className="tm:text-body tm:font-semibold tm:text-fg">
                 {localeService.t('electron-renderer.platform-tab.tray-enable')}
               </FieldLabel>
               <Switch
@@ -78,7 +78,7 @@ export function PlatformTab() {
                 onCheckedChange={(checked) => updateAppSettings({ trayEnabled: checked })}
               />
             </div>
-            <CardDescription className="tm:text-xs">
+            <CardDescription>
               {localeService.t('electron-renderer.platform-tab.tray-enable-description')}
             </CardDescription>
           </div>
@@ -89,10 +89,10 @@ export function PlatformTab() {
             <FieldGroup className="tm:my-4 tm:gap-4">
               <Field orientation="horizontal" className="tm:items-start">
                 <FieldLabel htmlFor="settings-close-to-tray" className={horizontalFieldLabelCls}>
-                  <span className="tm:text-sm tm:font-normal">
+                  <span className="tm:text-body tm:font-normal">
                     {localeService.t('electron-renderer.platform-tab.close-to-tray')}
                   </span>
-                  <span className="tm:text-xs tm:font-normal tm:text-grey-fg">
+                  <span className="tm:text-small tm:font-normal tm:text-fg-muted">
                     {localeService.t('electron-renderer.platform-tab.close-to-tray-description')}
                   </span>
                 </FieldLabel>
@@ -110,8 +110,8 @@ export function PlatformTab() {
       </Card>
 
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
-          <h3 className="tm:text-sm tm:font-semibold tm:text-white">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
             {localeService.t('electron-renderer.platform-tab.startup-title')}
           </h3>
         </CardHeader>
@@ -119,10 +119,10 @@ export function PlatformTab() {
           <FieldGroup className="tm:my-4 tm:gap-4">
             <Field orientation="horizontal" className="tm:items-start">
               <FieldLabel htmlFor="settings-auto-launch" className={horizontalFieldLabelCls}>
-                <span className="tm:text-sm tm:font-normal">
+                <span className="tm:text-body tm:font-normal">
                   {localeService.t('electron-renderer.platform-tab.auto-launch')}
                 </span>
-                <span className="tm:text-xs tm:font-normal tm:text-grey-fg">
+                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
                   {localeService.t('electron-renderer.platform-tab.auto-launch-description')}
                 </span>
               </FieldLabel>
@@ -139,10 +139,10 @@ export function PlatformTab() {
       </Card>
 
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:bg-black/10 tm:py-3">
+        <CardHeader className="tm:py-3">
           <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <FieldLabel htmlFor="settings-keep-awake" className="tm:text-sm tm:font-semibold tm:text-white">
+              <FieldLabel htmlFor="settings-keep-awake" className="tm:text-body tm:font-semibold tm:text-fg">
                 {localeService.t('electron-renderer.platform-tab.keep-awake-title')}
               </FieldLabel>
               <Switch
@@ -151,7 +151,7 @@ export function PlatformTab() {
                 onCheckedChange={(checked) => updateAppSettings({ keepAwakeWhileAgentActive: checked })}
               />
             </div>
-            <CardDescription className="tm:text-xs">
+            <CardDescription>
               {localeService.t('electron-renderer.platform-tab.keep-awake-description')}
             </CardDescription>
           </div>

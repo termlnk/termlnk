@@ -51,7 +51,7 @@ function DialogOverlay({
       data-slot="dialog-overlay"
       className={cn(
         `
-          tm:fixed tm:inset-0 tm:z-50 tm:bg-darker-black/50 tm:duration-200 tm:fill-mode-both
+          tm:fixed tm:inset-0 tm:z-50 tm:bg-scrim tm:duration-200 tm:fill-mode-both
           tm:data-[state=closed]:animate-out tm:data-[state=closed]:fade-out-0
           tm:data-[state=open]:animate-in tm:data-[state=open]:fade-in-0
         `,
@@ -83,7 +83,7 @@ function DialogContent({
           `
             tm:pointer-events-auto tm:fixed tm:top-[50%] tm:left-[50%] tm:z-50 tm:grid tm:max-h-[calc(100vh-2rem)]
             tm:w-full tm:max-w-[calc(100%-2rem)] tm:translate-[-50%] tm:gap-4 tm:overflow-y-auto tm:rounded-lg tm:border
-            tm:border-line tm:bg-black tm:p-4 tm:text-white tm:shadow-lg tm:outline-hidden tm:duration-200
+            tm:border-border tm:bg-black tm:p-4 tm:text-fg tm:shadow-lg tm:outline-hidden tm:duration-200
             tm:fill-mode-both
             tm:data-[state=closed]:animate-out tm:data-[state=closed]:fade-out-0 tm:data-[state=closed]:zoom-out-95
             tm:data-[state=open]:animate-in tm:data-[state=open]:fade-in-0 tm:data-[state=open]:zoom-in-95
@@ -102,7 +102,7 @@ function DialogContent({
               tm:hover:text-blue
               tm:focus-visible:ring-2 tm:focus-visible:ring-blue/50 tm:focus-visible:outline-none
               tm:disabled:pointer-events-none
-              tm:data-[state=open]:bg-one-bg tm:data-[state=open]:text-white
+              tm:data-[state=open]:bg-one-bg tm:data-[state=open]:text-fg
             `}
             onClick={onClickClose}
           >
@@ -151,7 +151,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('tm:text-lg tm:leading-none tm:font-semibold', className)}
+      className={cn('tm:text-title tm:leading-none tm:font-semibold', className)}
       {...props}
     />
   );
@@ -164,7 +164,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('tm:text-sm tm:text-grey-fg', className)}
+      className={cn('tm:text-small tm:text-fg-muted', className)}
       {...props}
     />
   );

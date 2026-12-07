@@ -196,8 +196,8 @@ export const WidgetRenderer = memo(function WidgetRenderer({
     <div className="tm:my-3 tm:w-full" data-testid="widget-renderer">
       {(title || description) && (
         <div className="tm:mb-3 tm:px-1">
-          {title && <h3 className="tm:text-sm tm:font-semibold tm:text-white">{title}</h3>}
-          {description && <p className="tm:mt-1 tm:text-xs tm:text-light-grey">{description}</p>}
+          {title && <h3 className="tm:text-body tm:font-semibold tm:text-fg">{title}</h3>}
+          {description && <p className="tm:mt-1 tm:text-small tm:text-fg-muted">{description}</p>}
         </div>
       )}
       <div className="tm:relative" style={{ display: html ? undefined : 'none' }}>

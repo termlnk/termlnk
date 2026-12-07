@@ -105,14 +105,14 @@ export function DriverChangeOverlay({ sessionId }: IDriverChangeOverlayProps): R
       key={toast.key}
       className={cn(`
         tm:pointer-events-none tm:absolute tm:bottom-4 tm:left-4 tm:z-40 tm:flex tm:animate-in tm:items-center tm:gap-2
-        tm:rounded-lg tm:border tm:border-line tm:bg-one-bg tm:px-3 tm:py-2 tm:shadow-lg tm:fade-in
+        tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:px-3 tm:py-2 tm:shadow-lg tm:fade-in
         tm:slide-in-from-bottom-2
       `)}
     >
       <span className={cn('tm:flex tm:size-5 tm:items-center tm:justify-center', meta.iconClass)}>
         {meta.icon}
       </span>
-      <span className={cn('tm:text-xs tm:font-medium tm:text-light-grey')}>
+      <span className={cn('tm:text-small tm:font-medium tm:text-fg-muted')}>
         {meta.label}
       </span>
     </div>
@@ -136,7 +136,7 @@ function renderMeta(kind: ToastKind, locale: LocaleService): IToastMeta {
     case 'released':
       return {
         icon: <KeyboardIcon className={cn('tm:size-3.5')} />,
-        iconClass: 'tm:text-grey-fg',
+        iconClass: 'tm:text-fg-subtle',
         label: locale.t('shared-terminal-ui.remote.toast.released'),
       };
     case 'taken-by-other':

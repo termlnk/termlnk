@@ -24,10 +24,10 @@ export interface IProxyTabProps {
   getError: (path: string) => string | undefined;
 }
 
-const horizontalLabelCls = 'tm:w-28 tm:shrink-0 tm:flex-none tm:text-xs tm:h-8 tm:leading-8';
-const compactInputCls = 'tm:h-8 tm:px-2 tm:py-1 tm:text-xs';
-const compactSelectCls = 'tm:h-8 tm:w-40 tm:px-2 tm:text-xs';
-const inputLabelCls = 'tm:text-xs tm:font-medium tm:text-white';
+const horizontalLabelCls = 'tm:w-28 tm:shrink-0 tm:flex-none tm:text-small tm:h-8 tm:leading-8';
+const compactInputCls = 'tm:h-8 tm:px-2 tm:py-1 tm:text-small';
+const compactSelectCls = 'tm:h-8 tm:w-40 tm:px-2 tm:text-small';
+const inputLabelCls = 'tm:text-small tm:font-medium tm:text-fg';
 
 export function ProxyTab(props: IProxyTabProps) {
   const { data, onChange, getError } = props;

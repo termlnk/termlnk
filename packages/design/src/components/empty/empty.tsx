@@ -57,7 +57,7 @@ const emptyMediaVariants = cva(
       variant: {
         default: 'tm:bg-transparent',
         icon: `
-          tm:flex tm:size-10 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-lg tm:bg-one-bg tm:text-light-grey
+          tm:flex tm:size-10 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-lg tm:bg-one-bg tm:text-fg-muted
           tm:[&_svg:not([class*='size-'])]:size-6
         `,
       },
@@ -87,7 +87,7 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="empty-title"
-      className={cn('tm:text-lg tm:font-medium tm:tracking-tight', className)}
+      className={cn('tm:text-title tm:font-medium tm:tracking-tight', className)}
       {...props}
     />
   );
@@ -99,7 +99,7 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<'p'>) {
       data-slot="empty-description"
       className={cn(
         `
-          tm:text-sm/relaxed tm:text-grey-fg
+          tm:text-small/relaxed tm:text-fg-subtle
           tm:[&>a]:underline tm:[&>a]:underline-offset-4
           tm:[&>a:hover]:text-blue
         `,
@@ -115,7 +115,7 @@ function EmptyContent({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="empty-content"
       className={cn(
-        'tm:flex tm:w-full tm:max-w-sm tm:min-w-0 tm:flex-col tm:items-center tm:gap-4 tm:text-sm tm:text-balance',
+        'tm:flex tm:w-full tm:max-w-sm tm:min-w-0 tm:flex-col tm:items-center tm:gap-4 tm:text-body tm:text-balance',
         className
       )}
       {...props}

@@ -20,8 +20,8 @@ import { useCallback, useState } from 'react';
 import { IKnownHostDetailDialogService } from '../../services/known-hosts/known-host-detail-dialog.service';
 
 const valueCls = `
-  tm:rounded-md tm:border tm:border-line tm:bg-one-bg3 tm:px-2.5 tm:py-1.5 tm:text-[12px] tm:break-all
-  tm:text-light-grey
+  tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:px-2.5 tm:py-1.5 tm:text-small tm:break-all
+  tm:text-fg-muted
 `;
 
 export function KnownHostDetailDialog() {
@@ -91,9 +91,9 @@ function CopyableValue({ value, mono }: { value: string; mono?: boolean }) {
     <div className="tm:flex tm:items-start tm:gap-1.5">
       <div
         className={`
-          tm:min-w-0 tm:flex-1 tm:rounded-md tm:border tm:border-line tm:bg-one-bg3 tm:px-2.5 tm:py-1.5 tm:text-[12px]
-          tm:break-all tm:text-light-grey
-          ${mono ? 'tm:font-mono tm:text-[11px]' : ''}
+          tm:min-w-0 tm:flex-1 tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:px-2.5 tm:py-1.5 tm:text-small
+          tm:break-all tm:text-fg-muted
+          ${mono ? 'tm:font-mono tm:text-caption' : ''}
         `}
       >
         {value}

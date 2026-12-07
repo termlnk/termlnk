@@ -258,7 +258,7 @@ Static class names (no conditions) go in a template literal wrapped with `cn()`:
 // ✅ Correct
 className={cn(`
   tm:flex tm:h-[28px] tm:w-[28px] tm:items-center tm:justify-center
-  tm:rounded-md tm:text-white tm:transition-colors tm:hover:bg-one-bg
+  tm:rounded-md tm:text-fg tm:transition-colors tm:hover:bg-one-bg
 `)}
 ```
 
@@ -399,14 +399,53 @@ one_bg2       ← black + 16%  (hover state)
 one_bg3       ← black + 22%  (active/focus state)
 ```
 
-### Foreground Color Gradient
+### Text & Border Colors (derived)
+
+base46's grey ramp (`grey`, `grey_fg`, `grey_fg2`, `light_grey`) and `line` are editor chrome colors far below WCAG AA in every theme. UI text and borders must use the tokens that `deriveSemanticColors()` (`@termlnk/themes`) derives per theme; see `docs/termlnk-base46-theme-specification.md`.
 
 ```
-grey          ← black + 40%  (disabled text)
-grey_fg       ← grey + 10%   (secondary text)
-grey_fg2      ← grey + 20%   (normal text)
-light_grey    ← grey + 28%   (primary text)
+fg         ≥ 7:1    primary text, titles, active icons
+fg-muted   ≥ 6:1    content needed to understand the item: descriptions, command previews, labels, inactive icons/tabs
+fg-subtle  ≥ 4.5:1  removable extras: timestamps, shortcut hints, counts, placeholders, empty states, section headers
+border     ≥ 1.3:1  control and container outlines (inputs, checkboxes, outline buttons, card/popover edges), lines inside raised surfaces
+divider    ≥ 1.25:1 lines between layout regions (sidebar/AI panel edges, resize handles, header rules, tab gaps); black/black2 only
+on-<accent>        content on a solid accent fill: tm:bg-blue + tm:text-on-blue, tm:bg-red + tm:text-on-red
+                   white by default; pale accents where white is below 2:1 (e.g. Aquarium) get the darker of the theme fg/black
 ```
+
+Text targets hold on every resting surface (`darker_black`, `black`, `black2`, `one_bg`, `statusline_bg`); `border` holds on `black`, `black2` and `one_bg`; `divider` only on `black` and `black2`, so lines inside `one_bg` cards, menus and popovers must use `border` (a divider nearly vanishes there). `one_bg2`/`one_bg3` are transient hover/active fills; persistent selected rows on them should raise text one level. Never use `one_bg*` as a border color. Text on an accent fill always uses `text-on-<accent>`, never a hard-coded `fg` or `#fff`. Switch/Slider thumbs are fixed `tm:bg-[#fff] tm:shadow-sm`.
+
+Disabled controls use `tm:opacity-50`, not a grey text color.
+
+### Surface Roles
+
+| Role | Class | Used for |
+|------|-------|----------|
+| Base | `tm:bg-black` | Main area, dialogs, sheets |
+| Sidebar | `tm:bg-black2` | Explorers, settings nav, AI panel |
+| Raised | `tm:bg-one-bg` | Cards, grouped sections, menus, popovers, select/combobox/command dropdowns, tooltips |
+| Inset | `tm:bg-black` | Inputs, inline rename, code blocks (on a raised surface) |
+| Hover / menu highlight | `tm:bg-one-bg2` | Transient |
+| Pressed / blurred selection | `tm:bg-one-bg3` | Transient |
+| Persistent selection | `tm:bg-blue/15` + `tm:text-fg` | Current session, current settings tab, selected rule |
+| Scrim | `tm:bg-scrim` | Modal backdrop (always translucent black, so light themes don't get a white veil) |
+
+No translucent `tm:bg-black/N` overlays (a light theme's black is white, so the result is unpredictable). Hover and selection must not share a color.
+
+### Type Scale
+
+The root font size is the user's UI font size setting (default 14px). All size tokens are rem and scale with it. Tailwind's default sizes (`text-xs/sm/base/lg…`) are reset and unavailable; do not write `text-[Npx]` either.
+
+| Class | At 14px | Use |
+|-------|---------|-----|
+| `tm:text-caption` | 11px | Timestamps, shortcuts, counts, inline badges, group headings (the floor for text) |
+| `tm:text-badge` | 8px | Only for count dots on icon corners; not bold |
+| `tm:text-small` | 12px | Descriptions, subtitles, tooltips, meta |
+| `tm:text-body` | 13px | Default UI text: list items, buttons, inputs, menu items |
+| `tm:text-title` | 15px | Dialog and page titles |
+| `tm:text-heading` | 17px | Empty-state headlines, about page |
+
+Hierarchy comes from size, weight and color together: panel headers `text-body font-semibold`, descriptions `text-small text-fg-muted`. Plain CSS uses `var(--text-body)` etc.
 
 ### Tailwind CSS Classes
 
@@ -417,8 +456,9 @@ Use `tm:` prefix (Tailwind v4 colon syntax), underscores become hyphens:
 <div className="tm:bg-black">           {/* page background */}
 <div className="tm:bg-one-bg">          {/* card background */}
 <div className="tm:bg-one-bg2">         {/* hover */}
-<span className="tm:text-light-grey">   {/* primary text */}
-<div className="tm:border-line">        {/* border */}
+<span className="tm:text-fg">           {/* primary text */}
+<span className="tm:text-fg-muted">     {/* secondary text */}
+<div className="tm:border-border">      {/* border */}
 
 // ❌ Wrong: hardcoded colors or dark: prefix
 <div className="bg-gray-800 text-white">
@@ -433,11 +473,14 @@ Use `tm:` prefix (Tailwind v4 colon syntax), underscores become hyphens:
 | Card/panel | `tm:bg-one-bg` | `one_bg` |
 | Hover background | `tm:bg-one-bg2` | `one_bg2` |
 | Active background | `tm:bg-one-bg3` | `one_bg3` |
-| Primary text | `tm:text-light-grey` | `light_grey` |
-| Secondary text | `tm:text-grey-fg` | `grey_fg` |
-| Disabled text | `tm:text-grey` | `grey` |
-| Border | `tm:border-line` | `line` |
+| Primary text | `tm:text-fg` | `fg` (derived) |
+| Secondary text | `tm:text-fg-muted` | `fg-muted` (derived) |
+| Tertiary text / placeholder | `tm:text-fg-subtle` | `fg-subtle` (derived) |
+| Disabled | `tm:opacity-50` | - |
+| Border | `tm:border-border` | `border` (derived) |
+| Region divider | `tm:border-divider` / `tm:bg-divider` | `divider` (derived) |
 | Accent | `tm:bg-nord-blue` / `tm:text-blue` | `nord_blue` / `blue` |
+| Text on accent fill | `tm:text-on-blue` / `tm:text-on-red` … | `on-<accent>` (derived) |
 | Success | `tm:text-green` | `green` |
 | Warning | `tm:text-yellow` | `yellow` |
 | Error | `tm:text-red` | `red` |

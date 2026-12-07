@@ -75,8 +75,8 @@ export function AccountDialogContent() {
           onClick={handleBack}
           disabled={changeBusy}
           className={cn(`
-            tm:-ml-1 tm:w-fit tm:gap-1.5 tm:text-grey-fg
-            tm:hover:text-light-grey
+            tm:-ml-1 tm:w-fit tm:gap-1.5 tm:text-fg-subtle
+            tm:hover:text-fg-muted
           `)}
         >
           <ArrowLeftIcon className={cn('tm:size-4')} />
@@ -85,7 +85,7 @@ export function AccountDialogContent() {
 
         {changeSuccess
           ? (
-            <div className={cn('tm:flex tm:items-center tm:gap-2 tm:text-sm tm:text-green')}>
+            <div className={cn('tm:flex tm:items-center tm:gap-2 tm:text-body tm:text-green')}>
               <CheckCircle2Icon className={cn('tm:size-4 tm:shrink-0')} />
               {localeService.t('auth-ui.change-password.success')}
             </div>
@@ -106,12 +106,12 @@ export function AccountDialogContent() {
       <AuthGate onChangePassword={() => setView('change-password')} />
 
       {currentUser && syncService && (
-        <section className={cn('tm:mt-6 tm:flex tm:flex-col tm:gap-4 tm:border-t tm:border-line tm:pt-6')}>
+        <section className={cn('tm:mt-6 tm:flex tm:flex-col tm:gap-4 tm:border-t tm:border-divider tm:pt-6')}>
           <div className={cn('tm:flex tm:flex-col tm:gap-1.5')}>
-            <h3 className={cn('tm:text-base tm:font-semibold tm:text-white')}>
+            <h3 className={cn('tm:text-title tm:font-semibold tm:text-fg')}>
               {localeService.t('auth-ui.account-dialog.sync-title')}
             </h3>
-            <p className={cn('tm:text-xs/5 tm:text-grey-fg')}>
+            <p className={cn('tm:text-small/5 tm:text-fg-subtle')}>
               {localeService.t('auth-ui.account-dialog.sync-description')}
             </p>
           </div>

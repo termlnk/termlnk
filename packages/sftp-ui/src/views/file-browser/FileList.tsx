@@ -74,7 +74,7 @@ export function FileList(props: IFileListProps) {
 
   if (loading) {
     return (
-      <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-grey-fg tm:select-none">
+      <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-fg-subtle tm:select-none">
         Loading...
       </div>
     );
@@ -82,7 +82,7 @@ export function FileList(props: IFileListProps) {
 
   if (entries.length === 0) {
     return (
-      <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-grey-fg tm:select-none">
+      <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-fg-subtle tm:select-none">
         Empty directory
       </div>
     );
@@ -104,7 +104,7 @@ export function FileList(props: IFileListProps) {
     <div className="tm:flex tm:h-full tm:flex-col tm:overflow-hidden">
       <div
         className={`
-          tm:flex tm:shrink-0 tm:items-center tm:border-b tm:border-line tm:px-2 tm:py-1 tm:text-[11px] tm:text-white
+          tm:flex tm:shrink-0 tm:items-center tm:border-b tm:border-divider tm:px-2 tm:py-1 tm:text-caption tm:text-fg
         `}
       >
         {columns.map((col) => (
@@ -138,10 +138,10 @@ export function FileList(props: IFileListProps) {
             return (
               <div
                 className={cn(
-                  'tm:flex tm:h-full tm:items-center tm:px-2 tm:text-[12px]',
+                  'tm:flex tm:h-full tm:items-center tm:px-2 tm:text-small',
                   {
-                    'tm:bg-blue/20 tm:text-light-grey': isSelected,
-                    'tm:text-grey-fg2 tm:hover:bg-one-bg': !isSelected,
+                    'tm:bg-blue/20 tm:text-fg-muted': isSelected,
+                    'tm:text-fg-muted tm:hover:bg-one-bg': !isSelected,
                   }
                 )}
                 draggable={draggable}
@@ -158,7 +158,7 @@ export function FileList(props: IFileListProps) {
               >
                 <div className="tm:flex tm:flex-1 tm:items-center tm:gap-2 tm:truncate tm:px-1">
                   {getFileIcon(entry)}
-                  <span className="tm:truncate tm:text-white">{entry.filename}</span>
+                  <span className="tm:truncate tm:text-fg">{entry.filename}</span>
                 </div>
                 <div className="tm:w-24 tm:px-1 tm:text-right tm:tabular-nums">
                   {entry.isDirectory ? '--' : formatSize(entry.size)}
@@ -166,7 +166,7 @@ export function FileList(props: IFileListProps) {
                 <div className="tm:w-36 tm:px-1 tm:tabular-nums">
                   {formatDate(entry.mtime)}
                 </div>
-                <div className="tm:w-24 tm:px-1 tm:font-mono tm:text-[11px]">
+                <div className="tm:w-24 tm:px-1 tm:font-mono tm:text-caption">
                   {formatPermissions(entry.mode)}
                 </div>
               </div>
@@ -185,7 +185,7 @@ function getFileIcon(entry: IFileListEntry) {
   if (entry.isDirectory) {
     return <Folder size={14} className="tm:shrink-0 tm:text-yellow" />;
   }
-  return <File size={14} className="tm:shrink-0 tm:text-grey-fg" />;
+  return <File size={14} className="tm:shrink-0 tm:text-fg-subtle" />;
 }
 
 function formatSize(bytes: number): string {

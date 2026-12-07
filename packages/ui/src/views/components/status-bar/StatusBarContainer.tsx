@@ -33,7 +33,7 @@ export function StatusBarContainer() {
   return (
     <div
       className={cn(`
-        tm:flex tm:h-[22px] tm:w-full tm:items-center tm:justify-between tm:gap-2 tm:px-2 tm:text-xs tm:text-light-grey
+        tm:flex tm:h-[22px] tm:w-full tm:items-center tm:justify-between tm:gap-2 tm:px-2 tm:text-small tm:text-fg-muted
         tm:select-none
       `)}
       data-u-comp="status-bar"
@@ -76,7 +76,7 @@ function StatusBarItemView(props: { item: IStatusBarItem; onInvoke: () => void }
       })}
       style={item.color ? { color: item.color } : undefined}
     >
-      {item.icon && <span className="tm:text-[10px]">{item.icon}</span>}
+      {item.icon && <span className="tm:text-caption">{item.icon}</span>}
       <span className="tm:truncate">{item.text}</span>
     </button>
   );

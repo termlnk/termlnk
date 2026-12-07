@@ -48,14 +48,14 @@ export function NotificationIcon() {
             <BellRing size={14} strokeWidth={1.5} className="tm:text-yellow" />
           )
           : (
-            <Bell size={14} strokeWidth={1.5} className="tm:text-white" />
+            <Bell size={14} strokeWidth={1.5} className="tm:text-fg" />
           )}
 
         {hasUnread && (
           <span
             className={`
               tm:absolute tm:top-0 tm:right-0.5 tm:flex tm:h-3 tm:min-w-3 tm:items-center tm:justify-center
-              tm:rounded-full tm:bg-red tm:px-0.5 tm:text-[8px] tm:leading-none tm:text-[#fff]
+              tm:rounded-full tm:bg-red tm:px-0.5 tm:text-badge tm:text-on-red
             `}
           >
             {unreadCount > 99 ? '99+' : unreadCount}

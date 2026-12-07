@@ -36,14 +36,14 @@ function ComboboxTrigger({
       data-slot="combobox-trigger"
       className={cn(`
         tm:items-center tm:transition-colors
-        tm:hover:text-white
+        tm:hover:text-fg
         tm:[&_svg:not([class*='size-'])]:size-4
       `, className)}
       {...props}
     >
       {children}
       <ChevronDownIcon
-        className="tm:pointer-events-none tm:size-4 tm:text-grey-fg tm:opacity-50"
+        className="tm:pointer-events-none tm:size-4 tm:text-fg-subtle tm:opacity-50"
       />
     </ComboboxPrimitive.Trigger>
   );
@@ -142,7 +142,7 @@ function ComboboxContent({
             tm:group/combobox-content
             tm:relative tm:z-50 tm:max-h-(--available-height) tm:w-fit tm:max-w-[min(28rem,var(--available-width))]
             tm:min-w-(--anchor-width) tm:origin-(--transform-origin) tm:overflow-hidden tm:rounded-md tm:border
-            tm:border-line tm:bg-black tm:text-white tm:shadow-lg
+            tm:border-border tm:bg-one-bg tm:text-fg tm:shadow-md
             tm:data-closed:animate-out tm:data-closed:fade-out-0 tm:data-closed:zoom-out-95
             tm:data-open:animate-in tm:data-open:fade-in-0 tm:data-open:zoom-in-95
             tm:data-[chips=true]:min-w-(--anchor-width)
@@ -153,7 +153,7 @@ function ComboboxContent({
             tm:data-[side=right]:slide-in-from-left-2
             tm:data-[side=top]:slide-in-from-bottom-2
             tm:*:data-[slot=input-group]:m-1 tm:*:data-[slot=input-group]:mb-0 tm:*:data-[slot=input-group]:h-8
-            tm:*:data-[slot=input-group]:border-line tm:*:data-[slot=input-group]:bg-one-bg
+            tm:*:data-[slot=input-group]:border-border tm:*:data-[slot=input-group]:bg-black
             tm:*:data-[slot=input-group]:shadow-none
           `, className)}
           {...props}
@@ -191,13 +191,13 @@ function ComboboxItem({
       data-slot="combobox-item"
       className={cn(
         `
-          tm:relative tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-xs tm:py-1.5 tm:pr-8 tm:pl-2 tm:text-sm
-          tm:text-white tm:outline-hidden tm:select-none
-          tm:hover:bg-one-bg2 tm:hover:text-white
-          tm:focus:bg-one-bg3 tm:focus:text-white
+          tm:relative tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-xs tm:py-1.5 tm:pr-8 tm:pl-2 tm:text-body
+          tm:text-fg tm:outline-hidden tm:select-none
+          tm:hover:bg-one-bg2 tm:hover:text-fg
+          tm:focus:bg-one-bg2 tm:focus:text-fg
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
-          tm:data-highlighted:bg-one-bg3 tm:data-highlighted:text-white
-          tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0 tm:[&_svg]:text-white
+          tm:data-highlighted:bg-one-bg2 tm:data-highlighted:text-fg
+          tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0 tm:[&_svg]:text-fg
           tm:[&_svg:not([class*='size-'])]:size-4
         `,
         className
@@ -213,7 +213,7 @@ function ComboboxItem({
             `}
           >
             <CheckIcon
-              className="tm:pointer-events-none tm:text-white"
+              className="tm:pointer-events-none tm:text-fg"
             />
           </span>
         )}
@@ -239,7 +239,7 @@ function ComboboxLabel({
   return (
     <ComboboxPrimitive.GroupLabel
       data-slot="combobox-label"
-      className={cn('tm:px-2 tm:py-1.5 tm:text-xs tm:text-grey-fg', className)}
+      className={cn('tm:px-2 tm:py-1.5 tm:text-caption tm:text-fg-subtle', className)}
       {...props}
     />
   );
@@ -256,7 +256,7 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
     <ComboboxPrimitive.Empty
       data-slot="combobox-empty"
       className={cn(`
-        tm:hidden tm:w-full tm:justify-center tm:py-2 tm:text-center tm:text-sm tm:text-grey-fg
+        tm:hidden tm:w-full tm:justify-center tm:py-2 tm:text-center tm:text-body tm:text-fg-subtle
         tm:group-data-empty/combobox-content:flex
       `, className)}
       {...props}
@@ -271,7 +271,7 @@ function ComboboxSeparator({
   return (
     <ComboboxPrimitive.Separator
       data-slot="combobox-separator"
-      className={cn('tm:-mx-1 tm:my-1 tm:h-px tm:bg-line', className)}
+      className={cn('tm:-mx-1 tm:my-1 tm:h-px tm:bg-border', className)}
       {...props}
     />
   );
@@ -286,8 +286,8 @@ function ComboboxChips({
     <ComboboxPrimitive.Chips
       data-slot="combobox-chips"
       className={cn(`
-        tm:flex tm:min-h-8 tm:flex-wrap tm:items-center tm:gap-1 tm:rounded-lg tm:border tm:border-one-bg3 tm:bg-black
-        tm:bg-clip-padding tm:px-2.5 tm:py-1 tm:text-sm tm:text-light-grey tm:transition-colors
+        tm:flex tm:min-h-8 tm:flex-wrap tm:items-center tm:gap-1 tm:rounded-lg tm:border tm:border-border tm:bg-black
+        tm:bg-clip-padding tm:px-2.5 tm:py-1 tm:text-body tm:text-fg-muted tm:transition-colors
         tm:focus-within:border-blue tm:focus-within:ring-[3px] tm:focus-within:ring-blue/50
         tm:has-aria-invalid:border-red tm:has-aria-invalid:ring-[3px] tm:has-aria-invalid:ring-red/20
         tm:has-data-[slot=combobox-chip]:px-1
@@ -311,7 +311,7 @@ function ComboboxChip({
       className={cn(
         `
           tm:flex tm:h-6 tm:w-fit tm:items-center tm:justify-center tm:gap-1 tm:rounded-xs tm:bg-one-bg2 tm:px-1.5
-          tm:text-xs tm:font-medium tm:whitespace-nowrap tm:text-light-grey
+          tm:text-small tm:font-medium tm:whitespace-nowrap tm:text-fg-muted
           tm:has-data-[slot=combobox-chip-remove]:pr-0
           tm:data-disabled:pointer-events-none tm:data-disabled:cursor-not-allowed tm:data-disabled:opacity-50
         `,
@@ -349,8 +349,8 @@ function ComboboxChipsInput({
       data-slot="combobox-chip-input"
       className={cn(
         `
-          tm:min-w-16 tm:flex-1 tm:bg-transparent tm:text-light-grey tm:outline-hidden
-          tm:placeholder:text-grey-fg
+          tm:min-w-16 tm:flex-1 tm:bg-transparent tm:text-fg-muted tm:outline-hidden
+          tm:placeholder:text-fg-subtle
         `,
         className
       )}

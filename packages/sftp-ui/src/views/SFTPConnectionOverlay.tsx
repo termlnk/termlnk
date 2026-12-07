@@ -60,7 +60,7 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
 
   return (
     <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:bg-black">
-      <div className="tm:w-full tm:max-w-[520px] tm:rounded-2xl tm:border tm:border-line tm:bg-one-bg tm:p-5">
+      <div className="tm:w-full tm:max-w-[520px] tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-5">
         <div className="tm:flex tm:items-start tm:justify-between tm:gap-3">
           <div className="tm:flex tm:items-start tm:gap-3">
             <div
@@ -69,8 +69,8 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
               <FolderOpen size={20} strokeWidth={1.6} />
             </div>
             <div className="tm:flex tm:flex-col tm:justify-center tm:leading-[1.2]">
-              <div className="tm:text-[15px] tm:font-semibold tm:text-light-grey">{hostName}</div>
-              <div className="tm:text-[12px] tm:text-grey-fg2">
+              <div className="tm:text-title tm:font-semibold tm:text-fg">{hostName}</div>
+              <div className="tm:text-small tm:text-fg-muted">
                 SFTP
                 {' '}
                 {hostAddress || '--'}
@@ -80,7 +80,7 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
           <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
         </div>
 
-        <div className="tm:mt-4 tm:h-px tm:bg-line/70" />
+        <div className="tm:mt-4 tm:h-px tm:bg-border/70" />
 
         <div className="tm:mt-4">
           <div className="tm:grid tm:grid-cols-[2rem_1fr_2rem_1fr_2rem] tm:items-center tm:gap-2">
@@ -115,12 +115,12 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
         {(state.phase === 'password' || state.phase === 'error') && (
           <div className="tm:mt-4 tm:space-y-3">
             {state.phase === 'password' && (
-              <div className="tm:text-[14px] tm:font-medium tm:text-light-grey">Password Required</div>
+              <div className="tm:text-body tm:font-medium tm:text-fg-muted">Password Required</div>
             )}
             {state.phase === 'error' && (
-              <div className="tm:text-[12px] tm:text-red">{state.message}</div>
+              <div className="tm:text-small tm:text-red">{state.message}</div>
             )}
-            <InputGroup className="tm:h-10 tm:rounded-lg tm:border-line tm:bg-one-bg3">
+            <InputGroup className="tm:h-10 tm:rounded-lg tm:border-border tm:bg-black">
               <InputGroupAddon>
                 <KeyRound size={16} strokeWidth={1.6} />
               </InputGroupAddon>
@@ -157,7 +157,7 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
         )}
 
         {state.phase === 'connecting' && (
-          <div className="tm:mt-4 tm:flex tm:items-center tm:gap-2 tm:text-[12px] tm:text-light-grey">
+          <div className="tm:mt-4 tm:flex tm:items-center tm:gap-2 tm:text-small tm:text-fg-muted">
             <span className="tm:inline-flex tm:size-2 tm:animate-pulse tm:rounded-full tm:bg-blue" />
             Connecting...
           </div>
@@ -197,7 +197,7 @@ function getStepClassName(hasError: boolean, isActive: boolean, isDone: boolean)
   if (isDone || isActive) {
     return 'tm:border-blue tm:bg-blue/20 tm:text-blue';
   }
-  return 'tm:border-one-bg3 tm:bg-one-bg2 tm:text-grey-fg';
+  return 'tm:border-border tm:bg-one-bg2 tm:text-fg-subtle';
 }
 
 function getStepIcon(hasError: boolean, isActive: boolean, Icon: React.ComponentType<{ size: number; className?: string }>) {

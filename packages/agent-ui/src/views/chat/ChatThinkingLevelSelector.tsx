@@ -65,18 +65,18 @@ export function ChatThinkingLevelSelector() {
           variant="ghost"
           size="icon-xs"
           className={cn(
-            'tm:relative tm:flex tm:size-7 tm:text-light-grey tm:transition-colors',
+            'tm:relative tm:flex tm:size-7 tm:text-fg-muted tm:transition-colors',
             { 'tm:opacity-50': !supportsReasoning }
           )}
           title={localeService.t('agent-ui.chat.thinking-level')}
           aria-label={localeService.t('agent-ui.chat.thinking-level')}
         >
-          <Lightbulb size={12} />
+          <Lightbulb />
           {activeBadge && supportsReasoning && (
             <span
               className="
                 tm:absolute tm:-top-1 tm:-right-1.5 tm:flex tm:h-3 tm:min-w-3 tm:items-center tm:justify-center
-                tm:rounded-full tm:bg-blue tm:px-0.5 tm:text-[6px] tm:leading-none tm:font-bold tm:text-[#fff]
+                tm:rounded-full tm:bg-blue tm:px-0.5 tm:text-badge tm:text-on-blue
               "
             >
               {activeBadge}
@@ -88,7 +88,7 @@ export function ChatThinkingLevelSelector() {
       <HoverPanelContent
         side="top"
         align="start"
-        className="tm:w-62 tm:min-w-62 tm:border-line tm:bg-black tm:p-0 tm:shadow-none tm:[box-shadow:none]"
+        className="tm:w-62 tm:min-w-62 tm:border-border tm:p-0 tm:shadow-md"
       >
         <HoverPanelHeader
           className="
@@ -98,22 +98,22 @@ export function ChatThinkingLevelSelector() {
         >
           <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-1">
             <div
-              className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-light-grey"
+              className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-fg-muted"
             >
               <Lightbulb className="tm:size-3" />
             </div>
             <div className="tm:min-w-0">
-              <div className="tm:text-[12px] tm:font-semibold tm:text-white">
+              <div className="tm:text-small tm:font-semibold tm:text-fg">
                 {localeService.t('agent-ui.chat.thinking-level')}
               </div>
             </div>
           </div>
-          <div className="tm:col-span-2 tm:text-[9px]/3.5 tm:text-light-grey">
+          <div className="tm:col-span-2 tm:text-caption/3.5 tm:text-fg-muted">
             {localeService.t('agent-ui.chat.thinking-level-hint')}
           </div>
         </HoverPanelHeader>
 
-        <HoverPanelBody className="tm:max-h-88 tm:bg-black">
+        <HoverPanelBody className="tm:max-h-88">
           {!supportsReasoning
             ? (
               <div
@@ -121,7 +121,7 @@ export function ChatThinkingLevelSelector() {
                   tm:flex tm:flex-col tm:items-center tm:justify-center tm:gap-1.5 tm:px-3 tm:py-12 tm:text-center
                 "
               >
-                <div className="tm:max-w-full tm:text-[10px]/4.5 tm:text-light-grey">
+                <div className="tm:max-w-full tm:text-caption/4.5 tm:text-fg-muted">
                   {localeService.t('agent-ui.chat.thinking-level-unsupported')}
                 </div>
               </div>
@@ -141,24 +141,24 @@ export function ChatThinkingLevelSelector() {
                       className={cn(
                         `
                           tm:flex tm:w-full tm:items-center tm:gap-2.5 tm:px-3 tm:py-2 tm:text-left tm:transition-colors
-                          tm:hover:bg-one-bg
+                          tm:hover:bg-one-bg2
                         `,
-                        { 'tm:bg-one-bg': isSelected }
+                        { 'tm:bg-blue/15': isSelected }
                       )}
                     >
                       <div
                         className={cn(
                           'tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center',
-                          { 'tm:text-blue': isSelected, 'tm:text-light-grey': !isSelected }
+                          { 'tm:text-blue': isSelected, 'tm:text-fg-muted': !isSelected }
                         )}
                       >
                         <Icon className="tm:size-3.5" />
                       </div>
                       <div className="tm:min-w-0 tm:flex-1">
-                        <div className="tm:text-[12px] tm:font-semibold tm:text-white">
+                        <div className="tm:text-small tm:font-semibold tm:text-fg">
                           {localeService.t(option.labelKey)}
                         </div>
-                        <div className="tm:text-[9px]/3.5 tm:text-grey-fg">
+                        <div className="tm:text-caption/3.5 tm:text-fg-subtle">
                           {localeService.t(option.descriptionKey)}
                         </div>
                       </div>

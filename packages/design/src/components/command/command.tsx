@@ -28,7 +28,7 @@ function Command({
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        'tm:flex tm:size-full tm:flex-col tm:overflow-hidden tm:rounded-xl! tm:bg-black tm:p-1 tm:text-white',
+        'tm:flex tm:size-full tm:flex-col tm:overflow-hidden tm:rounded-xl! tm:bg-one-bg tm:p-1 tm:text-fg',
         className
       )}
       {...props}
@@ -77,7 +77,7 @@ function CommandInput({
     <div data-slot="command-input-wrapper" className="tm:p-1 tm:pb-0">
       <InputGroup
         className="
-          tm:h-8! tm:rounded-lg! tm:border-line/30 tm:bg-line/30 tm:shadow-none!
+          tm:h-8! tm:rounded-lg! tm:border-border tm:bg-black tm:shadow-none!
           tm:*:data-[slot=input-group-addon]:pl-2!
         "
       >
@@ -85,7 +85,7 @@ function CommandInput({
           data-slot="command-input"
           className={cn(
             `
-              tm:w-full tm:text-sm tm:outline-hidden
+              tm:w-full tm:text-body tm:outline-hidden
               tm:disabled:cursor-not-allowed tm:disabled:opacity-50
             `,
             className
@@ -123,7 +123,7 @@ function CommandEmpty({
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
-      className={cn('tm:py-6 tm:text-center tm:text-sm', className)}
+      className={cn('tm:py-6 tm:text-center tm:text-body', className)}
       {...props}
     />
   );
@@ -137,9 +137,9 @@ function CommandGroup({
     <CommandPrimitive.Group
       data-slot="command-group"
       className={cn(`
-        tm:overflow-hidden tm:p-1 tm:text-white
-        tm:**:[[cmdk-group-heading]]:px-2 tm:**:[[cmdk-group-heading]]:py-1.5 tm:**:[[cmdk-group-heading]]:text-xs
-        tm:**:[[cmdk-group-heading]]:font-medium tm:**:[[cmdk-group-heading]]:text-light-grey
+        tm:overflow-hidden tm:p-1 tm:text-fg
+        tm:**:[[cmdk-group-heading]]:px-2 tm:**:[[cmdk-group-heading]]:py-1.5 tm:**:[[cmdk-group-heading]]:text-caption
+        tm:**:[[cmdk-group-heading]]:font-normal tm:**:[[cmdk-group-heading]]:text-fg-subtle
       `, className)}
       {...props}
     />
@@ -153,7 +153,7 @@ function CommandSeparator({
   return (
     <CommandPrimitive.Separator
       data-slot="command-separator"
-      className={cn('tm:-mx-1 tm:h-px tm:bg-line', className)}
+      className={cn('tm:-mx-1 tm:h-px tm:bg-border', className)}
       {...props}
     />
   );
@@ -170,14 +170,14 @@ function CommandItem({
       className={cn(
         `
           tm:group/command-item
-          tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-sm tm:px-2 tm:py-1.5 tm:text-sm
+          tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-sm tm:px-2 tm:py-1.5 tm:text-body
           tm:outline-hidden tm:select-none
           tm:in-data-[slot=dialog-content]:rounded-lg!
           tm:data-[disabled=true]:pointer-events-none tm:data-[disabled=true]:opacity-50
-          tm:data-[selected=true]:bg-one-bg tm:data-[selected=true]:text-white
+          tm:data-[selected=true]:bg-one-bg2 tm:data-[selected=true]:text-fg
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
           tm:[&_svg:not([class*='size-'])]:size-4
-          tm:data-[selected=true]:*:[svg]:text-white
+          tm:data-[selected=true]:*:[svg]:text-fg
         `,
         className
       )}
@@ -203,8 +203,8 @@ function CommandShortcut({
     <span
       data-slot="command-shortcut"
       className={cn(`
-        tm:ml-auto tm:text-xs tm:tracking-widest tm:text-light-grey
-        tm:group-data-[selected=true]/command-item:text-white
+        tm:ml-auto tm:text-caption tm:tracking-widest tm:text-fg-subtle
+        tm:group-data-[selected=true]/command-item:text-fg
       `, className)}
       {...props}
     />

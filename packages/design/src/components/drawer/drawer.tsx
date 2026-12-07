@@ -40,7 +40,7 @@ const DrawerOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Overlay
     ref={ref}
-    className={cn('tm:fixed tm:inset-0 tm:z-50 tm:bg-black/80', className)}
+    className={cn('tm:fixed tm:inset-0 tm:z-50 tm:bg-scrim', className)}
     {...props}
   />
 ));
@@ -56,7 +56,7 @@ const DrawerContent = React.forwardRef<
       ref={ref}
       className={cn(
         `
-          tm:fixed tm:inset-x-0 tm:bottom-0 tm:z-50 tm:mt-24 tm:flex tm:h-auto tm:flex-col tm:rounded-t-[10px] tm:border
+          tm:fixed tm:inset-x-0 tm:bottom-0 tm:z-50 tm:mt-24 tm:flex tm:h-auto tm:flex-col tm:rounded-t-[10px] tm:border tm:border-border
           tm:bg-black
         `,
         className
@@ -102,7 +102,7 @@ const DrawerTitle = React.forwardRef<
   <DrawerPrimitive.Title
     ref={ref}
     className={cn(
-      'tm:text-lg tm:leading-none tm:font-semibold tm:tracking-tight',
+      'tm:text-title tm:leading-none tm:font-semibold tm:tracking-tight',
       className
     )}
     {...props}
@@ -116,7 +116,7 @@ const DrawerDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Description
     ref={ref}
-    className={cn('tm:text-sm tm:text-grey-fg', className)}
+    className={cn('tm:text-body tm:text-fg-subtle', className)}
     {...props}
   />
 ));

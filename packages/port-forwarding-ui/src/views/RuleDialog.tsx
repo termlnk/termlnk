@@ -118,7 +118,7 @@ export function RuleDialog() {
 
       <RuleForm values={current} onChange={handleChange} />
 
-      {error && <div className={cn('tm:text-[12px] tm:text-red')}>{error}</div>}
+      {error && <div className={cn('tm:text-small tm:text-red')}>{error}</div>}
 
       <div className="tm:flex tm:justify-end tm:gap-2 tm:pt-1">
         <Button variant="outline" size="sm" onClick={handleClose}>

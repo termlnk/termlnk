@@ -120,11 +120,11 @@ export function ExtensionMarketplace() {
       <div className="tm:relative tm:shrink-0 tm:px-2">
         <Search
           className={cn(`
-            tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-4 tm:size-3.5 tm:-translate-y-1/2 tm:text-grey
+            tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-4 tm:size-3.5 tm:-translate-y-1/2 tm:text-fg-subtle
           `)}
         />
         <Input
-          className="tm:h-7 tm:pr-3 tm:pl-8 tm:text-xs"
+          className="tm:h-7 tm:pr-3 tm:pl-8 tm:text-small"
           placeholder={localeService.t('extension-ui.marketplace.search')}
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
@@ -133,7 +133,7 @@ export function ExtensionMarketplace() {
 
       <div className="tm:flex-1 tm:overflow-y-auto tm:px-2 tm:pb-2">
         {loading && (
-          <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-xs tm:text-grey">
+          <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-small tm:text-fg-subtle">
             ...
           </div>
         )}
@@ -141,10 +141,10 @@ export function ExtensionMarketplace() {
         {!loading && loadError && (
           <Empty className="tm:py-6">
             <EmptyHeader>
-              <EmptyTitle className="tm:text-xs tm:text-red">
+              <EmptyTitle className="tm:text-small tm:text-red">
                 {localeService.t('extension-ui.marketplace.loadFailed')}
               </EmptyTitle>
-              <EmptyDescription className="tm:text-[11px]">
+              <EmptyDescription className="tm:text-caption">
                 {loadError}
               </EmptyDescription>
             </EmptyHeader>
@@ -154,11 +154,11 @@ export function ExtensionMarketplace() {
         {!loading && !loadError && filteredItems.length === 0 && (
           <Empty className="tm:py-6">
             <EmptyHeader>
-              <Store className="tm:size-6 tm:text-grey" />
-              <EmptyTitle className="tm:text-xs">
+              <Store className="tm:size-6 tm:text-fg-subtle" />
+              <EmptyTitle className="tm:text-small">
                 {localeService.t('extension-ui.marketplace.empty')}
               </EmptyTitle>
-              <EmptyDescription className="tm:text-[11px]">
+              <EmptyDescription className="tm:text-caption">
                 {localeService.t('extension-ui.marketplace.emptyHint')}
               </EmptyDescription>
             </EmptyHeader>

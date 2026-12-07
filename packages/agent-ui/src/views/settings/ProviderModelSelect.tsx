@@ -140,9 +140,9 @@ export function ProviderModelSelect(props: IProviderModelSelectProps): ReactElem
             disabled={disabled}
             className={cn(
               `
-                tm:flex tm:h-10 tm:w-full tm:min-w-0 tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-line
-                tm:bg-black/30 tm:px-3 tm:text-sm tm:text-light-grey tm:transition-colors
-                tm:hover:bg-black/40
+                tm:flex tm:h-10 tm:w-full tm:min-w-0 tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-border
+                tm:bg-black tm:px-3 tm:text-body tm:text-fg-muted tm:transition-colors
+                tm:hover:border-blue
                 tm:disabled:cursor-not-allowed tm:disabled:opacity-60
               `,
               triggerClassName
@@ -161,7 +161,7 @@ export function ProviderModelSelect(props: IProviderModelSelectProps): ReactElem
             <span className="tm:min-w-0 tm:flex-1 tm:truncate tm:text-left">
               {triggerLabel}
             </span>
-            <ChevronDown className="tm:size-4 tm:shrink-0 tm:text-grey-fg" />
+            <ChevronDown className="tm:size-4 tm:shrink-0 tm:text-fg-subtle" />
           </button>
         </SearchSelectTrigger>
         <SearchSelectContent
@@ -181,13 +181,13 @@ export function ProviderModelSelect(props: IProviderModelSelectProps): ReactElem
                   onSelect={handleSelectDefault}
                   className="tm:items-start tm:py-2"
                 >
-                  <Sparkles className="tm:mt-0.5 tm:size-3.5 tm:shrink-0 tm:text-grey-fg" />
+                  <Sparkles className="tm:mt-0.5 tm:size-3.5 tm:shrink-0 tm:text-fg-subtle" />
                   <div className="tm:min-w-0 tm:flex-1">
-                    <div className="tm:truncate tm:text-xs tm:font-semibold tm:text-white">
+                    <div className="tm:truncate tm:text-small tm:font-semibold tm:text-fg">
                       {defaultEntry.label}
                     </div>
                     {defaultEntry.description && (
-                      <div className="tm:mt-0.5 tm:truncate tm:text-[10px] tm:text-grey-fg">
+                      <div className="tm:mt-0.5 tm:truncate tm:text-caption tm:text-fg-subtle">
                         {defaultEntry.description}
                       </div>
                     )}
@@ -214,10 +214,10 @@ export function ProviderModelSelect(props: IProviderModelSelectProps): ReactElem
                     className="tm:items-start tm:py-2"
                   >
                     <div className="tm:min-w-0 tm:flex-1">
-                      <div className="tm:truncate tm:text-xs tm:font-semibold tm:text-white">
+                      <div className="tm:truncate tm:text-small tm:font-semibold tm:text-fg">
                         {model.name}
                       </div>
-                      <div className="tm:mt-0.5 tm:flex tm:items-center tm:gap-1.5 tm:text-[10px] tm:text-grey-fg">
+                      <div className="tm:mt-0.5 tm:flex tm:items-center tm:gap-1.5 tm:text-caption tm:text-fg-subtle">
                         {model.input?.includes('image') && (
                           <Eye size={10} className="tm:shrink-0" />
                         )}
@@ -229,7 +229,7 @@ export function ProviderModelSelect(props: IProviderModelSelectProps): ReactElem
                         )}
                       </div>
                     </div>
-                    <span className="tm:shrink-0 tm:pt-0.5 tm:text-[10px] tm:text-grey-fg">
+                    <span className="tm:shrink-0 tm:pt-0.5 tm:text-caption tm:text-fg-subtle">
                       {extractModelId(model.id)}
                     </span>
                   </SearchSelectItem>

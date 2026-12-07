@@ -135,20 +135,20 @@ function ApprovalWaitingPlaceholder({ request }: { request: IAgentToolPermission
   return (
     <div
       className={`
-        tm:flex tm:flex-col tm:gap-1 tm:rounded-md tm:border-l-2 tm:border-l-yellow tm:bg-one-bg/40 tm:px-2 tm:py-1.5
-        tm:text-[0.7rem]
+        tm:flex tm:flex-col tm:gap-1 tm:rounded-md tm:border-l-2 tm:border-l-yellow tm:bg-one-bg tm:px-2 tm:py-1.5
+        tm:text-caption
       `}
     >
       <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-1.5">
         <Hourglass size={11} className="tm:shrink-0 tm:animate-pulse tm:text-yellow" />
         <span className="tm:shrink-0 tm:text-yellow">{t('awaiting-inline')}</span>
-        <span className="tm:shrink-0 tm:text-grey">·</span>
-        <span className="tm:min-w-0 tm:truncate tm:text-light-grey">
+        <span className="tm:shrink-0 tm:text-fg-subtle">·</span>
+        <span className="tm:min-w-0 tm:truncate tm:text-fg-muted">
           {request.toolDisplayName ?? request.toolName}
         </span>
       </div>
       {highlight && (
-        <span className="tm:truncate tm:font-mono tm:text-grey-fg">{highlight.value}</span>
+        <span className="tm:truncate tm:font-mono tm:text-fg-subtle">{highlight.value}</span>
       )}
     </div>
   );
@@ -174,7 +174,7 @@ export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = fals
   return (
     <div
       className={cn(
-        'tm:overflow-hidden tm:rounded-md tm:border-l-2 tm:bg-one-bg/60 tm:transition-colors',
+        'tm:overflow-hidden tm:rounded-md tm:border-l-2 tm:bg-one-bg tm:transition-colors',
         {
           'tm:border-nord-blue': pending,
           'tm:border-green/60': completed,
@@ -186,21 +186,21 @@ export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = fals
         type="button"
         onClick={() => setExpanded((v) => !v)}
         className={`
-          tm:flex tm:w-full tm:min-w-0 tm:items-center tm:gap-1.5 tm:px-2 tm:py-1.5 tm:text-left tm:text-xs
+          tm:flex tm:w-full tm:min-w-0 tm:items-center tm:gap-1.5 tm:px-2 tm:py-1.5 tm:text-left tm:text-small
           tm:transition-colors
           tm:hover:bg-one-bg2
         `}
       >
-        <Wrench size={11} className="tm:shrink-0 tm:text-light-grey" />
-        <span className="tm:min-w-0 tm:truncate tm:font-medium tm:text-white">{part.toolName}</span>
+        <Wrench size={11} className="tm:shrink-0 tm:text-fg-muted" />
+        <span className="tm:min-w-0 tm:truncate tm:font-medium tm:text-fg">{part.toolName}</span>
         {summary && (
-          <span className="tm:min-w-0 tm:flex-1 tm:truncate tm:text-light-grey">{summary}</span>
+          <span className="tm:min-w-0 tm:flex-1 tm:truncate tm:text-fg-muted">{summary}</span>
         )}
         <span className="tm:ml-auto tm:flex tm:shrink-0 tm:items-center tm:gap-1">
           {getStateIcon(display)}
           <ChevronDown
             size={11}
-            className={cn('tm:text-grey-fg tm:transition-transform tm:duration-150', {
+            className={cn('tm:text-fg-subtle tm:transition-transform tm:duration-150', {
               'tm:rotate-180': expanded,
             })}
           />
@@ -208,13 +208,13 @@ export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = fals
       </button>
 
       {expanded && (
-        <div className="tm:border-t tm:border-line/60">
+        <div className="tm:border-t tm:border-border/60">
           {inputJson && (
-            <div className="tm:border-b tm:border-line/60 tm:px-2 tm:py-1.5">
-              <div className="tm:mb-1 tm:text-[0.6rem] tm:tracking-wide tm:text-grey">INPUT</div>
+            <div className="tm:border-b tm:border-border/60 tm:px-2 tm:py-1.5">
+              <div className="tm:mb-1 tm:text-caption tm:tracking-wide tm:text-fg-subtle">INPUT</div>
               <pre
                 className="
-                  tm:max-h-40 tm:overflow-auto tm:text-[0.7rem] tm:break-all tm:whitespace-pre-wrap tm:text-light-grey
+                  tm:max-h-40 tm:overflow-auto tm:text-caption tm:break-all tm:whitespace-pre-wrap tm:text-fg-muted
                 "
               >
                 {inputJson}
@@ -229,8 +229,8 @@ export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = fals
           {!isPermissionDenial && output.text && (
             <div className="tm:px-2 tm:py-1.5">
               <div
-                className={cn('tm:mb-1 tm:text-[0.6rem] tm:tracking-wide', {
-                  'tm:text-grey': !errored,
+                className={cn('tm:mb-1 tm:text-caption tm:tracking-wide', {
+                  'tm:text-fg-subtle': !errored,
                   'tm:text-red': errored,
                 })}
               >
@@ -238,16 +238,16 @@ export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = fals
               </div>
               <pre
                 className={cn(
-                  'tm:max-h-60 tm:overflow-auto tm:text-[0.7rem] tm:break-all tm:whitespace-pre-wrap',
+                  'tm:max-h-60 tm:overflow-auto tm:text-caption tm:break-all tm:whitespace-pre-wrap',
                   {
-                    'tm:text-light-grey': !errored,
+                    'tm:text-fg-muted': !errored,
                     'tm:text-red': errored,
                   }
                 )}
               >
                 {output.text}
                 {output.truncated && (
-                  <span className="tm:mt-1 tm:block tm:text-grey">
+                  <span className="tm:mt-1 tm:block tm:text-fg-subtle">
                     …
                     {' '}
                     {output.total - OUTPUT_LINE_LIMIT}
@@ -261,14 +261,14 @@ export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = fals
 
           {!isPermissionDenial && !output.text && (pending
             ? (
-              <div className="tm:px-2 tm:py-1.5 tm:text-[0.7rem] tm:text-grey">
+              <div className="tm:px-2 tm:py-1.5 tm:text-caption tm:text-fg-subtle">
                 (waiting for output…)
               </div>
             )
             : (
               <div
-                className={cn('tm:px-2 tm:py-1.5 tm:text-[0.7rem]', {
-                  'tm:text-grey': !errored,
+                className={cn('tm:px-2 tm:py-1.5 tm:text-caption', {
+                  'tm:text-fg-subtle': !errored,
                   'tm:text-red': errored,
                 })}
               >

@@ -24,9 +24,9 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 
 const MODE_TOGGLE_ITEM_CLASS = `
-  tm:gap-2 tm:text-white
-  tm:data-[state=off]:hover:bg-blue/25 tm:data-[state=off]:hover:text-white
-  tm:data-[state=on]:bg-blue/90 tm:data-[state=on]:text-[#ffffff] tm:data-[state=on]:hover:text-[#ffffff]
+  tm:gap-2 tm:text-fg
+  tm:data-[state=off]:hover:bg-one-bg2 tm:data-[state=off]:hover:text-fg
+  tm:data-[state=on]:bg-blue tm:data-[state=on]:text-on-blue tm:data-[state=on]:hover:text-on-blue
 `;
 
 export function ColorSchemeTab() {
@@ -78,10 +78,10 @@ export function ColorSchemeTab() {
     <div className="tm:flex tm:flex-col tm:gap-6">
       <Card>
         <CardHeader>
-          <h3 className="tm:text-base tm:font-semibold tm:text-white">
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
             {localeService.t('settings-ui.color-scheme.mode-title')}
           </h3>
-          <CardDescription className="tm:mt-2 tm:text-xs/5">
+          <CardDescription className="tm:mt-2 tm:text-small/5">
             {localeService.t('settings-ui.color-scheme.mode-description')}
           </CardDescription>
           <CardAction className="tm:self-center">
@@ -109,14 +109,14 @@ export function ColorSchemeTab() {
       </Card>
 
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
           <div className="tm:flex tm:items-center tm:gap-2">
-            <Moon className="tm:size-4 tm:text-grey-fg2" />
-            <h3 className="tm:text-base tm:font-semibold tm:text-white">
+            <Moon className="tm:size-4 tm:text-fg-muted" />
+            <h3 className="tm:text-body tm:font-semibold tm:text-fg">
               {localeService.t('settings-ui.color-scheme.dark-theme-title')}
             </h3>
           </div>
-          <CardDescription className="tm:mt-2 tm:text-xs/5">
+          <CardDescription className="tm:mt-2 tm:text-small/5">
             {localeService.t('settings-ui.color-scheme.dark-theme-description')}
           </CardDescription>
         </CardHeader>
@@ -130,14 +130,14 @@ export function ColorSchemeTab() {
       </Card>
 
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
           <div className="tm:flex tm:items-center tm:gap-2">
-            <Sun className="tm:size-4 tm:text-grey-fg2" />
-            <h3 className="tm:text-base tm:font-semibold tm:text-white">
+            <Sun className="tm:size-4 tm:text-fg-muted" />
+            <h3 className="tm:text-body tm:font-semibold tm:text-fg">
               {localeService.t('settings-ui.color-scheme.light-theme-title')}
             </h3>
           </div>
-          <CardDescription className="tm:mt-2 tm:text-xs/5">
+          <CardDescription className="tm:mt-2 tm:text-small/5">
             {localeService.t('settings-ui.color-scheme.light-theme-description')}
           </CardDescription>
         </CardHeader>

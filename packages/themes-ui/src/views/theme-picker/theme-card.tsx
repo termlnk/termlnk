@@ -61,7 +61,7 @@ export function ThemeCard(props: IThemeCardProps) {
         isSelected
           ? 'tm:border-blue tm:bg-black tm:shadow-xs tm:ring-1 tm:ring-blue/35'
           : `
-            tm:border-line tm:bg-black
+            tm:border-border tm:bg-black
             tm:hover:border-blue/45 tm:hover:bg-black
           `
       )}
@@ -70,18 +70,18 @@ export function ThemeCard(props: IThemeCardProps) {
         <span
           className={`
             tm:absolute tm:top-2 tm:right-2 tm:flex tm:size-4 tm:items-center tm:justify-center tm:rounded-full
-            tm:bg-blue tm:text-white
+            tm:bg-blue tm:text-on-blue
           `}
         >
           <svg
             viewBox="0 0 16 16"
             fill="none"
-            className="tm:size-2.5 tm:text-white"
+            className="tm:size-2.5"
             aria-hidden="true"
           >
             <path
               d="M3.5 8.5L6.5 11.5L12.5 4.5"
-              stroke="#fff"
+              stroke="currentColor"
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -94,13 +94,13 @@ export function ThemeCard(props: IThemeCardProps) {
         {colors.map((color, index) => (
           <span
             key={`${theme.name}-${index}`}
-            className="tm:size-3.5 tm:shrink-0 tm:rounded-full tm:border tm:border-line"
+            className="tm:size-3.5 tm:shrink-0 tm:rounded-full tm:border tm:border-border"
             style={{ backgroundColor: color }}
           />
         ))}
       </div>
 
-      <span className="tm:block tm:w-full tm:truncate tm:text-xs tm:font-medium tm:text-white">
+      <span className="tm:block tm:w-full tm:truncate tm:text-small tm:font-medium tm:text-fg">
         {formatThemeName(theme.name)}
       </span>
     </button>

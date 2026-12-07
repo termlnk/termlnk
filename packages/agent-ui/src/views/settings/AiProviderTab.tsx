@@ -26,10 +26,10 @@ import { ModelConfigPanel } from './ModelConfigPanel';
 import { ModelListItem } from './ModelListItem';
 import { ProviderLogo } from './provider-logo';
 
-const panelCls = 'tm:rounded-2xl tm:border tm:border-line tm:bg-one-bg/70';
-const sectionCls = 'tm:rounded-xl tm:border tm:border-line tm:bg-black/20 tm:p-4';
-const labelCls = 'tm:text-xs tm:font-medium tm:text-white';
-const inputCls = 'tm:h-8 tm:text-xs';
+const panelCls = 'tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/70';
+const sectionCls = 'tm:rounded-xl tm:border tm:border-border tm:bg-one-bg tm:p-4';
+const labelCls = 'tm:text-small tm:font-medium tm:text-fg';
+const inputCls = 'tm:h-8 tm:text-small';
 
 interface IProviderListItem {
   id: string;
@@ -301,19 +301,19 @@ export function AiProviderTab() {
           tm:md:h-full tm:md:w-[220px] tm:md:shrink-0
         `)}
       >
-        <div className="tm:border-b tm:border-line tm:p-3">
+        <div className="tm:border-b tm:border-border tm:p-3">
           <div className="tm:flex tm:items-center tm:justify-between tm:gap-2 tm:px-1">
-            <h3 className="tm:text-sm tm:font-semibold tm:text-white">
+            <h3 className="tm:text-body tm:font-semibold tm:text-fg">
               {localeService.t('agent-ui.provider.title')}
             </h3>
-            <div className="tm:shrink-0 tm:text-[11px] tm:text-white/80">
+            <div className="tm:shrink-0 tm:text-caption tm:text-fg-muted">
               {providerList.length}
             </div>
           </div>
           <div className="tm:relative tm:mt-2">
             <Search
               size={12}
-              className="tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2.5 tm:-translate-y-1/2 tm:text-white/70"
+              className="tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2.5 tm:-translate-y-1/2 tm:text-fg-muted"
             />
             <Input
               className={cn(inputCls, 'tm:pl-7')}
@@ -339,23 +339,23 @@ export function AiProviderTab() {
                   `,
                   selectedProviderId === provider.id
                     ? 'tm:border-blue/30 tm:bg-blue/10'
-                    : 'tm:hover:border-line tm:hover:bg-one-bg2/45'
+                    : 'tm:hover:border-border tm:hover:bg-one-bg2/45'
                 )}
               >
                 <span className="tm:flex tm:size-7 tm:shrink-0 tm:items-center tm:justify-center">
                   <ProviderLogo
                     providerId={provider.id}
-                    className={cn('tm:size-6 tm:text-grey-fg2', {
+                    className={cn('tm:size-6 tm:text-fg-muted', {
                       'tm:text-blue': selectedProviderId === provider.id,
                     })}
                   />
                 </span>
 
                 <span className="tm:min-w-0 tm:flex-1">
-                  <span className="tm:block tm:truncate tm:text-xs tm:font-medium tm:text-white">
+                  <span className="tm:block tm:truncate tm:text-small tm:font-medium tm:text-fg">
                     {provider.name}
                   </span>
-                  <span className="tm:block tm:truncate tm:text-[11px] tm:text-white/80">
+                  <span className="tm:block tm:truncate tm:text-caption tm:text-fg-muted">
                     {provider.enabledModelCount}
                     /
                     {provider.modelCount}
@@ -369,7 +369,7 @@ export function AiProviderTab() {
                   <ChevronRight
                     size={12}
                     className={cn(
-                      'tm:text-white/70 tm:transition-transform tm:duration-150',
+                      'tm:text-fg-muted tm:transition-transform tm:duration-150',
                       selectedProviderId === provider.id && 'tm:translate-x-0.5 tm:text-blue'
                     )}
                   />
@@ -378,14 +378,14 @@ export function AiProviderTab() {
             ))
             : (
               <div
-                className="tm:flex tm:h-full tm:min-h-24 tm:items-center tm:justify-center tm:text-xs tm:text-white/80"
+                className="tm:flex tm:h-full tm:min-h-24 tm:items-center tm:justify-center tm:text-small tm:text-fg-muted"
               >
                 {localeService.t('agent-ui.provider.empty-provider')}
               </div>
             )}
         </div>
 
-        <div className="tm:border-t tm:border-line tm:p-2">
+        <div className="tm:border-t tm:border-border tm:p-2">
           <AddProviderDialog />
         </div>
       </section>
@@ -399,18 +399,18 @@ export function AiProviderTab() {
         {selectedProvider
           ? (
             <>
-              <header className="tm:border-b tm:border-line tm:p-4">
+              <header className="tm:border-b tm:border-border tm:p-4">
                 <div className="tm:flex tm:flex-wrap tm:items-start tm:justify-between tm:gap-3">
                   <div className="tm:min-w-0">
                     <div className="tm:flex tm:items-center tm:gap-2">
-                      <h3 className="tm:truncate tm:text-base tm:font-semibold tm:text-white">
+                      <h3 className="tm:truncate tm:text-title tm:font-semibold tm:text-fg">
                         {selectedProvider.name}
                       </h3>
                       {selectedProvider.enabled && (
                         <span
                           className={`
-                            tm:rounded-full tm:bg-blue/80 tm:px-2.5 tm:py-0.5 tm:text-[11px] tm:font-semibold
-                            tm:text-[#fff]
+                            tm:rounded-full tm:bg-blue tm:px-2.5 tm:py-0.5 tm:text-caption tm:font-semibold
+                            tm:text-on-blue
                           `}
                         >
                           Active
@@ -419,7 +419,7 @@ export function AiProviderTab() {
                       {!selectedProvider.builtin && (
                         <span
                           className={`
-                            tm:rounded-full tm:bg-purple/20 tm:px-2 tm:py-0.5 tm:text-[10px] tm:font-medium
+                            tm:rounded-full tm:bg-purple/20 tm:px-2 tm:py-0.5 tm:text-caption tm:font-medium
                             tm:text-purple
                           `}
                         >
@@ -427,7 +427,7 @@ export function AiProviderTab() {
                         </span>
                       )}
                     </div>
-                    <p className="tm:mt-1 tm:text-xs tm:text-white/80">{selectedProvider.id}</p>
+                    <p className="tm:mt-1 tm:text-small tm:text-fg-muted">{selectedProvider.id}</p>
                   </div>
 
                   <div className="tm:flex tm:items-center tm:gap-2">
@@ -448,7 +448,7 @@ export function AiProviderTab() {
                           variant="ghost"
                           size="xs"
                           className="
-                            tm:h-7 tm:gap-1 tm:px-2 tm:text-white
+                            tm:h-7 tm:gap-1 tm:px-2 tm:text-fg
                             tm:disabled:opacity-50
                           "
                           disabled={!selectedProvider.enabled}
@@ -471,7 +471,7 @@ export function AiProviderTab() {
                             size={12}
                             className={`
                               tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2 tm:-translate-y-1/2
-                              tm:text-white/70
+                              tm:text-fg-muted
                             `}
                           />
                           <Input
@@ -492,7 +492,7 @@ export function AiProviderTab() {
                                 className={cn(
                                   `
                                     tm:flex tm:w-full tm:items-center tm:rounded-sm tm:px-2 tm:py-1.5 tm:text-left
-                                    tm:text-xs tm:text-white/90
+                                    tm:text-small tm:text-fg
                                     tm:hover:bg-one-bg2
                                   `,
                                   { 'tm:bg-one-bg2': testingModelId === model.id }
@@ -502,7 +502,7 @@ export function AiProviderTab() {
                               </button>
                             ))
                             : (
-                              <div className="tm:py-3 tm:text-center tm:text-xs tm:text-white/60">
+                              <div className="tm:py-3 tm:text-center tm:text-small tm:text-fg-subtle">
                                 {localeService.t('agent-ui.model.no-models')}
                               </div>
                             )}
@@ -519,7 +519,7 @@ export function AiProviderTab() {
 
                 {syncFeedback?.providerId === selectedProvider.id && (
                   <p
-                    className={cn('tm:mt-2 tm:text-xs', syncFeedback.type === 'success'
+                    className={cn('tm:mt-2 tm:text-small', syncFeedback.type === 'success'
                       ? 'tm:text-green'
                       : 'tm:text-yellow')}
                   >
@@ -554,8 +554,8 @@ export function AiProviderTab() {
                           variant="ghost"
                           size="xs"
                           className="
-                            tm:h-6 tm:px-2 tm:text-[11px] tm:text-white/80
-                            tm:hover:text-white
+                            tm:h-6 tm:px-2 tm:text-caption tm:text-fg-muted
+                            tm:hover:text-fg
                           "
                           onClick={() => void handleApplyDefaultBaseUrl(selectedProvider.id)}
                         >
@@ -571,7 +571,7 @@ export function AiProviderTab() {
                       onBlur={() => void handleSaveProvider(selectedProvider.id)}
                     />
                     {defaultBaseUrl && (
-                      <p className="tm:mt-2 tm:text-[11px] tm:break-all tm:text-white/80">
+                      <p className="tm:mt-2 tm:text-caption tm:break-all tm:text-fg-muted">
                         {localeService.t('agent-ui.provider.base-url-default')}
                         {': '}
                         {defaultBaseUrl}
@@ -585,7 +585,7 @@ export function AiProviderTab() {
                         <label className={labelCls}>
                           {localeService.t('agent-ui.provider.models')}
                         </label>
-                        <span className="tm:text-[11px] tm:text-white/60">
+                        <span className="tm:text-caption tm:text-fg-subtle">
                           {enabledModelCount}
                           {' / '}
                           {selectedProvider.models.length}
@@ -598,7 +598,7 @@ export function AiProviderTab() {
                         <Button
                           variant="ghost"
                           size="xs"
-                          className="tm:h-6 tm:gap-1 tm:text-white"
+                          className="tm:h-6 tm:gap-1 tm:text-fg"
                           onClick={() => void handleRefreshModels(selectedProvider.id)}
                           disabled={!!isProviderSyncing}
                         >
@@ -612,7 +612,7 @@ export function AiProviderTab() {
                       <Search
                         size={12}
                         className={`
-                          tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2.5 tm:-translate-y-1/2 tm:text-white/70
+                          tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2.5 tm:-translate-y-1/2 tm:text-fg-muted
                         `}
                       />
                       <Input
@@ -645,7 +645,7 @@ export function AiProviderTab() {
                         : (
                           <div
                             className={`
-                              tm:flex tm:min-h-16 tm:items-center tm:justify-center tm:text-xs tm:text-white/60
+                              tm:flex tm:min-h-16 tm:items-center tm:justify-center tm:text-small tm:text-fg-subtle
                             `}
                           >
                             {localeService.t('agent-ui.model.no-models')}
@@ -658,7 +658,7 @@ export function AiProviderTab() {
             </>
           )
           : (
-            <div className="tm:flex tm:flex-1 tm:items-center tm:justify-center tm:text-xs tm:text-grey">
+            <div className="tm:flex tm:flex-1 tm:items-center tm:justify-center tm:text-small tm:text-fg-subtle">
               {localeService.t('agent-ui.provider.select-hint')}
             </div>
           )}

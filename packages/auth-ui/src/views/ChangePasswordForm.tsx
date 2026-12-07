@@ -55,11 +55,11 @@ export function ChangePasswordForm(props: IChangePasswordFormProps) {
       className={cn('tm:flex tm:flex-col tm:gap-5')}
     >
       <div className={cn('tm:flex tm:flex-col tm:gap-1')}>
-        <div className={cn('tm:flex tm:items-center tm:gap-2 tm:font-medium tm:text-light-grey')}>
+        <div className={cn('tm:flex tm:items-center tm:gap-2 tm:font-medium tm:text-fg-muted')}>
           <KeyRoundIcon className={cn('tm:size-4 tm:shrink-0 tm:text-blue')} />
           {localeService.t('auth-ui.change-password.title')}
         </div>
-        <p className={cn('tm:text-sm tm:text-grey-fg')}>
+        <p className={cn('tm:text-body tm:text-fg-subtle')}>
           {localeService.t('auth-ui.change-password.subtitle')}
         </p>
       </div>
@@ -122,12 +122,12 @@ export function ChangePasswordForm(props: IChangePasswordFormProps) {
       </FieldGroup>
 
       {tooShort && (
-        <p className={cn('tm:text-sm tm:text-yellow')}>
+        <p className={cn('tm:text-body tm:text-yellow')}>
           {localeService.t('auth-ui.change-password.too-short', String(MIN_PASSWORD_LENGTH))}
         </p>
       )}
       {mismatch && (
-        <p className={cn('tm:text-sm tm:text-yellow')}>
+        <p className={cn('tm:text-body tm:text-yellow')}>
           {localeService.t('auth-ui.change-password.mismatch')}
         </p>
       )}
@@ -135,7 +135,7 @@ export function ChangePasswordForm(props: IChangePasswordFormProps) {
       <div
         className={cn(`
           tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:border tm:border-blue/20 tm:bg-blue/8 tm:px-3 tm:py-2
-          tm:text-xs tm:text-grey-fg
+          tm:text-small tm:text-fg-subtle
         `)}
       >
         <InfoIcon className={cn('tm:mt-0.5 tm:size-3.5 tm:shrink-0 tm:text-blue')} />
@@ -146,7 +146,7 @@ export function ChangePasswordForm(props: IChangePasswordFormProps) {
         <div
           role="alert"
           className={cn(`
-            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-sm tm:text-red
+            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-body tm:text-red
           `)}
         >
           <TriangleAlertIcon className={cn('tm:mt-0.5 tm:size-4 tm:shrink-0')} />

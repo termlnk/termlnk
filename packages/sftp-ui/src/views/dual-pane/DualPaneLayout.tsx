@@ -78,7 +78,7 @@ export function DualPaneLayout({ sessionId, onUploadDrop, onDownloadDrop, refres
 
   return (
     <div ref={containerRef} className="tm:flex tm:size-full tm:overflow-hidden">
-      <div style={{ width: `${splitRatio}%` }} className="tm:h-full tm:overflow-hidden tm:border-r tm:border-line">
+      <div style={{ width: `${splitRatio}%` }} className="tm:h-full tm:overflow-hidden tm:border-r tm:border-divider">
         <LocalFilePane onDownloadDrop={onDownloadDrop} />
       </div>
 

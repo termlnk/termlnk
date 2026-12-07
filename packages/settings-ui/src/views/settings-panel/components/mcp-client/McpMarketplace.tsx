@@ -63,11 +63,11 @@ export function McpMarketplace({ registryItems, installedServers, searchQuery, a
       {filteredItems.length === 0 && (
         <section
           className={cn(`
-            tm:rounded-2xl tm:border tm:border-line tm:bg-one-bg/50 tm:p-4 tm:transition-all
+            tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/50 tm:p-4 tm:transition-all
             tm:hover:border-blue/30 tm:hover:bg-one-bg/80
           `)}
         >
-          <p className="tm:text-center tm:text-sm tm:text-grey-fg">
+          <p className="tm:text-center tm:text-body tm:text-fg-subtle">
             {localeService.t('settings-ui.mcp-client.marketplace-empty')}
           </p>
         </section>
@@ -80,21 +80,21 @@ export function McpMarketplace({ registryItems, installedServers, searchQuery, a
           <section
             key={item.id}
             className={cn(`
-              tm:rounded-2xl tm:border tm:border-line tm:bg-one-bg/50 tm:p-4 tm:transition-all
+              tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/50 tm:p-4 tm:transition-all
               tm:hover:border-blue/30 tm:hover:bg-one-bg/80
             `)}
           >
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-3">
               <div className="tm:min-w-0 tm:flex-1">
                 <div className="tm:flex tm:flex-wrap tm:items-center tm:gap-1.5">
-                  <span className="tm:text-sm tm:font-semibold tm:text-white">
+                  <span className="tm:text-body tm:font-semibold tm:text-fg">
                     {item.name}
                   </span>
 
                   {item.verified && (
                     <Badge
                       variant="secondary"
-                      className="tm:gap-1 tm:border-blue/25 tm:bg-blue/10 tm:text-[10px] tm:text-blue"
+                      className="tm:gap-1 tm:border-blue/25 tm:bg-blue/10 tm:text-caption tm:text-blue"
                     >
                       <BadgeCheck className="tm:size-2" />
                       {localeService.t('settings-ui.mcp-client.marketplace-verified')}
@@ -104,7 +104,7 @@ export function McpMarketplace({ registryItems, installedServers, searchQuery, a
                   {item.featured && (
                     <Badge
                       variant="secondary"
-                      className="tm:gap-1 tm:border-yellow/20 tm:bg-yellow/10 tm:text-[10px] tm:text-yellow"
+                      className="tm:gap-1 tm:border-yellow/20 tm:bg-yellow/10 tm:text-caption tm:text-yellow"
                     >
                       <Star className="tm:size-2 tm:fill-yellow tm:text-yellow" />
                       {localeService.t('settings-ui.mcp-client.marketplace-featured')}
@@ -112,30 +112,30 @@ export function McpMarketplace({ registryItems, installedServers, searchQuery, a
                   )}
                 </div>
 
-                <p className="tm:mt-0.5 tm:text-[11px]/relaxed tm:text-light-grey">
+                <p className="tm:mt-0.5 tm:text-caption/relaxed tm:text-fg-muted">
                   {item.description}
                 </p>
 
-                <div className="tm:mt-2 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:text-white">
-                  <span className="tm:text-[10px]">{item.author}</span>
+                <div className="tm:mt-2 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:text-fg">
+                  <span className="tm:text-caption">{item.author}</span>
                   {item.version && (
                     <>
-                      <span className="tm:text-[10px]">·</span>
-                      <span className="tm:text-[10px]">
+                      <span className="tm:text-caption">·</span>
+                      <span className="tm:text-caption">
                         v
                         {item.version}
                       </span>
                     </>
                   )}
-                  <span className="tm:text-[10px]">·</span>
-                  <span className="tm:text-[10px]">
+                  <span className="tm:text-caption">·</span>
+                  <span className="tm:text-caption">
                     {item.transport === 'stdio'
                       ? localeService.t('settings-ui.mcp-client.transport-stdio')
                       : localeService.t('settings-ui.mcp-client.transport-remote')}
                   </span>
                   <Badge
                     variant="secondary"
-                    className="tm:bg-blue/8 tm:px-1.5 tm:py-0.5 tm:text-[9px] tm:text-blue"
+                    className="tm:bg-blue/8 tm:px-1.5 tm:py-0.5 tm:text-caption tm:text-blue"
                   >
                     {item.category}
                   </Badge>
@@ -144,7 +144,7 @@ export function McpMarketplace({ registryItems, installedServers, searchQuery, a
                     <Badge
                       key={tag}
                       variant="secondary"
-                      className="tm:bg-one-bg2 tm:px-1.5 tm:py-0.5 tm:text-[9px]"
+                      className="tm:bg-one-bg2 tm:px-1.5 tm:py-0.5 tm:text-caption"
                     >
                       {tag}
                     </Badge>

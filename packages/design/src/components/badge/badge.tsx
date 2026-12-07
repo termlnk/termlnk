@@ -22,7 +22,7 @@ import { cn } from '../../common/cn';
 const badgeVariants = cva(
   `
     tm:inline-flex tm:w-fit tm:shrink-0 tm:items-center tm:justify-center tm:gap-1 tm:overflow-hidden tm:rounded-full
-    tm:border tm:px-2 tm:py-0.5 tm:text-xs tm:font-medium tm:whitespace-nowrap tm:text-white
+    tm:border tm:px-2 tm:py-0.5 tm:text-small tm:font-medium tm:whitespace-nowrap tm:text-fg
     tm:transition-[color,box-shadow]
     tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
     tm:aria-invalid:border-red tm:aria-invalid:ring-red/20
@@ -33,29 +33,29 @@ const badgeVariants = cva(
       variant: {
         default:
           `
-            tm:border-transparent tm:bg-blue tm:text-white
+            tm:border-transparent tm:bg-blue tm:text-on-blue
             tm:[a&]:hover:bg-blue/90
           `,
         primary:
           `
-            tm:border-transparent tm:bg-blue tm:text-[#fff]
+            tm:border-transparent tm:bg-blue tm:text-on-blue
             tm:[a&]:hover:bg-blue/60
           `,
         secondary:
           `
-            tm:border-transparent tm:bg-one-bg2 tm:text-white
+            tm:border-transparent tm:bg-one-bg2 tm:text-fg
             tm:[a&]:hover:bg-one-bg2/90
           `,
         destructive:
           `
-            tm:border-transparent tm:bg-red tm:text-[#fff]
+            tm:border-transparent tm:bg-red tm:text-on-red
             tm:focus-visible:ring-red/20
             tm:[a&]:hover:bg-red/90
           `,
         outline:
           `
-            tm:text-white
-            tm:[a&]:hover:bg-one-bg2 tm:[a&]:hover:text-white
+            tm:text-fg
+            tm:[a&]:hover:bg-one-bg2 tm:[a&]:hover:text-fg
           `,
       },
     },

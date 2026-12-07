@@ -37,20 +37,20 @@ export function AppearanceTab() {
   return (
     <FieldGroup className="tm:gap-5">
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
-          <h3 className="tm:text-sm tm:font-semibold tm:text-white">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
             {localeService.t('settings-ui.appearance.language-settings-title')}
           </h3>
         </CardHeader>
         <CardContent>
           <FieldGroup className="tm:my-4">
             <Field orientation="horizontal">
-              <FieldLabel className={cn('tm:h-8 tm:w-28 tm:flex-none tm:shrink-0 tm:text-sm/8 tm:font-normal')}>
+              <FieldLabel className={cn('tm:h-8 tm:w-28 tm:flex-none tm:shrink-0 tm:text-body/8 tm:font-normal')}>
                 {localeService.t('settings-ui.appearance.language')}
               </FieldLabel>
               <FieldContent className="tm:items-end">
                 <Select value={currentLocale} onValueChange={handleLocaleChange}>
-                  <SelectTrigger className={cn('tm:h-8 tm:w-40 tm:px-2 tm:text-xs')}>
+                  <SelectTrigger className={cn('tm:h-8 tm:w-40 tm:px-2 tm:text-small')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

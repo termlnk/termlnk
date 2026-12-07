@@ -64,13 +64,13 @@ export function VaultForm(props: IVaultFormProps) {
       className={cn('tm:flex tm:flex-col tm:gap-5')}
     >
       <div className={cn('tm:flex tm:flex-col tm:gap-1')}>
-        <div className={cn('tm:flex tm:items-center tm:gap-2 tm:font-medium tm:text-light-grey')}>
+        <div className={cn('tm:flex tm:items-center tm:gap-2 tm:font-medium tm:text-fg-muted')}>
           <LockIcon className={cn('tm:size-4 tm:shrink-0 tm:text-blue')} />
           {title}
         </div>
-        <p className={cn('tm:text-sm tm:text-grey-fg')}>{subtitle}</p>
+        <p className={cn('tm:text-body tm:text-fg-subtle')}>{subtitle}</p>
         {props.email && (
-          <p className={cn('tm:text-xs tm:text-grey')}>{props.email}</p>
+          <p className={cn('tm:text-small tm:text-fg-subtle')}>{props.email}</p>
         )}
       </div>
 
@@ -116,12 +116,12 @@ export function VaultForm(props: IVaultFormProps) {
       </FieldGroup>
 
       {tooShort && (
-        <p className={cn('tm:text-sm tm:text-yellow')}>
+        <p className={cn('tm:text-body tm:text-yellow')}>
           {localeService.t('auth-ui.vault.too-short', String(MIN_PASSWORD_LENGTH))}
         </p>
       )}
       {mismatch && (
-        <p className={cn('tm:text-sm tm:text-yellow')}>
+        <p className={cn('tm:text-body tm:text-yellow')}>
           {localeService.t('auth-ui.vault.mismatch')}
         </p>
       )}
@@ -130,7 +130,7 @@ export function VaultForm(props: IVaultFormProps) {
         <div
           className={cn(`
             tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:border tm:border-yellow/20 tm:bg-yellow/8 tm:px-3 tm:py-2
-            tm:text-xs tm:text-grey-fg
+            tm:text-small tm:text-fg-subtle
           `)}
         >
           <TriangleAlertIcon className={cn('tm:mt-0.5 tm:size-3.5 tm:shrink-0 tm:text-yellow')} />
@@ -142,7 +142,7 @@ export function VaultForm(props: IVaultFormProps) {
         <div
           role="alert"
           className={cn(`
-            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-sm tm:text-red
+            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-body tm:text-red
           `)}
         >
           <TriangleAlertIcon className={cn('tm:mt-0.5 tm:size-4 tm:shrink-0')} />

@@ -159,7 +159,7 @@ export const SnippetDialog: FC = () => {
   return (
     <div className={cn('tm:flex tm:flex-col tm:gap-4 tm:p-4')}>
       <div className="tm:flex tm:flex-col tm:gap-1.5">
-        <label className="tm:text-xs tm:text-grey-fg">{t('snippet-ui.editor.label')}</label>
+        <label className="tm:text-small tm:text-fg-subtle">{t('snippet-ui.editor.label')}</label>
         <Input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
@@ -169,7 +169,7 @@ export const SnippetDialog: FC = () => {
       </div>
 
       <div className="tm:flex tm:flex-col tm:gap-1.5">
-        <label className="tm:text-xs tm:text-grey-fg">{t('snippet-ui.editor.description')}</label>
+        <label className="tm:text-small tm:text-fg-subtle">{t('snippet-ui.editor.description')}</label>
         <Input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -178,7 +178,7 @@ export const SnippetDialog: FC = () => {
       </div>
 
       <div className="tm:flex tm:flex-col tm:gap-1.5">
-        <label className="tm:text-xs tm:text-grey-fg">{t('snippet-ui.editor.package')}</label>
+        <label className="tm:text-small tm:text-fg-subtle">{t('snippet-ui.editor.package')}</label>
         <Select value={pid ?? '__none__'} onValueChange={(v) => setPid(v === '__none__' ? undefined : v)}>
           <SelectTrigger className="tm:w-full">
             <SelectValue placeholder={t('snippet-ui.editor.noPackage')} />
@@ -193,18 +193,18 @@ export const SnippetDialog: FC = () => {
       </div>
 
       <div className="tm:flex tm:flex-col tm:gap-1.5">
-        <label className="tm:text-xs tm:text-grey-fg">{t('snippet-ui.editor.script')}</label>
+        <label className="tm:text-small tm:text-fg-subtle">{t('snippet-ui.editor.script')}</label>
         <Textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
           placeholder={t('snippet-ui.editor.scriptPlaceholder')}
           rows={6}
-          className="tm:font-mono tm:text-xs"
+          className="tm:font-mono tm:text-small"
         />
       </div>
 
       <div className="tm:flex tm:flex-col tm:gap-2">
-        <span className="tm:text-xs tm:text-grey-fg">{t('snippet-ui.editor.targets')}</span>
+        <span className="tm:text-small tm:text-fg-subtle">{t('snippet-ui.editor.targets')}</span>
 
         {targetHosts.length > 0 && (
           <div className="tm:flex tm:flex-col tm:gap-1">
@@ -212,12 +212,13 @@ export const SnippetDialog: FC = () => {
               <div
                 key={host.id}
                 className={cn(`
-                  tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-line tm:bg-one-bg tm:px-2 tm:py-1.5
+                  tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:px-2
+                  tm:py-1.5
                 `)}
               >
-                <GripVertical className="tm:size-3.5 tm:shrink-0 tm:text-grey" />
-                <span className="tm:flex-1 tm:truncate tm:text-xs tm:text-white">{host.label}</span>
-                <span className="tm:text-xs tm:text-grey-fg">
+                <GripVertical className="tm:size-3.5 tm:shrink-0 tm:text-fg-subtle" />
+                <span className="tm:flex-1 tm:truncate tm:text-small tm:text-fg">{host.label}</span>
+                <span className="tm:text-small tm:text-fg-subtle">
                   {host.addr}
                   :
                   {host.port}
@@ -225,8 +226,8 @@ export const SnippetDialog: FC = () => {
                 <button
                   type="button"
                   className={cn(`
-                    tm:rounded-sm tm:p-0.5 tm:text-grey
-                    tm:hover:text-light-grey
+                    tm:rounded-sm tm:p-0.5 tm:text-fg-subtle
+                    tm:hover:text-fg-muted
                   `)}
                   onClick={() => removeTarget(host.id)}
                 >
@@ -244,13 +245,13 @@ export const SnippetDialog: FC = () => {
               disabled={availableHosts.length === 0}
               className={cn(
                 `
-                  tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-dashed tm:border-one-bg3
-                  tm:bg-transparent tm:px-2 tm:py-1.5 tm:text-xs tm:text-white tm:transition-colors
+                  tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-dashed tm:border-border
+                  tm:bg-transparent tm:px-2 tm:py-1.5 tm:text-small tm:text-fg tm:transition-colors
                   tm:hover:border-blue tm:hover:text-blue
                   tm:focus-visible:border-blue tm:focus-visible:text-blue tm:focus-visible:outline-hidden
                 `,
                 {
-                  'tm:cursor-not-allowed tm:opacity-40 tm:hover:border-one-bg3 tm:hover:text-white': availableHosts.length === 0,
+                  'tm:cursor-not-allowed tm:opacity-40 tm:hover:border-border tm:hover:text-fg': availableHosts.length === 0,
                   'tm:border-blue tm:text-blue': pickerOpen,
                 }
               )}
@@ -262,7 +263,7 @@ export const SnippetDialog: FC = () => {
           <PopoverContent
             align="start"
             sideOffset={6}
-            className="tm:w-(--radix-popover-trigger-width) tm:max-w-md tm:min-w-65 tm:border-line tm:bg-black tm:p-0"
+            className="tm:w-(--radix-popover-trigger-width) tm:max-w-md tm:min-w-65 tm:border-border tm:bg-black tm:p-0"
           >
             <Command>
               <CommandInput placeholder={t('snippet-ui.editor.searchHost')} />
@@ -276,7 +277,7 @@ export const SnippetDialog: FC = () => {
                       onSelect={() => handlePickerSelect(host.id)}
                     >
                       <span className="tm:flex-1 tm:truncate">{host.label}</span>
-                      <span className="tm:ml-2 tm:text-xs tm:text-grey-fg2">
+                      <span className="tm:ml-2 tm:text-small tm:text-fg-muted">
                         {host.addr}
                         :
                         {host.port}

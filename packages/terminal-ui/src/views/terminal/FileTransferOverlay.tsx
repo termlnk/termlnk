@@ -81,8 +81,8 @@ export function FileTransferOverlay({ event, onCancel }: IFileTransferOverlayPro
       className={cn(
         'tm:absolute tm:right-4 tm:bottom-4 tm:z-50',
         'tm:flex tm:w-72 tm:flex-col tm:gap-2 tm:rounded-lg tm:p-3',
-        'tm:border tm:border-line tm:bg-one-bg tm:shadow-lg',
-        'tm:text-sm tm:text-light-grey',
+        'tm:border tm:border-border tm:bg-one-bg tm:shadow-lg',
+        'tm:text-body tm:text-fg-muted',
         'tm:animate-in tm:fade-in tm:slide-in-from-bottom-2'
       )}
     >
@@ -98,13 +98,13 @@ export function FileTransferOverlay({ event, onCancel }: IFileTransferOverlayPro
                   'tm:size-4',
                   isComplete && 'tm:text-green',
                   isError && 'tm:text-red',
-                  isCancelled && 'tm:text-grey'
+                  isCancelled && 'tm:text-fg-subtle'
                 )}
               />
             )}
           <span className="tm:font-medium">{protocolLabel}</span>
           {direction && (
-            <span className="tm:text-grey-fg">
+            <span className="tm:text-fg-subtle">
               {direction === 'upload' ? 'Upload' : 'Download'}
             </span>
           )}
@@ -124,7 +124,7 @@ export function FileTransferOverlay({ event, onCancel }: IFileTransferOverlayPro
       {(event.type === FileTransferEventType.PROGRESS || event.type === FileTransferEventType.COMPLETE) && (
         <div className="tm:flex tm:flex-col tm:gap-1">
           {fileName && (
-            <div className="tm:truncate tm:text-xs tm:text-grey-fg">
+            <div className="tm:truncate tm:text-small tm:text-fg-subtle">
               {fileCountLabel}
               {fileName}
             </div>
@@ -138,7 +138,7 @@ export function FileTransferOverlay({ event, onCancel }: IFileTransferOverlayPro
               style={{ width: `${progressPercent}%` }}
             />
           </div>
-          <div className="tm:flex tm:items-center tm:justify-between tm:text-xs tm:text-grey">
+          <div className="tm:flex tm:items-center tm:justify-between tm:text-small tm:text-fg-subtle">
             {bytesLabel && <span>{bytesLabel}</span>}
             <span className={!bytesLabel ? 'tm:ml-auto' : ''}>
               {progressPercent}
@@ -151,10 +151,10 @@ export function FileTransferOverlay({ event, onCancel }: IFileTransferOverlayPro
       {(event.type === FileTransferEventType.ERROR || event.type === FileTransferEventType.CANCELLED || event.type === FileTransferEventType.STARTED) && (
         <div
           className={cn(
-            'tm:text-xs',
+            'tm:text-small',
             {
               'tm:text-red': isError,
-              'tm:text-grey-fg': isCancelled,
+              'tm:text-fg-subtle': isCancelled,
             }
           )}
         >

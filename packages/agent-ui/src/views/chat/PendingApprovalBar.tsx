@@ -97,7 +97,7 @@ export const PendingApprovalBar = memo(function PendingApprovalBar() {
   return (
     <div
       className={cn(
-        'tm:flex tm:flex-col tm:gap-2 tm:border-t-2 tm:bg-black tm:px-3 tm:py-2.5',
+        'tm:flex tm:flex-col tm:gap-2 tm:border-t-2 tm:bg-one-bg tm:px-3 tm:py-2.5',
         {
           'tm:border-t-red/70': request.riskLevel === 'dangerous',
           'tm:border-t-yellow/70': request.riskLevel === 'caution',
@@ -105,14 +105,11 @@ export const PendingApprovalBar = memo(function PendingApprovalBar() {
         }
       )}
     >
-      <div className="tm:flex tm:items-center tm:gap-2 tm:text-[0.72rem]">
+      <div className="tm:flex tm:items-center tm:gap-2 tm:text-caption">
         {riskIcon(request.riskLevel)}
         <span
           className={cn(
-            `
-              tm:inline-flex tm:shrink-0 tm:items-center tm:rounded-sm tm:px-1.5 tm:py-px tm:text-[0.62rem]
-              tm:font-medium
-            `,
+            'tm:inline-flex tm:shrink-0 tm:items-center tm:rounded-sm tm:px-1.5 tm:py-px tm:text-caption tm:font-medium',
             {
               'tm:bg-red/15 tm:text-red': request.riskLevel === 'dangerous',
               'tm:bg-yellow/15 tm:text-yellow': request.riskLevel === 'caution',
@@ -122,12 +119,12 @@ export const PendingApprovalBar = memo(function PendingApprovalBar() {
         >
           {riskLabel}
         </span>
-        <span className="tm:min-w-0 tm:flex-1 tm:truncate tm:font-medium tm:text-white">
+        <span className="tm:min-w-0 tm:flex-1 tm:truncate tm:font-medium tm:text-fg">
           {request.toolDisplayName ?? request.toolName}
         </span>
         {remaining > 0 && (
           <span
-            className="tm:shrink-0 tm:rounded-sm tm:bg-one-bg tm:px-1.5 tm:py-px tm:text-[0.6rem] tm:text-grey-fg"
+            className="tm:shrink-0 tm:rounded-sm tm:bg-black tm:px-1.5 tm:py-px tm:text-caption tm:text-fg-subtle"
           >
             {t('more-pending', String(remaining))}
           </span>
@@ -137,8 +134,8 @@ export const PendingApprovalBar = memo(function PendingApprovalBar() {
       {highlight && (
         <pre
           className={`
-            tm:max-h-24 tm:overflow-auto tm:rounded-md tm:border tm:border-line/40 tm:bg-one-bg/60 tm:px-2 tm:py-1.5
-            tm:font-mono tm:text-[0.7rem] tm:break-all tm:whitespace-pre-wrap tm:text-light-grey
+            tm:max-h-24 tm:overflow-auto tm:rounded-md tm:border tm:border-border tm:bg-black tm:px-2 tm:py-1.5
+            tm:font-mono tm:text-caption tm:break-all tm:whitespace-pre-wrap tm:text-fg-muted
           `}
         >
           {highlight.value}
@@ -146,7 +143,7 @@ export const PendingApprovalBar = memo(function PendingApprovalBar() {
       )}
 
       {request.reason && (
-        <div className="tm:text-[0.68rem] tm:text-grey-fg">{request.reason}</div>
+        <div className="tm:text-caption tm:text-fg-subtle">{request.reason}</div>
       )}
 
       <div className="tm:flex tm:items-center tm:gap-1.5 tm:pt-0.5">

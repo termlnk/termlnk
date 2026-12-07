@@ -46,7 +46,7 @@ export function ThemePicker(props: IThemePickerProps) {
       </div>
 
       {themes.length === 0 && (
-        <div className="tm:py-8 tm:text-center tm:text-grey-fg">
+        <div className="tm:py-8 tm:text-center tm:text-fg-subtle">
           没有找到匹配的主题
         </div>
       )}

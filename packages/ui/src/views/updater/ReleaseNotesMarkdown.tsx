@@ -53,7 +53,7 @@ const COMPONENTS: Components = {
   h1: ({ children }) => (
     <h1
       className="
-        tm:mt-3 tm:mb-2 tm:text-base tm:font-semibold
+        tm:mt-3 tm:mb-2 tm:text-title tm:font-semibold
         tm:first:mt-0
       "
     >
@@ -63,7 +63,7 @@ const COMPONENTS: Components = {
   h2: ({ children }) => (
     <h2
       className="
-        tm:mt-3 tm:mb-2 tm:text-sm tm:font-semibold
+        tm:mt-3 tm:mb-2 tm:text-body tm:font-semibold
         tm:first:mt-0
       "
     >
@@ -73,7 +73,7 @@ const COMPONENTS: Components = {
   h3: ({ children }) => (
     <h3
       className="
-        tm:mt-2 tm:mb-1 tm:text-xs tm:font-medium tm:text-white
+        tm:mt-2 tm:mb-1 tm:text-small tm:font-medium tm:text-fg
         tm:first:mt-0
       "
     >
@@ -101,7 +101,7 @@ const COMPONENTS: Components = {
   a: ({ href, children }) => <ExternalLink href={href}>{children}</ExternalLink>,
   code: ({ children }) => (
     <code
-      className="tm:rounded-sm tm:bg-one-bg2 tm:px-1 tm:py-0.5 tm:font-mono tm:text-[0.85em] tm:text-white"
+      className="tm:rounded-sm tm:bg-one-bg2 tm:px-1 tm:py-0.5 tm:font-mono tm:text-[0.85em] tm:text-fg"
     >
       {children}
     </code>
@@ -110,19 +110,19 @@ const COMPONENTS: Components = {
   em: ({ children }) => <em className="tm:italic">{children}</em>,
   blockquote: ({ children }) => (
     <blockquote
-      className="tm:my-2 tm:border-l-2 tm:border-one-bg3 tm:pl-3 tm:text-white"
+      className="tm:my-2 tm:border-l-2 tm:border-border tm:pl-3 tm:text-fg"
     >
       {children}
     </blockquote>
   ),
-  hr: () => <hr className="tm:my-3 tm:border-line" />,
+  hr: () => <hr className="tm:my-3 tm:border-border" />,
 };
 
 export function ReleaseNotesMarkdown({ content, className }: IReleaseNotesMarkdownProps) {
   const plugins = useMemo(() => [remarkGfm], []);
 
   return (
-    <div className={cn('tm:text-xs/relaxed tm:text-white', className)}>
+    <div className={cn('tm:text-small/relaxed tm:text-fg', className)}>
       <ReactMarkdown components={COMPONENTS} remarkPlugins={plugins}>
         {content}
       </ReactMarkdown>

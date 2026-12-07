@@ -66,14 +66,14 @@ export function ModelListItem({ model, isExpanded, onToggleExpand }: IModelListI
   return (
     <div
       className={cn(
-        'tm:rounded-lg tm:border tm:border-line/50 tm:transition-colors',
-        model.enabled ? 'tm:bg-black/10' : 'tm:bg-black/5 tm:opacity-60'
+        'tm:rounded-lg tm:border tm:border-border/50 tm:transition-colors',
+        model.enabled ? 'tm:bg-transparent' : 'tm:opacity-60'
       )}
     >
       <div className="tm:flex tm:items-center tm:gap-2.5 tm:px-3 tm:py-2">
         <div className="tm:min-w-0 tm:flex-1">
           <div className="tm:flex tm:items-center tm:gap-1.5">
-            <span className="tm:truncate tm:text-xs tm:font-medium tm:text-white">
+            <span className="tm:truncate tm:text-small tm:font-medium tm:text-fg">
               {displayName}
             </span>
             {model.reasoning && (
@@ -83,7 +83,7 @@ export function ModelListItem({ model, isExpanded, onToggleExpand }: IModelListI
               <Image size={12} className="tm:shrink-0 tm:text-blue" />
             )}
           </div>
-          <div className="tm:mt-0.5 tm:flex tm:items-center tm:gap-2 tm:text-[10px] tm:text-white/60">
+          <div className="tm:mt-0.5 tm:flex tm:items-center tm:gap-2 tm:text-caption tm:text-fg-subtle">
             {model.contextWindow > 0 && (
               <span>
                 {formatTokenCount(model.contextWindow)}
@@ -113,10 +113,10 @@ export function ModelListItem({ model, isExpanded, onToggleExpand }: IModelListI
           onClick={handleExpandClick}
           className={cn(
             `
-              tm:flex tm:size-6 tm:items-center tm:justify-center tm:rounded-md tm:text-white/50 tm:transition-colors
-              tm:hover:bg-one-bg2 tm:hover:text-white
+              tm:flex tm:size-6 tm:items-center tm:justify-center tm:rounded-md tm:text-fg-subtle tm:transition-colors
+              tm:hover:bg-one-bg2 tm:hover:text-fg
             `,
-            isExpanded && 'tm:bg-one-bg2 tm:text-white'
+            isExpanded && 'tm:bg-one-bg2 tm:text-fg'
           )}
           title={localeService.t('agent-ui.model.overrides')}
         >

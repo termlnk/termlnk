@@ -64,20 +64,20 @@ export function KnownHostsExplorer() {
   }, [keychain, rows, confirmService, localeService]);
 
   return (
-    <div className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-light-grey">
+    <div className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-fg-muted">
       <div
         className={`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-[12px] tm:font-normal
+          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
           tm:select-none
         `}
       >
-        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-white">
+        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-fg">
           {t('terminal-ui.knownHosts.title')}
         </div>
         {rows.length > 0 && (
           <TooltipWrapper side="bottom" labelKey="terminal-ui.knownHosts.action.clearAll">
             <Button variant="ghost" size="icon-xs" onClick={clearAll}>
-              <Eraser strokeWidth={1.5} size={14} />
+              <Eraser strokeWidth={1.5} />
             </Button>
           </TooltipWrapper>
         )}
@@ -86,9 +86,9 @@ export function KnownHostsExplorer() {
       <div className="tm:min-h-0 tm:flex-1 tm:overflow-auto tm:px-2 tm:pb-2">
         {rows.length === 0
           ? (
-            <div className="tm:flex tm:flex-col tm:items-center tm:gap-2 tm:py-12 tm:text-center tm:text-grey-fg">
+            <div className="tm:flex tm:flex-col tm:items-center tm:gap-2 tm:py-12 tm:text-center tm:text-fg-subtle">
               <ShieldCheck size={26} strokeWidth={1.4} />
-              <span className="tm:px-2 tm:text-[12px]">{t('terminal-ui.knownHosts.empty')}</span>
+              <span className="tm:px-2 tm:text-small">{t('terminal-ui.knownHosts.empty')}</span>
             </div>
           )
           : (
@@ -98,20 +98,20 @@ export function KnownHostsExplorer() {
                   key={row.id}
                   className={`
                     tm:group
-                    tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-line tm:bg-black tm:p-2
+                    tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-border tm:bg-black tm:p-2
                     tm:hover:bg-one-bg2
                   `}
                   onClick={() => detailDialogService.open(row)}
                 >
                   <div className="tm:min-w-0 tm:flex-1">
-                    <div className="tm:truncate tm:text-[12px] tm:text-white">
+                    <div className="tm:truncate tm:text-small tm:text-fg">
                       {row.host}
                       :
                       {row.port}
                     </div>
-                    <div className="tm:truncate tm:text-[10px] tm:text-grey-fg">{row.fingerprint}</div>
+                    <div className="tm:truncate tm:text-caption tm:text-fg-subtle">{row.fingerprint}</div>
                   </div>
-                  <Badge variant="secondary" className="tm:text-[10px]">{row.keyType}</Badge>
+                  <Badge variant="secondary" className="tm:text-caption">{row.keyType}</Badge>
                   <Button
                     variant="ghost"
                     size="icon-xs"
@@ -125,7 +125,7 @@ export function KnownHostsExplorer() {
                       remove(row.id);
                     }}
                   >
-                    <Trash2 size={13} />
+                    <Trash2 />
                   </Button>
                 </li>
               ))}

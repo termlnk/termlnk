@@ -95,7 +95,7 @@ export function SyncStatusPanel() {
   return (
     <div className={cn('tm:flex tm:flex-col tm:gap-4')}>
       <div
-        className={cn('tm:flex tm:items-center tm:justify-between tm:gap-4 tm:rounded-lg tm:bg-black/25 tm:px-4 tm:py-3')}
+        className={cn('tm:flex tm:items-center tm:justify-between tm:gap-4 tm:rounded-lg tm:bg-one-bg tm:px-4 tm:py-3')}
       >
         <div className={cn('tm:flex tm:min-w-0 tm:items-center tm:gap-3')}>
           <div className={cn('tm:flex tm:size-10 tm:items-center tm:justify-center tm:rounded-full', visual.iconBgClass)}>
@@ -104,10 +104,10 @@ export function SyncStatusPanel() {
             />
           </div>
           <div className={cn('tm:flex tm:min-w-0 tm:flex-col tm:gap-0.5')}>
-            <span className={cn('tm:truncate tm:text-sm tm:font-semibold tm:text-light-grey')}>
+            <span className={cn('tm:truncate tm:text-body tm:font-semibold tm:text-fg')}>
               {visual.label}
             </span>
-            <span className={cn('tm:truncate tm:text-xs tm:text-grey-fg')}>
+            <span className={cn('tm:truncate tm:text-small tm:text-fg-subtle')}>
               {lastSyncedText}
             </span>
           </div>
@@ -146,7 +146,7 @@ export function SyncStatusPanel() {
       {pendingCount > 0 && state !== SyncState.Idle && (
         <div
           className={cn(`
-            tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:bg-yellow/10 tm:px-3 tm:py-2 tm:text-xs tm:text-yellow
+            tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:bg-yellow/10 tm:px-3 tm:py-2 tm:text-small tm:text-yellow
           `)}
         >
           <CloudUploadIcon className={cn('tm:size-3.5 tm:shrink-0')} />
@@ -158,7 +158,7 @@ export function SyncStatusPanel() {
         <div
           role="alert"
           className={cn(`
-            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-xs tm:text-red
+            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-small tm:text-red
           `)}
         >
           <TriangleAlertIcon className={cn('tm:mt-0.5 tm:size-3.5 tm:shrink-0')} />
@@ -167,7 +167,7 @@ export function SyncStatusPanel() {
               {localeService.t(`sync-ui.error.${lastError.code}`)}
             </span>
             {lastError.message && lastError.message !== lastError.code && (
-              <span className={cn('tm:break-all tm:text-grey-fg')}>{lastError.message}</span>
+              <span className={cn('tm:break-all tm:text-fg-subtle')}>{lastError.message}</span>
             )}
           </div>
           {lastError.requiresUserAction && authService && (
@@ -222,7 +222,7 @@ const STATE_VISUALS = {
   [SyncState.Disabled]: {
     Icon: CloudOffIcon,
     iconBgClass: 'tm:bg-grey-fg/15',
-    iconColorClass: 'tm:text-grey-fg',
+    iconColorClass: 'tm:text-fg-subtle',
     labelKey: 'sync-ui.state.disabled',
   },
 } satisfies Record<SyncState, Omit<IStateVisual, 'label'> & { labelKey: string }>;

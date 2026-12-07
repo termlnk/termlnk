@@ -23,10 +23,10 @@ function Kbd({ className, ...props }: React.ComponentProps<'kbd'>) {
       className={cn(
         `
           tm:pointer-events-none tm:inline-flex tm:h-5 tm:w-fit tm:min-w-5 tm:items-center tm:justify-center tm:gap-1
-          tm:rounded-xs tm:bg-one-bg tm:px-1 tm:font-sans tm:text-xs tm:font-medium tm:text-grey-fg tm:select-none
+          tm:rounded-xs tm:bg-one-bg tm:px-1 tm:font-sans tm:text-caption tm:font-medium tm:text-fg-subtle tm:select-none
         `,
         "tm:[&_svg:not([class*='size-'])]:size-3",
-        'tm:in-data-[slot=tooltip-content]:bg-darker-black tm:in-data-[slot=tooltip-content]:text-white',
+        'tm:in-data-[slot=tooltip-content]:bg-darker-black tm:in-data-[slot=tooltip-content]:text-fg',
         className
       )}
       {...props}

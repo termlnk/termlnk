@@ -47,7 +47,7 @@ export function RenameInput({ currentName, onSubmit, onCancel }: IRenameInputPro
         <DialogContent
           closable={false}
           className={`
-            tm:w-[min(28rem,calc(100%-2rem))] tm:max-w-md tm:gap-3 tm:rounded-xl tm:border-line tm:bg-one-bg tm:p-5
+            tm:w-[min(28rem,calc(100%-2rem))] tm:max-w-md tm:gap-3 tm:rounded-xl tm:border-border tm:bg-one-bg tm:p-5
             tm:shadow-[0_18px_52px_rgb(0_0_0/0.45)]
           `}
           onEscapeKeyDown={(e) => {
@@ -60,11 +60,11 @@ export function RenameInput({ currentName, onSubmit, onCancel }: IRenameInputPro
           }}
         >
           <DialogHeader className="tm:gap-1">
-            <DialogTitle className="tm:text-[15px] tm:font-semibold tm:text-white">Rename</DialogTitle>
-            <DialogDescription className="tm:text-[12px] tm:text-grey-fg">
+            <DialogTitle className="tm:text-title tm:font-semibold tm:text-fg">Rename</DialogTitle>
+            <DialogDescription className="tm:text-small tm:text-fg-subtle">
               Enter a new name for
               {' '}
-              <span className="tm:font-medium tm:text-light-grey">{currentName}</span>
+              <span className="tm:font-medium tm:text-fg-muted">{currentName}</span>
             </DialogDescription>
           </DialogHeader>
 

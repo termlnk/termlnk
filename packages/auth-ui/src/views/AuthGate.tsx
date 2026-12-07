@@ -89,9 +89,9 @@ export function AuthGate(props: IAuthGateProps) {
     return (
       <div
         role="status"
-        className={cn('tm:flex tm:flex-col tm:gap-2 tm:text-sm tm:text-grey-fg')}
+        className={cn('tm:flex tm:flex-col tm:gap-2 tm:text-body tm:text-fg-subtle')}
       >
-        <div className={cn('tm:font-medium tm:text-light-grey')}>
+        <div className={cn('tm:font-medium tm:text-fg-muted')}>
           {localeService.t('auth-ui.gate.unavailable-title')}
         </div>
         <div>{localeService.t('auth-ui.gate.unavailable-detail')}</div>
@@ -149,7 +149,7 @@ export function AuthGate(props: IAuthGateProps) {
               }
             }}
           />
-          <p className={cn('tm:text-center tm:text-sm tm:text-grey-fg')}>
+          <p className={cn('tm:text-center tm:text-body tm:text-fg-subtle')}>
             <Button
               type="button"
               variant="link"
@@ -226,7 +226,7 @@ export function AuthGate(props: IAuthGateProps) {
           />
         )}
 
-      <p className={cn('tm:text-center tm:text-sm tm:text-grey-fg')}>
+      <p className={cn('tm:text-center tm:text-body tm:text-fg-subtle')}>
         {viewMode === 'login'
           ? localeService.t('auth-ui.switch.to-register-prompt')
           : localeService.t('auth-ui.switch.to-login-prompt')}
@@ -247,7 +247,7 @@ export function AuthGate(props: IAuthGateProps) {
       <div
         className={cn(`
           tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:border tm:border-blue/20 tm:bg-blue/8 tm:px-3 tm:py-2
-          tm:text-xs tm:text-grey-fg
+          tm:text-small tm:text-fg-subtle
         `)}
       >
         <ShieldCheckIcon className={cn('tm:mt-0.5 tm:size-3.5 tm:shrink-0 tm:text-blue')} />

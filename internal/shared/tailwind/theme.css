@@ -1,9 +1,30 @@
 /* Base46 Theme Colors - Shared Tailwind v4 Theme Configuration */
 /* All colors use @theme inline to support runtime theme switching via CSS variables */
 
-/* Reset default Tailwind color palette */
+/* Reset default Tailwind color palette and type scale */
 @theme {
   --color-*: initial;
+  --text-*: initial;
+}
+
+/*
+ * UI type scale. rem-based so it follows the user's UI font size setting (html font-size,
+ * default 14px); the px in comments are at that default. 11px is the floor.
+ * `static` keeps the variables emitted for plain CSS that reads var(--text-*).
+ */
+@theme static {
+  --text-badge: 0.5714rem; /* 8px: counters on icon corners only, below the 11px floor by design */
+  --text-badge--line-height: 1;
+  --text-caption: 0.7857rem; /* 11px: timestamps, shortcuts, counts, badges */
+  --text-caption--line-height: 1.4545;
+  --text-small: 0.8571rem; /* 12px: descriptions, subtitles, tooltips */
+  --text-small--line-height: 1.5;
+  --text-body: 0.9286rem; /* 13px: default UI text */
+  --text-body--line-height: 1.5385;
+  --text-title: 1.0714rem; /* 15px: dialog and page titles */
+  --text-title--line-height: 1.4667;
+  --text-heading: 1.2143rem; /* 17px: empty states, about page */
+  --text-heading--line-height: 1.4118;
 }
 
 /* Define our custom Base46 colors using @theme inline for runtime theme switching */
@@ -42,6 +63,32 @@
   --color-lightbg: var(--tm-lightbg);
   --color-pmenu-bg: var(--tm-pmenu-bg);
   --color-folder-bg: var(--tm-folder-bg);
+
+  /* Semantic UI tokens, contrast-derived from the theme by deriveSemanticColors() */
+  --color-fg: var(--tm-fg);
+  --color-fg-muted: var(--tm-fg-muted);
+  --color-fg-subtle: var(--tm-fg-subtle);
+  --color-border: var(--tm-border);
+  /* Lines between layout regions; quieter than border, which outlines controls */
+  --color-divider: var(--tm-divider);
+  /* Foreground for content on a solid accent fill, e.g. tm:bg-blue + tm:text-on-blue */
+  --color-on-red: var(--tm-on-red);
+  --color-on-baby-pink: var(--tm-on-baby-pink);
+  --color-on-pink: var(--tm-on-pink);
+  --color-on-green: var(--tm-on-green);
+  --color-on-vibrant-green: var(--tm-on-vibrant-green);
+  --color-on-blue: var(--tm-on-blue);
+  --color-on-nord-blue: var(--tm-on-nord-blue);
+  --color-on-yellow: var(--tm-on-yellow);
+  --color-on-sun: var(--tm-on-sun);
+  --color-on-purple: var(--tm-on-purple);
+  --color-on-dark-purple: var(--tm-on-dark-purple);
+  --color-on-teal: var(--tm-on-teal);
+  --color-on-orange: var(--tm-on-orange);
+  --color-on-cyan: var(--tm-on-cyan);
+
+  /* Modal backdrop: true black in every theme, since a light theme's black is white */
+  --color-scrim: rgb(0 0 0 / 0.45);
 
   /* base_16 syntax highlighting colors */
   --color-base00: var(--tm-base00);

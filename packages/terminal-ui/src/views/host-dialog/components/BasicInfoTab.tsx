@@ -48,8 +48,8 @@ function flattenGroups(trees: HostTree[], depth = 0): IGroupOption[] {
   return result;
 }
 
-const compactInputCls = 'tm:h-8 tm:px-2 tm:py-1 tm:text-xs';
-const credentialTabTriggerCls = 'tm:px-2.5 tm:py-1 tm:text-xs tm:text-white tm:hover:text-blue';
+const compactInputCls = 'tm:h-8 tm:px-2 tm:py-1 tm:text-small';
+const credentialTabTriggerCls = 'tm:px-2.5 tm:py-1 tm:text-small tm:text-fg tm:hover:text-blue';
 
 export function BasicInfoTab(props: IBasicInfoTabProps) {
   const { data, mode, onChange, getError } = props;
@@ -283,7 +283,7 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
               <FieldContent>
                 <Textarea
                   id="host-privatekey"
-                  className="tm:min-h-12 tm:px-2 tm:py-1 tm:text-xs"
+                  className="tm:min-h-12 tm:px-2 tm:py-1 tm:text-small"
                   value={(data.credential as { privateKey?: string })?.privateKey ?? ''}
                   onChange={(e) => onChange({
                     credential: { ...data.credential, type: 'rsa', privateKey: e.target.value } as ICredential,
@@ -339,7 +339,7 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
                 </Select>
                 <FieldError>{getError('credential.keyId')}</FieldError>
                 {keyMissing && (
-                  <div className="tm:text-[11px] tm:text-yellow">
+                  <div className="tm:text-caption tm:text-yellow">
                     {localeService.t('terminal-ui.host-dialog.credential.keyMissing')}
                   </div>
                 )}
@@ -372,7 +372,7 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
                 </Select>
                 <FieldError>{getError('credential.identityId')}</FieldError>
                 {identityMissing && (
-                  <div className="tm:text-[11px] tm:text-yellow">
+                  <div className="tm:text-caption tm:text-yellow">
                     {localeService.t('terminal-ui.host-dialog.credential.identityMissing')}
                   </div>
                 )}

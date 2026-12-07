@@ -78,20 +78,20 @@ const CHAT_MARKDOWN_COMPONENTS = {
     </p>
   ),
   h1: ({ children }: { children?: React.ReactNode }) => (
-    <h1 className="tm:mt-3 tm:mb-2 tm:text-base tm:font-semibold">{children}</h1>
+    <h1 className="tm:mt-3 tm:mb-2 tm:text-title tm:font-semibold">{children}</h1>
   ),
   h2: ({ children }: { children?: React.ReactNode }) => (
-    <h2 className="tm:mt-3 tm:mb-2 tm:text-sm tm:font-semibold">{children}</h2>
+    <h2 className="tm:mt-3 tm:mb-2 tm:text-body tm:font-semibold">{children}</h2>
   ),
   h3: ({ children }: { children?: React.ReactNode }) => (
-    <h3 className="tm:mt-2 tm:mb-1 tm:text-sm tm:font-medium">{children}</h3>
+    <h3 className="tm:mt-2 tm:mb-1 tm:text-body tm:font-medium">{children}</h3>
   ),
   blockquote: ({ children }: { children?: React.ReactNode }) => (
-    <blockquote className="tm:my-2 tm:border-l-2 tm:border-one-bg3 tm:pl-3 tm:text-light-grey">
+    <blockquote className="tm:my-2 tm:border-l-2 tm:border-border tm:pl-3 tm:text-fg-muted">
       {children}
     </blockquote>
   ),
-  hr: () => <hr className="tm:my-3 tm:border-line" />,
+  hr: () => <hr className="tm:my-3 tm:border-border" />,
 };
 
 function getNow(): number {
@@ -266,7 +266,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
     <StreamingBlocksContext.Provider value={ctxValue}>
       <Streamdown
         BlockComponent={StreamingMarkdownBlock}
-        className={cn('tm:text-sm/relaxed tm:text-white', className)}
+        className={cn('tm:text-body/relaxed tm:text-fg', className)}
         components={CHAT_MARKDOWN_COMPONENTS}
         controls={{ table: true, code: true, mermaid: true }}
         isAnimating={isStreaming}

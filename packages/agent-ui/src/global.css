@@ -14,11 +14,11 @@
   .tm-shimmer-text {
     background-image: linear-gradient(
       90deg,
-      var(--tm-grey-fg2, #717686) 0%,
-      var(--tm-grey-fg2, #717686) 35%,
-      var(--tm-white, #ffffff) 50%,
-      var(--tm-grey-fg2, #717686) 65%,
-      var(--tm-grey-fg2, #717686) 100%
+      var(--tm-fg-muted, #717686) 0%,
+      var(--tm-fg-muted, #717686) 35%,
+      var(--tm-fg, #ffffff) 50%,
+      var(--tm-fg-muted, #717686) 65%,
+      var(--tm-fg-muted, #717686) 100%
     );
     background-size: 250% 100%;
     background-clip: text;
@@ -108,7 +108,7 @@
   width: 100%;
   overflow: hidden;
   border-radius: 0.5rem;
-  border: 1px solid var(--tm-line);
+  border: 1px solid var(--tm-border);
 }
 
 /* --- code block header (language label + copy/download) --- */
@@ -118,8 +118,8 @@
   justify-content: space-between;
   padding: 0.5rem 0.75rem;
   background-color: var(--tm-one-bg);
-  color: var(--tm-grey-fg);
-  font-size: 0.75rem;
+  color: var(--tm-fg-subtle);
+  font-size: var(--text-small);
   line-height: 1rem;
 }
 
@@ -144,24 +144,24 @@
 [data-streamdown='code-block-download-button'] {
   cursor: pointer;
   padding: 0.25rem;
-  color: var(--tm-grey-fg);
+  color: var(--tm-fg-subtle);
   transition: color 0.15s;
 }
 
 [data-streamdown='code-block-copy-button']:hover,
 [data-streamdown='code-block-download-button']:hover {
-  color: var(--tm-light-grey);
+  color: var(--tm-fg-muted);
 }
 
 /* --- code block body (pre) --- */
 [data-streamdown='code-block-body'] {
   padding: 0.75rem 1rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
   line-height: 1.6;
   /* streamdown caps the height inline (max-height) and relies on an overflow utility we do not generate */
   overflow: auto;
   background-color: var(--tm-darker-black);
-  color: var(--tm-light-grey);
+  color: var(--tm-fg-muted);
 }
 
 /* One span per source line; the display utility streamdown relies on is not generated. */
@@ -213,7 +213,7 @@
 [data-streamdown='table'] {
   width: 100%;
   border-collapse: collapse;
-  border: 1px solid var(--tm-line);
+  border: 1px solid var(--tm-border);
 }
 
 [data-streamdown='table-header'] {
@@ -225,8 +225,8 @@
   padding: 0.5rem 1rem;
   text-align: left;
   font-weight: 600;
-  font-size: 0.875rem;
-  border-bottom: 1px solid var(--tm-line);
+  font-size: var(--text-body);
+  border-bottom: 1px solid var(--tm-border);
 }
 
 [data-streamdown='table-body'] {
@@ -235,8 +235,8 @@
 
 [data-streamdown='table-cell'] {
   padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  border-bottom: 1px solid var(--tm-line);
+  font-size: var(--text-body);
+  border-bottom: 1px solid var(--tm-border);
 }
 
 [data-streamdown='table-row']:last-child [data-streamdown='table-cell'] {
@@ -248,21 +248,21 @@
   margin-top: 1rem;
   margin-bottom: 0.5rem;
   font-weight: 600;
-  font-size: 1.125rem;
+  font-size: var(--text-heading);
 }
 
 [data-streamdown='heading-5'] {
   margin-top: 1rem;
   margin-bottom: 0.5rem;
   font-weight: 600;
-  font-size: 1rem;
+  font-size: var(--text-title);
 }
 
 [data-streamdown='heading-6'] {
   margin-top: 1rem;
   margin-bottom: 0.5rem;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--text-body);
 }
 
 /* --- image --- */
@@ -289,9 +289,9 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.375rem;
-  border: 1px solid var(--tm-line);
+  border: 1px solid var(--tm-border);
   background-color: color-mix(in srgb, var(--tm-black) 90%, transparent);
-  color: var(--tm-grey-fg);
+  color: var(--tm-fg-subtle);
   opacity: 0;
   backdrop-filter: blur(4px);
   transition: all 0.2s;
@@ -303,7 +303,7 @@
 
 [data-streamdown='image-wrapper'] > button[title='Download image']:hover {
   background-color: var(--tm-one-bg);
-  color: var(--tm-light-grey);
+  color: var(--tm-fg-muted);
 }
 
 /* --- mermaid --- */
@@ -313,7 +313,7 @@
   margin-bottom: 0.5rem;
   height: auto;
   border-radius: 0.5rem;
-  border: 1px solid var(--tm-line);
+  border: 1px solid var(--tm-border);
   padding: 1rem;
 }
 
@@ -325,7 +325,7 @@
 [data-streamdown='mermaid-block'] button[title='View fullscreen'] {
   cursor: pointer;
   padding: 0.25rem;
-  color: var(--tm-grey-fg);
+  color: var(--tm-fg-subtle);
   transition: color 0.15s;
 }
 
@@ -334,7 +334,7 @@
 [data-streamdown='mermaid-block'] button[title='Download diagram']:hover,
 [data-streamdown='mermaid-block'] button[title='Copy Code']:hover,
 [data-streamdown='mermaid-block'] button[title='View fullscreen']:hover {
-  color: var(--tm-light-grey);
+  color: var(--tm-fg-muted);
 }
 
 /* Dropdown wrapper needs position context for the popover */
@@ -354,7 +354,7 @@
   min-width: 120px;
   overflow: hidden;
   border-radius: 0.375rem;
-  border: 1px solid var(--tm-line);
+  border: 1px solid var(--tm-border);
   background-color: var(--tm-black2);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
 }
@@ -364,8 +364,8 @@
   width: 100%;
   padding: 0.5rem 0.75rem;
   text-align: left;
-  font-size: 0.875rem;
-  color: var(--tm-light-grey);
+  font-size: var(--text-body);
+  color: var(--tm-fg-muted);
   transition: background-color 0.15s;
 }
 
@@ -384,8 +384,8 @@
   .tm-shimmer-text {
     animation: none;
     background: none;
-    color: var(--tm-light-grey, #828a99);
-    -webkit-text-fill-color: var(--tm-light-grey, #828a99);
+    color: var(--tm-fg-muted, #828a99);
+    -webkit-text-fill-color: var(--tm-fg-muted, #828a99);
   }
 
   .tm-thinking-pulse {

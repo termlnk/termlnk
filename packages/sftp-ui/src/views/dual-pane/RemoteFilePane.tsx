@@ -238,15 +238,15 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
           `}
         >
           <Upload size={32} className="tm:text-blue" />
-          <span className="tm:text-[13px] tm:font-medium tm:text-blue">
+          <span className="tm:text-body tm:font-medium tm:text-blue">
             Drop to upload to
             {' '}
             {browser.currentPath}
           </span>
         </div>
       )}
-      <div className="tm:flex tm:items-center tm:gap-1 tm:border-b tm:border-line tm:px-2 tm:py-1.5 tm:text-white">
-        <span className="tm:mr-1 tm:text-[11px] tm:font-medium tm:uppercase">Remote</span>
+      <div className="tm:flex tm:items-center tm:gap-1 tm:border-b tm:border-divider tm:px-2 tm:py-1.5 tm:text-fg">
+        <span className="tm:mr-1 tm:text-caption tm:font-medium tm:uppercase">Remote</span>
         <div className="tm:flex-1 tm:overflow-hidden">
           <BreadcrumbNav
             path={browser.currentPath}
@@ -261,8 +261,8 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
         tm:hover:text-blue
       `
       : `
-        tm:text-white
-        tm:hover:text-white
+        tm:text-fg
+        tm:hover:text-fg
       `}
           `}
           variant="ghost"
@@ -274,8 +274,8 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
         </Button>
         <Button
           className="
-            tm:text-white
-            tm:hover:text-white
+            tm:text-fg
+            tm:hover:text-fg
           "
           variant="ghost"
           size="icon-sm"
@@ -286,8 +286,8 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
         </Button>
         <Button
           className="
-            tm:text-white
-            tm:hover:text-white
+            tm:text-fg
+            tm:hover:text-fg
           "
           variant="ghost"
           size="icon-sm"
@@ -298,8 +298,8 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
         </Button>
         <Button
           className="
-            tm:text-white
-            tm:hover:text-white
+            tm:text-fg
+            tm:hover:text-fg
           "
           variant="ghost"
           size="icon-sm"
@@ -312,8 +312,8 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
           ? (
             <Button
               className="
-                tm:text-white
-                tm:hover:text-white
+                tm:text-fg
+                tm:hover:text-fg
               "
               variant="ghost"
               size="icon-sm"
@@ -327,7 +327,7 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
       </div>
 
       {browser.error && (
-        <div className="tm:px-3 tm:py-2 tm:text-[12px] tm:text-red">
+        <div className="tm:px-3 tm:py-2 tm:text-small tm:text-red">
           {browser.error}
         </div>
       )}
@@ -350,8 +350,8 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
 
       <div
         className={`
-          tm:flex tm:items-center tm:justify-between tm:border-t tm:border-line tm:px-3 tm:py-1 tm:text-[11px]
-          tm:text-grey-fg tm:select-none
+          tm:flex tm:items-center tm:justify-between tm:border-t tm:border-divider tm:px-3 tm:py-1 tm:text-caption
+          tm:text-fg-subtle tm:select-none
         `}
       >
         <span>

@@ -390,7 +390,7 @@ export function HostExplorer() {
       <div
         key="hosts-explorer-header"
         className={`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-[12px] tm:font-normal
+          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
           tm:select-none
         `}
       >
@@ -412,7 +412,7 @@ export function HostExplorer() {
               size="icon-xs"
               onClick={() => addHost()}
             >
-              <CirclePlus strokeWidth={1.5} size={14} />
+              <CirclePlus strokeWidth={1.5} />
             </Button>
           </TooltipWrapper>
           <TooltipWrapper
@@ -424,7 +424,7 @@ export function HostExplorer() {
               size="icon-xs"
               onClick={() => addGroup()}
             >
-              <FolderPlus strokeWidth={1.5} size={14} />
+              <FolderPlus strokeWidth={1.5} />
             </Button>
           </TooltipWrapper>
           <TooltipWrapper
@@ -436,7 +436,7 @@ export function HostExplorer() {
               size="icon-xs"
               onClick={() => refresh()}
             >
-              <RotateCw strokeWidth={1.5} size={14} />
+              <RotateCw strokeWidth={1.5} />
             </Button>
           </TooltipWrapper>
         </div>

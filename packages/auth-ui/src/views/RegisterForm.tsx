@@ -159,7 +159,7 @@ export function RegisterForm(props: IRegisterFormProps) {
       {validation.kind !== 'ok' && (
         <div
           role="alert"
-          className={cn('tm:rounded-md tm:bg-yellow/10 tm:px-3 tm:py-2 tm:text-sm tm:text-yellow')}
+          className={cn('tm:rounded-md tm:bg-yellow/10 tm:px-3 tm:py-2 tm:text-body tm:text-yellow')}
         >
           {validation.message}
         </div>
@@ -168,7 +168,7 @@ export function RegisterForm(props: IRegisterFormProps) {
       {props.errorMessage && (
         <div
           role="alert"
-          className={cn('tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-sm tm:text-red')}
+          className={cn('tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-body tm:text-red')}
         >
           {props.errorMessage}
         </div>

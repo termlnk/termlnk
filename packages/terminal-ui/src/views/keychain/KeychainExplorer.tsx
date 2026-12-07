@@ -74,14 +74,14 @@ export function KeychainExplorer() {
   }, [keychain]);
 
   return (
-    <div className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-light-grey">
+    <div className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-fg-muted">
       <div
         className={`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-[12px] tm:font-normal
+          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
           tm:select-none
         `}
       >
-        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-white">
+        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-fg">
           {t('terminal-ui.keychain.title')}
         </div>
         <Button
@@ -89,7 +89,7 @@ export function KeychainExplorer() {
           size="icon-xs"
           onClick={(e) => contextMenuService.triggerContextMenu(e.nativeEvent, KEYCHAIN_ADD_MENU)}
         >
-          <CirclePlus strokeWidth={1.5} size={14} />
+          <CirclePlus strokeWidth={1.5} />
         </Button>
       </div>
 
@@ -108,7 +108,7 @@ export function KeychainExplorer() {
         {error && (
           <div
             className="
-              tm:mx-2 tm:mb-2 tm:rounded-md tm:border tm:border-red/40 tm:bg-red/10 tm:px-2 tm:py-1.5 tm:text-[11px]
+              tm:mx-2 tm:mb-2 tm:rounded-md tm:border tm:border-red/40 tm:bg-red/10 tm:px-2 tm:py-1.5 tm:text-caption
               tm:text-red
             "
           >
@@ -161,9 +161,9 @@ export function KeychainExplorer() {
 
 function EmptyHint({ text }: { text: string }) {
   return (
-    <div className="tm:flex tm:flex-col tm:items-center tm:gap-2 tm:py-12 tm:text-center tm:text-grey-fg">
+    <div className="tm:flex tm:flex-col tm:items-center tm:gap-2 tm:py-12 tm:text-center tm:text-fg-subtle">
       <FileKey2 size={26} strokeWidth={1.4} />
-      <span className="tm:px-2 tm:text-[12px]">{text}</span>
+      <span className="tm:px-2 tm:text-small">{text}</span>
     </div>
   );
 }
@@ -182,37 +182,37 @@ function KeychainRow({ icon, title, subtitle, badge, onEdit, onDelete }: IKeycha
     <li
       className={cn(`
         tm:group
-        tm:flex tm:items-center tm:gap-2.5 tm:rounded-lg tm:border tm:border-line tm:bg-black tm:p-2.5
+        tm:flex tm:items-center tm:gap-2.5 tm:rounded-lg tm:border tm:border-border tm:bg-black tm:p-2.5
         tm:hover:bg-one-bg2
       `)}
       onClick={onEdit}
     >
       <span
         className="
-          tm:flex tm:size-9 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-lg tm:bg-blue tm:text-[#fff]
+          tm:flex tm:size-9 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-lg tm:bg-blue tm:text-on-blue
         "
       >
         {icon}
       </span>
       <div className="tm:min-w-0 tm:flex-1">
-        <div className="tm:truncate tm:text-[13px] tm:font-semibold tm:text-white">{title}</div>
-        <div className="tm:truncate tm:text-[11px] tm:text-grey-fg">{subtitle}</div>
+        <div className="tm:truncate tm:text-body tm:font-semibold tm:text-fg">{title}</div>
+        <div className="tm:truncate tm:text-caption tm:text-fg-subtle">{subtitle}</div>
       </div>
-      {badge && <Badge variant="secondary" className="tm:text-[10px]">{badge}</Badge>}
+      {badge && <Badge variant="secondary" className="tm:text-caption">{badge}</Badge>}
       <div
         className="
           tm:hidden tm:items-center tm:gap-0.5
           tm:group-hover:flex
         "
       >
-        <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); onEdit(); }}><Pencil size={13} /></Button>
+        <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); onEdit(); }}><Pencil /></Button>
         <Button
           variant="ghost"
           size="icon-xs"
           onClick={(e) => { e.stopPropagation(); onDelete(); }}
           className="tm:hover:bg-red/10 tm:hover:text-red"
         >
-          <Trash2 size={13} />
+          <Trash2 />
         </Button>
       </div>
     </li>

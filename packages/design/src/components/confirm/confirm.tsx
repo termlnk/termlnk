@@ -91,10 +91,10 @@ export function Confirm(props: IConfirmProps) {
       >
         <AlertDialogHeader>
           {title !== undefined && (
-            <AlertDialogTitle className={cn('tm:text-white')}>{title}</AlertDialogTitle>
+            <AlertDialogTitle className={cn('tm:text-fg')}>{title}</AlertDialogTitle>
           )}
           {description !== undefined && (
-            <AlertDialogDescription className={cn('tm:text-light-grey')}>
+            <AlertDialogDescription className={cn('tm:text-fg-muted')}>
               {description}
             </AlertDialogDescription>
           )}

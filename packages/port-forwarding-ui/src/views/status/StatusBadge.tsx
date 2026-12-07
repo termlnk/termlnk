@@ -48,7 +48,7 @@ export function StatusBadge({ status }: IStatusBadgeProps) {
       className={cn(
         `
           tm:inline-flex tm:min-w-0 tm:items-center tm:gap-1.5 tm:rounded-sm tm:bg-black2/55 tm:px-1.5 tm:py-0.5
-          tm:text-[11px]/4 tm:text-grey-fg2
+          tm:text-caption/4 tm:text-fg-muted
         `
       )}
     >

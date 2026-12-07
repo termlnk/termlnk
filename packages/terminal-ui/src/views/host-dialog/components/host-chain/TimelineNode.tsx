@@ -28,9 +28,9 @@ export interface ITimelineNodeProps {
 }
 
 const variantDotCls: Record<TimelineNodeVariant, string> = {
-  local: 'tm:size-3 tm:rounded-full tm:bg-one-bg2 tm:ring-1 tm:ring-grey',
+  local: 'tm:size-3 tm:rounded-full tm:bg-one-bg2 tm:ring-1 tm:ring-fg-subtle',
   bastion: 'tm:size-2.5 tm:rounded-full tm:bg-nord-blue',
-  add: 'tm:size-2.5 tm:rounded-full tm:border tm:border-dashed tm:border-grey',
+  add: 'tm:size-2.5 tm:rounded-full tm:border tm:border-dashed tm:border-fg-subtle',
   target: 'tm:size-3.5 tm:rounded-full tm:bg-blue tm:ring-2 tm:ring-blue/30',
 };
 
@@ -42,13 +42,13 @@ export const TimelineNode = forwardRef<HTMLDivElement, ITimelineNodeProps>(funct
       <div className="tm:relative tm:flex tm:w-4 tm:flex-none tm:justify-center">
         <span
           className={cn(
-            'tm:absolute tm:top-0 tm:left-1/2 tm:h-1/2 tm:w-px tm:-translate-x-1/2 tm:bg-line',
+            'tm:absolute tm:top-0 tm:left-1/2 tm:h-1/2 tm:w-px tm:-translate-x-1/2 tm:bg-border',
             { 'tm:hidden': !showTopConnector }
           )}
         />
         <span
           className={cn(
-            'tm:absolute tm:bottom-0 tm:left-1/2 tm:h-1/2 tm:w-px tm:-translate-x-1/2 tm:bg-line',
+            'tm:absolute tm:bottom-0 tm:left-1/2 tm:h-1/2 tm:w-px tm:-translate-x-1/2 tm:bg-border',
             { 'tm:hidden': !showBottomConnector }
           )}
         />

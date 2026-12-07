@@ -81,8 +81,8 @@ export function ResizablePanel() {
       {isSidebarVisible && (
         <SideTabBar
           className={`
-            tm:flex tm:h-full tm:flex-col tm:overflow-hidden tm:border-0 tm:border-r tm:border-solid tm:border-line
-            tm:bg-statusline-bg tm:text-light-grey tm:select-none
+            tm:flex tm:h-full tm:flex-col tm:overflow-hidden tm:border-0 tm:border-r tm:border-solid tm:border-divider
+            tm:bg-statusline-bg tm:text-fg-muted tm:select-none
           `}
           style={{ width: `${SIDE_TAB_BAR_WIDTH_REM}rem` }}
         />
@@ -98,7 +98,7 @@ export function ResizablePanel() {
       >
         <Panel
           id="left"
-          className="tm:h-full tm:overflow-auto tm:border-0 tm:border-line tm:text-white"
+          className="tm:h-full tm:overflow-auto tm:border-0 tm:border-border tm:text-fg"
           collapsible
           minSize="8%"
         >
@@ -116,7 +116,7 @@ export function ResizablePanel() {
             `,
             {
               'tm:bg-transparent': isLeftCollapsed,
-              'tm:bg-line': !isLeftCollapsed,
+              'tm:bg-divider': !isLeftCollapsed,
             }
           )}
         />
@@ -166,14 +166,14 @@ export function ResizablePanel() {
             `,
             {
               'tm:bg-transparent': isRightCollapsed,
-              'tm:bg-line': !isRightCollapsed,
+              'tm:bg-divider': !isRightCollapsed,
             }
           )}
         />
 
         <Panel
           id="right"
-          className="tm:h-full tm:bg-black tm:text-white"
+          className="tm:h-full tm:bg-black2 tm:text-fg"
           collapsible
           minSize="8%"
         >

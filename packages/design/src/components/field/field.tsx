@@ -49,8 +49,8 @@ function FieldLegend({
       data-variant={variant}
       className={cn(
         'tm:mb-3 tm:font-medium',
-        'tm:data-[variant=legend]:text-base',
-        'tm:data-[variant=label]:text-sm',
+        'tm:data-[variant=legend]:text-title',
+        'tm:data-[variant=label]:text-body',
         className
       )}
       {...props}
@@ -162,7 +162,7 @@ function FieldLabel({
       className={cn(
         `
           tm:group/field-label tm:peer/field-label
-          tm:flex tm:w-fit tm:gap-2 tm:leading-snug tm:text-white
+          tm:flex tm:w-fit tm:gap-2 tm:leading-snug tm:text-fg
           tm:group-data-[disabled=true]/field:opacity-50
         `,
         `
@@ -184,7 +184,7 @@ function FieldTitle({ className, ...props }: ComponentProps<'div'>) {
       data-slot="field-label"
       className={cn(
         `
-          tm:flex tm:w-fit tm:items-center tm:gap-2 tm:text-sm/snug tm:font-medium
+          tm:flex tm:w-fit tm:items-center tm:gap-2 tm:text-body/snug tm:font-medium
           tm:group-data-[disabled=true]/field:opacity-50
         `,
         className
@@ -200,7 +200,7 @@ function FieldDescription({ className, ...props }: ComponentProps<'p'>) {
       data-slot="field-description"
       className={cn(
         `
-          tm:text-sm/normal tm:font-normal tm:text-grey-fg
+          tm:text-small/normal tm:font-normal tm:text-fg-muted
           tm:group-has-data-[orientation=horizontal]/field:text-balance
         `,
         `
@@ -232,7 +232,7 @@ function FieldSeparator({
       data-content={!!children}
       className={cn(
         `
-          tm:relative tm:-my-2 tm:h-5 tm:text-sm
+          tm:relative tm:-my-2 tm:h-5 tm:text-body
           tm:group-data-[variant=outline]/field-group:-mb-2
         `,
         className
@@ -242,7 +242,7 @@ function FieldSeparator({
       <Separator className="tm:absolute tm:inset-0 tm:top-1/2" />
       {children && (
         <span
-          className="tm:relative tm:mx-auto tm:block tm:w-fit tm:bg-black tm:px-2 tm:text-light-grey"
+          className="tm:relative tm:mx-auto tm:block tm:w-fit tm:bg-black tm:px-2 tm:text-fg-muted"
           data-slot="field-separator-content"
         >
           {children}
@@ -295,7 +295,7 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn('tm:text-xs tm:font-normal tm:text-red', className)}
+      className={cn('tm:text-small tm:font-normal tm:text-red', className)}
       {...props}
     >
       {content}

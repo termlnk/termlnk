@@ -14,6 +14,7 @@
  */
 
 import type { ITheme } from '@termlnk/themes';
+import { deriveSemanticColors } from '@termlnk/themes';
 
 export interface IThemePreviewProps {
   theme: ITheme;
@@ -21,13 +22,14 @@ export interface IThemePreviewProps {
 
 export function ThemePreview({ theme }: IThemePreviewProps) {
   const { base_30, base_16 } = theme;
+  const semantic = deriveSemanticColors(theme);
 
   return (
     <div
       className="tm:overflow-hidden tm:rounded-lg tm:border"
       style={{
         backgroundColor: base_30.black,
-        borderColor: base_30.line,
+        borderColor: semantic.border,
       }}
     >
       <div
@@ -39,14 +41,14 @@ export function ThemePreview({ theme }: IThemePreviewProps) {
           <div className="tm:size-3 tm:rounded-full" style={{ backgroundColor: base_30.yellow }} />
           <div className="tm:size-3 tm:rounded-full" style={{ backgroundColor: base_30.green }} />
         </div>
-        <span className="tm:flex-1 tm:text-center tm:text-xs" style={{ color: base_30.grey_fg }}>
+        <span className="tm:flex-1 tm:text-center tm:text-small" style={{ color: semantic.fgSubtle }}>
           {theme.name}
         </span>
       </div>
 
       <div className="tm:space-y-3 tm:p-4">
         <div
-          className="tm:rounded-sm tm:p-3 tm:font-mono tm:text-sm"
+          className="tm:rounded-sm tm:p-3 tm:font-mono tm:text-body"
           style={{ backgroundColor: base_30.one_bg }}
         >
           <div>
@@ -79,28 +81,28 @@ export function ThemePreview({ theme }: IThemePreviewProps) {
 
         <div className="tm:flex tm:flex-wrap tm:gap-2">
           <button
-            className="tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-sm"
+            className="tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-body"
             style={{
               backgroundColor: base_30.blue,
-              color: base_30.black,
+              color: semantic.on.blue,
             }}
           >
             Primary
           </button>
           <button
-            className="tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-sm"
+            className="tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-body"
             style={{
               backgroundColor: base_30.one_bg2,
-              color: base_30.white,
+              color: semantic.fg,
             }}
           >
             Secondary
           </button>
           <button
-            className="tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-sm"
+            className="tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-body"
             style={{
               backgroundColor: base_30.red,
-              color: base_30.white,
+              color: semantic.on.red,
             }}
           >
             Danger

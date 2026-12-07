@@ -146,7 +146,7 @@ export function WorkspaceContainer({ workspaceId }: IWorkspaceContainerProps) {
           <div
             className={cn(
               `
-                tm:absolute tm:inset-0 tm:z-40 tm:bg-black/65 tm:backdrop-blur-[1.5px] tm:transition-opacity
+                tm:absolute tm:inset-0 tm:z-40 tm:bg-scrim tm:backdrop-blur-[1.5px] tm:transition-opacity
                 tm:duration-200 tm:ease-out
               `,
               {

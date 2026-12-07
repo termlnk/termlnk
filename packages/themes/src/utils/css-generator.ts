@@ -14,6 +14,7 @@
  */
 
 import type { ITheme } from '../types';
+import { ACCENT_COLOR_KEYS, deriveSemanticColors } from './semantic-colors';
 
 /**
  * Tailwind v4 使用 color-mix() 处理透明度，因此颜色值直接使用 hex 格式
@@ -28,6 +29,16 @@ export function generateCSSVariables(theme: ITheme, prefix = '--tm'): string {
 
   for (const [key, value] of Object.entries(theme.base_16)) {
     lines.push(`${prefix}-${key}: ${value};`);
+  }
+
+  const semantic = deriveSemanticColors(theme);
+  lines.push(`${prefix}-fg: ${semantic.fg};`);
+  lines.push(`${prefix}-fg-muted: ${semantic.fgMuted};`);
+  lines.push(`${prefix}-fg-subtle: ${semantic.fgSubtle};`);
+  lines.push(`${prefix}-border: ${semantic.border};`);
+  lines.push(`${prefix}-divider: ${semantic.divider};`);
+  for (const key of ACCENT_COLOR_KEYS) {
+    lines.push(`${prefix}-on-${key.replace(/_/g, '-')}: ${semantic.on[key]};`);
   }
 
   return lines.join('\n');

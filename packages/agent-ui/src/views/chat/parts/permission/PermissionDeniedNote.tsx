@@ -62,7 +62,7 @@ export const PermissionDeniedNote = memo(function PermissionDeniedNote({ outputT
   return (
     <div
       className={cn(
-        'tm:flex tm:items-start tm:gap-1.5 tm:px-2 tm:py-1.5 tm:text-[0.7rem]',
+        'tm:flex tm:items-start tm:gap-1.5 tm:px-2 tm:py-1.5 tm:text-caption',
         {
           'tm:text-yellow': kind === 'plan-mode',
           'tm:text-red': kind !== 'plan-mode',
@@ -73,7 +73,7 @@ export const PermissionDeniedNote = memo(function PermissionDeniedNote({ outputT
       <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-0.5">
         <span>{t(labelKey[kind])}</span>
         {reason && reason !== 'plan-mode' && (
-          <span className="tm:text-[0.65rem] tm:text-grey-fg">{reason}</span>
+          <span className="tm:text-caption tm:text-fg-subtle">{reason}</span>
         )}
       </div>
     </div>

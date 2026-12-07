@@ -128,14 +128,14 @@ export function IconPicker(props: IIconPickerProps) {
           </button>
         ))}
         {displayed.length === 0 && (
-          <div className={cn('tm:col-span-8 tm:py-8 tm:text-center tm:text-xs tm:text-grey-fg')}>
+          <div className={cn('tm:col-span-8 tm:py-8 tm:text-center tm:text-small tm:text-fg-subtle')}>
             {localeService.t('ui.icon-picker.no-results')}
           </div>
         )}
       </div>
 
       <div className={cn('tm:flex tm:flex-col tm:gap-1.5')}>
-        <span className={cn('tm:text-xs tm:text-grey-fg')}>
+        <span className={cn('tm:text-small tm:text-fg-subtle')}>
           {localeService.t('ui.icon-picker.style')}
         </span>
         <div className={cn('tm:flex tm:flex-wrap tm:items-center tm:gap-1.5')}>
@@ -147,7 +147,7 @@ export function IconPicker(props: IIconPickerProps) {
               className={cn(
                 `
                   tm:size-6 tm:rounded-full tm:transition-transform
-                  tm:hover:scale-115 tm:hover:ring-2 tm:hover:ring-light-grey/50
+                  tm:hover:scale-115 tm:hover:ring-2 tm:hover:ring-fg-muted/50
                 `,
                 { 'tm:ring-2 tm:ring-blue tm:ring-offset-1 tm:ring-offset-black': background === color }
               )}
@@ -163,8 +163,8 @@ export function IconPicker(props: IIconPickerProps) {
           variant="ghost"
           size="xs"
           className={cn(`
-            tm:text-grey-fg
-            tm:hover:text-light-grey
+            tm:text-fg-subtle
+            tm:hover:text-fg-muted
           `)}
           onClick={onReset}
         >

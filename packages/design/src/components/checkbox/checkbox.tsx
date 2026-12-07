@@ -28,12 +28,12 @@ function Checkbox({
       className={cn(
         `
           tm:peer
-          tm:size-4 tm:shrink-0 tm:rounded-sm tm:border tm:border-one-bg3 tm:bg-black tm:shadow-xs tm:outline-hidden
+          tm:size-4 tm:shrink-0 tm:rounded-sm tm:border tm:border-border tm:bg-black tm:shadow-xs tm:outline-hidden
           tm:transition-shadow
           tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
           tm:disabled:cursor-not-allowed tm:disabled:opacity-50
           tm:aria-invalid:border-red tm:aria-invalid:ring-red/20
-          tm:data-[state=checked]:border-blue tm:data-[state=checked]:bg-blue tm:data-[state=checked]:text-[#fff]
+          tm:data-[state=checked]:border-blue tm:data-[state=checked]:bg-blue tm:data-[state=checked]:text-on-blue
         `,
         className
       )}

@@ -17,8 +17,15 @@ import type { ClassValue } from 'clsx';
 import { clsx } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 
+// Font sizes are custom names (see internal/shared/tailwind/theme.css); without this they
+// would be classified as text colors and collide with tm:text-fg etc.
 const twMerge = extendTailwindMerge({
   prefix: 'tm',
+  override: {
+    theme: {
+      text: ['badge', 'caption', 'small', 'body', 'title', 'heading'],
+    },
+  },
 });
 
 export function cn(...inputs: ClassValue[]) {

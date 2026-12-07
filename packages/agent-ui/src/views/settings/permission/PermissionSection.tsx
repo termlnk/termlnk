@@ -102,15 +102,15 @@ export function PermissionSection() {
 
   return (
     <Card className="tm:gap-0 tm:py-0">
-      <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
+      <CardHeader className="tm:border-b tm:border-border tm:py-3">
         <div className="tm:flex tm:items-center tm:gap-2">
           <ShieldCheck className="tm:size-4 tm:text-blue" />
-          <h3 className="tm:text-sm tm:font-semibold tm:text-white">{t('mode')}</h3>
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">{t('mode')}</h3>
         </div>
       </CardHeader>
       <CardContent>
         <div className="tm:flex tm:flex-col tm:gap-5 tm:py-4">
-          <p className="tm:text-xs tm:text-grey-fg">{t('mode-hint')}</p>
+          <p className="tm:text-small tm:text-fg-muted">{t('mode-hint')}</p>
 
           <div className="tm:grid tm:grid-cols-1 tm:gap-2">
             {MODE_OPTIONS.map((opt) => {
@@ -128,33 +128,33 @@ export function PermissionSection() {
                     `,
                     {
                       'tm:border-blue tm:bg-blue/15': active,
-                      'tm:border-line tm:hover:bg-one-bg2/60': !active,
+                      'tm:border-border tm:hover:bg-one-bg2/60': !active,
                     }
                   )}
                 >
-                  <span className="tm:text-sm tm:font-medium tm:text-white">{t(opt.labelKey)}</span>
-                  <span className="tm:text-xs tm:text-grey-fg">{t(opt.descKey)}</span>
+                  <span className="tm:text-body tm:font-medium tm:text-fg">{t(opt.labelKey)}</span>
+                  <span className="tm:text-small tm:text-fg-muted">{t(opt.descKey)}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="tm:flex tm:flex-col tm:gap-2 tm:border-t tm:border-line tm:pt-4">
+          <div className="tm:flex tm:flex-col tm:gap-2 tm:border-t tm:border-border tm:pt-4">
             <div className="tm:flex tm:items-center tm:justify-between">
-              <h4 className="tm:text-sm tm:font-semibold tm:text-white">{t('rules')}</h4>
+              <h4 className="tm:text-body tm:font-semibold tm:text-fg">{t('rules')}</h4>
             </div>
-            <p className="tm:text-xs tm:text-grey-fg">{t('rules-hint')}</p>
+            <p className="tm:text-small tm:text-fg-muted">{t('rules-hint')}</p>
 
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('rules-search')}
-              className="tm:h-8 tm:text-xs"
+              className="tm:h-8 tm:text-small"
             />
 
             {filteredRules.length === 0
               ? (
-                <p className="tm:py-3 tm:text-center tm:text-xs tm:text-grey">{t('rules-empty')}</p>
+                <p className="tm:py-3 tm:text-center tm:text-small tm:text-fg-subtle">{t('rules-empty')}</p>
               )
               : (
                 <ul className="tm:flex tm:flex-col tm:gap-1.5">
@@ -164,27 +164,27 @@ export function PermissionSection() {
                       <li
                         key={rule.id}
                         className={cn(
-                          'tm:flex tm:items-center tm:gap-2 tm:rounded-sm tm:border tm:border-line tm:px-2 tm:py-1.5',
+                          'tm:flex tm:items-center tm:gap-2 tm:rounded-sm tm:border tm:border-border tm:px-2 tm:py-1.5',
                           {
                             'tm:opacity-60': shadowed !== undefined,
                           }
                         )}
                       >
                         <span
-                          className={cn('tm:rounded-sm tm:px-1.5 tm:py-0.5 tm:text-[0.65rem] tm:font-medium', {
+                          className={cn('tm:rounded-sm tm:px-1.5 tm:py-0.5 tm:text-caption tm:font-medium', {
                             'tm:bg-green/10 tm:text-green': rule.decision === 'allow',
                             'tm:bg-red/10 tm:text-red': rule.decision === 'deny',
                           })}
                         >
                           {rule.decision === 'allow' ? t('rules-allow') : t('rules-deny')}
                         </span>
-                        <span className="tm:font-mono tm:text-xs tm:text-light-grey">{rule.toolName}</span>
-                        <span className="tm:flex-1 tm:truncate tm:font-mono tm:text-xs tm:text-grey-fg">
+                        <span className="tm:font-mono tm:text-small tm:text-fg-muted">{rule.toolName}</span>
+                        <span className="tm:flex-1 tm:truncate tm:font-mono tm:text-small tm:text-fg-subtle">
                           {formatPattern(rule, toolWideLabel)}
                         </span>
                         {shadowed && (
                           <span
-                            className="tm:text-[0.65rem] tm:text-yellow"
+                            className="tm:text-caption tm:text-yellow"
                             title={t('rules-shadowed')}
                           >
                             ⚠
@@ -192,14 +192,14 @@ export function PermissionSection() {
                             {t('rules-shadowed')}
                           </span>
                         )}
-                        <span className="tm:text-[0.65rem] tm:text-grey">{rule.scope}</span>
+                        <span className="tm:text-caption tm:text-fg-subtle">{rule.scope}</span>
                         <Button
                           size="icon-xs"
                           variant="ghost"
                           aria-label={t('rules-remove')}
                           onClick={() => handleRemoveRule(rule.id)}
                         >
-                          <Trash2 size={11} />
+                          <Trash2 className="tm:size-3" />
                         </Button>
                       </li>
                     );

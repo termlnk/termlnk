@@ -229,7 +229,7 @@ export function HostDialog() {
         <TabsList
           orientation="vertical"
           className={cn(
-            'tm:w-[120px] tm:shrink-0 tm:border-r tm:border-line tm:py-3'
+            'tm:w-[120px] tm:shrink-0 tm:border-r tm:border-divider tm:py-3'
           )}
         >
           {tabs.map((tab) => (
@@ -239,8 +239,8 @@ export function HostDialog() {
               orientation="vertical"
               className={cn(
                 `
-                  tm:relative tm:w-full tm:justify-start tm:border-0 tm:bg-transparent tm:px-3 tm:py-1.5 tm:text-xs
-                  tm:font-normal tm:text-white
+                  tm:relative tm:w-full tm:justify-start tm:border-0 tm:bg-transparent tm:px-3 tm:py-1.5 tm:text-small
+                  tm:font-normal tm:text-fg
                   tm:hover:bg-transparent tm:hover:text-blue
                   tm:data-[state=active]:bg-transparent tm:data-[state=active]:text-blue
                   tm:data-[state=active]:shadow-none
@@ -282,14 +282,14 @@ export function HostDialog() {
       </Tabs>
 
       <div
-        className="tm:flex tm:shrink-0 tm:items-center tm:justify-between tm:border-t tm:border-line tm:px-4 tm:py-2"
+        className="tm:flex tm:shrink-0 tm:items-center tm:justify-between tm:border-t tm:border-divider tm:px-4 tm:py-2"
       >
         <div className="tm:flex tm:items-center tm:gap-2">
           <Button
             variant="outline"
             size="sm"
             className="
-              tm:border-one-bg3 tm:text-white
+              tm:border-border tm:text-fg
               tm:hover:border-blue tm:hover:bg-transparent tm:hover:text-blue
             "
             disabled={testLoading}
@@ -300,7 +300,7 @@ export function HostDialog() {
           </Button>
           {testResult && (
             <span
-              className={cn('tm:text-xs', {
+              className={cn('tm:text-small', {
                 'tm:text-green': testResult.ok,
                 'tm:text-red': !testResult.ok,
               })}
@@ -314,7 +314,7 @@ export function HostDialog() {
             variant="outline"
             size="sm"
             className="
-              tm:border-one-bg3 tm:text-white
+              tm:border-border tm:text-fg
               tm:hover:border-blue tm:hover:bg-transparent tm:hover:text-blue
             "
             onClick={() => hostDialogService.terminate()}

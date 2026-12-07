@@ -159,7 +159,7 @@ export function RemoteTabAdornment(props: ITabAdornmentProps): React.JSX.Element
             `,
             {
               'tm:text-yellow': isDriver,
-              'tm:text-light-grey': !isDriver && !lastError,
+              'tm:text-fg-muted': !isDriver && !lastError,
               'tm:text-red': !!lastError,
             }
           )}
@@ -168,7 +168,7 @@ export function RemoteTabAdornment(props: ITabAdornmentProps): React.JSX.Element
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
         >
-          <KeyboardIcon size={12} strokeWidth={1.5} />
+          <KeyboardIcon className="tm:size-3" strokeWidth={1.5} />
           {isConnected && (
             <span
               className={cn(
@@ -203,25 +203,25 @@ export function RemoteTabAdornment(props: ITabAdornmentProps): React.JSX.Element
                   {localeService.t('shared-terminal-ui.remote.viewing-only')}
                 </Badge>
               )}
-            <span className={cn('tm:text-xs tm:text-grey-fg')}>
+            <span className={cn('tm:text-small tm:text-fg-subtle')}>
               {stateLabel(connectionState, localeService)}
             </span>
           </div>
 
-          <div className={cn('tm:h-px tm:w-full tm:bg-line')} />
+          <div className={cn('tm:h-px tm:w-full tm:bg-border')} />
 
           {isViewOnly
             ? (
               <div className={cn('tm:flex tm:flex-col tm:gap-1.5')}>
                 <div
                   className={cn(`
-                    tm:flex tm:items-center tm:gap-1.5 tm:rounded-md tm:bg-one-bg tm:p-2 tm:text-xs tm:text-grey-fg
+                    tm:flex tm:items-center tm:gap-1.5 tm:rounded-md tm:bg-one-bg tm:p-2 tm:text-small tm:text-fg-subtle
                   `)}
                 >
                   <LockIcon className={cn('tm:size-3.5')} />
                   <span>{localeService.t('shared-terminal-ui.remote.view-only-badge')}</span>
                 </div>
-                <p className={cn('tm:text-[11px]/4 tm:text-grey-fg')}>
+                <p className={cn('tm:text-caption/4 tm:text-fg-subtle')}>
                   {localeService.t('shared-terminal-ui.remote.view-only-hint')}
                 </p>
               </div>
@@ -275,7 +275,7 @@ export function RemoteTabAdornment(props: ITabAdornmentProps): React.JSX.Element
                     : localeService.t('shared-terminal-ui.remote.request-keyboard')}
                 </Button>
 
-                <p className={cn('tm:text-[11px]/4 tm:text-grey-fg')}>
+                <p className={cn('tm:text-caption/4 tm:text-fg-subtle')}>
                   {isDriver
                     ? localeService.t('shared-terminal-ui.remote.driver-hint')
                     : localeService.t('shared-terminal-ui.remote.read-only-hint')}
@@ -285,7 +285,7 @@ export function RemoteTabAdornment(props: ITabAdornmentProps): React.JSX.Element
 
           {lastError && (
             <div className={cn('tm:rounded-md tm:border tm:border-red/40 tm:bg-red/10 tm:p-2')}>
-              <div className={cn('tm:font-mono tm:text-[11px] tm:break-all tm:text-red/90')}>
+              <div className={cn('tm:font-mono tm:text-caption tm:break-all tm:text-red/90')}>
                 {lastError}
               </div>
             </div>

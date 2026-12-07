@@ -19,8 +19,8 @@ interface IEmptyStateProps {
 
 export function EmptyState({ t }: IEmptyStateProps) {
   return (
-    <div className="tm:flex tm:flex-col tm:items-center tm:justify-center tm:py-10 tm:text-grey-fg">
-      <span className="tm:text-xs tm:text-grey-fg">{t('ui.notification-panel.empty')}</span>
+    <div className="tm:flex tm:flex-col tm:items-center tm:justify-center tm:py-10 tm:text-fg-subtle">
+      <span className="tm:text-small tm:text-fg-subtle">{t('ui.notification-panel.empty')}</span>
     </div>
   );
 }

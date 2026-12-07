@@ -30,8 +30,8 @@ export function TransferPanel({ transfers, onCancel, onClearCompleted }: ITransf
   const hasCompleted = transfers.some((t) => t.status === 'completed' || t.status === 'failed' || t.status === 'cancelled');
 
   return (
-    <div className="tm:border-t tm:border-line tm:bg-one-bg">
-      <div className="tm:flex tm:items-center tm:justify-between tm:px-3 tm:py-1.5 tm:text-[11px] tm:text-grey-fg">
+    <div className="tm:border-t tm:border-border tm:bg-one-bg">
+      <div className="tm:flex tm:items-center tm:justify-between tm:px-3 tm:py-1.5 tm:text-caption tm:text-fg-subtle">
         <span className="tm:font-medium">
           Transfers (
           {transfers.length}
@@ -41,8 +41,8 @@ export function TransferPanel({ transfers, onCancel, onClearCompleted }: ITransf
           <button
             type="button"
             className="
-              tm:text-grey-fg2
-              tm:hover:text-light-grey
+              tm:text-fg-muted
+              tm:hover:text-fg-muted
             "
             onClick={onClearCompleted}
           >
@@ -67,11 +67,11 @@ function TransferItem({ task, onCancel }: { task: ISFTPTransferTask; onCancel: (
   const Icon = task.direction === 'upload' ? ArrowUpFromLine : ArrowDownToLine;
 
   return (
-    <div className="tm:flex tm:items-center tm:gap-2 tm:px-3 tm:py-1 tm:text-[12px]">
-      <Icon size={14} className="tm:shrink-0 tm:text-grey-fg" />
+    <div className="tm:flex tm:items-center tm:gap-2 tm:px-3 tm:py-1 tm:text-small">
+      <Icon size={14} className="tm:shrink-0 tm:text-fg-subtle" />
       <div className="tm:min-w-0 tm:flex-1">
         <div className="tm:flex tm:items-center tm:gap-2">
-          <span className="tm:truncate tm:text-grey-fg2">{task.filename}</span>
+          <span className="tm:truncate tm:text-fg-muted">{task.filename}</span>
           <StatusBadge status={task.status} />
         </div>
         {task.status === 'transferring' && (
@@ -83,14 +83,14 @@ function TransferItem({ task, onCancel }: { task: ISFTPTransferTask; onCancel: (
           </div>
         )}
       </div>
-      <span className="tm:shrink-0 tm:text-[11px] tm:text-grey-fg tm:tabular-nums">
+      <span className="tm:shrink-0 tm:text-caption tm:text-fg-subtle tm:tabular-nums">
         {task.status === 'transferring' ? `${progress}%` : ''}
       </span>
       {(task.status === 'pending' || task.status === 'transferring') && (
         <button
           type="button"
           className="
-            tm:shrink-0 tm:text-grey-fg
+            tm:shrink-0 tm:text-fg-subtle
             tm:hover:text-red
           "
           onClick={() => onCancel(task.id)}
@@ -111,7 +111,7 @@ function StatusBadge({ status }: { status: string }) {
     case 'failed':
       return <X size={12} className="tm:shrink-0 tm:text-red" />;
     case 'cancelled':
-      return <span className="tm:text-[10px] tm:text-grey">cancelled</span>;
+      return <span className="tm:text-caption tm:text-fg-subtle">cancelled</span>;
     default:
       return null;
   }

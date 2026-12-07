@@ -125,7 +125,7 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
   }, [label]);
 
   const defaultGlyph = (
-    <div className={cn('tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-white')}>
+    <div className={cn('tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-fg')}>
       <LayoutGrid size={14} strokeWidth={1.5} />
     </div>
   );
@@ -193,10 +193,9 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
       data-tab-item-id={id}
       className={cn(
         `
-          tm:group
-          tm:relative tm:flex tm:h-full tm:items-center tm:px-1 tm:text-white tm:select-none
+          tm:group tm:relative tm:flex tm:h-full tm:items-center tm:px-1 tm:text-fg tm:select-none
           tm:[&+&]:before:absolute tm:[&+&]:before:top-1/4 tm:[&+&]:before:left-0 tm:[&+&]:before:h-1/2
-          tm:[&+&]:before:w-px tm:[&+&]:before:bg-line tm:[&+&]:before:opacity-40 tm:[&+&]:before:transition-opacity
+          tm:[&+&]:before:w-px tm:[&+&]:before:bg-divider tm:[&+&]:before:opacity-40 tm:[&+&]:before:transition-opacity
           tm:[&+&]:before:duration-150 tm:[&+&]:before:content-['']
         `,
         {
@@ -229,7 +228,7 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
 
         {!pinned && !isEditing && (
           <span
-            className="tm:flex-1 tm:truncate tm:text-[12px] tm:font-medium tm:text-white"
+            className="tm:flex-1 tm:truncate tm:text-small tm:font-medium tm:text-fg"
             onDoubleClick={(e) => {
               if (!interactive) {
                 return;
@@ -245,8 +244,8 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
         {isEditing && (
           <input
             className={cn(`
-              tm:min-w-0 tm:flex-1 tm:rounded-sm tm:bg-black tm:px-1 tm:text-[12px] tm:font-medium tm:text-white
-              tm:ring-1 tm:ring-blue tm:outline-none
+              tm:min-w-0 tm:flex-1 tm:rounded-sm tm:bg-black tm:px-1 tm:text-small tm:font-medium tm:text-fg tm:ring-1
+              tm:ring-blue tm:outline-none
             `)}
             value={draftName}
             autoFocus
@@ -269,7 +268,7 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
         )}
 
         {!pinned && (
-          <span className="tm:shrink-0 tm:rounded-sm tm:px-1 tm:text-[10px] tm:text-light-grey">
+          <span className="tm:shrink-0 tm:rounded-sm tm:px-1 tm:text-caption tm:text-fg-muted">
             {sessionCount}
           </span>
         )}
@@ -281,17 +280,17 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
             className={cn(
               `
                 tm:flex tm:size-4.5 tm:shrink-0 tm:bg-transparent
-                tm:hover:bg-transparent tm:hover:text-white
+                tm:hover:bg-transparent tm:hover:text-fg
               `,
               {
-                'tm:text-light-grey tm:opacity-100': isActive,
-                'tm:scale-90 tm:text-grey-fg tm:opacity-0 tm:group-hover:scale-100 tm:group-hover:opacity-100': !isActive,
+                'tm:text-fg-muted tm:opacity-100': isActive,
+                'tm:scale-90 tm:text-fg-subtle tm:opacity-0 tm:group-hover:scale-100 tm:group-hover:opacity-100': !isActive,
               }
             )}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={handleClose}
           >
-            <X size={12} strokeWidth={1.5} />
+            <X className="tm:size-3" strokeWidth={1.5} />
           </Button>
         )}
       </div>

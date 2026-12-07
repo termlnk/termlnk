@@ -43,8 +43,8 @@ function PopoverContent({
         sideOffset={sideOffset}
         className={cn(
           `
-            tm:z-50 tm:w-72 tm:origin-(--radix-popover-content-transform-origin) tm:rounded-md tm:border tm:border-line
-            tm:bg-one-bg tm:p-4 tm:text-light-grey tm:shadow-md tm:outline-hidden
+            tm:z-50 tm:w-72 tm:origin-(--radix-popover-content-transform-origin) tm:rounded-md tm:border
+            tm:border-border tm:bg-one-bg tm:p-4 tm:text-fg tm:shadow-md tm:outline-hidden
             tm:data-[side=bottom]:slide-in-from-top-2
             tm:data-[side=left]:slide-in-from-right-2
             tm:data-[side=right]:slide-in-from-left-2

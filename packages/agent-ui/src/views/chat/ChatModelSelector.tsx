@@ -92,9 +92,9 @@ export function ChatModelSelector(props: IChatModelSelectorProps) {
             type="button"
             className={cn(
               `
-                tm:flex tm:min-w-0 tm:items-center tm:gap-1.5 tm:rounded-md tm:bg-transparent tm:text-light-grey
+                tm:flex tm:min-w-0 tm:items-center tm:gap-1.5 tm:rounded-md tm:bg-transparent tm:text-fg-muted
                 tm:transition-colors
-                tm:hover:text-white
+                tm:hover:text-fg
               `,
               triggerClassName
             )}
@@ -108,15 +108,15 @@ export function ChatModelSelector(props: IChatModelSelectorProps) {
               ? (
                 <ProviderLogo
                   providerId={activeModel.providerId}
-                  className="tm:size-3.5 tm:shrink-0 tm:text-current"
+                  className="tm:size-4 tm:shrink-0 tm:text-current"
                 />
               )
               : (
-                <Sparkles className="tm:size-3.5 tm:shrink-0 tm:text-current" />
+                <Sparkles className="tm:size-4 tm:shrink-0 tm:text-current" />
               )}
             <span
               className={`
-                tm:min-w-0 tm:flex-1 tm:truncate tm:text-[0.75rem] tm:font-normal tm:text-current
+                tm:min-w-0 tm:flex-1 tm:truncate tm:text-caption tm:font-normal tm:text-current
                 tm:@max-[220px]/chat-toolbar:hidden
               `}
             >
@@ -125,7 +125,7 @@ export function ChatModelSelector(props: IChatModelSelectorProps) {
             {showModelTag && modelTag && (
               <span
                 className={`
-                  tm:shrink-0 tm:text-[0.72rem] tm:font-semibold tm:text-current
+                  tm:shrink-0 tm:text-caption tm:font-semibold tm:text-current
                   tm:@max-[220px]/chat-toolbar:hidden
                 `}
               >
@@ -134,7 +134,7 @@ export function ChatModelSelector(props: IChatModelSelectorProps) {
             )}
             <ChevronDown
               className={`
-                tm:size-3.5 tm:shrink-0 tm:text-light-grey
+                tm:size-3.5 tm:shrink-0 tm:text-fg-muted
                 tm:@max-[220px]/chat-toolbar:hidden
               `}
             />
@@ -168,10 +168,10 @@ export function ChatModelSelector(props: IChatModelSelectorProps) {
                     className="tm:items-start tm:py-2"
                   >
                     <div className="tm:min-w-0 tm:flex-1">
-                      <div className="tm:truncate tm:text-xs tm:font-semibold tm:text-white">
+                      <div className="tm:truncate tm:text-small tm:font-semibold tm:text-fg">
                         {model.name}
                       </div>
-                      <div className="tm:mt-0.5 tm:flex tm:items-center tm:gap-1.5 tm:text-[10px] tm:text-grey-fg">
+                      <div className="tm:mt-0.5 tm:flex tm:items-center tm:gap-1.5 tm:text-caption tm:text-fg-subtle">
                         {model.input?.includes('image') && (
                           <Eye size={10} className="tm:shrink-0" />
                         )}
@@ -183,7 +183,7 @@ export function ChatModelSelector(props: IChatModelSelectorProps) {
                         )}
                       </div>
                     </div>
-                    <span className="tm:shrink-0 tm:pt-0.5 tm:text-[10px] tm:text-grey-fg">
+                    <span className="tm:shrink-0 tm:pt-0.5 tm:text-caption tm:text-fg-subtle">
                       {extractModelId(model.id)}
                     </span>
                   </SearchSelectItem>

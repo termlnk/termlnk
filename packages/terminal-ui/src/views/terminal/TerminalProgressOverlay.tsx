@@ -42,7 +42,7 @@ function getProgressMeta(state: IXtermProgressState['state']): IProgressMeta {
     case XTERM_PROGRESS_STATE.PAUSED:
       return { labelKey: 'terminal-ui.progress.state.paused', barClassName: 'tm:bg-yellow', textClassName: 'tm:text-yellow' };
     default:
-      return { labelKey: 'terminal-ui.progress.state.running', barClassName: 'tm:bg-blue', textClassName: 'tm:text-light-grey' };
+      return { labelKey: 'terminal-ui.progress.state.running', barClassName: 'tm:bg-blue', textClassName: 'tm:text-fg-muted' };
   }
 }
 
@@ -77,16 +77,16 @@ export function TerminalProgressOverlay({ progress, className }: ITerminalProgre
     <div
       className={cn(
         'tm:pointer-events-none tm:absolute tm:right-4 tm:bottom-4 tm:z-40',
-        'tm:flex tm:w-72 tm:flex-col tm:gap-2 tm:rounded-lg tm:border tm:border-line tm:bg-one-bg tm:p-3',
+        'tm:flex tm:w-72 tm:flex-col tm:gap-2 tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:p-3',
         'tm:animate-in tm:shadow-lg tm:fade-in tm:slide-in-from-bottom-2',
         className
       )}
     >
       <div className="tm:flex tm:items-center tm:justify-between tm:gap-2">
-        <span className="tm:text-xs tm:font-medium tm:text-grey-fg">
+        <span className="tm:text-small tm:font-medium tm:text-fg-subtle">
           {localeService.t('terminal-ui.progress.title')}
         </span>
-        <span className={cn('tm:text-xs tm:font-medium', progressMeta.textClassName)}>
+        <span className={cn('tm:text-small tm:font-medium', progressMeta.textClassName)}>
           {localeService.t(progressMeta.labelKey)}
         </span>
       </div>
@@ -95,13 +95,13 @@ export function TerminalProgressOverlay({ progress, className }: ITerminalProgre
         {renderProgressFill(progressMeta.barClassName, percent)}
       </div>
 
-      <div className="tm:flex tm:items-center tm:justify-between tm:text-xs tm:text-grey-fg">
+      <div className="tm:flex tm:items-center tm:justify-between tm:text-small tm:text-fg-subtle">
         <span className="tm:flex tm:items-center tm:gap-1">
           {renderProgressIcon(progress.state)}
           <span>{localeService.t('terminal-ui.progress.source')}</span>
         </span>
 
-        <span className="tm:font-medium tm:text-light-grey">
+        <span className="tm:font-medium tm:text-fg-muted">
           {`${percent}%`}
         </span>
       </div>

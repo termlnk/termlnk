@@ -238,13 +238,13 @@ export function NetworkTab() {
     <FieldGroup className="tm:gap-5">
       <Card className="tm:gap-0 tm:py-0">
         <CardHeader
-          className={cn('tm:bg-black/10 tm:py-3', {
-            'tm:border-b tm:border-line tm:pb-3': proxy.enabled,
+          className={cn('tm:py-3', {
+            'tm:border-b tm:border-border tm:pb-3': proxy.enabled,
           })}
         >
           <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <FieldLabel htmlFor="settings-network-proxy-enabled" className="tm:text-sm tm:font-semibold tm:text-white">
+              <FieldLabel htmlFor="settings-network-proxy-enabled" className="tm:text-body tm:font-semibold tm:text-fg">
                 {localeService.t('settings-ui.network.proxy-enable')}
               </FieldLabel>
               <Switch
@@ -254,7 +254,7 @@ export function NetworkTab() {
               />
             </div>
 
-            <CardDescription className="tm:text-xs">
+            <CardDescription className="tm:text-small">
               {localeService.t('settings-ui.network.proxy-description')}
             </CardDescription>
           </div>
@@ -266,7 +266,7 @@ export function NetworkTab() {
               <Field orientation="horizontal">
                 <FieldLabel
                   htmlFor="proxy-type"
-                  className={cn('tm:h-8 tm:w-28 tm:flex-none tm:shrink-0 tm:text-xs/8')}
+                  className={cn('tm:h-8 tm:w-28 tm:flex-none tm:shrink-0 tm:text-small/8')}
                 >
                   {localeService.t('settings-ui.network.proxy-type')}
                 </FieldLabel>
@@ -275,7 +275,7 @@ export function NetworkTab() {
                     value={proxy.type}
                     onValueChange={(v) => updateProxy({ type: v as 'http' | 'socks5' })}
                   >
-                    <SelectTrigger id="proxy-type" className={cn('tm:h-8 tm:w-40 tm:px-2 tm:text-xs')}>
+                    <SelectTrigger id="proxy-type" className={cn('tm:h-8 tm:w-40 tm:px-2 tm:text-small')}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -293,13 +293,13 @@ export function NetworkTab() {
                 "
               >
                 <Field>
-                  <FieldLabel htmlFor="settings-proxy-host" className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                  <FieldLabel htmlFor="settings-proxy-host" className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                     {localeService.t('settings-ui.network.proxy-host')}
                   </FieldLabel>
                   <FieldContent>
                     <Input
                       id="settings-proxy-host"
-                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                       value={hostText}
                       onChange={(e) => {
                         setHostText(e.target.value);
@@ -311,13 +311,13 @@ export function NetworkTab() {
                 </Field>
 
                 <Field>
-                  <FieldLabel htmlFor="settings-proxy-port" className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                  <FieldLabel htmlFor="settings-proxy-port" className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                     {localeService.t('settings-ui.network.proxy-port')}
                   </FieldLabel>
                   <FieldContent>
                     <Input
                       id="settings-proxy-port"
-                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                       type="number"
                       value={portText}
                       onChange={(e) => {
@@ -338,13 +338,13 @@ export function NetworkTab() {
                 "
               >
                 <Field>
-                  <FieldLabel htmlFor="settings-proxy-username" className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                  <FieldLabel htmlFor="settings-proxy-username" className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                     {localeService.t('settings-ui.network.proxy-username')}
                   </FieldLabel>
                   <FieldContent>
                     <Input
                       id="settings-proxy-username"
-                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                       value={proxy.username}
                       onChange={(e) => updateProxy({ username: e.target.value })}
                       placeholder={localeService.t('settings-ui.network.proxy-username')}
@@ -353,13 +353,13 @@ export function NetworkTab() {
                 </Field>
 
                 <Field>
-                  <FieldLabel htmlFor="settings-proxy-password" className={cn('tm:text-xs tm:font-medium tm:text-white')}>
+                  <FieldLabel htmlFor="settings-proxy-password" className={cn('tm:text-small tm:font-medium tm:text-fg')}>
                     {localeService.t('settings-ui.network.proxy-password')}
                   </FieldLabel>
                   <FieldContent>
                     <Input
                       id="settings-proxy-password"
-                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                       type="password"
                       value={proxy.password}
                       onChange={(e) => updateProxy({ password: e.target.value })}
@@ -377,7 +377,7 @@ export function NetworkTab() {
               >
                 <Button
                   variant="outline"
-                  className="tm:h-8 tm:px-3 tm:text-xs"
+                  className="tm:h-8 tm:px-3 tm:text-small"
                   disabled={!canTestProxy || testState.status === 'testing'}
                   onClick={() => void handleTestProxy()}
                 >
@@ -388,11 +388,11 @@ export function NetworkTab() {
                 {proxyStatusText && testState.status !== 'testing' && (
                   <span
                     className={cn(
-                      'tm:text-xs',
+                      'tm:text-small',
                       {
                         'tm:text-green': testState.status === 'success',
                         'tm:text-red': testState.status === 'error',
-                        'tm:text-grey-fg': testState.status !== 'success' && testState.status !== 'error',
+                        'tm:text-fg-subtle': testState.status !== 'success' && testState.status !== 'error',
                       }
                     )}
                   >

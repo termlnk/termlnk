@@ -42,14 +42,14 @@ export function PortForwardingExplorer() {
   const highlightedId = dialogState.open && dialogState.mode === 'edit' ? dialogState.ruleId : null;
 
   return (
-    <div className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-light-grey">
+    <div className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-fg-muted">
       <div
         className={cn(`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-[12px] tm:font-normal
+          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
           tm:select-none
         `)}
       >
-        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-white">
+        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-fg">
           {t('port-forwarding-ui.menu.title')}
         </div>
         <Button
@@ -57,7 +57,7 @@ export function PortForwardingExplorer() {
           size="icon-xs"
           onClick={openAddMenu}
         >
-          <CirclePlus strokeWidth={1.5} size={14} />
+          <CirclePlus strokeWidth={1.5} />
         </Button>
       </div>
 
@@ -66,11 +66,11 @@ export function PortForwardingExplorer() {
           <div
             className={cn(`
               tm:flex tm:flex-1 tm:flex-col tm:items-center tm:justify-center tm:gap-2 tm:p-6 tm:text-center
-              tm:text-grey-fg
+              tm:text-fg-subtle
             `)}
           >
             <ArrowRightLeft className="tm:size-10 tm:opacity-40" />
-            <span className="tm:text-sm">{t('port-forwarding-ui.list.empty')}</span>
+            <span className="tm:text-body">{t('port-forwarding-ui.list.empty')}</span>
           </div>
         )
         : (

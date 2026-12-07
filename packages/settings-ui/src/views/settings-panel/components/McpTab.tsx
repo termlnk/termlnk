@@ -104,13 +104,13 @@ export function MCPTab() {
     <FieldGroup className="tm:gap-6">
       <Card className="tm:gap-0 tm:py-0">
         <CardHeader
-          className={cn('tm:bg-black/10 tm:py-3', {
-            'tm:border-b tm:border-line tm:pb-3': config.enabled,
+          className={cn('tm:py-3', {
+            'tm:border-b tm:border-border tm:pb-3': config.enabled,
           })}
         >
           <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <CardTitle className="tm:text-sm tm:font-semibold tm:text-white">
+              <CardTitle className="tm:text-body tm:font-semibold tm:text-fg">
                 {localeService.t('settings-ui.mcp.server-title')}
               </CardTitle>
               <Switch
@@ -119,7 +119,7 @@ export function MCPTab() {
               />
             </div>
 
-            <CardDescription className="tm:text-xs">
+            <CardDescription className="tm:text-small">
               {localeService.t('settings-ui.mcp.server-description')}
             </CardDescription>
           </div>
@@ -131,7 +131,7 @@ export function MCPTab() {
               <Field orientation="horizontal" className="tm:group/mcp-transport">
                 <FieldLabel
                   htmlFor="settings-mcp-transport"
-                  className={cn('tm:h-8 tm:w-28 tm:flex-none tm:shrink-0 tm:text-xs/8')}
+                  className={cn('tm:h-8 tm:w-28 tm:flex-none tm:shrink-0 tm:text-small/8')}
                 >
                   {localeService.t('settings-ui.mcp.transport')}
                 </FieldLabel>
@@ -143,7 +143,7 @@ export function MCPTab() {
                     <SelectTrigger
                       id="settings-mcp-transport"
                       className={cn(`
-                        tm:h-8 tm:w-40 tm:px-2 tm:text-xs
+                        tm:h-8 tm:w-40 tm:px-2 tm:text-small
                         tm:group-hover/mcp-transport:border-blue
                       `)}
                     >
@@ -165,13 +165,13 @@ export function MCPTab() {
                   "
                 >
                   <Field>
-                    <FieldLabel htmlFor="settings-mcp-host" className={cn('tm:text-xs tm:font-medium')}>
+                    <FieldLabel htmlFor="settings-mcp-host" className={cn('tm:text-small tm:font-medium')}>
                       {localeService.t('settings-ui.mcp.host')}
                     </FieldLabel>
                     <FieldContent>
                       <Input
                         id="settings-mcp-host"
-                        className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                        className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                         value={hostText}
                         onChange={(e) => {
                           setHostText(e.target.value);
@@ -183,13 +183,13 @@ export function MCPTab() {
                   </Field>
 
                   <Field>
-                    <FieldLabel htmlFor="settings-mcp-port" className={cn('tm:text-xs tm:font-medium')}>
+                    <FieldLabel htmlFor="settings-mcp-port" className={cn('tm:text-small tm:font-medium')}>
                       {localeService.t('settings-ui.mcp.port')}
                     </FieldLabel>
                     <FieldContent>
                       <Input
                         id="settings-mcp-port"
-                        className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-xs')}
+                        className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                         inputMode="numeric"
                         value={portText}
                         onChange={(e) => {

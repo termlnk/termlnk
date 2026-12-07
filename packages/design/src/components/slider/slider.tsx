@@ -81,7 +81,7 @@ function Slider({
           data-slot="slider-thumb"
           key={index}
           className={`
-            tm:block tm:size-4 tm:shrink-0 tm:rounded-full tm:border tm:border-blue tm:bg-white tm:shadow-xs
+            tm:block tm:size-4 tm:shrink-0 tm:rounded-full tm:border tm:border-blue tm:bg-[#fff] tm:shadow-sm
             tm:ring-blue/50 tm:transition-[color,box-shadow]
             tm:hover:ring-4
             tm:focus-visible:ring-4 tm:focus-visible:outline-none

@@ -43,7 +43,7 @@ export function TrafficStats({ bytesIn, bytesOut, bytesInRate, bytesOutRate, act
   return (
     <span
       className={`
-        tm:inline-flex tm:min-w-0 tm:items-center tm:gap-1.5 tm:truncate tm:text-[11px]/4 tm:text-grey-fg2
+        tm:inline-flex tm:min-w-0 tm:items-center tm:gap-1.5 tm:truncate tm:text-caption/4 tm:text-fg-muted
         tm:tabular-nums
       `}
     >

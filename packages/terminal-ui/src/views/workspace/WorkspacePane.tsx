@@ -278,7 +278,7 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
           {
             'tm:border-nord-blue/80': isFloatingMagnify,
             'tm:border-nord-blue/70': isActive && !isFloatingMagnify,
-            'tm:border-line/35': !isActive && !isFloatingMagnify,
+            'tm:border-border/35': !isActive && !isFloatingMagnify,
             'tm:border-blue/65': canReceiveDrop && isDropPreviewTarget,
           }
         )}
@@ -293,7 +293,7 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
           `,
           {
             'tm:border-blue/40 tm:bg-one-bg/80': isActive || isFloatingMagnify,
-            'tm:border-line/50 tm:bg-one-bg/40': !isActive && !isFloatingMagnify,
+            'tm:border-border/50 tm:bg-one-bg/40': !isActive && !isFloatingMagnify,
           }
         )}
         onPointerDown={handleHeaderPointerDown}
@@ -309,7 +309,7 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
             </div>
           )}
 
-        <span className="tm:flex-1 tm:truncate tm:text-[12px] tm:leading-none tm:font-medium tm:text-white">
+        <span className="tm:flex-1 tm:truncate tm:text-small tm:leading-none tm:font-medium tm:text-fg">
           {label}
         </span>
 
@@ -518,8 +518,8 @@ function DropZoneBadge({ side }: { side: DropSide }) {
   return (
     <span
       className={`
-        tm:absolute tm:top-1/2 tm:left-1/2 tm:-translate-1/2 tm:text-[10px] tm:font-semibold tm:tracking-[0.08em]
-        tm:text-white/95 tm:uppercase tm:drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]
+        tm:absolute tm:top-1/2 tm:left-1/2 tm:-translate-1/2 tm:text-caption tm:font-semibold tm:tracking-[0.08em]
+        tm:text-fg tm:uppercase tm:drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]
       `}
     >
       {DROP_ZONE_LABEL[side]}
@@ -529,9 +529,9 @@ function DropZoneBadge({ side }: { side: DropSide }) {
 
 function PaneStatusIcon({ status }: { status: TerminalSessionStatus }) {
   if (['connecting', 'authenticating', 'opening_shell'].includes(status)) {
-    return <Loader2 size={13} strokeWidth={1.5} className="tm:animate-spin tm:text-white" />;
+    return <Loader2 size={13} strokeWidth={1.5} className="tm:animate-spin tm:text-fg" />;
   }
-  return <Terminal size={13} strokeWidth={1.5} className="tm:text-white" />;
+  return <Terminal size={13} strokeWidth={1.5} className="tm:text-fg" />;
 }
 
 function ConnectionDot({ type, status }: { type: string; status: TerminalSessionStatus }) {

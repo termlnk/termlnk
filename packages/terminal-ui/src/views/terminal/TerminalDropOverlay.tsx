@@ -34,11 +34,11 @@ export function TerminalDropOverlay(props: ITerminalDropOverlayProps) {
       className={cn(
         'tm:pointer-events-none tm:absolute tm:inset-0 tm:z-20',
         'tm:flex tm:flex-col tm:items-center tm:justify-center tm:gap-2',
-        'tm:border-2 tm:border-dashed tm:border-blue tm:bg-black/60'
+        'tm:border-2 tm:border-dashed tm:border-blue tm:bg-scrim'
       )}
     >
       <FileDown className="tm:size-8 tm:text-blue" />
-      <span className="tm:text-sm tm:text-light-grey">
+      <span className="tm:text-body tm:text-fg-muted">
         {localeService.t('terminal-ui.drop.hint')}
       </span>
     </div>

@@ -524,8 +524,8 @@ export function TerminalTab(): ReactElement {
   return (
     <FieldGroup className="tm:gap-5">
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
-          <h3 className="tm:text-sm tm:font-semibold tm:text-white">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
             {localeService.t('settings-ui.terminal.local-terminal-title')}
           </h3>
         </CardHeader>
@@ -534,12 +534,12 @@ export function TerminalTab(): ReactElement {
             <Field orientation="horizontal" className="tm:items-start">
               <FieldLabel
                 htmlFor="terminal-default-shell"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-white')}
+                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
               >
-                <span className="tm:text-sm tm:font-normal">
+                <span className="tm:text-body tm:font-normal">
                   {localeService.t('settings-ui.terminal.default-shell')}
                 </span>
-                <span className="tm:text-xs tm:font-normal tm:text-grey-fg">
+                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.default-shell-description')}
                 </span>
               </FieldLabel>
@@ -566,8 +566,8 @@ export function TerminalTab(): ReactElement {
       </Card>
 
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
-          <h3 className="tm:text-sm tm:font-semibold tm:text-white">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
             {localeService.t('settings-ui.terminal.settings-title')}
           </h3>
         </CardHeader>
@@ -576,12 +576,12 @@ export function TerminalTab(): ReactElement {
             <Field orientation="horizontal" className="tm:items-start">
               <FieldLabel
                 htmlFor="terminal-font-family"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-white')}
+                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
               >
-                <span className="tm:text-sm tm:font-normal">
+                <span className="tm:text-body tm:font-normal">
                   {localeService.t('settings-ui.terminal.font-family')}
                 </span>
-                <span className="tm:text-xs tm:font-normal tm:text-grey-fg">
+                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.font-family-description')}
                 </span>
               </FieldLabel>
@@ -629,19 +629,19 @@ export function TerminalTab(): ReactElement {
             <Field orientation="horizontal" className="tm:items-start">
               <FieldLabel
                 htmlFor="terminal-font-size"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-white')}
+                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
               >
-                <span className="tm:text-sm tm:font-normal">
+                <span className="tm:text-body tm:font-normal">
                   {localeService.t('settings-ui.terminal.font-size')}
                 </span>
-                <span className="tm:text-xs tm:font-normal tm:text-grey-fg">
+                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.font-size-description')}
                 </span>
               </FieldLabel>
               <FieldContent className="tm:flex-none tm:items-end">
                 <Input
                   id="terminal-font-size"
-                  className={cn('tm:h-10 tm:w-23.5 tm:px-3 tm:text-sm')}
+                  className={cn('tm:h-10 tm:w-23.5 tm:px-3 tm:text-body')}
                   type="number"
                   min={TERMINAL_FONT_SIZE_MIN}
                   max={TERMINAL_FONT_SIZE_MAX}
@@ -659,19 +659,19 @@ export function TerminalTab(): ReactElement {
             <Field orientation="horizontal" className="tm:items-start">
               <FieldLabel
                 htmlFor="terminal-letter-spacing"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-white')}
+                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
               >
-                <span className="tm:text-sm tm:font-normal">
+                <span className="tm:text-body tm:font-normal">
                   {localeService.t('settings-ui.terminal.letter-spacing')}
                 </span>
-                <span className="tm:text-xs tm:font-normal tm:text-grey-fg">
+                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.letter-spacing-description')}
                 </span>
               </FieldLabel>
               <FieldContent className="tm:flex-none tm:items-end">
                 <Input
                   id="terminal-letter-spacing"
-                  className={cn('tm:h-10 tm:w-23.5 tm:px-3 tm:text-sm')}
+                  className={cn('tm:h-10 tm:w-23.5 tm:px-3 tm:text-body')}
                   type="number"
                   min={TERMINAL_LETTER_SPACING_MIN}
                   max={TERMINAL_LETTER_SPACING_MAX}
@@ -689,12 +689,12 @@ export function TerminalTab(): ReactElement {
             <Field orientation="horizontal" className="tm:items-start">
               <FieldLabel
                 htmlFor="terminal-cursor-style"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-white')}
+                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
               >
-                <span className="tm:text-sm tm:font-normal">
+                <span className="tm:text-body tm:font-normal">
                   {localeService.t('settings-ui.terminal.cursor-style')}
                 </span>
-                <span className="tm:text-xs tm:font-normal tm:text-grey-fg">
+                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.cursor-style-description')}
                 </span>
               </FieldLabel>
@@ -723,10 +723,10 @@ export function TerminalTab(): ReactElement {
 
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
               <div className="tm:min-w-0">
-                <p className="tm:text-sm tm:font-normal tm:text-white">
+                <p className="tm:text-body tm:font-normal tm:text-fg">
                   {localeService.t('settings-ui.terminal.cursor-blink')}
                 </p>
-                <p className="tm:mt-1 tm:text-xs tm:text-grey-fg">
+                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.cursor-blink-description')}
                 </p>
               </div>
@@ -739,12 +739,12 @@ export function TerminalTab(): ReactElement {
             <Field orientation="horizontal" className="tm:items-start">
               <FieldLabel
                 htmlFor="terminal-renderer-engine"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-white')}
+                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
               >
-                <span className="tm:text-sm tm:font-normal">
+                <span className="tm:text-body tm:font-normal">
                   {localeService.t('settings-ui.terminal.renderer-engine')}
                 </span>
-                <span className="tm:text-xs tm:font-normal tm:text-grey-fg">
+                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.renderer-engine-description')}
                 </span>
               </FieldLabel>
@@ -770,10 +770,10 @@ export function TerminalTab(): ReactElement {
 
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
               <div className="tm:min-w-0">
-                <p className="tm:text-sm tm:font-normal tm:text-white">
+                <p className="tm:text-body tm:font-normal tm:text-fg">
                   {localeService.t('settings-ui.terminal.ctrl-or-meta-open-link')}
                 </p>
-                <p className="tm:mt-1 tm:text-xs tm:text-grey-fg">
+                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.ctrl-or-meta-open-link-description')}
                 </p>
               </div>
@@ -787,8 +787,8 @@ export function TerminalTab(): ReactElement {
       </Card>
 
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
-          <h3 className="tm:text-sm tm:font-semibold tm:text-white">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
             {localeService.t('settings-ui.terminal.shell-integration-title')}
           </h3>
         </CardHeader>
@@ -796,10 +796,10 @@ export function TerminalTab(): ReactElement {
           <FieldGroup className="tm:my-4 tm:gap-4">
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
               <div className="tm:min-w-0">
-                <p className="tm:text-sm tm:font-normal tm:text-white">
+                <p className="tm:text-body tm:font-normal tm:text-fg">
                   {localeService.t('settings-ui.terminal.shell-integration-auto-inject')}
                 </p>
-                <p className="tm:mt-1 tm:text-xs tm:text-grey-fg">
+                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.shell-integration-auto-inject-description')}
                 </p>
               </div>
@@ -811,10 +811,10 @@ export function TerminalTab(): ReactElement {
 
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
               <div className="tm:min-w-0">
-                <p className="tm:text-sm tm:font-normal tm:text-white">
+                <p className="tm:text-body tm:font-normal tm:text-fg">
                   {localeService.t('settings-ui.terminal.shell-integration-heuristic')}
                 </p>
-                <p className="tm:mt-1 tm:text-xs tm:text-grey-fg">
+                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.shell-integration-heuristic-description')}
                 </p>
               </div>
@@ -828,8 +828,8 @@ export function TerminalTab(): ReactElement {
       </Card>
 
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
-          <h3 className="tm:text-sm tm:font-semibold tm:text-white">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
             {localeService.t('settings-ui.terminal.identity-title')}
           </h3>
         </CardHeader>
@@ -838,12 +838,12 @@ export function TerminalTab(): ReactElement {
             <Field orientation="horizontal" className="tm:items-start">
               <FieldLabel
                 htmlFor="terminal-identity"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-white')}
+                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
               >
-                <span className="tm:text-sm tm:font-normal">
+                <span className="tm:text-body tm:font-normal">
                   {localeService.t('settings-ui.terminal.identity')}
                 </span>
-                <span className="tm:text-xs tm:font-normal tm:text-grey-fg">
+                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.identity-description')}
                 </span>
               </FieldLabel>
@@ -870,8 +870,8 @@ export function TerminalTab(): ReactElement {
       </Card>
 
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
-          <h3 className="tm:text-sm tm:font-semibold tm:text-white">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
             {localeService.t('settings-ui.terminal.inline-suggest-title')}
           </h3>
         </CardHeader>
@@ -879,10 +879,10 @@ export function TerminalTab(): ReactElement {
           <FieldGroup className="tm:my-4 tm:gap-4">
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
               <div className="tm:min-w-0">
-                <p className="tm:text-sm tm:font-normal tm:text-white">
+                <p className="tm:text-body tm:font-normal tm:text-fg">
                   {localeService.t('settings-ui.terminal.inline-suggest-enabled')}
                 </p>
-                <p className="tm:mt-1 tm:text-xs tm:text-grey-fg">
+                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.inline-suggest-enabled-description')}
                 </p>
               </div>
@@ -894,10 +894,10 @@ export function TerminalTab(): ReactElement {
 
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
               <div className="tm:min-w-0">
-                <p className="tm:text-sm tm:font-normal tm:text-white">
+                <p className="tm:text-body tm:font-normal tm:text-fg">
                   {localeService.t('settings-ui.terminal.inline-suggest-nl')}
                 </p>
-                <p className="tm:mt-1 tm:text-xs tm:text-grey-fg">
+                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.inline-suggest-nl-description')}
                 </p>
               </div>
@@ -910,10 +910,10 @@ export function TerminalTab(): ReactElement {
 
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
               <div className="tm:min-w-0">
-                <p className="tm:text-sm tm:font-normal tm:text-white">
+                <p className="tm:text-body tm:font-normal tm:text-fg">
                   {localeService.t('settings-ui.terminal.inline-suggest-error')}
                 </p>
-                <p className="tm:mt-1 tm:text-xs tm:text-grey-fg">
+                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.inline-suggest-error-description')}
                 </p>
               </div>
@@ -927,12 +927,12 @@ export function TerminalTab(): ReactElement {
             {suggestConfig.enabled && (suggestConfig.naturalLanguageEnabled || suggestConfig.errorAutoSuggest) && (
               <Field orientation="horizontal" className="tm:items-start">
                 <FieldLabel
-                  className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-white')}
+                  className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
                 >
-                  <span className="tm:text-sm tm:font-normal">
+                  <span className="tm:text-body tm:font-normal">
                     {localeService.t('settings-ui.terminal.inline-suggest-model')}
                   </span>
-                  <span className="tm:text-xs tm:font-normal tm:text-grey-fg">
+                  <span className="tm:text-small tm:font-normal tm:text-fg-muted">
                     {localeService.t('settings-ui.terminal.inline-suggest-model-description')}
                   </span>
                 </FieldLabel>
@@ -951,8 +951,8 @@ export function TerminalTab(): ReactElement {
       </Card>
 
       <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-line tm:bg-black/10 tm:py-3">
-          <h3 className="tm:text-sm tm:font-semibold tm:text-white">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
             {localeService.t('settings-ui.terminal.history-title')}
           </h3>
         </CardHeader>
@@ -960,10 +960,10 @@ export function TerminalTab(): ReactElement {
           <FieldGroup className="tm:my-4 tm:gap-4">
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
               <div className="tm:min-w-0">
-                <p className="tm:text-sm tm:font-normal tm:text-white">
+                <p className="tm:text-body tm:font-normal tm:text-fg">
                   {localeService.t('settings-ui.terminal.persistence')}
                 </p>
-                <p className="tm:mt-1 tm:text-xs tm:text-grey-fg">
+                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
                   {localeService.t('settings-ui.terminal.persistence-description')}
                 </p>
               </div>
@@ -975,13 +975,13 @@ export function TerminalTab(): ReactElement {
 
             {terminalSettings.persistentSession && (
               <Field>
-                <FieldLabel className="tm:text-sm tm:font-normal tm:text-white">
+                <FieldLabel className="tm:text-body tm:font-normal tm:text-fg">
                   {localeService.t('settings-ui.terminal.persistence-scrollback')}
                 </FieldLabel>
                 <FieldContent>
                   <div className="tm:flex tm:items-center tm:gap-2">
                     <Input
-                      className={cn('tm:h-10 tm:w-36 tm:px-3 tm:text-sm')}
+                      className={cn('tm:h-10 tm:w-36 tm:px-3 tm:text-body')}
                       type="number"
                       min={PERSISTENCE_SCROLLBACK_MIN}
                       max={PERSISTENCE_SCROLLBACK_MAX}
@@ -994,7 +994,7 @@ export function TerminalTab(): ReactElement {
                       }}
                     />
                   </div>
-                  <FieldDescription className="tm:text-xs">
+                  <FieldDescription className="tm:text-small">
                     {localeService.t('settings-ui.terminal.persistence-scrollback-description')}
                   </FieldDescription>
                 </FieldContent>

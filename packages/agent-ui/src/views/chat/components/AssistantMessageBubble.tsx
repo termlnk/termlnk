@@ -194,8 +194,8 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({ mes
         {!isStreaming && hasAuthoredOutput(message.parts, copyText) && (
           <>
             {metaText && (
-              <div className="tm:mt-1.5 tm:flex tm:items-center tm:gap-1 tm:text-[0.66rem] tm:text-grey">
-                <span className="tm:text-grey-fg">✻</span>
+              <div className="tm:mt-1.5 tm:flex tm:items-center tm:gap-1 tm:text-caption tm:text-fg-subtle">
+                <span className="tm:text-fg-subtle">✻</span>
                 <span>{metaText}</span>
               </div>
             )}

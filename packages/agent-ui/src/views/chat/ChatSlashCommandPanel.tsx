@@ -199,11 +199,11 @@ export const ChatSlashCommandPanel = forwardRef<IChatSlashCommandPanelHandle, IC
         ref={panelRef}
         className={cn(`
           tm:absolute tm:bottom-full tm:left-0 tm:z-20 tm:mb-2 tm:flex tm:max-h-66.25 tm:min-h-22 tm:w-[320px]
-          tm:flex-col tm:overflow-hidden tm:rounded-md tm:border tm:border-line tm:bg-black tm:pb-2 tm:shadow-lg
+          tm:flex-col tm:overflow-hidden tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:pb-2 tm:shadow-md
         `)}
       >
         <div
-          className="tm:w-full tm:shrink-0 tm:p-2 tm:text-[10px] tm:font-medium tm:text-light-grey tm:select-none"
+          className="tm:w-full tm:shrink-0 tm:p-2 tm:text-caption tm:font-medium tm:text-fg-muted tm:select-none"
         >
           {localeService.t('agent-ui.chat.slash-panel-title')}
         </div>
@@ -212,7 +212,7 @@ export const ChatSlashCommandPanel = forwardRef<IChatSlashCommandPanelHandle, IC
           {filteredItems.length === 0
             ? (
               <div
-                className="tm:flex tm:size-full tm:items-center tm:justify-center tm:text-[10px] tm:text-white"
+                className="tm:flex tm:size-full tm:items-center tm:justify-center tm:text-caption tm:text-fg"
               >
                 {localeService.t('agent-ui.chat.slash-panel-empty')}
               </div>
@@ -226,7 +226,7 @@ export const ChatSlashCommandPanel = forwardRef<IChatSlashCommandPanelHandle, IC
                   className={cn(
                     'tm:flex tm:h-10 tm:w-full tm:gap-2 tm:text-left',
                     {
-                      'tm:bg-one-bg': index === highlightIndex,
+                      'tm:bg-one-bg2': index === highlightIndex,
                     }
                   )}
                   onMouseEnter={() => setHighlightIndex(index)}
@@ -249,10 +249,10 @@ export const ChatSlashCommandPanel = forwardRef<IChatSlashCommandPanelHandle, IC
                       : <Wand2 size={12} />}
                   </div>
                   <div className="tm:min-w-0 tm:flex-1">
-                    <div className={cn('tm:text-[11px]/5 tm:text-blue')}>
+                    <div className={cn('tm:text-caption/5 tm:text-blue')}>
                       {item.name}
                     </div>
-                    <div className="tm:truncate tm:text-[10px] tm:text-light-grey">
+                    <div className="tm:truncate tm:text-caption tm:text-fg-muted">
                       {item.description}
                     </div>
                   </div>

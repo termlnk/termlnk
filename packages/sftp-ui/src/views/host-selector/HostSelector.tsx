@@ -79,24 +79,24 @@ export function HostSelector({ selectedHostId, selectedHostName, onSelect }: IHo
           variant="outline"
           size="sm"
           className="
-            tm:gap-1.5 tm:px-3 tm:text-white
-            tm:hover:text-white
-            tm:aria-expanded:text-white
+            tm:gap-1.5 tm:px-3 tm:text-fg
+            tm:hover:text-fg
+            tm:aria-expanded:text-fg
           "
         >
-          <Server size={14} strokeWidth={1.6} className="tm:text-white" />
-          <span className="tm:truncate tm:text-white">
+          <Server size={14} strokeWidth={1.6} className="tm:text-fg" />
+          <span className="tm:truncate tm:text-fg">
             {selectedHostId ? selectedHostName : 'Select Host'}
           </span>
           <ChevronDown
             size={14}
-            className={cn('tm:text-light-grey tm:transition-transform', open && 'tm:rotate-180')}
+            className={cn('tm:text-fg-muted tm:transition-transform', open && 'tm:rotate-180')}
           />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="tm:w-64 tm:p-1">
         {hosts.length === 0 && (
-          <div className="tm:px-3 tm:py-4 tm:text-center tm:text-[12px] tm:text-grey-fg">
+          <div className="tm:px-3 tm:py-4 tm:text-center tm:text-small tm:text-fg-subtle">
             No hosts available
           </div>
         )}
@@ -106,11 +106,11 @@ export function HostSelector({ selectedHostId, selectedHostName, onSelect }: IHo
               key={host.id}
               className={cn(
                 `
-                  tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:px-2.5 tm:py-2 tm:text-[13px]
+                  tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:px-2.5 tm:py-2 tm:text-body
                   tm:hover:bg-one-bg2
                 `,
                 {
-                  'tm:bg-one-bg2 tm:text-blue': selectedHostId === host.id,
+                  'tm:bg-blue/15 tm:text-fg': selectedHostId === host.id,
                 }
               )}
               onClick={() => {
@@ -118,10 +118,10 @@ export function HostSelector({ selectedHostId, selectedHostName, onSelect }: IHo
                 setOpen(false);
               }}
             >
-              <Server size={14} strokeWidth={1.4} className="tm:shrink-0 tm:text-white" />
+              <Server size={14} strokeWidth={1.4} className="tm:shrink-0 tm:text-fg" />
               <div className="tm:flex tm:min-w-0 tm:flex-col">
-                <span className="tm:truncate tm:text-white">{host.name}</span>
-                <span className="tm:truncate tm:text-[11px] tm:text-light-grey">
+                <span className="tm:truncate tm:text-fg">{host.name}</span>
+                <span className="tm:truncate tm:text-caption tm:text-fg-muted">
                   {host.address}
                   {host.port !== 22 ? `:${host.port}` : ''}
                 </span>

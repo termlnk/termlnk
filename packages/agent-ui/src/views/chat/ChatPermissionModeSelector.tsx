@@ -56,18 +56,18 @@ export function ChatPermissionModeSelector() {
         <Button
           variant="ghost"
           size="icon-xs"
-          className="tm:relative tm:flex tm:size-7 tm:text-light-grey tm:transition-colors"
+          className="tm:relative tm:flex tm:size-7 tm:text-fg-muted tm:transition-colors"
           title={localeService.t('agent-ui.permission.mode')}
           aria-label={localeService.t('agent-ui.permission.mode')}
         >
-          <ActiveIcon size={12} />
+          <ActiveIcon />
         </Button>
       </HoverPanelTrigger>
 
       <HoverPanelContent
         side="top"
         align="start"
-        className="tm:w-62 tm:min-w-62 tm:border-line tm:bg-black tm:p-0 tm:shadow-none tm:[box-shadow:none]"
+        className="tm:w-62 tm:min-w-62 tm:border-border tm:p-0 tm:shadow-md"
       >
         <HoverPanelHeader
           className="
@@ -76,21 +76,21 @@ export function ChatPermissionModeSelector() {
           "
         >
           <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-1">
-            <div className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-light-grey">
+            <div className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-fg-muted">
               <ShieldCheck className="tm:size-3" />
             </div>
             <div className="tm:min-w-0">
-              <div className="tm:text-[12px] tm:font-semibold tm:text-white">
+              <div className="tm:text-small tm:font-semibold tm:text-fg">
                 {localeService.t('agent-ui.permission.mode')}
               </div>
             </div>
           </div>
-          <div className="tm:col-span-2 tm:text-[9px]/3.5 tm:text-light-grey">
+          <div className="tm:col-span-2 tm:text-caption/3.5 tm:text-fg-muted">
             {localeService.t('agent-ui.permission.mode-hint')}
           </div>
         </HoverPanelHeader>
 
-        <HoverPanelBody className="tm:max-h-88 tm:bg-black">
+        <HoverPanelBody className="tm:max-h-88">
           <div className="tm:flex tm:flex-col tm:py-1" role="radiogroup">
             {PERMISSION_MODE_OPTIONS.map((option) => {
               const Icon = option.icon;
@@ -105,24 +105,24 @@ export function ChatPermissionModeSelector() {
                   className={cn(
                     `
                       tm:flex tm:w-full tm:items-center tm:gap-2.5 tm:px-3 tm:py-2 tm:text-left tm:transition-colors
-                      tm:hover:bg-one-bg
+                      tm:hover:bg-one-bg2
                     `,
-                    { 'tm:bg-one-bg': isSelected }
+                    { 'tm:bg-blue/15': isSelected }
                   )}
                 >
                   <div
                     className={cn(
                       'tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center',
-                      { 'tm:text-blue': isSelected, 'tm:text-light-grey': !isSelected }
+                      { 'tm:text-blue': isSelected, 'tm:text-fg-muted': !isSelected }
                     )}
                   >
                     <Icon className="tm:size-3.5" />
                   </div>
                   <div className="tm:min-w-0 tm:flex-1">
-                    <div className="tm:text-[12px] tm:font-semibold tm:text-white">
+                    <div className="tm:text-small tm:font-semibold tm:text-fg">
                       {localeService.t(option.labelKey)}
                     </div>
-                    <div className="tm:text-[9px]/3.5 tm:text-grey-fg">
+                    <div className="tm:text-caption/3.5 tm:text-fg-subtle">
                       {localeService.t(option.descriptionKey)}
                     </div>
                   </div>

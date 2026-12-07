@@ -19,7 +19,7 @@ import { AuthEventController } from '../../controllers/auth-event.controller';
 import { useAuthEvent } from '../hooks/use-auth-event';
 
 const outlineBtnClass = `
-  tm:border-one-bg tm:text-light-grey tm:shadow-none
+  tm:border-border tm:text-fg-muted tm:shadow-none
   tm:hover:border-blue tm:hover:text-blue
 `;
 
@@ -55,38 +55,38 @@ export function HostKeyPromptDialog() {
         })}
       >
         <div
-          className={cn('tm:text-[14px] tm:font-semibold', {
+          className={cn('tm:text-body tm:font-semibold', {
             'tm:text-red': changed,
             'tm:text-yellow': !changed,
           })}
         >
           {title}
         </div>
-        <div className={cn('tm:mt-1 tm:text-[12px] tm:text-light-grey')}>
+        <div className={cn('tm:mt-1 tm:text-small tm:text-fg-muted')}>
           {subtitle}
         </div>
-        <div className={cn('tm:mt-3 tm:space-y-1 tm:text-[12px] tm:text-light-grey')}>
+        <div className={cn('tm:mt-3 tm:space-y-1 tm:text-small tm:text-fg-muted')}>
           <div>
             {localeService.t('port-forwarding-ui.auth.hostKey.algorithm')}
             {': '}
-            <span className={cn('tm:font-mono tm:text-white')}>{algorithm}</span>
+            <span className={cn('tm:font-mono tm:text-fg')}>{algorithm}</span>
           </div>
           <div>
             {localeService.t('port-forwarding-ui.auth.hostKey.fingerprint')}
             {': '}
-            <span className={cn('tm:font-mono tm:break-all tm:text-white')}>{fingerprint}</span>
+            <span className={cn('tm:font-mono tm:break-all tm:text-fg')}>{fingerprint}</span>
           </div>
           {changed && knownFingerprint && (
             <div>
               {localeService.t('port-forwarding-ui.auth.hostKey.previousFingerprint')}
               {': '}
-              <span className={cn('tm:font-mono tm:break-all tm:text-grey-fg')}>{knownFingerprint}</span>
+              <span className={cn('tm:font-mono tm:break-all tm:text-fg-subtle')}>{knownFingerprint}</span>
             </div>
           )}
         </div>
       </div>
       {connectionFailed && (
-        <div className={cn('tm:rounded-xl tm:border tm:border-red/40 tm:bg-red/10 tm:p-3 tm:text-[12px] tm:text-red')}>
+        <div className={cn('tm:rounded-xl tm:border tm:border-red/40 tm:bg-red/10 tm:p-3 tm:text-small tm:text-red')}>
           {error || localeService.t('port-forwarding-ui.auth.connectionFailed')}
         </div>
       )}

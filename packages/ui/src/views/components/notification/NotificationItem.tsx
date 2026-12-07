@@ -59,14 +59,10 @@ export function NotificationItem(props: INotificationItemProps) {
       onClick={handleClick}
       className={cn(
         `
-          tm:group
-          tm:flex tm:animate-in tm:gap-2 tm:rounded-md tm:border tm:border-line tm:p-2 tm:transition-all tm:duration-150
-          tm:fade-in-0 tm:slide-in-from-top-1
-        `,
-        {
-          'tm:hover:border-line tm:hover:bg-one-bg': isRead,
-          'tm:hover:bg-one-bg': !isRead,
-        }
+          tm:group tm:flex tm:animate-in tm:gap-2 tm:rounded-md tm:border tm:border-border tm:p-2 tm:transition-all
+          tm:duration-150 tm:fade-in-0 tm:slide-in-from-top-1
+          tm:hover:bg-one-bg2
+        `
       )}
     >
       <div className="tm:flex tm:shrink-0 tm:pt-0.5">
@@ -78,10 +74,10 @@ export function NotificationItem(props: INotificationItemProps) {
           <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-1">
             <span
               className={cn(
-                'tm:truncate tm:text-[11px] tm:font-medium',
+                'tm:truncate tm:text-caption tm:font-medium',
                 {
-                  'tm:text-light-grey': isRead,
-                  'tm:text-white': !isRead,
+                  'tm:text-fg-muted': isRead,
+                  'tm:text-fg': !isRead,
                 }
               )}
             >
@@ -92,21 +88,21 @@ export function NotificationItem(props: INotificationItemProps) {
         </div>
 
         {notification.body && (
-          <p className="tm:line-clamp-1 tm:text-[11px]/4 tm:text-light-grey">
+          <p className="tm:line-clamp-1 tm:text-caption/4 tm:text-fg-muted">
             {notification.body}
           </p>
         )}
 
         <div className="tm:flex tm:gap-2">
-          <div className="tm:shrink-0 tm:text-[10px] tm:text-light-grey">
+          <div className="tm:shrink-0 tm:text-caption tm:text-fg-muted">
             {formatRelativeTime(notification.timestamp, t, dateLocale)}
           </div>
           {notification.source && (
             <Badge
               variant="outline"
               className={cn(`
-                tm:border tm:border-line/80 tm:bg-one-bg/60 tm:px-1.5 tm:py-0.5 tm:text-[10px] tm:leading-none
-                tm:text-light-grey
+                tm:border tm:border-border tm:bg-black tm:px-1.5 tm:py-0.5 tm:text-caption tm:leading-none
+                tm:text-fg-muted
               `)}
             >
               {getSourceLabel(notification.source, t)}
@@ -125,7 +121,7 @@ export function NotificationItem(props: INotificationItemProps) {
           <Button
             variant="ghost"
             size="icon-xs"
-            className="tm:hover:bg-one-bg2"
+            className="tm:hover:bg-one-bg3"
             onClick={handleRead}
             title={t('ui.notification-panel.actions.mark-read-title')}
           >

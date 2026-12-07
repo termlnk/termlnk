@@ -43,7 +43,7 @@ export function NewFolderDialog({ onSubmit, onCancel }: INewFolderDialogProps) {
         <DialogContent
           closable={false}
           className={`
-            tm:w-[min(28rem,calc(100%-2rem))] tm:max-w-md tm:gap-3 tm:rounded-xl tm:border-line tm:bg-one-bg tm:p-5
+            tm:w-[min(28rem,calc(100%-2rem))] tm:max-w-md tm:gap-3 tm:rounded-xl tm:border-border tm:bg-one-bg tm:p-5
             tm:shadow-[0_18px_52px_rgb(0_0_0/0.45)]
           `}
           onEscapeKeyDown={(e) => {
@@ -56,8 +56,8 @@ export function NewFolderDialog({ onSubmit, onCancel }: INewFolderDialogProps) {
           }}
         >
           <DialogHeader className="tm:gap-1">
-            <DialogTitle className="tm:text-[15px] tm:font-semibold tm:text-white">New Folder</DialogTitle>
-            <DialogDescription className="tm:text-[12px] tm:text-grey-fg">
+            <DialogTitle className="tm:text-title tm:font-semibold tm:text-fg">New Folder</DialogTitle>
+            <DialogDescription className="tm:text-small tm:text-fg-subtle">
               Create a folder in the current directory.
             </DialogDescription>
           </DialogHeader>

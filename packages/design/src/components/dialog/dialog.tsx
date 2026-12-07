@@ -450,7 +450,7 @@ export function Dialog(props: IDialogProps) {
           <DialogPortal>
             <div
               data-slot="dialog-backdrop"
-              className="tm:fixed tm:inset-0 tm:z-50 tm:bg-darker-black/50"
+              className="tm:fixed tm:inset-0 tm:z-50 tm:bg-scrim"
               onClick={maskClosable ? handleClickClose : undefined}
             />
           </DialogPortal>
@@ -472,7 +472,7 @@ export function Dialog(props: IDialogProps) {
         <DialogPortal>
           <div
             data-slot="dialog-backdrop"
-            className="tm:fixed tm:inset-0 tm:z-50 tm:bg-darker-black/50"
+            className="tm:fixed tm:inset-0 tm:z-50 tm:bg-scrim"
             onClick={maskClosable ? handleClickClose : undefined}
           />
         </DialogPortal>

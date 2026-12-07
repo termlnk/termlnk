@@ -55,15 +55,15 @@ export function TransferOverlay({ onCancel }: ITransferOverlayProps) {
       className={cn(
         'tm:absolute tm:right-4 tm:bottom-4 tm:z-50',
         'tm:flex tm:w-80 tm:flex-col tm:rounded-lg',
-        'tm:border tm:border-line tm:bg-one-bg tm:shadow-lg',
+        'tm:border tm:border-border tm:bg-one-bg tm:shadow-lg',
         'tm:animate-in tm:fade-in tm:slide-in-from-bottom-2'
       )}
     >
-      <div className="tm:flex tm:items-center tm:justify-between tm:border-b tm:border-line tm:px-3 tm:py-2">
-        <div className="tm:flex tm:items-center tm:gap-2 tm:text-[12px] tm:font-medium tm:text-light-grey">
+      <div className="tm:flex tm:items-center tm:justify-between tm:border-b tm:border-border tm:px-3 tm:py-2">
+        <div className="tm:flex tm:items-center tm:gap-2 tm:text-small tm:font-medium tm:text-fg-muted">
           <span>Transfers</span>
           {activeCount > 0 && (
-            <span className="tm:rounded-full tm:bg-blue/20 tm:px-1.5 tm:text-[10px] tm:text-blue">
+            <span className="tm:rounded-full tm:bg-blue/20 tm:px-1.5 tm:text-caption tm:text-blue">
               {activeCount}
               {' '}
               active
@@ -75,8 +75,8 @@ export function TransferOverlay({ onCancel }: ITransferOverlayProps) {
             <button
               type="button"
               className="
-                tm:text-grey-fg
-                tm:hover:text-light-grey
+                tm:text-fg-subtle
+                tm:hover:text-fg-muted
               "
               onClick={() => historyService.clearCompleted()}
               title="Clear completed"
@@ -87,8 +87,8 @@ export function TransferOverlay({ onCancel }: ITransferOverlayProps) {
           <button
             type="button"
             className="
-              tm:text-grey-fg
-              tm:hover:text-light-grey
+              tm:text-fg-subtle
+              tm:hover:text-fg-muted
             "
             onClick={() => historyService.hideOverlay()}
             title="Close"
@@ -115,11 +115,11 @@ function TransferItem({ task, onCancel }: { task: ISFTPTransferTask; onCancel: (
   const Icon = task.direction === 'upload' ? ArrowUpFromLine : ArrowDownToLine;
 
   return (
-    <div className="tm:flex tm:items-center tm:gap-2 tm:px-3 tm:py-1.5 tm:text-[12px]">
-      <Icon size={14} className="tm:shrink-0 tm:text-grey-fg" />
+    <div className="tm:flex tm:items-center tm:gap-2 tm:px-3 tm:py-1.5 tm:text-small">
+      <Icon size={14} className="tm:shrink-0 tm:text-fg-subtle" />
       <div className="tm:min-w-0 tm:flex-1">
         <div className="tm:flex tm:items-center tm:gap-2">
-          <span className="tm:truncate tm:text-grey-fg2">{task.filename}</span>
+          <span className="tm:truncate tm:text-fg-muted">{task.filename}</span>
           <StatusBadge status={task.status} />
         </div>
         {task.status === 'transferring' && (
@@ -131,14 +131,14 @@ function TransferItem({ task, onCancel }: { task: ISFTPTransferTask; onCancel: (
           </div>
         )}
       </div>
-      <span className="tm:shrink-0 tm:text-[11px] tm:text-grey-fg tm:tabular-nums">
+      <span className="tm:shrink-0 tm:text-caption tm:text-fg-subtle tm:tabular-nums">
         {task.status === 'transferring' ? `${progress}%` : ''}
       </span>
       {(task.status === 'pending' || task.status === 'transferring') && (
         <button
           type="button"
           className="
-            tm:shrink-0 tm:text-grey-fg
+            tm:shrink-0 tm:text-fg-subtle
             tm:hover:text-red
           "
           onClick={() => onCancel(task.id)}
@@ -159,7 +159,7 @@ function StatusBadge({ status }: { status: string }) {
     case 'failed':
       return <X size={12} className="tm:shrink-0 tm:text-red" />;
     case 'cancelled':
-      return <span className="tm:text-[10px] tm:text-grey">cancelled</span>;
+      return <span className="tm:text-caption tm:text-fg-subtle">cancelled</span>;
     default:
       return null;
   }

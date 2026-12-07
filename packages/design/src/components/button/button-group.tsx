@@ -81,8 +81,8 @@ function ButtonGroupText({
     <Comp
       className={cn(
         `
-          tm:flex tm:h-8 tm:items-center tm:gap-2 tm:rounded-lg tm:border tm:border-line tm:bg-one-bg/30 tm:px-2.5
-          tm:text-sm tm:font-medium tm:text-light-grey
+          tm:flex tm:h-8 tm:items-center tm:gap-2 tm:rounded-lg tm:border tm:border-border tm:bg-one-bg/30 tm:px-2.5
+          tm:text-body tm:font-medium tm:text-fg-muted
           tm:[&_svg]:pointer-events-none
           tm:[&_svg:not([class*='size-'])]:size-4
         `,
@@ -104,7 +104,7 @@ function ButtonGroupSeparator({
       orientation={orientation}
       className={cn(
         `
-          tm:relative tm:self-stretch tm:bg-line
+          tm:relative tm:self-stretch tm:bg-border
           tm:data-[orientation=horizontal]:mx-px tm:data-[orientation=horizontal]:w-auto
           tm:data-[orientation=vertical]:my-px tm:data-[orientation=vertical]:h-auto
         `,

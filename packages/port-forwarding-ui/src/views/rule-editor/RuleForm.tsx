@@ -89,7 +89,7 @@ export function RuleForm({ values, onChange }: IRuleFormProps) {
           {type === PortForwardingType.REMOTE && (
             <Tooltip delay={200}>
               <TooltipTrigger asChild>
-                <CircleHelp className={cn('tm:size-3.5 tm:cursor-help tm:text-grey-fg')} />
+                <CircleHelp className={cn('tm:size-3.5 tm:cursor-help tm:text-fg-subtle')} />
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
                 {localeService.t('port-forwarding-ui.editor.bindAddressRemoteTip')}

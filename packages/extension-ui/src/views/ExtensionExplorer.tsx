@@ -97,7 +97,7 @@ export function ExtensionExplorer() {
     <div className="tm:flex tm:h-full tm:flex-col tm:bg-black2">
       <div
         className={`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-[12px] tm:font-normal
+          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
           tm:select-none
         `}
       >
@@ -111,7 +111,7 @@ export function ExtensionExplorer() {
             onClick={() => setInstallDialogOpen(true)}
             title={localeService.t('extension-ui.action.installFromNpm')}
           >
-            <Download strokeWidth={1.5} size={14} />
+            <Download strokeWidth={1.5} />
           </Button>
           <Button
             variant="ghost"
@@ -119,7 +119,7 @@ export function ExtensionExplorer() {
             onClick={handleLoadLocal}
             title={localeService.t('extension-ui.action.loadLocal')}
           >
-            <FolderOpen strokeWidth={1.5} size={14} />
+            <FolderOpen strokeWidth={1.5} />
           </Button>
           <Button
             variant="ghost"
@@ -127,7 +127,7 @@ export function ExtensionExplorer() {
             onClick={handleRefresh}
             title={localeService.t('extension-ui.action.refresh')}
           >
-            <RefreshCw strokeWidth={1.5} size={14} />
+            <RefreshCw strokeWidth={1.5} />
           </Button>
         </div>
       </div>
@@ -138,10 +138,10 @@ export function ExtensionExplorer() {
         className="tm:flex tm:min-h-0 tm:flex-1 tm:flex-col tm:gap-2"
       >
         <TabsList className="tm:mx-2 tm:h-8 tm:shrink-0">
-          <TabsTrigger value="installed" className="tm:h-full tm:flex-1 tm:text-xs">
+          <TabsTrigger value="installed" className="tm:h-full tm:flex-1 tm:text-small">
             {localeService.t('extension-ui.tab.installed')}
           </TabsTrigger>
-          <TabsTrigger value="marketplace" className="tm:h-full tm:flex-1 tm:text-xs">
+          <TabsTrigger value="marketplace" className="tm:h-full tm:flex-1 tm:text-small">
             {localeService.t('extension-ui.tab.marketplace')}
           </TabsTrigger>
         </TabsList>
@@ -149,7 +149,7 @@ export function ExtensionExplorer() {
         <TabsContent value="installed" className="tm:m-0 tm:min-h-0 tm:flex-1 tm:overflow-y-auto tm:p-1">
           {extensions.length === 0
             ? (
-              <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-xs tm:text-grey">
+              <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-small tm:text-fg-subtle">
                 {localeService.t('extension-ui.empty')}
               </div>
             )

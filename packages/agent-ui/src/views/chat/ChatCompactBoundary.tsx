@@ -45,19 +45,19 @@ export const ChatCompactBoundary = memo(function ChatCompactBoundary({ message }
   return (
     <div className="tm:my-2 tm:flex tm:w-full tm:flex-col tm:items-center tm:gap-1.5">
       <div className="tm:flex tm:w-full tm:items-center tm:gap-2">
-        <div className="tm:h-px tm:flex-1 tm:bg-line" />
+        <div className="tm:h-px tm:flex-1 tm:bg-divider" />
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
           className={cn(
             `
-              tm:flex tm:items-center tm:gap-1.5 tm:rounded-full tm:border tm:border-line tm:bg-one-bg tm:px-2.5 tm:py-1
-              tm:text-[10px] tm:text-light-grey tm:transition-colors
+              tm:flex tm:items-center tm:gap-1.5 tm:rounded-full tm:border tm:border-border tm:bg-one-bg tm:px-2.5
+              tm:py-1 tm:text-caption tm:text-fg-muted tm:transition-colors
               tm:hover:bg-one-bg2
             `,
             {
               'tm:text-blue': isManual,
-              'tm:text-grey-fg': !isManual,
+              'tm:text-fg-subtle': !isManual,
             }
           )}
           aria-expanded={expanded}
@@ -67,15 +67,15 @@ export const ChatCompactBoundary = memo(function ChatCompactBoundary({ message }
           <span className="tm:font-medium">
             {localeService.t('agent-ui.compact.boundary-title')}
           </span>
-          <span className="tm:text-grey">·</span>
+          <span className="tm:text-fg-subtle">·</span>
           <span>{triggerLabel}</span>
-          <span className="tm:text-grey">·</span>
+          <span className="tm:text-fg-subtle">·</span>
           <span>
             {localeService.t('agent-ui.compact.boundary-summarized', String(metadata.messagesSummarized))}
           </span>
           {metadata.preTokens > 0 && (
             <>
-              <span className="tm:text-grey">·</span>
+              <span className="tm:text-fg-subtle">·</span>
               <span>
                 {TOKEN_FORMATTER.format(metadata.preTokens)}
                 {' '}
@@ -85,19 +85,19 @@ export const ChatCompactBoundary = memo(function ChatCompactBoundary({ message }
           )}
           <ChevronDown
             size={10}
-            className={cn('tm:text-grey tm:transition-transform', {
+            className={cn('tm:text-fg-subtle tm:transition-transform', {
               'tm:rotate-180': expanded,
             })}
           />
         </button>
-        <div className="tm:h-px tm:flex-1 tm:bg-line" />
+        <div className="tm:h-px tm:flex-1 tm:bg-divider" />
       </div>
 
       {expanded && (
         <div
           className={`
-            tm:w-full tm:rounded-lg tm:border tm:border-line tm:bg-one-bg tm:px-3 tm:py-2 tm:text-[11px]/relaxed
-            tm:whitespace-pre-wrap tm:text-grey-fg
+            tm:w-full tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:px-3 tm:py-2 tm:text-caption/relaxed
+            tm:whitespace-pre-wrap tm:text-fg-subtle
           `}
         >
           {metadata.userInstructions && (

@@ -139,15 +139,15 @@ export function ParticipantJoinDialog(): React.JSX.Element | null {
         </div>
       )}
     >
-      <div className={cn('tm:flex tm:min-w-0 tm:flex-col tm:gap-3 tm:px-1 tm:py-2 tm:text-sm tm:text-white')}>
-        <p className={cn('tm:text-white')}>
+      <div className={cn('tm:flex tm:min-w-0 tm:flex-col tm:gap-3 tm:px-1 tm:py-2 tm:text-body tm:text-fg')}>
+        <p className={cn('tm:text-fg')}>
           {localeService.t('shared-terminal-ui.join-dialog.description')}
         </p>
         <div
-          className={cn('tm:min-w-0 tm:rounded-md tm:border tm:border-line tm:bg-black tm:p-2 tm:font-mono tm:text-xs')}
+          className={cn('tm:min-w-0 tm:rounded-md tm:border tm:border-border tm:bg-black tm:p-2 tm:font-mono tm:text-small')}
         >
           <div className={cn('tm:flex tm:min-w-0 tm:items-center tm:justify-between tm:gap-2')}>
-            <span className={cn('tm:min-w-0 tm:flex-1 tm:truncate tm:text-white')}>{pending.rawUrl}</span>
+            <span className={cn('tm:min-w-0 tm:flex-1 tm:truncate tm:text-fg')}>{pending.rawUrl}</span>
             <Button
               variant="outline"
               size="sm"
@@ -164,28 +164,28 @@ export function ParticipantJoinDialog(): React.JSX.Element | null {
           ? (
             <div
               className={cn(`
-                tm:grid tm:min-w-0 tm:grid-cols-[auto_minmax(0,1fr)] tm:items-center tm:gap-x-3 tm:gap-y-1 tm:text-xs
+                tm:grid tm:min-w-0 tm:grid-cols-[auto_minmax(0,1fr)] tm:items-center tm:gap-x-3 tm:gap-y-1 tm:text-small
               `)}
             >
-              <span className={cn('tm:text-white')}>{localeService.t('shared-terminal-ui.join-dialog.session-label')}</span>
-              <span className={cn('tm:min-w-0 tm:truncate tm:font-mono tm:text-white')}>{cap.sid}</span>
-              <span className={cn('tm:text-white')}>{localeService.t('shared-terminal-ui.join-dialog.role-label')}</span>
+              <span className={cn('tm:text-fg')}>{localeService.t('shared-terminal-ui.join-dialog.session-label')}</span>
+              <span className={cn('tm:min-w-0 tm:truncate tm:font-mono tm:text-fg')}>{cap.sid}</span>
+              <span className={cn('tm:text-fg')}>{localeService.t('shared-terminal-ui.join-dialog.role-label')}</span>
               <span>
-                <Badge variant="secondary" className={cn('tm:bg-grey-fg/20 tm:text-white')}>
+                <Badge variant="secondary" className={cn('tm:bg-grey-fg/20 tm:text-fg')}>
                   {localeService.t(`shared-terminal-ui.invite-role.${cap.role}`)}
                 </Badge>
               </span>
               {expiryDate && (
                 <>
-                  <span className={cn('tm:text-white')}>{localeService.t('shared-terminal-ui.join-dialog.expires-label')}</span>
-                  <span className={cn('tm:min-w-0 tm:truncate tm:text-white')}>{expiryDate.toLocaleString()}</span>
+                  <span className={cn('tm:text-fg')}>{localeService.t('shared-terminal-ui.join-dialog.expires-label')}</span>
+                  <span className={cn('tm:min-w-0 tm:truncate tm:text-fg')}>{expiryDate.toLocaleString()}</span>
                 </>
               )}
             </div>
           )
           : (
             <div
-              className={cn('tm:rounded-md tm:border tm:border-dashed tm:border-line tm:p-3 tm:text-xs tm:text-white')}
+              className={cn('tm:rounded-md tm:border tm:border-dashed tm:border-border tm:p-3 tm:text-small tm:text-fg')}
             >
               {localeService.t('shared-terminal-ui.join-dialog.unparsable')}
             </div>
@@ -193,7 +193,7 @@ export function ParticipantJoinDialog(): React.JSX.Element | null {
         {errorMessage && (
           <div
             className={cn(`
-              tm:min-w-0 tm:rounded-md tm:border tm:border-red/40 tm:bg-red/10 tm:p-2 tm:text-xs tm:text-red
+              tm:min-w-0 tm:rounded-md tm:border tm:border-red/40 tm:bg-red/10 tm:p-2 tm:text-small tm:text-red
             `)}
           >
             <div className={cn('tm:font-medium')}>{localeService.t('shared-terminal-ui.join-dialog.join-failed')}</div>

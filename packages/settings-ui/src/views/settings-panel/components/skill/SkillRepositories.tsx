@@ -49,10 +49,10 @@ export function SkillRepositories(props: ISkillRepositoriesProps) {
       <section className={cn('tm:rounded-2xl tm:p-4 tm:transition-all')}>
         <div className="tm:flex tm:items-center tm:justify-between tm:gap-3">
           <div className="tm:min-w-0">
-            <p className="tm:text-sm tm:font-medium tm:text-white">
+            <p className="tm:text-body tm:font-medium tm:text-fg">
               {localeService.t('settings-ui.skill.repository-empty')}
             </p>
-            <p className="tm:mt-1 tm:text-xs tm:text-grey-fg">
+            <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
               {localeService.t('settings-ui.skill.repository-empty-hint')}
             </p>
           </div>
@@ -87,22 +87,22 @@ export function SkillRepositories(props: ISkillRepositoriesProps) {
                 >
                   <div className="tm:min-w-0 tm:flex-1">
                     <div className="tm:flex tm:items-center tm:gap-1">
-                      <span className="tm:text-sm tm:font-semibold tm:text-white">
+                      <span className="tm:text-body tm:font-semibold tm:text-fg">
                         {repository.displayName}
                       </span>
-                      <Badge variant="secondary" className="tm:bg-purple/10 tm:text-[10px] tm:text-purple">
+                      <Badge variant="secondary" className="tm:bg-purple/10 tm:text-caption tm:text-purple">
                         GitHub
                       </Badge>
-                      <Badge variant="secondary" className="tm:bg-one-bg2/85 tm:text-[10px]">
+                      <Badge variant="secondary" className="tm:bg-one-bg2/85 tm:text-caption">
                         {localeService.t('settings-ui.skill.repository-skill-count', String(repositorySkillCounts[repository.id] ?? 0))}
                       </Badge>
                     </div>
 
-                    <p className="tm:mt-1 tm:text-[11px] tm:text-light-grey">
+                    <p className="tm:mt-1 tm:text-caption tm:text-fg-muted">
                       {repository.url}
                     </p>
                     <div
-                      className="tm:mt-2 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:text-[11px] tm:text-grey-fg"
+                      className="tm:mt-2 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:text-caption tm:text-fg-subtle"
                     >
                       <span>
                         {localeService.t('settings-ui.skill.repository-branch')}
@@ -127,7 +127,7 @@ export function SkillRepositories(props: ISkillRepositoriesProps) {
                     variant="ghost"
                     size="icon-xs"
                     className="
-                      tm:text-white
+                      tm:text-fg
                       tm:hover:bg-blue/10 tm:hover:text-blue
                     "
                     onClick={(event) => {
@@ -144,7 +144,7 @@ export function SkillRepositories(props: ISkillRepositoriesProps) {
                     variant="ghost"
                     size="icon-xs"
                     className="
-                      tm:text-white
+                      tm:text-fg
                       tm:hover:bg-red/10 tm:hover:text-red
                     "
                     onClick={(event) => {

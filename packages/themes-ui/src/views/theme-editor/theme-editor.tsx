@@ -50,10 +50,10 @@ export function ThemeEditor(props: IThemeEditorProps) {
     >
       <div className="tm:flex tm:items-center tm:justify-between">
         <div>
-          <h3 className="tm:text-lg tm:font-medium tm:text-base05">
+          <h3 className="tm:text-title tm:font-medium tm:text-base05">
             {theme.name}
           </h3>
-          <p className="tm:text-sm tm:text-grey-fg">
+          <p className="tm:text-body tm:text-fg-subtle">
             {theme.type === 'dark' ? '深色主题' : '浅色主题'}
           </p>
         </div>
@@ -63,11 +63,11 @@ export function ThemeEditor(props: IThemeEditorProps) {
             type="button"
             onClick={() => setMode('simple')}
             className={`
-              tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-sm tm:transition-colors
+              tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-body tm:transition-colors
               ${mode === 'simple'
-      ? 'tm:bg-blue tm:text-white'
+      ? 'tm:bg-blue tm:text-on-blue'
       : `
-        tm:text-grey-fg
+        tm:text-fg-subtle
         tm:hover:text-base05
       `
     }
@@ -79,11 +79,11 @@ export function ThemeEditor(props: IThemeEditorProps) {
             type="button"
             onClick={() => setMode('advanced')}
             className={`
-              tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-sm tm:transition-colors
+              tm:rounded-sm tm:px-3 tm:py-1.5 tm:text-body tm:transition-colors
               ${mode === 'advanced'
-      ? 'tm:bg-blue tm:text-white'
+      ? 'tm:bg-blue tm:text-on-blue'
       : `
-        tm:text-grey-fg
+        tm:text-fg-subtle
         tm:hover:text-base05
       `
     }
@@ -113,7 +113,7 @@ export function ThemeEditor(props: IThemeEditorProps) {
 
         <div className="tm:w-80 tm:shrink-0">
           <div className="tm:sticky tm:top-4">
-            <h4 className="tm:mb-3 tm:text-sm tm:font-medium tm:text-base05">
+            <h4 className="tm:mb-3 tm:text-body tm:font-medium tm:text-base05">
               预览
             </h4>
             <ThemePreview theme={theme} />
@@ -122,13 +122,13 @@ export function ThemeEditor(props: IThemeEditorProps) {
       </div>
 
       {(onSave || onReset) && (
-        <div className="tm:flex tm:justify-end tm:gap-3 tm:border-t tm:border-line tm:pt-4">
+        <div className="tm:flex tm:justify-end tm:gap-3 tm:border-t tm:border-border tm:pt-4">
           {onReset && (
             <button
               type="button"
               onClick={onReset}
               className={`
-                tm:rounded-lg tm:bg-one-bg tm:px-4 tm:py-2 tm:text-sm tm:text-grey-fg tm:transition-colors
+                tm:rounded-lg tm:bg-one-bg tm:px-4 tm:py-2 tm:text-body tm:text-fg-subtle tm:transition-colors
                 tm:hover:bg-one-bg2 tm:hover:text-base05
               `}
             >
@@ -140,7 +140,7 @@ export function ThemeEditor(props: IThemeEditorProps) {
               type="button"
               onClick={() => onSave(theme)}
               className={`
-                tm:rounded-lg tm:bg-blue tm:px-4 tm:py-2 tm:text-sm tm:text-white tm:transition-opacity
+                tm:rounded-lg tm:bg-blue tm:px-4 tm:py-2 tm:text-body tm:text-on-blue tm:transition-opacity
                 tm:hover:opacity-90
               `}
             >

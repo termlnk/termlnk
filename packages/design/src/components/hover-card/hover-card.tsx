@@ -45,8 +45,8 @@ function HoverCardContent({
         sideOffset={sideOffset}
         className={cn(
           `
-            tm:z-50 tm:w-64 tm:origin-(--radix-hover-card-content-transform-origin) tm:rounded-lg tm:bg-white tm:p-2.5
-            tm:text-sm tm:text-white tm:shadow-md tm:ring-1 tm:ring-white tm:outline-hidden tm:duration-100
+            tm:z-50 tm:w-64 tm:origin-(--radix-hover-card-content-transform-origin) tm:rounded-lg tm:bg-one-bg tm:p-2.5
+            tm:text-body tm:text-fg tm:shadow-md tm:ring-1 tm:ring-border tm:outline-hidden tm:duration-100
             tm:data-closed:animate-out tm:data-closed:fade-out-0 tm:data-closed:zoom-out-95
             tm:data-open:animate-in tm:data-open:fade-in-0 tm:data-open:zoom-in-95
             tm:data-[side=bottom]:slide-in-from-top-2

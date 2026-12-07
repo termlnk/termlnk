@@ -162,7 +162,7 @@ function LoadingView() {
   return (
     <GateShell>
       <div className={cn(CARD_CHROME, BG_CARD, CARD_ENTRANCE, 'tm:gap-0 tm:px-6 tm:py-5')}>
-        <div className="tm:flex tm:items-center tm:gap-2.5 tm:text-sm tm:text-[rgba(255,255,255,0.7)]">
+        <div className="tm:flex tm:items-center tm:gap-2.5 tm:text-[14px]/5 tm:text-[rgba(255,255,255,0.7)]">
           <SpinnerIcon size={16} />
           <span>Connecting to the server…</span>
         </div>
@@ -187,7 +187,7 @@ function DeployErrorView({ message }: { message: string }) {
         <pre
           className={cn(`
             tm:m-0 tm:max-h-64 tm:overflow-auto tm:rounded-[10px] tm:border tm:border-[rgba(239,68,68,0.2)]
-            tm:bg-[rgba(0,0,0,0.45)] tm:px-3.5 tm:py-3 tm:font-mono tm:text-xs/normal tm:wrap-break-word
+            tm:bg-[rgba(0,0,0,0.45)] tm:px-3.5 tm:py-3 tm:font-mono tm:text-[12px]/normal tm:wrap-break-word
             tm:whitespace-pre-wrap tm:text-[rgba(255,255,255,0.85)]
           `)}
         >
@@ -274,7 +274,7 @@ function LoginView({ onSuccess }: ILoginViewProps) {
                 id="termlnk-web-password"
                 className={cn(`
                   tm:block tm:h-11 tm:w-full tm:appearance-none tm:rounded-[10px] tm:border
-                  tm:border-[rgba(255,255,255,0.1)] tm:bg-[rgba(0,0,0,0.35)] tm:py-0 tm:pr-11 tm:pl-3.5 tm:text-sm
+                  tm:border-[rgba(255,255,255,0.1)] tm:bg-[rgba(0,0,0,0.35)] tm:py-0 tm:pr-11 tm:pl-3.5 tm:text-[14px]
                   tm:leading-none tm:text-[#fff] tm:transition-[border-color,box-shadow,background-color]
                   tm:duration-200 tm:outline-none
                   tm:placeholder:text-[rgba(255,255,255,0.3)]
@@ -332,8 +332,8 @@ function LoginView({ onSuccess }: ILoginViewProps) {
             type="submit"
             className={cn(`
               tm:relative tm:inline-flex tm:h-11 tm:w-full tm:cursor-pointer tm:items-center tm:justify-center tm:gap-2
-              tm:overflow-hidden tm:rounded-[10px] tm:border-0 tm:px-4 tm:text-sm tm:font-medium tm:tracking-[0.01em]
-              tm:text-[#fff] tm:shadow-[0_10px_28px_-10px_rgba(192,132,252,0.55)]
+              tm:overflow-hidden tm:rounded-[10px] tm:border-0 tm:px-4 tm:text-[14px] tm:font-medium
+              tm:tracking-[0.01em] tm:text-[#fff] tm:shadow-[0_10px_28px_-10px_rgba(192,132,252,0.55)]
               tm:transition-[transform,box-shadow,filter] tm:duration-200
               tm:after:pointer-events-none tm:after:absolute tm:after:inset-0
               tm:after:[background:linear-gradient(180deg,rgba(255,255,255,0.12),transparent_50%)]

@@ -74,19 +74,19 @@ export function KeyboardInteractiveDialog() {
   return (
     <div className={cn('tm:space-y-4 tm:p-1')}>
       {kbEvent && kbEvent.instructions && (
-        <div className={cn('tm:text-[12px] tm:text-light-grey')}>
+        <div className={cn('tm:text-small tm:text-fg-muted')}>
           {kbEvent.instructions}
         </div>
       )}
       {cpEvent && cpEvent.message && (
-        <div className={cn('tm:text-[12px] tm:text-light-grey')}>
+        <div className={cn('tm:text-small tm:text-fg-muted')}>
           {cpEvent.message}
         </div>
       )}
 
       {kbEvent && kbEvent.prompts.map((prompt, index) => (
         <div key={index} className={cn('tm:space-y-1')}>
-          <label className={cn('tm:text-[12px] tm:text-grey-fg2')}>
+          <label className={cn('tm:text-small tm:text-fg-muted')}>
             {prompt.prompt}
           </label>
           <Input
@@ -121,7 +121,7 @@ export function KeyboardInteractiveDialog() {
       )}
 
       {connectionFailed && (
-        <div className={cn('tm:rounded-xl tm:border tm:border-red/40 tm:bg-red/10 tm:p-3 tm:text-[12px] tm:text-red')}>
+        <div className={cn('tm:rounded-xl tm:border tm:border-red/40 tm:bg-red/10 tm:p-3 tm:text-small tm:text-red')}>
           {connectionError || localeService.t('port-forwarding-ui.auth.connectionFailed')}
         </div>
       )}
@@ -136,7 +136,7 @@ export function KeyboardInteractiveDialog() {
           variant="outline"
           size="sm"
           className={cn(`
-            tm:border-one-bg tm:text-light-grey tm:shadow-none
+            tm:border-border tm:text-fg-muted tm:shadow-none
             tm:hover:border-blue tm:hover:text-blue
           `)}
           onClick={handleCancel}

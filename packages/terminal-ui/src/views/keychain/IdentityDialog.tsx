@@ -169,14 +169,14 @@ export function IdentityDialog() {
             </SelectContent>
           </Select>
           {keyMissing && (
-            <div className="tm:mt-1 tm:text-[11px] tm:text-yellow">
+            <div className="tm:mt-1 tm:text-caption tm:text-yellow">
               {t('terminal-ui.keychain.identity.keyMissing')}
             </div>
           )}
         </FieldContent>
       </Field>
 
-      {error && <div className="tm:text-[12px] tm:text-red">{error}</div>}
+      {error && <div className="tm:text-small tm:text-red">{error}</div>}
 
       <div className="tm:flex tm:justify-end tm:gap-2 tm:pt-1">
         <Button variant="outline" size="sm" onClick={handleClose}>{t('terminal-ui.keychain.action.cancel')}</Button>

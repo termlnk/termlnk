@@ -387,7 +387,7 @@ export function ChatInput() {
   const contextUsageHint = localeService.t('agent-ui.chat.context-usage-hint');
 
   return (
-    <div className="tm:bg-black tm:px-2 tm:pt-1 tm:pb-2">
+    <div className="tm:px-2 tm:pt-1 tm:pb-2">
       <div
         className={cn(
           `
@@ -453,12 +453,12 @@ export function ChatInput() {
               ? localeService.t('agent-ui.chat.placeholder-streaming')
               : localeService.t('agent-ui.chat.placeholder')}
           className={`
-            tm:min-h-[3.8rem] tm:w-full tm:resize-none tm:overflow-y-auto tm:bg-transparent tm:p-1 tm:text-[0.86rem]/5
-            tm:text-white tm:outline-hidden
+            tm:min-h-[3.8rem] tm:w-full tm:resize-none tm:overflow-y-auto tm:bg-transparent tm:p-1 tm:text-body/5
+            tm:text-fg tm:outline-hidden
             tm:selection:bg-blue/30
-            tm:placeholder:text-[0.64rem] tm:placeholder:font-medium tm:placeholder:text-white/55
-            tm:sm:placeholder:text-[0.68rem]
-            tm:lg:placeholder:text-[0.74rem]
+            tm:placeholder:text-caption tm:placeholder:font-medium tm:placeholder:text-fg-subtle
+            tm:sm:placeholder:text-caption
+            tm:lg:placeholder:text-caption
           `}
         />
         <input
@@ -475,13 +475,13 @@ export function ChatInput() {
               variant="ghost"
               size="icon-xs"
               className={`
-                tm:flex tm:size-7 tm:shrink-0 tm:text-light-grey
-                tm:hover:text-white
+                tm:flex tm:size-7 tm:shrink-0 tm:text-fg-muted
+                tm:hover:text-fg
               `}
               onClick={handleAttachClick}
               title={localeService.t('agent-ui.chat.attach')}
             >
-              <Paperclip size={12} />
+              <Paperclip />
             </Button>
             <ChatToolSelector />
             <ChatSkillSelector />
@@ -491,9 +491,9 @@ export function ChatInput() {
               className="tm:inline-flex tm:max-w-full tm:min-w-0"
               triggerClassName={`
                 tm:h-7 tm:w-full tm:gap-1 tm:rounded-md tm:border-0 tm:bg-transparent tm:px-1.5 tm:pr-1
-                tm:text-[0.72rem] tm:text-light-grey
+                tm:text-caption tm:text-fg-muted
                 tm:hover:bg-one-bg2/45
-                tm:aria-expanded:bg-one-bg2/45 tm:aria-expanded:text-white
+                tm:aria-expanded:bg-one-bg2/45 tm:aria-expanded:text-fg
               `}
               showModelTag
             />
@@ -504,13 +504,13 @@ export function ChatInput() {
                     variant="ghost"
                     size="xs"
                     className={`
-                      tm:inline-flex tm:h-7 tm:shrink-0 tm:gap-1 tm:rounded-md tm:px-1.5 tm:text-light-grey
-                      tm:hover:bg-one-bg2/45 tm:hover:text-white
+                      tm:inline-flex tm:h-7 tm:shrink-0 tm:gap-1 tm:rounded-md tm:px-1.5 tm:text-fg-muted
+                      tm:hover:bg-one-bg2/45 tm:hover:text-fg
                       tm:@max-[260px]/chat-toolbar:hidden
                     `}
                     aria-label={contextUsageTitle}
                   >
-                    <Gauge size={12} />
+                    <Gauge className="tm:size-4" />
                     <span>
                       {contextUsagePercent}
                       %
@@ -519,9 +519,9 @@ export function ChatInput() {
                 </TooltipTrigger>
                 <TooltipContent side="top" sideOffset={8}>
                   <div className="tm:space-y-0.5">
-                    <div className="tm:text-[0.7rem] tm:font-medium tm:text-white">{contextUsageTitle}</div>
-                    <div className="tm:text-[0.66rem] tm:text-white/80">{contextUsageText}</div>
-                    <div className="tm:text-[0.62rem] tm:text-white/60">{contextUsageHint}</div>
+                    <div className="tm:text-caption tm:font-medium tm:text-fg">{contextUsageTitle}</div>
+                    <div className="tm:text-caption tm:text-fg-muted">{contextUsageText}</div>
+                    <div className="tm:text-caption tm:text-fg-subtle">{contextUsageHint}</div>
                   </div>
                 </TooltipContent>
               </Tooltip>
@@ -533,8 +533,7 @@ export function ChatInput() {
                 variant="ghost"
                 size="icon-xs"
                 className={`
-                  tm:group
-                  tm:flex tm:size-7 tm:shrink-0 tm:items-center tm:justify-center tm:transition-colors
+                  tm:group tm:flex tm:size-7 tm:shrink-0 tm:items-center tm:justify-center tm:transition-colors
                   tm:hover:bg-transparent
                 `}
                 onClick={handleStop}
@@ -547,7 +546,7 @@ export function ChatInput() {
                     tm:group-hover:bg-red/90
                   `}
                 >
-                  <span className="tm:size-2 tm:rounded-[2px] tm:bg-white" />
+                  <span className="tm:size-2 tm:rounded-[2px] tm:bg-on-red" />
                 </span>
               </Button>
             )}
@@ -556,10 +555,10 @@ export function ChatInput() {
               size="icon-xs"
               className={cn(
                 `
-                  tm:flex tm:size-7 tm:shrink-0 tm:text-light-grey tm:transition-colors
-                  tm:hover:text-white
+                  tm:flex tm:size-7 tm:shrink-0 tm:text-fg-muted tm:transition-colors
+                  tm:hover:text-fg
                   tm:disabled:cursor-default
-                  tm:disabled:hover:bg-transparent tm:disabled:hover:text-light-grey
+                  tm:disabled:hover:bg-transparent tm:disabled:hover:text-fg-muted
                 `,
                 {
                   'tm:opacity-70': !canSend,
@@ -569,7 +568,7 @@ export function ChatInput() {
               disabled={!canSend}
               title={localeService.t('agent-ui.chat.send')}
             >
-              <Send size={13} />
+              <Send />
             </Button>
           </div>
         </div>

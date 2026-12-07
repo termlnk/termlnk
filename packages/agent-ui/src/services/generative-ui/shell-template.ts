@@ -14,7 +14,7 @@
  */
 
 import type { ITheme } from '@termlnk/themes';
-import { generateCSSVariables } from '@termlnk/themes';
+import { generateCSSVariables, termlnkDark } from '@termlnk/themes';
 
 const MORPHDOM_CDN_URL = 'https://cdn.jsdelivr.net/npm/morphdom@2.7.4/dist/morphdom-umd.min.js';
 
@@ -144,8 +144,7 @@ html, body {
   padding: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 13px;
-  /* base46 \`white\` is high-contrast in BOTH dark and light themes — dark→#fff, light→#26292f */
-  color: var(--tm-white, #ffffff);
+  color: var(--tm-fg, #ffffff);
   background: transparent;
 }
 body { padding: 12px; }
@@ -153,9 +152,9 @@ body { padding: 12px; }
 button {
   font-family: inherit;
   cursor: pointer;
-  border: 1px solid var(--tm-line, #3e4452);
+  border: 1px solid var(--tm-border, #464852);
   background: var(--tm-one-bg, #21252b);
-  color: var(--tm-white, #ffffff);
+  color: var(--tm-fg, #ffffff);
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 12px;
@@ -163,12 +162,12 @@ button {
 }
 button:hover { background: var(--tm-one-bg2, #2c313a); }
 button:active { background: var(--tm-one-bg3, #353b45); }
-button[aria-pressed="true"] { background: var(--tm-blue, #61afef); color: var(--tm-black, #282c34); }
+button[aria-pressed="true"] { background: var(--tm-blue, #61afef); color: var(--tm-on-blue, #ffffff); }
 input, textarea, select {
   font-family: inherit;
   background: var(--tm-darker-black, #1e222a);
-  color: var(--tm-white, #ffffff);
-  border: 1px solid var(--tm-line, #3e4452);
+  color: var(--tm-fg, #ffffff);
+  border: 1px solid var(--tm-border, #464852);
   border-radius: 6px;
   padding: 6px 8px;
   font-size: 12px;
@@ -177,7 +176,7 @@ input, textarea, select {
 input:focus, textarea:focus, select:focus { border-color: var(--tm-blue, #61afef); }
 a { color: var(--tm-blue, #61afef); text-decoration: none; }
 a:hover { text-decoration: underline; }
-hr { border: none; border-top: 1px solid var(--tm-line, #3e4452); margin: 12px 0; }
+hr { border: none; border-top: 1px solid var(--tm-border, #464852); margin: 12px 0; }
 @keyframes _tmFadeIn {
   from { opacity: 0; transform: translateY(2px); }
   to { opacity: 1; transform: translateY(0); }
@@ -192,14 +191,11 @@ hr { border: none; border-top: 1px solid var(--tm-line, #3e4452); margin: 12px 0
 `;
 
 /**
- * Generate the `:root { --tm-*: ...; }` block from a base46 theme. Falls back to a minimal
- * hard-coded one-dark palette if no theme is set so the iframe never renders raw white.
+ * Generate the `:root { --tm-*: ...; }` block from a base46 theme. Falls back to the default
+ * dark theme if none is set so the iframe never renders raw white.
  */
 export function buildThemeCss(theme: ITheme | null): string {
-  if (!theme) {
-    return ':root {\n  --tm-black: #282c34;\n  --tm-light-grey: #abb2bf;\n  --tm-one-bg: #21252b;\n  --tm-one-bg2: #2c313a;\n  --tm-one-bg3: #353b45;\n  --tm-line: #3e4452;\n  --tm-blue: #61afef;\n  --tm-red: #e06c75;\n  --tm-green: #98c379;\n  --tm-yellow: #e5c07b;\n  --tm-purple: #c678dd;\n  --tm-cyan: #56b6c2;\n  --tm-white: #ffffff;\n}';
-  }
-  const vars = generateCSSVariables(theme, '--tm');
+  const vars = generateCSSVariables(theme ?? termlnkDark, '--tm');
   return `:root {\n${vars}\n}`;
 }
 

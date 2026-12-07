@@ -21,9 +21,8 @@ import { cn } from '../../common/cn';
 
 const buttonVariants = cva(
   `
-    tm:group/button
-    tm:inline-flex tm:shrink-0 tm:items-center tm:justify-center tm:rounded-md tm:border tm:border-transparent
-    tm:bg-transparent tm:text-sm tm:font-medium tm:whitespace-nowrap tm:outline-hidden
+    tm:group/button tm:inline-flex tm:shrink-0 tm:items-center tm:justify-center tm:rounded-md tm:border
+    tm:border-transparent tm:bg-transparent tm:text-body tm:font-medium tm:whitespace-nowrap tm:outline-hidden
     tm:transition-[color,box-shadow,background-color,border-color] tm:select-none
     tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
     tm:disabled:pointer-events-none tm:disabled:opacity-50
@@ -34,29 +33,28 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'tm:text-white',
+        default: 'tm:text-fg',
         primary: `
-          tm:bg-blue tm:text-[#fff]
-          tm:hover:bg-nord-blue
-          tm:disabled:bg-one-bg3 tm:disabled:text-[#fff] tm:disabled:opacity-100
+          tm:bg-blue tm:text-on-blue
+          tm:hover:bg-nord-blue tm:hover:text-on-nord-blue
         `,
         outline: `
-          tm:border-line tm:bg-black tm:text-white
-          tm:hover:bg-one-bg tm:hover:text-white
-          tm:aria-expanded:bg-one-bg2 tm:aria-expanded:text-light-grey
+          tm:border-border tm:bg-black tm:text-fg
+          tm:hover:bg-one-bg tm:hover:text-fg
+          tm:aria-expanded:bg-one-bg2 tm:aria-expanded:text-fg-muted
         `,
         secondary: `
-          tm:bg-one-bg tm:text-white
+          tm:bg-one-bg tm:text-fg
           tm:hover:bg-one-bg2
-          tm:aria-expanded:bg-one-bg3 tm:aria-expanded:text-white
+          tm:aria-expanded:bg-one-bg3 tm:aria-expanded:text-fg
         `,
         ghost: `
-          tm:bg-transparent tm:text-white
-          tm:hover:bg-one-bg2 tm:hover:text-white
-          tm:aria-expanded:bg-one-bg3 tm:aria-expanded:text-white
+          tm:bg-transparent tm:text-fg
+          tm:hover:bg-one-bg2 tm:hover:text-fg
+          tm:aria-expanded:bg-one-bg3 tm:aria-expanded:text-fg
         `,
         destructive: `
-          tm:bg-red tm:text-[#fff]
+          tm:bg-red tm:text-on-red
           tm:hover:bg-red/90
           tm:focus-visible:border-red tm:focus-visible:ring-red/20
           tm:active:bg-red/80
@@ -73,13 +71,13 @@ const buttonVariants = cva(
           tm:data-[icon=inline-start]:pl-2
         `,
         xs: `
-          tm:h-6 tm:gap-1 tm:px-2 tm:text-xs
+          tm:h-6 tm:gap-1 tm:px-2 tm:text-small
           tm:data-[icon=inline-end]:pr-1.5
           tm:data-[icon=inline-start]:pl-1.5
           tm:[&_svg:not([class*='size-'])]:size-3
         `,
         sm: `
-          tm:h-7 tm:gap-1 tm:px-2.5 tm:text-[0.8rem]
+          tm:h-7 tm:gap-1 tm:px-2.5 tm:text-caption
           tm:data-[icon=inline-end]:pr-1.5
           tm:data-[icon=inline-start]:pl-1.5
           tm:[&_svg:not([class*='size-'])]:size-3.5
@@ -92,7 +90,6 @@ const buttonVariants = cva(
         icon: 'tm:size-8 tm:p-0',
         'icon-xs': `
           tm:size-6 tm:p-0
-          tm:[&_svg:not([class*=\'size-\'])]:size-3
         `,
         'icon-sm': 'tm:size-7 tm:p-0',
         'icon-lg': 'tm:size-9 tm:p-0',

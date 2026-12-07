@@ -28,7 +28,7 @@ export function ChatPanel() {
   const [showHistory, setShowHistory] = useState(false);
 
   return (
-    <div className="tm:flex tm:h-full tm:min-w-0 tm:flex-col tm:overflow-hidden tm:bg-black">
+    <div className="tm:flex tm:h-full tm:min-w-0 tm:flex-col tm:overflow-hidden tm:bg-black2">
       <ChatHeader showHistory={showHistory} onToggleHistory={() => setShowHistory((v) => !v)} />
       {showHistory
         ? <ChatSessionList onSelectSession={() => setShowHistory(false)} />
@@ -55,15 +55,15 @@ function ChatHeader({ showHistory, onToggleHistory }: IChatHeaderProps) {
   const chatSessionService = useDependency(IChatSessionService);
 
   return (
-    <div className="tm:flex tm:h-9 tm:shrink-0 tm:items-center tm:gap-0.5 tm:border-b tm:border-line tm:px-1.5">
-      <span className="tm:flex-1 tm:truncate tm:pl-1 tm:text-xs tm:text-white">
+    <div className="tm:flex tm:h-9 tm:shrink-0 tm:items-center tm:gap-0.5 tm:border-b tm:border-divider tm:px-1.5">
+      <span className="tm:flex-1 tm:truncate tm:pl-1 tm:text-body tm:font-semibold tm:text-fg">
         {localeService.t(showHistory ? 'agent-ui.chat.history' : 'agent-ui.menu.ai-panel')}
       </span>
       {showHistory
         ? (
           <TooltipWrapper side="bottom" labelKey="agent-ui.chat.back-to-chat">
             <Button variant="ghost" size="icon-xs" onClick={onToggleHistory}>
-              <ArrowLeft size={14} />
+              <ArrowLeft />
             </Button>
           </TooltipWrapper>
         )
@@ -71,17 +71,17 @@ function ChatHeader({ showHistory, onToggleHistory }: IChatHeaderProps) {
           <>
             <TooltipWrapper side="bottom" labelKey="agent-ui.chat.new-chat">
               <Button variant="ghost" size="icon-xs" onClick={() => chatSessionService.newSession()}>
-                <Plus size={14} />
+                <Plus />
               </Button>
             </TooltipWrapper>
             <TooltipWrapper side="bottom" labelKey="agent-ui.chat.history">
               <Button variant="ghost" size="icon-xs" onClick={onToggleHistory}>
-                <History size={14} />
+                <History />
               </Button>
             </TooltipWrapper>
             <TooltipWrapper side="bottom" labelKey="agent-ui.chat.clear">
               <Button variant="ghost" size="icon-xs" onClick={() => messaging.clearMessages()}>
-                <Trash2 size={14} />
+                <Trash2 />
               </Button>
             </TooltipWrapper>
           </>
@@ -92,7 +92,7 @@ function ChatHeader({ showHistory, onToggleHistory }: IChatHeaderProps) {
           size="icon-xs"
           onClick={() => void commandService.executeCommand(ToggleRightSidebarCommand.id)}
         >
-          <X size={14} />
+          <X />
         </Button>
       </TooltipWrapper>
     </div>

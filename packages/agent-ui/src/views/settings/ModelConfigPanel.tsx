@@ -27,8 +27,8 @@ interface IModelConfigPanelProps {
   currentMaxTokens: number;
 }
 
-const labelCls = 'tm:text-[11px] tm:font-medium tm:text-white/80';
-const inputCls = 'tm:h-7 tm:text-xs';
+const labelCls = 'tm:text-caption tm:font-medium tm:text-fg-muted';
+const inputCls = 'tm:h-7 tm:text-small';
 
 export function ModelConfigPanel({
   providerId,
@@ -71,7 +71,7 @@ export function ModelConfigPanel({
   }, [providerId, modelId, providerConfigService]);
 
   return (
-    <div className="tm:border-t tm:border-line/30 tm:bg-black/10 tm:px-3 tm:py-2.5">
+    <div className="tm:border-t tm:border-border tm:bg-black tm:px-3 tm:py-2.5">
       <div className="tm:grid tm:grid-cols-2 tm:gap-3">
         <div>
           <label className={labelCls}>Max Tokens</label>
@@ -101,8 +101,8 @@ export function ModelConfigPanel({
           variant="ghost"
           size="xs"
           className="
-            tm:h-6 tm:gap-1 tm:text-[11px] tm:text-white/60
-            tm:hover:text-white
+            tm:h-6 tm:gap-1 tm:text-caption tm:text-fg-subtle
+            tm:hover:text-fg
           "
           onClick={() => void handleReset()}
         >

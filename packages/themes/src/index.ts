@@ -96,4 +96,5 @@ export {
 
 export type { IBase16Colors, IBase30Colors, ICustomTheme, ITheme, IXtermTheme, ThemeType } from './types';
 export { isCustomTheme } from './types';
-export { ALL_THEMES, generateCSSVariables, injectThemeToDOM, injectTransparencyToDOM, removeThemeFromDOM, removeTransparencyFromDOM, THEME_MAP } from './utils';
+export type { AccentColorKey, ISemanticColors } from './utils';
+export { ALL_THEMES, deriveSemanticColors, generateCSSVariables, injectThemeToDOM, injectTransparencyToDOM, removeThemeFromDOM, removeTransparencyFromDOM, THEME_MAP } from './utils';

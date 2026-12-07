@@ -51,7 +51,7 @@ function ItemSeparator({
 const itemVariants = cva(
   `
     tm:group/item
-    tm:flex tm:flex-wrap tm:items-center tm:rounded-md tm:border tm:border-transparent tm:text-sm tm:outline-hidden
+    tm:flex tm:flex-wrap tm:items-center tm:rounded-md tm:border tm:border-transparent tm:text-body tm:outline-hidden
     tm:transition-colors tm:duration-100
     tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
     tm:[a]:transition-colors
@@ -61,7 +61,7 @@ const itemVariants = cva(
     variants: {
       variant: {
         default: 'tm:bg-transparent',
-        outline: 'tm:border-line',
+        outline: 'tm:border-border',
         muted: 'tm:bg-one-bg/50',
       },
       size: {
@@ -108,7 +108,7 @@ const itemMediaVariants = cva(
       variant: {
         default: 'tm:bg-transparent',
         icon: `
-          tm:size-8 tm:rounded-xs tm:border tm:bg-one-bg
+          tm:size-8 tm:rounded-xs tm:border tm:border-border tm:bg-one-bg
           tm:[&_svg:not([class*=\'size-\'])]:size-4
         `,
         image:
@@ -160,7 +160,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="item-title"
       className={cn(
-        'tm:flex tm:w-fit tm:items-center tm:gap-2 tm:text-sm/snug tm:font-medium',
+        'tm:flex tm:w-fit tm:items-center tm:gap-2 tm:text-body/snug tm:font-medium',
         className
       )}
       {...props}
@@ -173,7 +173,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<'p'>) {
     <p
       data-slot="item-description"
       className={cn(
-        'tm:line-clamp-2 tm:text-sm/normal tm:font-normal tm:text-balance tm:text-grey-fg',
+        'tm:line-clamp-2 tm:text-small/normal tm:font-normal tm:text-balance tm:text-fg-muted',
         `
           tm:[&>a]:underline tm:[&>a]:underline-offset-4
           tm:[&>a:hover]:text-blue

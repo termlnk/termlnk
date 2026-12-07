@@ -110,7 +110,7 @@ export function LoginForm(props: ILoginFormProps) {
           onCheckedChange={(checked) => setRememberMe(checked === true)}
           disabled={props.busy}
         />
-        <Label htmlFor="auth-ui-login-remember" className={cn('tm:text-sm tm:text-grey-fg')}>
+        <Label htmlFor="auth-ui-login-remember" className={cn('tm:text-body tm:text-fg-subtle')}>
           {localeService.t('auth-ui.login.remember-me')}
         </Label>
       </div>
@@ -119,7 +119,7 @@ export function LoginForm(props: ILoginFormProps) {
         <div
           role="alert"
           className={cn(`
-            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-sm tm:text-red
+            tm:flex tm:items-start tm:gap-2 tm:rounded-md tm:bg-red/10 tm:px-3 tm:py-2 tm:text-body tm:text-red
           `)}
         >
           <TriangleAlertIcon className={cn('tm:mt-0.5 tm:size-4 tm:shrink-0')} />
@@ -141,11 +141,11 @@ export function LoginForm(props: ILoginFormProps) {
       {props.onGoogleSignIn && (
         <>
           <div className={cn('tm:flex tm:items-center tm:gap-3')}>
-            <div className={cn('tm:h-px tm:flex-1 tm:bg-line')} />
-            <span className={cn('tm:text-xs tm:text-grey')}>
+            <div className={cn('tm:h-px tm:flex-1 tm:bg-divider')} />
+            <span className={cn('tm:text-small tm:text-fg-subtle')}>
               {localeService.t('auth-ui.login.or-divider')}
             </span>
-            <div className={cn('tm:h-px tm:flex-1 tm:bg-line')} />
+            <div className={cn('tm:h-px tm:flex-1 tm:bg-divider')} />
           </div>
 
           <Button

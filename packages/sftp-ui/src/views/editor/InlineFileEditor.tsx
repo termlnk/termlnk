@@ -89,16 +89,16 @@ export function InlineFileEditor({ sessionId, remotePath, filename, onClose }: I
   }, [isDirty, handleSave, onClose]);
 
   return (
-    <div className="tm:fixed tm:inset-0 tm:z-50 tm:flex tm:items-center tm:justify-center tm:bg-black/50">
+    <div className="tm:fixed tm:inset-0 tm:z-50 tm:flex tm:items-center tm:justify-center tm:bg-scrim">
       <div
         className={`
-          tm:flex tm:h-[80vh] tm:w-[80vw] tm:max-w-3xl tm:flex-col tm:rounded-lg tm:border tm:border-line tm:bg-one-bg
+          tm:flex tm:h-[80vh] tm:w-[80vw] tm:max-w-3xl tm:flex-col tm:rounded-lg tm:border tm:border-border tm:bg-one-bg
         `}
       >
-        <div className="tm:flex tm:items-center tm:justify-between tm:border-b tm:border-line tm:px-4 tm:py-2">
+        <div className="tm:flex tm:items-center tm:justify-between tm:border-b tm:border-border tm:px-4 tm:py-2">
           <div className="tm:flex tm:items-center tm:gap-2">
-            <span className="tm:text-[13px] tm:font-medium tm:text-light-grey">{filename}</span>
-            {isDirty && <span className="tm:text-[11px] tm:text-yellow">modified</span>}
+            <span className="tm:text-body tm:font-medium tm:text-fg-muted">{filename}</span>
+            {isDirty && <span className="tm:text-caption tm:text-yellow">modified</span>}
           </div>
           <div className="tm:flex tm:items-center tm:gap-1">
             <Button variant="ghost" size="icon-sm" onClick={handleSave} disabled={!isDirty || saving} title="Save (Ctrl+S)">
@@ -111,20 +111,20 @@ export function InlineFileEditor({ sessionId, remotePath, filename, onClose }: I
         </div>
 
         {error && (
-          <div className="tm:px-4 tm:py-2 tm:text-[12px] tm:text-red">{error}</div>
+          <div className="tm:px-4 tm:py-2 tm:text-small tm:text-red">{error}</div>
         )}
 
         {loading
           ? (
-            <div className="tm:flex tm:flex-1 tm:items-center tm:justify-center tm:text-[12px] tm:text-grey-fg">
+            <div className="tm:flex tm:flex-1 tm:items-center tm:justify-center tm:text-small tm:text-fg-subtle">
               Loading...
             </div>
           )
           : (
             <textarea
               className={`
-                tm:flex-1 tm:resize-none tm:bg-one-bg2 tm:p-4 tm:font-mono tm:text-[13px] tm:leading-relaxed
-                tm:text-light-grey tm:outline-hidden
+                tm:flex-1 tm:resize-none tm:bg-one-bg2 tm:p-4 tm:font-mono tm:text-body/relaxed tm:text-fg-muted
+                tm:outline-hidden
               `}
               value={content}
               onChange={(e) => setContent(e.target.value)}

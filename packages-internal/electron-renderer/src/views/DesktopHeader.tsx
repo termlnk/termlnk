@@ -137,7 +137,7 @@ export function DesktopHeader() {
     <div ref={headerRef} className="tm:relative">
       <div
         className={`
-          electron-dragable tm:flex tm:h-8.75 tm:min-h-8.75 tm:w-full tm:border-b tm:border-line tm:bg-darker-black
+          electron-dragable tm:flex tm:h-8.75 tm:min-h-8.75 tm:w-full tm:border-b tm:border-divider tm:bg-darker-black
           tm:select-none
         `}
       >
@@ -161,7 +161,7 @@ export function DesktopHeader() {
             </div>
           )}
           {/* Short centered divider */}
-          <div className="tm:absolute tm:top-[25%] tm:right-0 tm:h-[50%] tm:w-px tm:bg-line" />
+          <div className="tm:absolute tm:top-[25%] tm:right-0 tm:h-[50%] tm:w-px tm:bg-divider" />
         </div>
 
         {/* Right area - Tab bar */}
@@ -192,7 +192,7 @@ export function DesktopHeader() {
           ref={notificationPanelRef}
           className={`
             tm:absolute tm:top-8.5 tm:z-50 tm:h-80 tm:w-70 tm:animate-in tm:overflow-hidden tm:rounded-xl tm:border
-            tm:border-line tm:bg-black tm:shadow-2xl tm:shadow-black/50 tm:duration-200 tm:ease-out tm:fade-in-0
+            tm:border-border tm:bg-one-bg tm:shadow-2xl tm:shadow-black/50 tm:duration-200 tm:ease-out tm:fade-in-0
             tm:zoom-in-95 tm:slide-in-from-top-2
           `}
           style={{ right: `${notificationPanelRight}px` }}
