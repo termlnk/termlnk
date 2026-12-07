@@ -25,20 +25,14 @@ export default antfu(
         'apps/desktop/.gitignore',
         'apps/desktop/main/.gitignore',
         'apps/desktop/renderer/.gitignore',
-        'apps/mobile/.gitignore',
-        'packages-internal/react-native-russh/.gitignore',
       ],
       root: true,
     },
     ignores: [
       'mockdata/**/*.json',
       'pnpm-lock.yaml',
-      // Generated artefacts: drizzle migration snapshots and ubrn (uniffi) bindings
+      // Generated artefacts: drizzle migration snapshots
       '**/src/migrations/**/snapshot.json',
-      'packages-internal/react-native-russh/src/generated/**',
-      'packages-internal/react-native-russh/src/index.tsx',
-      'packages-internal/react-native-russh/src/NativeReactNativeRussh.ts',
-      'packages-internal/react-native-russh/rust/**',
     ],
     stylistic: {
       indent: 2,
@@ -71,19 +65,6 @@ export default antfu(
   facadePreset(),
   noBarrelImportPreset(),
   tailwindcssPreset(),
-  // apps/mobile uses NativeWind v5 with its own Tailwind config (unknown to the shared preset's
-  // entry CSS) and no `tm:` prefix.
-  {
-    files: [
-      'apps/mobile/**/*.{ts,tsx}',
-      'packages-internal/*-mobile/**/*.{ts,tsx}',
-      'packages-internal/react-native-russh/**/*.{ts,tsx}',
-    ],
-    rules: {
-      'better-tailwindcss/no-unknown-classes': 'off',
-      'better-tailwindcss/enforce-consistent-line-wrapping': 'off',
-    },
-  },
   specPreset(),
   headerPreset()
 );

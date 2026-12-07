@@ -8,7 +8,6 @@ packages:
   - packages-internal/*
   - apps/web/server
   - apps/web/renderer
-  - apps/mobile
 
 nodeLinker: hoisted
 shamefullyHoist: true
@@ -28,9 +27,7 @@ allowBuilds:
   fs-xattr: true
   macos-alias: true
   protobufjs: true
-  react-native-libsodium: true
   sharp: true
-  uniffi-bindgen-react-native: true
   javascript-obfuscator: false
   # ssh2/cpu-features/msgpackr-extract fall back to pure JS when their optional
   # native builds are skipped.
@@ -94,15 +91,7 @@ overrides:
   js-yaml@>=4.0.0 <4.3.2: ^4.3.2
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2
   # uuid GHSA-w5hq-g745-h8pq (v3/v5/v6 buf bounds): patched only in >=11.1.1.
-  # uuid 7.0.3 (expo>xcode, mobile build) and 8.3.2 (drizzle>@types/mssql>tedious>
-  # @azure/msal-node, optional mssql driver) are left as-is: a 4-major bump on these
-  # transitive deps risks breakage, both consumers use v4 (not the affected v3/v5/v6
-  # +buf path), and neither is reachable from the desktop app (sqlite, not mssql).
+  # uuid 8.3.2 (drizzle>@types/mssql>tedious>@azure/msal-node, optional mssql driver)
+  # is left as-is: it uses v4 (not the affected v3/v5/v6+buf path) and is unreachable
+  # from the desktop app (sqlite, not mssql).
   uuid@>=11.0.0 <11.1.1: ^11.1.1
-
-allowUnusedPatches: true
-patchedDependencies:
-  '@ubjs/core@0.31.0-6': patches/@ubjs__core@0.31.0-6.patch
-  babel-preset-expo@58.0.28: patches/babel-preset-expo@58.0.28.patch
-  react-native-css@3.1.0-rc.1: patches/react-native-css@3.1.0-rc.1.patch
-  react-native-libsodium@1.7.0: patches/react-native-libsodium@1.7.0.patch

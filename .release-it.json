@@ -33,8 +33,7 @@
         "apps/desktop/renderer",
         "packages-internal/*",
         "apps/web/server",
-        "apps/web/renderer",
-        "apps/mobile"
+        "apps/web/renderer"
       ]
     }
   }

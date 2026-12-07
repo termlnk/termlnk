@@ -12,7 +12,6 @@
   "exports": {
     ".": {
       "types": "./lib/types/index.d.ts",
-      "react-native": "./lib/cjs/index.js",
       "default": "./src/index.ts"
     },
     "./*": "./src/*"
