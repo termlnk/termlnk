@@ -112,37 +112,37 @@ describe('ConfigRepository field operations', () => {
   });
 
   it('sets and reads back a single field', async () => {
-    await repository.setField('auth.config', 'tokens', { access: 'a' });
-    expect(await repository.getField('auth.config', 'tokens')).toEqual({ access: 'a' });
+    await repository.setField('terminal.config', 'fontFamily', { name: 'a' });
+    expect(await repository.getField('terminal.config', 'fontFamily')).toEqual({ name: 'a' });
   });
 
   it('does not lose sibling fields when different sub-keys are written concurrently', async () => {
     // Fire all writers without awaiting in between so a stale read would roll back siblings.
     await Promise.all([
-      repository.setField('auth.config', 'tokens', { access: 'a' }),
-      repository.setField('auth.config', 'wrappedMasterKey', 'wmk'),
-      repository.setField('auth.config', 'account', { email: 'a@b.c' }),
-      repository.setField('auth.config', 'kcv', 'kcv-value'),
+      repository.setField('terminal.config', 'fontFamily', { name: 'a' }),
+      repository.setField('terminal.config', 'fontSize', 14),
+      repository.setField('terminal.config', 'cursor', { style: 'bar' }),
+      repository.setField('terminal.config', 'theme', 'nord'),
     ]);
 
-    expect(await repository.get('auth.config')).toEqual({
-      tokens: { access: 'a' },
-      wrappedMasterKey: 'wmk',
-      account: { email: 'a@b.c' },
-      kcv: 'kcv-value',
+    expect(await repository.get('terminal.config')).toEqual({
+      fontFamily: { name: 'a' },
+      fontSize: 14,
+      cursor: { style: 'bar' },
+      theme: 'nord',
     });
   });
 
   it('does not lose sibling fields when deleteField runs concurrently with setField', async () => {
-    await repository.setField('auth.config', 'stale', 'to-remove');
+    await repository.setField('terminal.config', 'stale', 'to-remove');
 
     await Promise.all([
-      repository.deleteField('auth.config', 'stale'),
-      repository.setField('auth.config', 'tokens', { access: 'a' }),
+      repository.deleteField('terminal.config', 'stale'),
+      repository.setField('terminal.config', 'fontFamily', { name: 'a' }),
     ]);
 
-    expect(await repository.get('auth.config')).toEqual({
-      tokens: { access: 'a' },
+    expect(await repository.get('terminal.config')).toEqual({
+      fontFamily: { name: 'a' },
     });
   });
 
@@ -160,12 +160,12 @@ describe('ConfigRepository field operations', () => {
     const events: unknown[] = [];
     repository.changed$.subscribe((event) => events.push(event));
 
-    await repository.setField('auth.config', 'tokens', 't');
-    await repository.deleteField('auth.config', 'tokens');
+    await repository.setField('terminal.config', 'fontFamily', 't');
+    await repository.deleteField('terminal.config', 'fontFamily');
 
     expect(events).toEqual([
-      { type: 'set', key: 'auth.config', subKey: 'tokens' },
-      { type: 'delete', key: 'auth.config', subKey: 'tokens' },
+      { type: 'set', key: 'terminal.config', subKey: 'fontFamily' },
+      { type: 'delete', key: 'terminal.config', subKey: 'fontFamily' },
     ]);
   });
 });

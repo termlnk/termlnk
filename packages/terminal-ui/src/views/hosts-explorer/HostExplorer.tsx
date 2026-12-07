@@ -207,7 +207,7 @@ export function HostExplorer() {
   }, [focusedItem, hostExplorerService, tree]);
 
   useEffect(() => {
-    // A cloud-sync pull emits one changed$ per row in a burst; `debounceTime` alone
+    // A sync run emits one changed$ per applied row in a burst; `debounceTime` alone
     // would drop all but the last event, so buffer the burst and refresh every
     // affected node. `share` keeps one tRPC subscription for buffer and notifier.
     const changed$ = hostsManagerService.onChanged$().pipe(share());

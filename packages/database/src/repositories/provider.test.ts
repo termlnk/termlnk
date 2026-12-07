@@ -120,27 +120,14 @@ function createTestBed() {
   return { repository: new ProviderRepository(adaptor, cipher) };
 }
 
-describe('ProviderRepository sync payload normalisation', () => {
+describe('ProviderRepository JSON columns', () => {
   let repository: ProviderRepository;
 
   beforeEach(() => {
     ({ repository } = createTestBed());
   });
 
-  it('decodes legacy string JSON fields from mobile payloads instead of double-encoding', async () => {
-    await repository.upsertModelConfig({
-      id: 'openai/gpt-4o',
-      providerId: 'openai',
-      modelId: 'gpt-4o',
-      enabled: true,
-      overrides: '{"name":"GPT-4o","contextWindow":128000}',
-    });
-
-    const [config] = await repository.getAllModelConfigs();
-    expect(config.overrides).toEqual({ name: 'GPT-4o', contextWindow: 128000 });
-  });
-
-  it('keeps decoded JSON fields intact across an upsert round-trip', async () => {
+  it('keeps JSON fields intact across an upsert round-trip', async () => {
     await repository.upsertProvider({
       id: 'openai',
       name: 'OpenAI',
@@ -161,20 +148,5 @@ describe('ProviderRepository sync payload normalisation', () => {
 
     const [provider] = await repository.getProviders();
     expect(provider.headers).toEqual({ 'x-org': 'acme' });
-  });
-
-  it('falls back to the inputModes default when a mobile row ships null', async () => {
-    await repository.upsertCustomModel({
-      id: 'custom/model',
-      providerId: 'custom',
-      modelId: 'model',
-      name: 'Custom',
-      inputModes: null,
-      cost: '{"input":1,"output":2}',
-    });
-
-    const [model] = await repository.getAllCustomModels();
-    expect(model.inputModes).toEqual(['text']);
-    expect(model.cost).toEqual({ input: 1, output: 2 });
   });
 });

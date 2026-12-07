@@ -22,7 +22,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 const horizontalFieldLabelCls = 'tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg';
 
-/** Desktop-only: registered by ElectronRendererPlugin, which web and mobile shells never mount. */
+/** Desktop-only: registered by ElectronRendererPlugin, which the web shell never mounts. */
 export function PlatformTab() {
   const localeService = useDependency(LocaleService);
   const configManagerService = useDependency(IConfigManagerService);

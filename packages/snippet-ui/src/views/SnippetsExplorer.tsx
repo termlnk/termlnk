@@ -240,7 +240,7 @@ export const SnippetsExplorer: FC = () => {
     }
   }, [focusedItem, snippetContextService, tree]);
 
-  // React to remote changes (cloud sync, other windows)
+  // React to changes made elsewhere (WebDAV sync, other windows)
   useEffect(() => {
     const changed$ = snippetService.onChanged$().pipe(share());
     const subscription = changed$.pipe(

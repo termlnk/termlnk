@@ -19,7 +19,7 @@ import { createIdentifier } from '@termlnk/core';
  * Application shell running this UI, distinct from IPlatformService (the OS). Consumers inject it
  * with `Quantity.OPTIONAL`; absent means `electron`.
  */
-export type HostEnvironment = 'electron' | 'web' | 'mobile';
+export type HostEnvironment = 'electron' | 'web';
 
 export interface IHostEnvironmentService {
   readonly host: HostEnvironment;
@@ -33,8 +33,4 @@ export class ElectronHostEnvironmentService implements IHostEnvironmentService {
 
 export class WebHostEnvironmentService implements IHostEnvironmentService {
   readonly host: HostEnvironment = 'web';
-}
-
-export class MobileHostEnvironmentService implements IHostEnvironmentService {
-  readonly host: HostEnvironment = 'mobile';
 }

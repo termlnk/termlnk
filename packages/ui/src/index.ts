@@ -36,7 +36,7 @@ export { DialogService, IDialogService } from './services/dialog/dialog.service'
 export { DOMEventObserver } from './services/event/dom-event-observer';
 export type { IIMEState } from './services/event/dom-event-observer';
 export { ExternalLinkService, IExternalLinkService } from './services/external-link/external-link.service';
-export { ElectronHostEnvironmentService, IHostEnvironmentService, MobileHostEnvironmentService, WebHostEnvironmentService } from './services/host-environment/host-environment.service';
+export { ElectronHostEnvironmentService, IHostEnvironmentService, WebHostEnvironmentService } from './services/host-environment/host-environment.service';
 export type { HostEnvironment } from './services/host-environment/host-environment.service';
 export { SIDE_TAB_BAR_WIDTH_REM } from './services/layout/layout.constants';
 export { DesktopLayoutService, ILayoutService } from './services/layout/layout.service';

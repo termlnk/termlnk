@@ -99,32 +99,6 @@ describe('SshKeyRepository.syncUpsertRow', () => {
     ({ db, repository } = createTestBed());
   });
 
-  it('coerces null NOT NULL fields from mobile payloads to safe defaults', async () => {
-    // Mobile's ssh_keys schema allows null algorithm/privateKey/publicKey/source.
-    await repository.syncUpsertRow({
-      id: 'key-1',
-      label: 'mobile key',
-      algorithm: null,
-      bits: null,
-      privateKey: null,
-      publicKey: null,
-      certificate: null,
-      passphrase: null,
-      savePassphrase: false,
-      source: null,
-      publicKeyFingerprint: null,
-      accessedAt: '2026-07-03T00:00:00.000Z',
-      createdAt: '2026-07-03T00:00:00.000Z',
-      updatedAt: '2026-07-03T00:00:00.000Z',
-    } as unknown as ISshKeyEntity);
-
-    const stored = db.rows.get('key-1');
-    expect(stored?.algorithm).toBe('ed25519');
-    expect(stored?.privateKey).toBe('');
-    expect(stored?.publicKey).toBe('');
-    expect(stored?.source).toBe('imported');
-  });
-
   it('applies a complete row verbatim', async () => {
     await repository.syncUpsertRow({
       id: 'key-2',

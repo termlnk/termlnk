@@ -28,20 +28,6 @@ export interface IProviderChangeEvent {
   id: string;
 }
 
-// Sync payloads from older mobile builds carried JSON columns as raw strings
-// (mobile used plain text columns); writing those into a json-mode column would
-// stringify again and corrupt the value. Decode strings back before persisting.
-function decodeJsonColumn(value: unknown): unknown {
-  if (typeof value !== 'string') {
-    return value ?? null;
-  }
-  try {
-    return JSON.parse(value);
-  } catch {
-    return value;
-  }
-}
-
 export class ProviderRepository extends Disposable {
   private readonly _changed$ = new Subject<IProviderChangeEvent>();
   readonly changed$ = this._changed$.asObservable();
@@ -80,11 +66,9 @@ export class ProviderRepository extends Disposable {
 
   async upsertProvider(data: IAIProviderEntityInsert) {
     const encryptedApiKey = encryptIfNeeded(data.apiKey, this._cipher);
-    const headers = decodeJsonColumn(data.headers);
     const payload: IAIProviderEntityInsert = {
       ...data,
       apiKey: encryptedApiKey,
-      headers,
     };
     await this._db
       .insert(aiProviderEntity)
@@ -98,7 +82,7 @@ export class ProviderRepository extends Disposable {
           api: data.api,
           apiKey: encryptedApiKey,
           baseUrl: data.baseUrl,
-          headers,
+          headers: data.headers,
           sort: data.sort,
           updatedAt: new Date().toISOString(),
         },
@@ -125,15 +109,14 @@ export class ProviderRepository extends Disposable {
   }
 
   async upsertModelConfig(data: IAIProviderModelEntityInsert) {
-    const overrides = decodeJsonColumn(data.overrides);
     await this._db
       .insert(aiProviderModelEntity)
-      .values({ ...data, overrides })
+      .values(data)
       .onConflictDoUpdate({
         target: aiProviderModelEntity.id,
         set: {
           enabled: data.enabled,
-          overrides,
+          overrides: data.overrides,
           updatedAt: new Date().toISOString(),
         },
       });
@@ -162,15 +145,9 @@ export class ProviderRepository extends Disposable {
   }
 
   async upsertCustomModel(data: IAICustomModelEntityInsert) {
-    // inputModes is NOT NULL here but nullable on older mobile schemas; fall back to
-    // the column default so a null payload converges instead of failing the insert.
-    const inputModes = decodeJsonColumn(data.inputModes) ?? ['text'];
-    const cost = decodeJsonColumn(data.cost);
-    const headers = decodeJsonColumn(data.headers);
-    const compat = decodeJsonColumn(data.compat);
     await this._db
       .insert(aiCustomModelEntity)
-      .values({ ...data, inputModes, cost, headers, compat })
+      .values(data)
       .onConflictDoUpdate({
         target: aiCustomModelEntity.id,
         set: {
@@ -178,12 +155,12 @@ export class ProviderRepository extends Disposable {
           api: data.api,
           baseUrl: data.baseUrl,
           reasoning: data.reasoning,
-          inputModes,
-          cost,
+          inputModes: data.inputModes,
+          cost: data.cost,
           contextWindow: data.contextWindow,
           maxTokens: data.maxTokens,
-          headers,
-          compat,
+          headers: data.headers,
+          compat: data.compat,
           sort: data.sort,
           updatedAt: new Date().toISOString(),
         },

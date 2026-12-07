@@ -48,7 +48,7 @@ export class UpdaterUIController extends Disposable {
       this._componentManagerService.register(UPDATE_DIALOG_COMPONENT_NAME, UpdateDialog)
     );
 
-    // Sits above the account button in the side tab bar.
+    // Sits above the settings button (order 30) in the side tab bar.
     this.disposeWithMe(
       this._uiPartsService.registerComponent(BuiltInUIPart.SIDE_TAB_BAR, () => connectInjector(UpdateButton, this._injector), 10)
     );

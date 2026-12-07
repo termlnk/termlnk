@@ -20,7 +20,7 @@ import { timestamps } from './base';
 export const PORT_FORWARDING_TYPES = ['local', 'remote', 'dynamic'] as const;
 export type PortForwardingType = typeof PORT_FORWARDING_TYPES[number];
 
-// hostId is intentionally not a foreign key: sync may briefly reference a host not yet pulled,
+// hostId is intentionally not a foreign key: sync may briefly reference a host not yet applied,
 // and a hard FK would reject the row and diverge replicas.
 export const portForwardingRuleEntity = sqliteTable('port_forwarding_rule', {
   id: text('id').primaryKey().notNull(),
