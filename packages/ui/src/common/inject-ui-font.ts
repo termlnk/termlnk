@@ -39,10 +39,3 @@ export function injectUIFontToDOM(fontFamily: string, fontSize: number): void {
 
   styleEl.textContent = parts.join('\n');
 }
-
-export function removeUIFontFromDOM(): void {
-  if (typeof document === 'undefined') {
-    return;
-  }
-  document.getElementById(UI_FONT_STYLE_ID)?.remove();
-}

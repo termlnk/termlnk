@@ -74,7 +74,7 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
     <div
       ref={tabRef}
       title={label}
-      data-tab-item-id={props.id}
+      data-tab-item-id={id}
       className={cn(
         `
           tm:group

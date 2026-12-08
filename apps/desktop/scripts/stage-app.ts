@@ -41,7 +41,7 @@ const DIST_DIR = resolve(DESKTOP_ROOT, 'dist');
 const BUILD_APP_DIR = resolve(DESKTOP_ROOT, 'build/app');
 const TARGET_NODE_MODULES = resolve(BUILD_APP_DIR, 'node_modules');
 
-/** Runtime native modules that Vite cannot bundle (require native .node bindings). */
+// Native modules Vite cannot bundle.
 interface IRuntimeModule {
   name: string;
   optional?: boolean;
@@ -68,14 +68,12 @@ const RUNTIME_MODULES: IRuntimeModule[] = [
   { name: 'cpu-features' },
 ];
 
-/** Packages needed only at build time — excluded from the final bundle. */
 const BUILD_ONLY_PACKAGES = new Set([
   'node-addon-api',
 ]);
 
-// Copy-time filter (also avoids Windows EPERM on restricted test fixtures).
-// Matching is by basename only: generic names like `src` or `bin` belong in MODULE_CLEANUP.
-
+// Copy-time filter (also avoids Windows EPERM on restricted test fixtures). Matches basenames
+// only, so generic names like `src` or `bin` belong in MODULE_CLEANUP.
 const EXCLUDED_DIRS = new Set([
   '.github',
   '.turbo',
@@ -89,8 +87,7 @@ const EXCLUDED_DIRS = new Set([
   'example',
   'examples',
   'coverage',
-  // node-gyp build intermediates (always under build/Release/, only present
-  // for native modules — safe to drop globally).
+  // node-gyp intermediates under build/Release/.
   'obj.target',
   '.deps',
 ]);
@@ -110,8 +107,7 @@ const EXCLUDED_NAMES = new Set([
   'CONTRIBUTING.md',
   'CHANGELOG.md',
   'package-lock.json',
-  // node-gyp project / build files. Only emitted for native modules; the
-  // compiled `.node` under build/Release/ is unaffected (different basename).
+  // node-gyp project files; the compiled `.node` has a different basename.
   'binding.gyp',
   'binding.Makefile',
   'Makefile',
@@ -125,8 +121,7 @@ const EXCLUDED_SUFFIXES = [
   '.d.mts',
   '.d.cts',
   '.d.ts.map',
-  // node-gyp generated targets (e.g. better_sqlite3.target.mk) and gyp
-  // include files (e.g. config.gypi, buildcheck.gypi).
+  // node-gyp generated targets and gyp include files.
   '.target.mk',
   '.gypi',
 ];
@@ -213,10 +208,7 @@ function getRuntimeModules(): IRuntimeModule[] {
   });
 }
 
-/**
- * Throws when a package name resolves to two physical directories: the flat
- * staging layout cannot host both versions.
- */
+// The flat staging layout cannot host two physical copies of one package name.
 async function collectRuntimeDeps(entryModules: IRuntimeModule[]): Promise<IResolvedModule[]> {
   const byName = new Map<string, IResolvedModule>();
   const seenDirs = new Set<string>();
@@ -261,9 +253,7 @@ async function collectRuntimeDeps(entryModules: IRuntimeModule[]): Promise<IReso
     const required = new Set(Object.keys(packageJson.dependencies ?? {}));
     const optional = new Set(Object.keys(packageJson.optionalDependencies ?? {}));
     for (const dep of new Set([...required, ...optional])) {
-      // A link is optional only when listed *exclusively* in optionalDependencies
-      // (a name in `dependencies` always wins). The child inherits the parent's
-      // optional state so a chain through any optional link stays optional.
+      // Optional only when listed exclusively in optionalDependencies; optional chains stay optional.
       const linkOptional = !required.has(dep) && optional.has(dep);
       queue.push({
         name: dep,
@@ -295,10 +285,7 @@ async function stageModules(deps: IResolvedModule[]): Promise<void> {
   );
 }
 
-/**
- * Build-only packages are intentionally not staged, so remove dependency edges
- * to them from staged package metadata before electron-builder runs `npm list`.
- */
+// Build-only packages are not staged; drop edges to them before electron-builder runs `npm list`.
 async function pruneBuildOnlyDependencyEdges(stagedModules: IResolvedModule[]): Promise<void> {
   await Promise.all(
     stagedModules.map(async (mod) => {
@@ -336,10 +323,6 @@ async function pruneBuildOnlyDependencyEdges(stagedModules: IResolvedModule[]): 
   );
 }
 
-/**
- * Removes node-pty prebuilds for platforms other than the target, and
- * ensures spawn-helper is executable.
- */
 async function stripPrebuilds(): Promise<void> {
   const prebuildsDir = resolve(TARGET_NODE_MODULES, 'node-pty', 'prebuilds');
   const target = `${platform}-${arch}`;
@@ -377,10 +360,7 @@ async function stripBetterSqlite3Prebuilds(): Promise<void> {
   );
 }
 
-/**
- * Removes node-pty `bin/` entries compiled by @electron/rebuild for
- * architectures other than the target (e.g. `bin/darwin-x64-143/`).
- */
+// @electron/rebuild leaves per-arch builds under node-pty `bin/` (e.g. `bin/darwin-x64-143/`).
 async function stripNativeBins(): Promise<void> {
   const binDir = resolve(TARGET_NODE_MODULES, 'node-pty', 'bin');
   const target = `${platform}-${arch}`;
@@ -422,14 +402,8 @@ async function stripBuildArtifacts(): Promise<void> {
   await Promise.all(removals);
 }
 
-/**
- * Fails fast when a runtime native module has no binary for the target
- * platform. better-sqlite3 ships a prebuild per platform inside its npm
- * tarball; node-pty's npm tarball ships prebuilds only for darwin/win32; the
- * Linux build/Release/pty.node is produced by apps/desktop/scripts/postinstall.mjs
- * during `pnpm install`. Without this check a missing binary would silently
- * ship a broken package (see issue #7 — Linux RPM crashed at startup).
- */
+// A missing native binary would otherwise ship a broken package (issue #7). node-pty has no
+// linux prebuild; its Linux pty.node comes from scripts/postinstall.mjs.
 async function verifyNativeBinaries(): Promise<void> {
   const ptyNode = [
     resolve(TARGET_NODE_MODULES, 'node-pty', 'prebuilds', `${platform}-${arch}`, 'pty.node'),
@@ -455,12 +429,7 @@ async function verifyNativeBinaries(): Promise<void> {
   }
 }
 
-/**
- * Generates a minimal package.json for the staged app. Only the top-level
- * runtime modules are declared as dependencies — transitive packages are
- * present on disk but not advertised, so `npm ls` against the staged tree
- * resolves cleanly without ELSPROBLEMS noise from a flattened graph.
- */
+// Declares only top-level runtime modules so `npm ls` on the flattened tree avoids ELSPROBLEMS.
 async function generatePackageJson(runtimeModules: IRuntimeModule[], stagedModules: IResolvedModule[]): Promise<void> {
   const raw = await readFile(resolve(DESKTOP_ROOT, 'package.json'), 'utf-8');
   const pkg = JSON.parse(raw);
@@ -497,12 +466,8 @@ async function generatePackageJson(runtimeModules: IRuntimeModule[], stagedModul
   );
 }
 
-/**
- * Generates a lockfileVersion-3 package-lock.json so electron-builder detects
- * npm instead of pnpm. The pnpm collector walks up to the monorepo workspace
- * root and runs `pnpm list --depth Infinity`, which hits the OS EMFILE limit
- * on Windows. The npm collector only reads the local node_modules tree.
- */
+// Makes electron-builder pick its npm collector: the pnpm one runs `pnpm list --depth Infinity`
+// from the workspace root and hits EMFILE on Windows.
 async function generatePackageLockJson(stagedModules: IResolvedModule[]): Promise<void> {
   const raw = await readFile(resolve(BUILD_APP_DIR, 'package.json'), 'utf-8');
   const pkg = JSON.parse(raw);

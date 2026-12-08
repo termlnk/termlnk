@@ -20,7 +20,6 @@ import { IContributionPointRegistry } from './contributions/contribution-point';
 import { ContributionPointRegistry } from './contributions/contribution-point-registry';
 import { defaultPluginConfig, EXTENSION_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { ExtensionLifecycleService, IExtensionLifecycleService } from './lifecycle/extension-lifecycle.service';
-import { ExtensionPointRegistry, IExtensionPointRegistry } from './registry/extension-point-registry';
 import { IPermissionService, PermissionService } from './security/permission.service';
 
 export const EXTENSION_PLUGIN_NAME = 'EXTENSION_PLUGIN';
@@ -35,17 +34,11 @@ export class ExtensionPlugin extends Plugin {
   ) {
     super();
 
-    const config = merge(
-      {},
-      defaultPluginConfig,
-      this._config
-    );
-    this._configService.setConfig(EXTENSION_PLUGIN_CONFIG_KEY, config);
+    this._configService.setConfig(EXTENSION_PLUGIN_CONFIG_KEY, merge({}, defaultPluginConfig, this._config));
   }
 
   override onStarting(): void {
     const dependencies: Dependency[] = [
-      [IExtensionPointRegistry, { useClass: ExtensionPointRegistry }],
       [IContributionPointRegistry, { useClass: ContributionPointRegistry }],
       [IExtensionLifecycleService, { useClass: ExtensionLifecycleService }],
       [IPermissionService, { useClass: PermissionService }],

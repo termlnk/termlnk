@@ -71,8 +71,7 @@ export function SFTPPage() {
   }, [connection]);
 
   const handleUploadDrop = useCallback((localPaths: string[], remoteTargetPath: string, _sourceType: DragSourceType) => {
-    // Both native file drops and cross-panel local→remote drops use uploadNativeFiles
-    // because localPaths are always absolute local filesystem paths
+    // Native and cross-panel drops both carry absolute local paths.
     transfers.uploadNativeFiles(localPaths, remoteTargetPath);
   }, [transfers]);
 

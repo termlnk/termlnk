@@ -20,7 +20,6 @@ export interface IExtensionDescription {
   /** `publisher.name` */
   readonly id: string;
 
-  /** Absolute path to extension directory */
   readonly extensionPath: string;
 
   readonly manifest: IExtensionManifest;

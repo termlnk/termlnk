@@ -31,7 +31,6 @@ export type { IXtermProgressState, XtermProgressStateValue } from './models/term
 export type { DropSide, IMagnifyState, ISingleSessionTabItem, ITabDisplayItem, ITabItem, IWorkspace, IWorkspaceLayoutBranch, IWorkspaceLayoutLeaf, IWorkspaceLayoutNode, IWorkspaceTabItem, WorkspaceLayoutDirection } from './models/workspace.model';
 export { TERMINAL_UI_PLUGIN_NAME, TerminalUIPlugin } from './plugin';
 export { ILastCwdService, LastCwdService } from './services/local-terminal/last-cwd.service';
-export { CommandTracker } from './services/shell-integration/command-tracker';
 export { ITerminalInputService, TerminalInputService } from './services/terminal-input/terminal-input.service';
 export { TerminalKeyIntent } from './services/terminal-input/terminal-input.service';
 export type { ITerminalInputEvent } from './services/terminal-input/terminal-input.service';
@@ -47,8 +46,6 @@ export type { AddSessionParams, ITerminalSession, TerminalSessionStatus } from '
 export { ITerminalViewRegistry, TerminalViewRegistry } from './services/terminal/terminal-view-registry.service';
 export type { ITerminalViewProps } from './services/terminal/terminal-view-registry.service';
 export { IWorkspaceService, WorkspaceService } from './services/workspace/workspace.service';
-export { estimateProjectedFontSize } from './utils/grid-projection';
-export type { IProjectedFontSizeInput } from './utils/grid-projection';
 export { detectShellType, escapePathForShell, escapePathsForShell } from './utils/shell-path-escape';
 export type { ShellType } from './utils/shell-path-escape';
 export { useGlobalTerminalAppearance, useXterm } from './views/hooks';
@@ -67,8 +64,4 @@ export { useTerminalDrop } from './views/terminal/use-terminal-drop';
 export type { IUseTerminalDropOptions, IUseTerminalDropResult } from './views/terminal/use-terminal-drop';
 export { useTerminalSearch } from './views/terminal/use-terminal-search';
 export type { IUseTerminalSearchOptions, IUseTerminalSearchResult } from './views/terminal/use-terminal-search';
-export { useXtermGridProjection } from './views/use-grid-projection';
-export type { IUseXtermGridProjectionOptions, IUseXtermGridProjectionResult } from './views/use-grid-projection';
 export { useReportTerminalProgress } from './views/use-report-terminal-progress';
-export { useShellIntegration } from './views/use-shell-integration';
-export type { IUseShellIntegrationOptions } from './views/use-shell-integration';

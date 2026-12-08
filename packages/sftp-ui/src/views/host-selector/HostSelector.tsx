@@ -90,7 +90,7 @@ export function HostSelector({ selectedHostId, selectedHostName, onSelect }: IHo
           </span>
           <ChevronDown
             size={14}
-            className={cn('tm:text-fg-muted tm:transition-transform', open && 'tm:rotate-180')}
+            className={cn('tm:text-fg-muted tm:transition-transform', { 'tm:rotate-180': open })}
           />
         </Button>
       </PopoverTrigger>

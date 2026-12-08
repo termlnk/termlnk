@@ -25,8 +25,7 @@ export function base46ToXterm(theme: ITheme, backgroundOpacity?: number): IXterm
   const defaultLightFg = base_30.grey_fg;
 
   const rawBg = base_16.base00 ?? defaultBg;
-  // When transparency is enabled, use fully transparent background so the
-  // container's CSS color-mix handles it — avoids double-opacity stacking.
+  // Fully transparent so only the container's color-mix applies opacity (no double stacking).
   const bg = backgroundOpacity !== undefined && backgroundOpacity < 1
     ? '#00000000'
     : rawBg;

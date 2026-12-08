@@ -44,7 +44,7 @@ export function ResizablePanel() {
   const contentComponents = useComponentsOfPart(BuiltInUIPart.CONTENT);
   const rightSidebarComponents = useComponentsOfPart(BuiltInUIPart.RIGHT_SIDEBAR);
 
-  // Visited pages stay mounted (lazy mount, never unmount)
+  // Visited pages stay mounted so their state survives navigation.
   const [mountedPageIds, setMountedPageIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {

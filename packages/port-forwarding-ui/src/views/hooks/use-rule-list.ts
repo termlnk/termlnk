@@ -15,12 +15,11 @@
 
 import type { IPortForwardingRule, IPortForwardingRuntimeState } from '@termlnk/rpc';
 import { useDependency, useObservable } from '@termlnk/design';
-import { IPortForwardingService, PortForwardingTunnelStatus } from '@termlnk/rpc';
+import { IPortForwardingService } from '@termlnk/rpc';
 import { useMemo } from 'react';
 import { distinctUntilChanged } from 'rxjs';
 
-// The service's rules$ is a BehaviorSubject that bootstraps from the DB before
-// emitting; subscribing alone is sufficient (no parallel listRules() race).
+// rules$ bootstraps from the DB itself; calling listRules() here would race it.
 export function useRuleList(): IPortForwardingRule[] {
   const service = useDependency(IPortForwardingService);
   return useObservable(service.rules$, []);
@@ -43,15 +42,7 @@ export function useRuleState(ruleId: string): IPortForwardingRuntimeState | null
     && a.activeConnections === b.activeConnections
     && a.bytesIn === b.bytesIn
     && a.bytesOut === b.bytesOut
-    && a.bytesInRate === b.bytesInRate
-    && a.bytesOutRate === b.bytesOutRate
     && a.error === b.error
   ))), [service, ruleId]);
   return useObservable(state$) ?? null;
-}
-
-export function isRunning(status: PortForwardingTunnelStatus | undefined): boolean {
-  return status === PortForwardingTunnelStatus.ACTIVE
-    || status === PortForwardingTunnelStatus.STARTING
-    || status === PortForwardingTunnelStatus.AUTHENTICATING;
 }

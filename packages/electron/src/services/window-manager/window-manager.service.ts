@@ -44,5 +44,4 @@ export interface IWindowManagerService {
   onWindowEvent$(id: number, event?: WindowEvent): Observable<WindowEvent>;
 }
 
-export const WindowManagerServiceName = 'electron.window-manager-service';
-export const IWindowManagerService = createIdentifier<IWindowManagerService>(WindowManagerServiceName);
+export const IWindowManagerService = createIdentifier<IWindowManagerService>('electron.window-manager-service');

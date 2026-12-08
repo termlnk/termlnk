@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IDisposable } from '@termlnk/core';
 import type { CursorStyle, ITerminalAppearanceConfig, IWindowTransparencyConfig, TerminalRendererEngine } from '@termlnk/terminal';
 import type { ISearchOptions, ISearchResultChangeEvent } from '@xterm/addon-search';
 import type { ITerminalOptions, IWindowsPty } from '@xterm/xterm';
@@ -37,7 +36,6 @@ import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PROGRESS_STATE, XTERM_PROGRESS_STATE } from '../models/terminal-progress.model';
-import { isAsciiPunctuationKey, isShiftEnterKey } from '../services/terminal-input/key-utils';
 
 const SCROLLBACK_SIZE = 10000;
 const RESIZE_DEBOUNCE_MS = 100;
@@ -90,11 +88,6 @@ export function useSubscriptionManager(): ISubscriptionManager {
 
 export interface IUseXtermOptions {
   enabled?: boolean;
-  /**
-   * Set false on joiner-side views whose geometry is authoritative from the
-   * owner PTY; the local container size must not override it.
-   */
-  autoFit?: boolean;
   onData: (data: string) => void;
   onResize: (rows: number, cols: number) => void;
   onTitleChange?: (title: string) => void;
@@ -109,7 +102,7 @@ export interface IUseXtermOptions {
   allowTransparency?: boolean;
   ctrlOrMetaOpenTerminalLink?: boolean;
   windowsPty?: IWindowsPty;
-  terminalInputService?: ITerminalInputService;
+  terminalInputService: ITerminalInputService;
 }
 
 export interface IUseXtermResult {
@@ -196,10 +189,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
       setSearchResult(result);
     });
 
-    const autoFit = options.autoFit !== false;
-    if (autoFit) {
-      term.loadAddon(fitAddon);
-    }
+    term.loadAddon(fitAddon);
     term.loadAddon(searchAddon);
     term.loadAddon(new ImageAddon(IMAGE_OPTIONS));
     term.loadAddon(progressAddon);
@@ -222,55 +212,41 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
     if (rendererEngine === 'webgl') {
       webglAddon = new WebglAddon();
       term.loadAddon(webglAddon);
-    }
-
-    if (rendererEngine === 'webgl') {
       // Requires Node.js APIs; dynamic import so the web build degrades gracefully.
       import('@xterm/addon-ligatures').then(({ LigaturesAddon }) => {
         term.loadAddon(new LigaturesAddon());
       }).catch(() => {});
     }
 
-    if (autoFit) {
-      fitAddon.fit();
-    }
+    fitAddon.fit();
 
     setupEventListeners(term, onDataRef, onResizeRef, onTitleChangeRef);
 
-    const inputBindingDisposable = options.terminalInputService
-      ? options.terminalInputService.createTerminalBinding(term, (data) => onDataRef.current(data))
-      : createLegacyTerminalInputBinding(term, onDataRef);
+    const inputBindingDisposable = options.terminalInputService.createTerminalBinding(term, (data) => onDataRef.current(data));
 
     xtermRef.current = term;
-    if (autoFit) {
-      fitAddonRef.current = fitAddon;
-    }
+    fitAddonRef.current = fitAddon;
     searchAddonRef.current = searchAddon;
     progressAddonRef.current = progressAddon;
     serializeAddonRef.current = serializeAddon;
 
-    const disposeResizeObserver = autoFit
-      ? setupResizeObserver(terminalRef.current, fitAddon)
-      : () => {};
+    const disposeResizeObserver = setupResizeObserver(terminalRef.current, fitAddon);
 
     // The initial fit() uses fallback-font cell metrics; invalidate xterm's
     // CharSizeService cache first, otherwise fit() computes identical dimensions.
-    let disposeFontsListener: IDisposable | null = null;
-    if (autoFit) {
-      disposeFontsListener = fromFontFaceSetEvent('loadingdone', () => {
-        try {
-          invalidateXtermFontMetrics(term);
-          fitAddon.fit();
-        } catch { }
-      });
-    }
+    const disposeFontsListener = fromFontFaceSetEvent('loadingdone', () => {
+      try {
+        invalidateXtermFontMetrics(term);
+        fitAddon.fit();
+      } catch { }
+    });
 
     return () => {
       inputBindingDisposable.dispose();
       searchResultDisposable.dispose();
       progressDisposable.dispose();
       disposeResizeObserver();
-      disposeFontsListener?.dispose();
+      disposeFontsListener.dispose();
       term.dispose();
       xtermRef.current = null;
       fitAddonRef.current = null;
@@ -495,40 +471,8 @@ function setupEventListeners(
   term.onTitleChange((title) => onTitleChangeRef.current?.(title));
 }
 
-function createLegacyTerminalInputBinding(
-  term: Terminal,
-  onDataRef: RefObject<(data: string) => void>
-): { dispose(): void } {
-  term.attachCustomKeyEventHandler((event: KeyboardEvent): boolean => {
-    if (event.type !== 'keydown') {
-      return true;
-    }
-
-    if (isShiftEnterKey(event) && !event.isComposing) {
-      onDataRef.current('\n');
-      event.preventDefault();
-      return false;
-    }
-
-    if (event.ctrlKey || event.metaKey || event.altKey) {
-      return true;
-    }
-    if (!isAsciiPunctuationKey(event.key)) {
-      return true;
-    }
-
-    // Bypass xterm keydown translation for punctuation so browser/IME can emit
-    // the actual character (e.g. full-width Chinese punctuation) downstream.
-    return false;
-  });
-
-  return {
-    dispose: () => undefined,
-  };
-}
-
 // CharSizeService only re-measures on fontFamily/fontSize option changes, not on web font load.
-export function invalidateXtermFontMetrics(term: Terminal): void {
+function invalidateXtermFontMetrics(term: Terminal): void {
   const size = term.options.fontSize;
   if (typeof size === 'number') {
     term.options.fontSize = size + 1;

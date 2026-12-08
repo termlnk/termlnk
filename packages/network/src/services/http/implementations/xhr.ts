@@ -13,16 +13,14 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Nullable } from '@termlnk/core';
 import type { Observer } from 'rxjs';
 import type { HTTPRequest } from '../request';
-import type { HTTPEvent } from '../response';
 import type { IHTTPImplementation } from './implementation';
 import { ILogService } from '@termlnk/core';
 import { Observable } from 'rxjs';
 import { HTTPHeaders } from '../headers';
-import { ErrorStatusCodeLowerBound, HTTPStatusCode, SuccessStatusCodeLowerBound } from '../http';
-import { HTTPResponse, HTTPResponseError, ResponseHeader } from '../response';
+import { HTTPStatusCode } from '../http';
+import { HTTPResponse, HTTPResponseError } from '../response';
 import { parseFetchParamsFromRequest } from './util';
 
 export class XHRHTTPImplementation implements IHTTPImplementation {
@@ -30,8 +28,8 @@ export class XHRHTTPImplementation implements IHTTPImplementation {
     @ILogService private readonly _logService: ILogService
   ) { }
 
-  send(request: HTTPRequest): Observable<HTTPEvent<any>> {
-    return new Observable((observer: Observer<HTTPEvent<any>>) => {
+  send(request: HTTPRequest): Observable<HTTPResponse<unknown>> {
+    return new Observable((observer: Observer<HTTPResponse<unknown>>) => {
       const xhr = new XMLHttpRequest();
       const urlWithParams = request.getUrlWithParams();
       const fetchParams = parseFetchParamsFromRequest(request);
@@ -47,19 +45,14 @@ export class XHRHTTPImplementation implements IHTTPImplementation {
         Object.entries(fetchParams.headers).forEach(([key, value]) => xhr.setRequestHeader(key, value));
       }
 
-      let responseHeader: Nullable<ResponseHeader>;
-      const buildResponseHeader = () => {
-        if (responseHeader) {
-          return responseHeader;
-        }
-
-        const statusText = xhr.statusText || 'OK';
-        const headers = new HTTPHeaders(xhr.getAllResponseHeaders());
-        return new ResponseHeader(headers, xhr.status, statusText);
-      };
+      const readResponseHeaders = () => ({
+        headers: new HTTPHeaders(xhr.getAllResponseHeaders()),
+        status: xhr.status,
+        statusText: xhr.statusText || 'OK',
+      });
 
       const onLoadHandler = () => {
-        const { headers, statusText, status } = buildResponseHeader();
+        const { headers, statusText, status } = readResponseHeaders();
 
         let body: any = null;
         let error: any = null;
@@ -67,7 +60,7 @@ export class XHRHTTPImplementation implements IHTTPImplementation {
           body = typeof xhr.response === 'undefined' ? xhr.responseText : xhr.response;
         }
 
-        let success = status >= SuccessStatusCodeLowerBound && status < ErrorStatusCodeLowerBound;
+        let success = status >= HTTPStatusCode.Ok && status < HTTPStatusCode.MultipleChoices;
 
         if (responseType === 'json' && typeof body === 'string') {
           const originalBody = body;
@@ -115,7 +108,7 @@ export class XHRHTTPImplementation implements IHTTPImplementation {
           error,
           status: xhr.status || 0,
           statusText: xhr.statusText || 'Unknown Error',
-          headers: buildResponseHeader().headers,
+          headers: readResponseHeaders().headers,
         });
 
         this._logService.error('[XHRHTTPImplementation]: network error', e);

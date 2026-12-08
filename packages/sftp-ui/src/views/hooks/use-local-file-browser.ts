@@ -60,7 +60,7 @@ export function useLocalFileBrowser() {
     sortDirection: 'asc',
   });
 
-  // localFs router is merged at runtime in electron-main's RPCController
+  // localFs router is merged at runtime by electron-main's RPCController.
   const client = (rpcClient.getClient() as any).localFs as ILocalFsClient;
 
   const navigate = useCallback(async (path: string) => {

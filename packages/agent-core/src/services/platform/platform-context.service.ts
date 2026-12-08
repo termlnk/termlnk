@@ -13,21 +13,19 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IActiveSessionContext, IPlatformContext, IPlatformContextService, ITerminalSessionEnvService, PlatformType, ShellType } from '@termlnk/agent';
-import type { ILogService } from '@termlnk/core';
-import type { ITerminalSessionNotifyService } from '@termlnk/rpc';
+import type { IActiveSessionContext, IPlatformContext, IPlatformContextService, PlatformType, ShellType } from '@termlnk/agent';
 import type { Observable } from 'rxjs';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { arch, homedir, release } from 'node:os';
 import { basename } from 'node:path';
 import process from 'node:process';
-import { ITerminalSessionEnvService as ITerminalSessionEnvServiceId } from '@termlnk/agent';
-import { Disposable, ILogService as ILogServiceId, Inject, Injector, isLinux, isMacintosh, isWindows, LocaleService, LocaleType, platform, PlatformToString } from '@termlnk/core';
-import { ITerminalSessionNotifyService as ITerminalSessionNotifyServiceId } from '@termlnk/rpc';
+import { ITerminalSessionEnvService } from '@termlnk/agent';
+import { Disposable, Inject, isLinux, isMacintosh, isWindows, LocaleService, LocaleType, platform, PlatformToString } from '@termlnk/core';
+import { ITerminalSessionNotifyService } from '@termlnk/rpc';
 import { BehaviorSubject, debounceTime, Subject } from 'rxjs';
 
-export const DEFAULT_CONTEXT: IPlatformContext = {
+const DEFAULT_CONTEXT: IPlatformContext = {
   platform: PlatformToString(platform),
   arch: arch(),
   defaultShell: 'unknown',
@@ -50,11 +48,9 @@ export class PlatformContextService extends Disposable implements IPlatformConte
   private _focusedSessionId: string | null = null;
 
   constructor(
-    @Inject(Injector) private readonly _injector: Injector,
-    @ILogServiceId private readonly _logService: ILogService,
     @Inject(LocaleService) private readonly _localeService: LocaleService,
-    @ITerminalSessionNotifyServiceId private readonly _sessionNotify: ITerminalSessionNotifyService,
-    @ITerminalSessionEnvServiceId private readonly _sessionEnv: ITerminalSessionEnvService
+    @ITerminalSessionNotifyService private readonly _sessionNotify: ITerminalSessionNotifyService,
+    @ITerminalSessionEnvService private readonly _sessionEnv: ITerminalSessionEnvService
   ) {
     super();
 

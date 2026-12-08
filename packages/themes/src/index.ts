@@ -15,7 +15,6 @@
 
 export { base46ToXterm } from './adapters';
 
-// Dark themes
 export {
   aquarium,
   ashes,
@@ -75,7 +74,6 @@ export {
   yoru,
 } from './themes/dark';
 
-// Light themes
 export {
   ayuLight,
   blossomLight,

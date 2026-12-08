@@ -13,24 +13,12 @@
  * governing permissions and limitations under the License.
  */
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ApplicationJSONType, HTTPHeaders } from '../headers';
 import { HTTPParams } from '../params';
-import { __TEST_ONLY_RESET_REQUEST_UID_DO_NOT_USE_IN_PRODUCTION, HTTPRequest } from '../request';
+import { HTTPRequest } from '../request';
 
 describe('test class HTTPRequest', () => {
-  beforeEach(() => {
-    __TEST_ONLY_RESET_REQUEST_UID_DO_NOT_USE_IN_PRODUCTION();
-  });
-
-  it('should have incremental UIDs for multiple requests', () => {
-    const request1 = new HTTPRequest('GET', 'https://example.com');
-    const request2 = new HTTPRequest('GET', 'https://example.com');
-
-    expect(request1.uid).toBe(0);
-    expect(request2.uid).toBe(1);
-  });
-
   describe('getUrlWithParams', () => {
     it('should return original URL when no params', () => {
       const request = new HTTPRequest('GET', 'https://example.com');

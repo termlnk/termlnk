@@ -21,7 +21,7 @@ import process from 'node:process';
 import { createIdentifier, Disposable, IConfigService, ILogService } from '@termlnk/core';
 import { argon2id } from 'hash-wasm';
 import { BehaviorSubject } from 'rxjs';
-import { WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
+import { DEFAULT_MASTER_PASSWORD_ENV, WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
 
 export type MasterKeyStatus = 'pending' | 'unlocked' | 'error';
 
@@ -36,7 +36,7 @@ const INITIAL_STATE: IMasterKeyStateSnapshot = { status: 'pending', errorMessage
  * Memory-only; the salt is fresh per process boot so a leaked old verifier
  * cannot be used offline against future logins.
  */
-export interface IAccessVerifier {
+interface IAccessVerifier {
   readonly salt: Uint8Array;
   readonly verifier: Uint8Array;
 }
@@ -47,8 +47,6 @@ export interface IMasterKeyHolderService {
   getState(): IMasterKeyStateSnapshot;
 
   initialize(): Promise<void>;
-
-  isUnlocked(): boolean;
 
   verifyAccess(candidate: string): Promise<boolean>;
 }
@@ -86,21 +84,13 @@ export class MasterKeyHolderService extends Disposable implements IMasterKeyHold
     return this._state$.getValue();
   }
 
-  isUnlocked(): boolean {
-    return this._state$.getValue().status === 'unlocked';
-  }
-
   async initialize(): Promise<void> {
     if (this._state$.getValue().status === 'unlocked') {
       return;
     }
-    let password: string | null = null;
     try {
-      password = await this._resolveMasterPassword();
-      const accessVerifier = await this._deriveAccessVerifier(password);
-
-      this._accessVerifier = accessVerifier;
-
+      const password = await this._resolveMasterPassword();
+      this._accessVerifier = await this._deriveAccessVerifier(password);
       this._state$.next({ status: 'unlocked', errorMessage: null });
       this._logService.log('[MasterKeyHolderService] access verifier derived from environment source');
     } catch (err) {
@@ -109,17 +99,14 @@ export class MasterKeyHolderService extends Disposable implements IMasterKeyHold
       this._state$.next({ status: 'error', errorMessage: message });
       this._logService.error(`[MasterKeyHolderService] initialize failed: ${message}`);
       throw err;
-    } finally {
-      // Best-effort only: V8 may hold other copies of the string.
-      password = null;
     }
   }
 
   async verifyAccess(candidate: string): Promise<boolean> {
-    if (!this.isUnlocked()) {
+    const verifier = this._accessVerifier;
+    if (!verifier) {
       return false;
     }
-    const verifier = this._accessVerifier!;
     const candidateHash = await this._argon2idVerifier(candidate, verifier.salt);
     try {
       return timingSafeEqualBytes(candidateHash, verifier.verifier);
@@ -133,7 +120,7 @@ export class MasterKeyHolderService extends Disposable implements IMasterKeyHold
     if (cfg.masterPassword && cfg.masterPassword.length > 0) {
       return cfg.masterPassword;
     }
-    const envName = cfg.masterPasswordEnv ?? 'TERMLNK_MASTER_PASSWORD';
+    const envName = cfg.masterPasswordEnv ?? DEFAULT_MASTER_PASSWORD_ENV;
 
     // Docker/k8s secrets convention; takes precedence over the inline env var.
     const fromFile = await this._readPasswordFile(`${envName}_FILE`);
@@ -198,17 +185,9 @@ export class MasterKeyHolderService extends Disposable implements IMasterKeyHold
   }
 
   private _zeroizeAll(): void {
-    if (this._accessVerifier) {
-      zeroize(this._accessVerifier.verifier);
-      zeroize(this._accessVerifier.salt);
-    }
+    this._accessVerifier?.verifier.fill(0);
+    this._accessVerifier?.salt.fill(0);
     this._accessVerifier = null;
-  }
-}
-
-function zeroize(buf: Uint8Array | null): void {
-  if (buf) {
-    buf.fill(0);
   }
 }
 

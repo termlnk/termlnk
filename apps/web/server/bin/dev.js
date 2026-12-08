@@ -23,19 +23,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(here, '..');
 const entry = resolve(projectRoot, 'src/main.ts');
 
-// Load .env / .env.local / .env.<mode>.local from the package root and copy
-// into process.env so main.ts can pick them up via process.env.* without
-// callers having to write `dotenv -e ...` in every script. Vite's loadEnv
-// owns the layering rules (later files win, *.local overrides committed
-// files), and the empty-string prefix lets it pick up our TERMLNK_* names —
-// without it loadEnv would only expose VITE_*. .env.example is the
-// committed template; runtime files are gitignored.
+// Copy .env files into process.env; the empty prefix makes loadEnv expose TERMLNK_* and not just VITE_*.
 const mode = process.env.NODE_ENV ?? 'development';
 const envFromFiles = loadEnv(mode, projectRoot, '');
 for (const [key, value] of Object.entries(envFromFiles)) {
-  // Real environment (export FOO=bar) takes precedence over file-based
-  // values so CI / docker overrides keep working without resorting to .env
-  // edits.
+  // Real environment variables win so CI / docker overrides keep working.
   if (process.env[key] === undefined) {
     process.env[key] = value;
   }
@@ -44,10 +36,7 @@ for (const [key, value] of Object.entries(envFromFiles)) {
 const server = await createServer({
   configFile: resolve(projectRoot, 'vite.config.ts'),
   root: projectRoot,
-  // The dev server itself is just for module transforms; we never serve HTTP
-  // from this Vite instance (the termlnk-web tRPC server in main.ts owns
-  // port 3000). middlewareMode keeps Vite from trying to bind a duplicate
-  // listener.
+  // Vite only transforms modules here; main.ts owns the HTTP port.
   server: { middlewareMode: true },
   appType: 'custom',
 });
@@ -60,11 +49,7 @@ const runner = new ModuleRunner(
       },
     },
     createImportMeta: createNodeImportMeta,
-    // HMR is enabled by default and requires a transport.connect implementation.
-    // termlnk-web is a long-running server process — re-evaluating modules on
-    // file change would tear down the live tRPC listener mid-flight, which is
-    // worse than a clean restart. Keep it off; nodemon-style watchers can wrap
-    // this script if reload-on-save is wanted.
+    // Re-evaluating modules would tear down the live tRPC listener; restart instead.
     hmr: false,
   },
   new ESModulesEvaluator()
@@ -74,16 +59,20 @@ const shutdown = async () => {
   try {
     await runner.close();
   } catch {
-    /* runner may already be torn down by the entry's own dispose chain */
+    // The entry's own dispose chain may already have closed the runner.
   }
   await server.close();
 };
 
-process.on('SIGINT', () => { void shutdown().then(() => process.exit(0)); });
-process.on('SIGTERM', () => { void shutdown().then(() => process.exit(0)); });
+const exitAfterShutdown = (code) => {
+  void shutdown().then(() => process.exit(code));
+};
+
+process.on('SIGINT', () => exitAfterShutdown(0));
+process.on('SIGTERM', () => exitAfterShutdown(0));
 process.on('uncaughtException', (err) => {
   console.error('[termlnk-web bootstrap] uncaught:', err);
-  void shutdown().then(() => process.exit(1));
+  exitAfterShutdown(1);
 });
 
 try {

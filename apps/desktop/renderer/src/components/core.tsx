@@ -63,11 +63,8 @@ declare global {
   }
 }
 
-/**
- * Picks the persisted theme before Core is constructed so the first paint matches it (no
- * termlnkDark flash on cold start). Must return a built-in ITheme; ThemeModeService later
- * swaps to an extension theme if the stored slot points there.
- */
+// Avoids a default-theme flash on cold start. Must return a built-in theme; ThemeModeService
+// later swaps to an extension theme if the stored slot points there.
 async function seedInitialTheme() {
   const bootConfig = await window.__TERMLNK_BOOT__?.getUIConfig?.().catch(() => null) ?? null;
   const osScheme = readOSColorScheme();
@@ -120,7 +117,7 @@ export async function createCore(ref: string | HTMLElement, options?: Partial<IC
   core.registerPlugin(RPCPlugin);
   core.registerPlugin(RPCClientPlugin);
   core.registerPlugin(UIPlugin, {
-    container: ref!,
+    container: ref,
   });
   core.registerPlugin(ElectronPlugin);
   core.registerPlugin(ElectronRendererPlugin);

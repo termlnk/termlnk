@@ -13,8 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import { merge } from '../common/lodash';
-
 export type LanguageValue = string | string[] | ILanguagePack | ILanguagePack[] | boolean;
 
 export interface ILanguagePack {
@@ -23,19 +21,4 @@ export interface ILanguagePack {
 
 export interface ILocales {
   [key: string]: ILanguagePack;
-}
-
-type MergeLocalesInput = Record<string, any>;
-
-/**
- * Accepts either multiple locale objects or a single array of them.
- */
-export function mergeLocales(...locales: (MergeLocalesInput | MergeLocalesInput[])[]): MergeLocalesInput {
-  let mergedLocales: MergeLocalesInput[];
-  if (locales.length === 1 && Array.isArray(locales[0])) {
-    mergedLocales = locales[0] as MergeLocalesInput[];
-  } else {
-    mergedLocales = locales as MergeLocalesInput[];
-  }
-  return merge({}, ...mergedLocales);
 }

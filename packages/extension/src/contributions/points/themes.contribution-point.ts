@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionPointDescriptor } from '../../registry/extension-point';
 import { z } from 'zod';
 
 export interface IContributedTheme {
@@ -31,11 +30,6 @@ export const contributedThemeSchema: z.ZodType<IContributedTheme> = z.object({
 });
 
 export const contributedThemesSchema = z.array(contributedThemeSchema);
-
-export const ThemesContributionPoint: IExtensionPointDescriptor<IContributedTheme[]> = {
-  name: 'themes',
-  schema: contributedThemesSchema,
-};
 
 declare module '../../manifest/contribution-points' {
   interface IExtensionContributesMap {

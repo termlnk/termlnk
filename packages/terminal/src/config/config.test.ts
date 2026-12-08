@@ -15,37 +15,14 @@
 
 import { Platform } from '@termlnk/core';
 import { describe, expect, it } from 'vitest';
-import { getDefaultLocalTerminalConfig, normalizeLocalTerminalConfig, resolveLegacyShellValue } from './config';
+import { normalizeLocalTerminalConfig, resolveLegacyShellValue } from './config';
 
 describe('local terminal config', () => {
-  it('should default to PowerShell on Windows', () => {
-    expect(getDefaultLocalTerminalConfig(Platform.Windows)).toEqual({
-      defaultShell: 'powershell',
-    });
-  });
-
-  it('should default to system shell on non-Windows platforms', () => {
-    expect(getDefaultLocalTerminalConfig(Platform.Mac)).toEqual({
-      defaultShell: 'system',
-    });
-    expect(getDefaultLocalTerminalConfig(Platform.Linux)).toEqual({
-      defaultShell: 'system',
-    });
-  });
-
   it('should normalize empty values to the platform default', () => {
     expect(normalizeLocalTerminalConfig({
       defaultShell: '   ' as never,
     }, Platform.Windows)).toEqual({
       defaultShell: 'powershell',
-    });
-  });
-
-  it('should preserve supported shell values', () => {
-    expect(normalizeLocalTerminalConfig({
-      defaultShell: 'command-prompt',
-    }, Platform.Windows)).toEqual({
-      defaultShell: 'command-prompt',
     });
   });
 

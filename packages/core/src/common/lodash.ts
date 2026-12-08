@@ -13,4 +13,4 @@
  * governing permissions and limitations under the License.
  */
 
-export { findLast, get, isEqual, merge, set, unset } from 'lodash-es';
+export { get, isEqual, merge, set, unset } from 'lodash-es';

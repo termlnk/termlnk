@@ -18,37 +18,19 @@ import { describe, expect, it } from 'vitest';
 import { createSSHChannel } from './ssh-channel';
 
 function createMockChannel() {
-  const channel = new EventEmitter() as EventEmitter & {
-    server: boolean;
-    type: string;
-    subtype: string | undefined;
-    stderr: EventEmitter;
-    write: () => void;
-    setWindow: () => void;
-    signal: () => void;
-    eof: () => void;
-    exit: () => void;
-    close: () => void;
-    destroy: () => void;
-    pause: () => void;
-    resume: () => void;
-  };
-
-  channel.server = false;
-  channel.type = 'session';
-  channel.subtype = undefined;
-  channel.stderr = new EventEmitter();
-  channel.write = () => {};
-  channel.setWindow = () => {};
-  channel.signal = () => {};
-  channel.eof = () => {};
-  channel.exit = () => {};
-  channel.close = () => {};
-  channel.destroy = () => {};
-  channel.pause = () => {};
-  channel.resume = () => {};
-
-  return channel;
+  const noop = (): void => {};
+  return Object.assign(new EventEmitter(), {
+    stderr: new EventEmitter(),
+    write: noop,
+    setWindow: noop,
+    signal: noop,
+    eof: noop,
+    exit: noop,
+    close: noop,
+    destroy: noop,
+    pause: noop,
+    resume: noop,
+  });
 }
 
 describe('createSSHChannel', () => {

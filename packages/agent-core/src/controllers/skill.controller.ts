@@ -13,13 +13,12 @@
  * governing permissions and limitations under the License.
  */
 
-import { ISkillDiscoveryService, ISkillStateService } from '@termlnk/agent';
+import { ISkillStateService } from '@termlnk/agent';
 import { Disposable, ILogService } from '@termlnk/core';
 
 export class SkillController extends Disposable {
   constructor(
     @ILogService private readonly _logService: ILogService,
-    @ISkillDiscoveryService private readonly _discoveryService: ISkillDiscoveryService,
     @ISkillStateService private readonly _stateService: ISkillStateService
   ) {
     super();

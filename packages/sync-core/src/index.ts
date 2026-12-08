@@ -13,9 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-export type { IResourceAdapter } from './adapters/resource-adapter';
 export { SYNC_CORE_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { ISyncCorePluginConfig } from './controllers/config.schema';
 export { SYNC_CORE_PLUGIN_NAME, SyncCorePlugin } from './plugin';
-export { SyncService } from './services/sync.service';
-export { IWebDAVTransportService, WebDAVTransportService } from './services/webdav-transport.service';
+export { IWebDAVTransportService } from './services/webdav-transport.service';

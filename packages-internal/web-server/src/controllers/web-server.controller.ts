@@ -13,7 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { AnyRouter } from '../trpc/types';
+import type { AnyRouter } from '@trpc/server';
 import { createIdentifier, Disposable, ILogService, Inject } from '@termlnk/core';
 import { IWebServerService } from '../services/web-server.service';
 

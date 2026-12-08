@@ -45,16 +45,12 @@ function Index() {
 
     return () => {
       cancelled = true;
-      if (coreRef.current) {
-        coreRef.current.dispose();
-        coreRef.current = null;
-      }
+      coreRef.current?.dispose();
+      coreRef.current = null;
     };
   }, []);
 
-  // Inline black placeholder covers the async gap between mount and Core init.
-  // `tm:bg-*` can't be used here: those variables live inside the theme
-  // stylesheet ThemeSwitcherService will inject once Core boots.
+  // Inline black: `tm:bg-*` variables do not exist until Core injects the theme stylesheet.
   return (
     <div
       ref={containerRef}

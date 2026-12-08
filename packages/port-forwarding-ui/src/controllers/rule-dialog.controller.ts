@@ -53,8 +53,7 @@ export class RuleDialogController extends RxDisposable {
     );
   }
 
-  // Title stays constant: the inner TypeSwitcher mutates the working type on
-  // the fly, so a mode-driven title would lie about what the user is editing.
+  // Constant title: TypeSwitcher changes the working type while the dialog is open.
   private _open(): void {
     this._dialogService.open({
       id: RULE_DIALOG_ID,

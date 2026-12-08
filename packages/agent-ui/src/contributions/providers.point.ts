@@ -13,10 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IProviderRegistryService } from '@termlnk/agent';
 import type { IContributionPoint, IExtensionDescription } from '@termlnk/extension';
 import type { z } from 'zod';
-import { IProviderRegistryService as IProviderRegistryServiceId } from '@termlnk/agent';
+import { IProviderRegistryService } from '@termlnk/agent';
 import { ILogService, toDisposable } from '@termlnk/core';
 import { z as zod } from 'zod';
 
@@ -32,14 +31,14 @@ export interface IContributedProvider {
   sdkType?: 'openai' | 'openai-compatible' | 'anthropic' | 'anthropic-messages' | 'google' | 'custom';
 }
 
-export const contributedProviderSchema: z.ZodType<IContributedProvider> = zod.object({
+const contributedProviderSchema: z.ZodType<IContributedProvider> = zod.object({
   id: zod.string().min(1),
   name: zod.string().min(1),
   icon: zod.string().optional(),
   sdkType: zod.enum(['openai', 'openai-compatible', 'anthropic', 'anthropic-messages', 'google', 'custom']).optional(),
 });
 
-export const contributedProvidersSchema = zod.array(contributedProviderSchema);
+const contributedProvidersSchema = zod.array(contributedProviderSchema);
 
 declare module '@termlnk/extension' {
   interface IExtensionContributesMap {
@@ -52,7 +51,7 @@ export class ProvidersPoint implements IContributionPoint<IContributedProvider[]
   readonly schema: z.ZodType<IContributedProvider[]> = contributedProvidersSchema;
 
   constructor(
-    @IProviderRegistryServiceId private readonly _registry: IProviderRegistryService,
+    @IProviderRegistryService private readonly _registry: IProviderRegistryService,
     @ILogService private readonly _logService: ILogService
   ) {}
 

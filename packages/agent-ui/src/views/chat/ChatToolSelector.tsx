@@ -18,9 +18,9 @@ import type { ReactNode } from 'react';
 import { IMcpService } from '@termlnk/agent';
 import { ILogService, LocaleService } from '@termlnk/core';
 import { Button, Checkbox, cn, Collapsible, CollapsibleContent, CollapsibleTrigger, HoverCard, HoverCardContent, HoverCardTrigger, HoverPanel, HoverPanelBody, HoverPanelContent, HoverPanelFooter, HoverPanelHeader, HoverPanelTrigger, Switch, useDependency } from '@termlnk/design';
-import { IChatSessionService } from '@termlnk/rpc-client';
 import { Check, ChevronDown, ChevronRight, FolderOpen, Globe, Loader2, Plug2, RefreshCw, Server, Sparkles, TerminalSquare, Wrench } from 'lucide-react';
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSessionSelection } from './use-session-selection';
 
 interface IChatSelectableTool {
   id: string;
@@ -61,38 +61,25 @@ const SERVER_STATUS_ORDER: Record<McpConnectionStatus, number> = {
 
 const BUILTIN_SERVER_ID = '__builtin__';
 
-function resolveToolLabel(localeService: LocaleService, tool: IChatSelectableTool): string {
-  if (tool.serverId === BUILTIN_SERVER_ID) {
-    const i18nKey = `agent-ui.chat.builtin-tool.${tool.name}.label`;
-    const resolved = localeService.t(i18nKey);
-    if (resolved !== i18nKey) {
-      return resolved;
-    }
+function translateBuiltinTool(localeService: LocaleService, tool: IChatSelectableTool, field: 'label' | 'description'): string | undefined {
+  if (tool.serverId !== BUILTIN_SERVER_ID) {
+    return undefined;
   }
-  return tool.label ?? tool.name;
+  const i18nKey = `agent-ui.chat.builtin-tool.${tool.name}.${field}`;
+  const resolved = localeService.t(i18nKey);
+  return resolved === i18nKey ? undefined : resolved;
+}
+
+function resolveToolLabel(localeService: LocaleService, tool: IChatSelectableTool): string {
+  return translateBuiltinTool(localeService, tool, 'label') ?? tool.label ?? tool.name;
 }
 
 function resolveToolDescription(localeService: LocaleService, tool: IChatSelectableTool): string {
-  if (tool.serverId === BUILTIN_SERVER_ID) {
-    const i18nKey = `agent-ui.chat.builtin-tool.${tool.name}.description`;
-    const resolved = localeService.t(i18nKey);
-    if (resolved !== i18nKey) {
-      return resolved;
-    }
-  }
-  return tool.description || tool.serverName;
+  return translateBuiltinTool(localeService, tool, 'description') ?? (tool.description || tool.serverName);
 }
 
 function categorizeTool(tool: IMcpRemoteTool): AgentToolCategory {
-  if (tool.category) {
-    return tool.category;
-  }
-
-  if (tool.serverId !== BUILTIN_SERVER_ID) {
-    return 'mcp';
-  }
-
-  return 'other';
+  return tool.category ?? (tool.serverId === BUILTIN_SERVER_ID ? 'other' : 'mcp');
 }
 
 function sortTools(tools: IChatSelectableTool[]): IChatSelectableTool[] {
@@ -127,28 +114,13 @@ function sortServers(servers: IMcpServer[]): IMcpServer[] {
   });
 }
 
-function readSelectedToolIds(session: any): string[] | null {
-  if (!session || !Array.isArray(session.selectedToolIds)) {
-    return null;
-  }
-
-  return session.selectedToolIds.filter((id: unknown): id is string => typeof id === 'string');
-}
-
 export function ChatToolSelector() {
-  const chatSessionService = useDependency(IChatSessionService);
   const logService = useDependency(ILogService);
   const mcpService = useDependency(IMcpService);
   const localeService = useDependency(LocaleService);
-  const currentSessionIdRef = useRef<string | null>(null);
-  const pendingSelectedToolIdsRef = useRef<string[] | null | undefined>(undefined);
-  const sessionLoadVersionRef = useRef(0);
 
   const [tools, setTools] = useState<IChatSelectableTool[]>([]);
   const [servers, setServers] = useState<IMcpServer[]>([]);
-  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
-  const [sessionSelectedToolIds, setSessionSelectedToolIds] = useState<string[] | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pendingServerIds, setPendingServerIds] = useState<Record<string, boolean>>({});
   const [isServerSectionOpen, setIsServerSectionOpen] = useState(false);
@@ -187,111 +159,24 @@ export function ChatToolSelector() {
     }
   }, [mcpService]);
 
-  const loadSessionSelection = useCallback(async (sessionId: string | null) => {
-    const loadVersion = sessionLoadVersionRef.current + 1;
-    sessionLoadVersionRef.current = loadVersion;
-
-    if (!sessionId) {
-      pendingSelectedToolIdsRef.current = undefined;
-      startTransition(() => {
-        setSessionSelectedToolIds(null);
-      });
-      return;
-    }
-
-    try {
-      const session = await chatSessionService.getSession(sessionId);
-      if (sessionLoadVersionRef.current !== loadVersion) {
-        return;
-      }
-
-      const nextSelectedToolIds = readSelectedToolIds(session);
-      if (pendingSelectedToolIdsRef.current !== undefined && nextSelectedToolIds === null) {
-        return;
-      }
-
-      pendingSelectedToolIdsRef.current = undefined;
-
-      startTransition(() => {
-        setSessionSelectedToolIds(nextSelectedToolIds);
-      });
-    } catch {
-      if (sessionLoadVersionRef.current !== loadVersion) {
-        return;
-      }
-
-      if (pendingSelectedToolIdsRef.current !== undefined) {
-        return;
-      }
-
-      startTransition(() => {
-        setSessionSelectedToolIds(null);
-      });
-    }
-  }, [chatSessionService]);
-
   useEffect(() => {
-    let active = true;
-
     void loadTools();
-
     const sub = mcpService.onChanged$().subscribe(() => {
-      if (!active) {
-        return;
-      }
       void loadTools();
     });
-
-    return () => {
-      active = false;
-      sub.unsubscribe();
-    };
+    return () => sub.unsubscribe();
   }, [loadTools, mcpService]);
 
-  useEffect(() => {
-    const currentSessionSub = chatSessionService.currentSessionId$.subscribe((sessionId) => {
-      currentSessionIdRef.current = sessionId;
-      startTransition(() => {
-        setCurrentSessionId(sessionId);
-      });
-      void loadSessionSelection(sessionId);
-    });
-
-    const sessionSub = chatSessionService.sessions$.subscribe((event) => {
-      if (event.sessionId !== currentSessionIdRef.current) {
-        return;
-      }
-
-      if (event.type === 'delete') {
-        currentSessionIdRef.current = null;
-        pendingSelectedToolIdsRef.current = undefined;
-        startTransition(() => {
-          setCurrentSessionId(null);
-          setSessionSelectedToolIds(null);
-        });
-        return;
-      }
-
-      void loadSessionSelection(currentSessionIdRef.current);
-    });
-
-    return () => {
-      currentSessionSub.unsubscribe();
-      sessionSub.unsubscribe();
-    };
-  }, [chatSessionService, loadSessionSelection]);
-
   const availableToolIds = useMemo(() => tools.map((tool) => tool.id), [tools]);
-  const availableToolIdSet = useMemo(() => new Set(availableToolIds), [availableToolIds]);
-  const selectedToolIds = useMemo(() => {
-    if (sessionSelectedToolIds === null) {
-      return availableToolIds;
-    }
-
-    return sessionSelectedToolIds.filter((id) => availableToolIdSet.has(id));
-  }, [availableToolIdSet, availableToolIds, sessionSelectedToolIds]);
-  const selectedToolIdSet = useMemo(() => new Set(selectedToolIds), [selectedToolIds]);
-  const selectedCount = selectedToolIds.length;
+  const {
+    currentSessionId,
+    isSaving,
+    selectedIdSet: selectedToolIdSet,
+    selectedCount,
+    toggle: handleToolToggle,
+    selectAll: handleSelectAll,
+    clearAll: handleSelectNone,
+  } = useSessionSelection('tools', availableToolIds);
   const enabledServerCount = useMemo(() => servers.filter((server) => server.enabled).length, [servers]);
   const groupedTools = useMemo(() => {
     return tools.reduce<Array<{ category: AgentToolCategory; tools: IChatSelectableTool[] }>>((result, tool) => {
@@ -308,116 +193,35 @@ export function ChatToolSelector() {
   const triggerCountLabel = selectedCount > 99 ? '99+' : String(selectedCount);
   const enabledServerCountLabel = enabledServerCount > 99 ? '99+' : String(enabledServerCount);
 
-  const persistSelectedTools = useCallback(async (nextToolIds: string[] | null) => {
-    const previous = sessionSelectedToolIds;
-
-    pendingSelectedToolIdsRef.current = nextToolIds;
-    startTransition(() => {
-      setSessionSelectedToolIds(nextToolIds);
-    });
-    setIsSaving(true);
-
-    try {
-      let sessionId = currentSessionIdRef.current;
-      if (!sessionId) {
-        sessionId = await chatSessionService.newSession();
-        currentSessionIdRef.current = sessionId;
-        startTransition(() => {
-          setCurrentSessionId(sessionId);
-        });
-      }
-
-      await chatSessionService.setSelectedTools(sessionId, nextToolIds);
-      pendingSelectedToolIdsRef.current = undefined;
-    } catch (error) {
-      logService.error('[ChatToolSelector] Failed to persist selected tools:', error);
-      pendingSelectedToolIdsRef.current = undefined;
-      startTransition(() => {
-        setSessionSelectedToolIds(previous);
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  }, [chatSessionService, sessionSelectedToolIds]);
-
-  const handleToolToggle = useCallback((toolId: string, checked: boolean) => {
-    const nextSelectedIdSet = new Set(selectedToolIdSet);
-    if (checked) {
-      nextSelectedIdSet.add(toolId);
-    } else {
-      nextSelectedIdSet.delete(toolId);
-    }
-
-    void persistSelectedTools(availableToolIds.filter((id) => nextSelectedIdSet.has(id)));
-  }, [availableToolIds, persistSelectedTools, selectedToolIdSet]);
-
-  const handleSelectAll = useCallback(() => {
-    void persistSelectedTools(availableToolIds);
-  }, [availableToolIds, persistSelectedTools]);
-
-  const handleSelectNone = useCallback(() => {
-    void persistSelectedTools([]);
-  }, [persistSelectedTools]);
-
-  const setServersPending = useCallback((serverIds: string[], pending: boolean) => {
-    setPendingServerIds((prev) => {
-      const next = { ...prev };
-      for (const id of serverIds) {
-        if (pending) {
-          next[id] = true;
-        } else {
-          delete next[id];
-        }
-      }
-      return next;
-    });
-  }, []);
-
-  const updateServersEnabledState = useCallback((serverIds: string[], enabled: boolean) => {
-    const serverIdSet = new Set(serverIds);
-
+  const setServerEnabled = useCallback((serverId: string, enabled: boolean) => {
     startTransition(() => {
       setServers((prev) => sortServers(prev.map((server) => (
-        serverIdSet.has(server.id)
-          ? { ...server, enabled }
-          : server
+        server.id === serverId ? { ...server, enabled } : server
       ))));
     });
   }, []);
 
-  const persistServerEnabledState = useCallback(async (serverIds: string[], enabled: boolean) => {
-    if (serverIds.length === 0) {
-      return;
-    }
+  const handleServerToggle = useCallback(async (serverId: string, enabled: boolean) => {
+    const previousEnabled = servers.find((server) => server.id === serverId)?.enabled;
 
-    const previousEnabledMap = new Map(
-      servers
-        .filter((server) => serverIds.includes(server.id))
-        .map((server) => [server.id, server.enabled])
-    );
-
-    setServersPending(serverIds, true);
-    updateServersEnabledState(serverIds, enabled);
+    setPendingServerIds((prev) => ({ ...prev, [serverId]: true }));
+    setServerEnabled(serverId, enabled);
 
     try {
-      await Promise.all(serverIds.map(async (id) => mcpService.enabled(id, enabled)));
+      await mcpService.enabled(serverId, enabled);
     } catch (error) {
       logService.error('[ChatToolSelector] Failed to update MCP server state:', error);
-      startTransition(() => {
-        setServers((prev) => sortServers(prev.map((server) => (
-          previousEnabledMap.has(server.id)
-            ? { ...server, enabled: previousEnabledMap.get(server.id) ?? server.enabled }
-            : server
-        ))));
-      });
+      if (previousEnabled !== undefined) {
+        setServerEnabled(serverId, previousEnabled);
+      }
     } finally {
-      setServersPending(serverIds, false);
+      setPendingServerIds((prev) => {
+        const next = { ...prev };
+        delete next[serverId];
+        return next;
+      });
     }
-  }, [mcpService, servers, setServersPending, updateServersEnabledState]);
-
-  const handleServerToggle = useCallback((serverId: string, enabled: boolean) => {
-    void persistServerEnabledState([serverId], enabled);
-  }, [persistServerEnabledState]);
+  }, [logService, mcpService, servers, setServerEnabled]);
 
   return (
     <HoverPanel>
@@ -700,7 +504,7 @@ export function ChatToolSelector() {
                       >
                         <Switch
                           checked={server.enabled}
-                          onCheckedChange={(checked) => handleServerToggle(server.id, checked)}
+                          onCheckedChange={(checked) => void handleServerToggle(server.id, checked)}
                           disabled={isPending}
                           className="
                             tm:hover:border-transparent

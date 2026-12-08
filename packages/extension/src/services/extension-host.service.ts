@@ -20,10 +20,6 @@ export interface IExtensionHostService {
   activateExtension(desc: IExtensionDescription): Promise<IActivatedExtension>;
 
   deactivateExtension(extensionId: string): Promise<void>;
-
-  getActivatedExtension(extensionId: string): IActivatedExtension | undefined;
-
-  getAllActivated(): IActivatedExtension[];
 }
 
 export const IExtensionHostService = createIdentifier<IExtensionHostService>('extension.host-service');

@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionPointDescriptor } from '../../registry/extension-point';
 import { z } from 'zod';
 
 /**
@@ -35,11 +34,6 @@ export const contributedToolSchema: z.ZodType<IContributedTool> = z.object({
 });
 
 export const contributedToolsSchema = z.array(contributedToolSchema);
-
-export const ToolsContributionPoint: IExtensionPointDescriptor<IContributedTool[]> = {
-  name: 'tools',
-  schema: contributedToolsSchema,
-};
 
 declare module '../../manifest/contribution-points' {
   interface IExtensionContributesMap {

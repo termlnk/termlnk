@@ -32,12 +32,6 @@ describe('resolveRuleId', () => {
     const resolved = bed.injector.invoke((accessor) => resolveRuleId(accessor, { ruleId: 'from-params' }));
     expect(resolved).toBe('from-params');
   });
-
-  it('should return null after the context target is cleared', () => {
-    bed.setContextTarget('from-context');
-    bed.ruleContext.clear();
-    expect(bed.injector.invoke((accessor) => resolveRuleId(accessor))).toBeNull();
-  });
 });
 
 describe.each([

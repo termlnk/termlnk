@@ -15,7 +15,7 @@
 
 const glob = typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : window;
 
-function installRequestIdleCallback() {
+export function installShims() {
   const TIME_WINDOW = 50;
 
   const idleCallbacks = new Map<number, NodeJS.Timeout>();
@@ -54,55 +54,4 @@ function installRequestIdleCallback() {
       }
     };
   }
-}
-
-function installArrayFindLastIndex() {
-  if (typeof glob.Array.prototype.findLastIndex !== 'function') {
-    glob.Array.prototype.findLastIndex = function findLastIndex(callback: (value: any, index: number, array: any[]) => boolean, thisArg?: any): number {
-      if (this == null) {
-        throw new TypeError('Array.prototype.findLastIndex called on null or undefined');
-      }
-      if (typeof callback !== 'function') {
-        throw new TypeError('callback must be a function');
-      }
-
-      const len = this.length >>> 0;
-      for (let i = len - 1; i >= 0; i--) {
-        if (i in this && callback.call(thisArg, this[i], i, this)) {
-          return i;
-        }
-      }
-      return -1;
-    };
-  }
-  if (typeof glob.Array.prototype.findLast !== 'function') {
-    glob.Array.prototype.findLast = function findLast(callback: (value: any, index: number, array: any[]) => boolean, thisArg?: any): any {
-      const index = this.findLastIndex(callback, thisArg);
-      return index !== -1 ? this[index] : undefined;
-    };
-  }
-}
-
-function installStringAt() {
-  if (typeof glob.String.prototype.at !== 'function') {
-    glob.String.prototype.at = function at(index: number): string | undefined {
-      if (this == null) {
-        throw new TypeError('String.prototype.at called on null or undefined');
-      }
-      const len = this.length;
-      if (index < 0) {
-        index = len + index;
-      }
-      if (index < 0 || index >= len) {
-        return undefined;
-      }
-      return this.charAt(index);
-    };
-  }
-}
-
-export function installShims() {
-  installRequestIdleCallback();
-  installArrayFindLastIndex();
-  installStringAt();
 }

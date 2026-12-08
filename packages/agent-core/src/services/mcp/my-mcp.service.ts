@@ -155,7 +155,6 @@ export class MyMcpService extends Disposable implements IMyMcpService {
 
     this._logService.log('[MCPServerService]', `Starting MCP server (http): ${this._serverName} v${this._serverVersion} on ${host}:${port}`);
 
-    // Subscribe to tool changes to sync to all active sessions
     this._toolsSyncSubscription = this._toolRegistryService.tools$.subscribe((tools) => {
       for (const [, session] of this._sessions) {
         this._syncToolsOnServer(session.server, session.registeredTools, tools);

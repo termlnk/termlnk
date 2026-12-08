@@ -102,11 +102,8 @@ export function DesktopContextMenu() {
         align="start"
         sideOffset={0}
         className="tm:max-w-[280px] tm:min-w-[160px]"
-        // The trigger above is a 1px invisible positioning anchor (aria-hidden,
-        // tabIndex -1), so Radix's default focus restoration on close would move
-        // focus to a meaningless element — and every outside focusin is treated
-        // by other open layers (e.g. the icon picker popover a command just
-        // opened) as an outside interaction that closes them.
+        // Restoring focus to the invisible anchor counts as an outside focusin for layers a command
+        // just opened (e.g. the icon picker popover) and would close them.
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         {state.schemas.map((schema) => (
@@ -142,8 +139,7 @@ function ContextMenuItemNode({ schema, localeService, shortcutService, onCommand
       return null;
     }
     return shortcutService.getShortcutDisplayOfCommand(item.commandId);
-    // `shortcutChanged` is read only to force recomputation when shortcut
-    // registrations change; its value itself is not used.
+    // `shortcutChanged` only forces recomputation when shortcut registrations change.
     // eslint-disable-next-line react/exhaustive-deps
   }, [item?.commandId, shortcutService, shortcutChanged]);
 

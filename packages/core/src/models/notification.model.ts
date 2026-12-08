@@ -42,7 +42,6 @@ export interface INotification {
   /** Not persisted to notification list */
   readonly transient: boolean;
 
-  /** Executed when the notification is clicked */
   readonly action?: INotificationAction;
 
   readonly metadata?: Record<string, unknown>;
@@ -79,7 +78,6 @@ export interface ICreateNotificationParams {
   /** Not persisted to notification list. Defaults to false */
   transient?: boolean;
 
-  /** Executed when the notification is clicked */
   action?: INotificationAction;
 
   metadata?: Record<string, unknown>;

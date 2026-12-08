@@ -40,9 +40,7 @@ export const ALL_EMOJIS: IEmojiGridEntry[] = emojiData.categories.flatMap((categ
 
 let emojiSearchInitPromise: Promise<unknown> | null = null;
 
-/**
- * Without init, SearchIndex lazily fetches the dataset from a CDN.
- */
+/** Without init, SearchIndex lazily fetches the dataset from a CDN. */
 function ensureEmojiSearchReady(): Promise<unknown> {
   if (!emojiSearchInitPromise) {
     emojiSearchInitPromise = init({ data: emojiData });

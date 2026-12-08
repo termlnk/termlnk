@@ -13,21 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { OperatorFunction } from 'rxjs';
-import type { IDisposable } from '../common/di';
-import { BehaviorSubject, debounceTime, map, Observable, ReplaySubject, take, tap } from 'rxjs';
-
-type CallbackFn<T extends readonly unknown[]> = (cb: (...args: T) => void) => IDisposable;
-
-/**
- * The callback's `this` context is lost when it is called, so bind it first.
- */
-export function fromCallback<T extends readonly unknown[]>(callback: CallbackFn<T>): Observable<T> {
-  return new Observable((subscriber) => {
-    const disposable: IDisposable | undefined = callback((...args: T) => subscriber.next(args));
-    return () => disposable?.dispose();
-  });
-}
+import { Observable } from 'rxjs';
 
 /**
  * Completes the stream once a condition is met, emitting the matching value.
@@ -50,36 +36,4 @@ export function takeAfter<T>(callback: (value: T) => boolean) {
       });
     });
   };
-}
-
-export function bufferDebounceTime<T>(time: number = 0): OperatorFunction<T, T[]> {
-  return (source: Observable<T>) => {
-    let bufferedValues: T[] = [];
-
-    return source.pipe(
-      tap((value) => bufferedValues.push(value)),
-      debounceTime(time),
-      map(() => bufferedValues),
-      tap(() => bufferedValues = [])
-    );
-  };
-}
-
-export function afterTime(ms: number): Observable<void> {
-  const subject = new ReplaySubject<void>(1);
-  setTimeout(() => subject.next(), ms);
-  return subject.pipe(take(1));
-}
-
-export function convertObservableToBehaviorSubject<T>(observable: Observable<T>, initValue: T): BehaviorSubject<T> {
-  const subject = new BehaviorSubject(initValue);
-
-  const subscription = observable.subscribe(subject);
-  const originalComplete = subject.complete.bind(subject);
-  subject.complete = () => {
-    subscription.unsubscribe();
-    originalComplete();
-  };
-
-  return subject;
 }

@@ -30,21 +30,10 @@ export interface IRegistryExtensionMetadata {
   stats: { installs: number; rating: number };
 }
 
-export interface IRegistryVersionInfo {
-  version: string;
-  npmPackage: string;
-  engines: { termlnk: string };
-  extensionDependencies: string[];
-  publishedAt: string;
-  changelog?: string;
-}
-
 export interface IExtensionRegistryService {
   search(query: string, options?: { category?: string; limit?: number }): Promise<IRegistryExtensionMetadata[]>;
 
   getExtensionMetadata(extensionId: string): Promise<IRegistryExtensionMetadata | undefined>;
-
-  getLatestCompatibleVersion(extensionId: string): Promise<IRegistryVersionInfo | undefined>;
 
   getFeatured(): Promise<IRegistryExtensionMetadata[]>;
 }

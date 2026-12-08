@@ -13,11 +13,8 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ILogService, LogLevel } from '@termlnk/core';
-import type { ICreateWindowOptions, IWindowManagerService, IWindowState, WindowEvent as WindowEventType } from '@termlnk/electron';
-import type { Observable } from 'rxjs';
-import { EMPTY, Subject } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FakeWindowManagerService, NoopLogService } from './test-helpers';
 
 // fromEvent(app, ...) needs a real EventEmitter; `app.dock` mimics macOS so the
 // reveal path exercises dock.show() on darwin test runners.
@@ -30,47 +27,6 @@ vi.mock('electron', async () => {
 
 const { app } = await import('electron');
 const { SingleInstanceController } = await import('../controllers/single-instance.controller');
-
-class NoopLogService implements ILogService {
-  debug(): void {}
-  log(): void {}
-  warn(): void {}
-  error(): void {}
-  deprecate(): void {}
-  setLogLevel(_level: LogLevel): void {}
-}
-
-class FakeWindowManagerService implements IWindowManagerService {
-  readonly windowEvent$: Observable<Map<number, WindowEventType>> = EMPTY;
-  readonly windowState$: Observable<Map<number, IWindowState>> = EMPTY;
-  readonly _windowCreated$ = new Subject<number>();
-  readonly windowCreated$ = this._windowCreated$.asObservable();
-  readonly windowClosed$: Observable<number> = EMPTY;
-
-  focusWindow = vi.fn(async (_id: number): Promise<void> => {});
-
-  async getCurrentWindowId(): Promise<number> { return 1; }
-  async createWindow(_url: string, _options?: ICreateWindowOptions): Promise<number> { return 1; }
-  async hasWindow(_id: number): Promise<boolean> { return true; }
-  async showWindow(_id: number): Promise<void> {}
-  async hideWindow(_id: number): Promise<void> {}
-  async maximizeWindow(_id: number): Promise<void> {}
-  async minimizeWindow(_id: number): Promise<void> {}
-  async closeWindow(_id: number): Promise<void> {}
-  async destroyWindow(_id: number): Promise<void> {}
-  async setAlwaysOnTop(_id: number, _flag: boolean): Promise<void> {}
-  async toggleMaximizeWindow(_id: number): Promise<void> {}
-  async toggleFullScreen(_id: number): Promise<void> {}
-  async setOpacity(_id: number, _opacity: number): Promise<void> {}
-  async setVibrancy(_id: number, _type: string | null): Promise<void> {}
-  async setBackgroundMaterial(_id: number, _material: string): Promise<void> {}
-  async getWindowState(_id: number): Promise<IWindowState> {
-    throw new Error('not used');
-  }
-
-  getWindowState$(_id: number): Observable<IWindowState> { return EMPTY; }
-  onWindowEvent$(_id: number, _event?: WindowEventType): Observable<WindowEventType> { return EMPTY; }
-}
 
 function createBed() {
   const windowManager = new FakeWindowManagerService();
@@ -90,7 +46,7 @@ describe('SingleInstanceController', () => {
   it.each(['activate', 'second-instance'])('reveals the main window on %s', async (event) => {
     const bed = createBed();
     controller = bed.controller;
-    bed.windowManager._windowCreated$.next(7);
+    bed.windowManager.windowCreatedSubject.next(7);
 
     app.emit(event);
     await vi.waitFor(() => expect(bed.windowManager.focusWindow).toHaveBeenCalledWith(7));

@@ -17,8 +17,8 @@ import type { Rectangle } from 'electron';
 
 export const MAIN_WINDOW_STATE_FIELD = 'mainWindowState';
 
-export const DEFAULT_MAIN_WINDOW_WIDTH = 1080;
-export const DEFAULT_MAIN_WINDOW_HEIGHT = 760;
+const DEFAULT_MAIN_WINDOW_WIDTH = 1080;
+const DEFAULT_MAIN_WINDOW_HEIGHT = 760;
 
 export interface IMainWindowBounds {
   x?: number;
@@ -33,51 +33,33 @@ export interface IMainWindowState {
   isFullScreen: boolean;
 }
 
-const DEFAULT_MAIN_WINDOW_STATE: IMainWindowState = {
-  bounds: {
-    width: DEFAULT_MAIN_WINDOW_WIDTH,
-    height: DEFAULT_MAIN_WINDOW_HEIGHT,
-  },
-  isMaximized: false,
-  isFullScreen: false,
-};
+function positiveOr(value: number | undefined, fallback: number): number {
+  return Number.isFinite(value) && value! > 0 ? Math.round(value!) : fallback;
+}
 
 function normalizeBounds(value: Partial<Rectangle> | null | undefined): IMainWindowBounds {
-  const fallbackWidth = DEFAULT_MAIN_WINDOW_WIDTH;
-  const fallbackHeight = DEFAULT_MAIN_WINDOW_HEIGHT;
-
   if (!value || typeof value !== 'object') {
-    return { width: fallbackWidth, height: fallbackHeight };
+    return { width: DEFAULT_MAIN_WINDOW_WIDTH, height: DEFAULT_MAIN_WINDOW_HEIGHT };
   }
 
-  const width = Number.isFinite(value.width) && (value.width as number) > 0
-    ? Math.round(value.width as number)
-    : fallbackWidth;
-  const height = Number.isFinite(value.height) && (value.height as number) > 0
-    ? Math.round(value.height as number)
-    : fallbackHeight;
-
-  const bounds: IMainWindowBounds = { width, height };
+  const bounds: IMainWindowBounds = {
+    width: positiveOr(value.width, DEFAULT_MAIN_WINDOW_WIDTH),
+    height: positiveOr(value.height, DEFAULT_MAIN_WINDOW_HEIGHT),
+  };
   if (Number.isFinite(value.x)) {
-    bounds.x = Math.round(value.x as number);
+    bounds.x = Math.round(value.x!);
   }
   if (Number.isFinite(value.y)) {
-    bounds.y = Math.round(value.y as number);
+    bounds.y = Math.round(value.y!);
   }
   return bounds;
 }
 
 export function normalizeMainWindowState(value: Partial<IMainWindowState> | null | undefined): IMainWindowState {
-  if (!value || typeof value !== 'object') {
-    return {
-      bounds: { ...DEFAULT_MAIN_WINDOW_STATE.bounds },
-      isMaximized: false,
-      isFullScreen: false,
-    };
-  }
+  const isObject = !!value && typeof value === 'object';
   return {
-    bounds: normalizeBounds(value.bounds as Partial<Rectangle> | null | undefined),
-    isMaximized: typeof value.isMaximized === 'boolean' ? value.isMaximized : false,
-    isFullScreen: typeof value.isFullScreen === 'boolean' ? value.isFullScreen : false,
+    bounds: normalizeBounds(isObject ? value.bounds : null),
+    isMaximized: isObject && value.isMaximized === true,
+    isFullScreen: isObject && value.isFullScreen === true,
   };
 }

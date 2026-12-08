@@ -13,19 +13,10 @@
  * governing permissions and limitations under the License.
  */
 
-import { Disposable, Inject, Injector } from '@termlnk/core';
-import { ComponentManagerService } from '../component/component-manager.service';
+import { PortForwardingTunnelStatus } from '@termlnk/rpc';
 
-export class SidebarService extends Disposable {
-  constructor(
-    @Inject(Injector) private readonly _injector: Injector,
-    @Inject(ComponentManagerService) private readonly _componentManagerService: ComponentManagerService
-  ) {
-    super();
-
-    this._init();
-  }
-
-  private _init() {
-  }
+export function isRunning(status: PortForwardingTunnelStatus | undefined): boolean {
+  return status === PortForwardingTunnelStatus.ACTIVE
+    || status === PortForwardingTunnelStatus.STARTING
+    || status === PortForwardingTunnelStatus.AUTHENTICATING;
 }

@@ -103,17 +103,6 @@ export class ChatRepository extends Disposable {
       .orderBy(asc(chatMessageEntity.sortOrder));
   }
 
-  async deleteMessagesBySessionId(sessionId: string) {
-    await this._db.delete(chatMessageEntity).where(eq(chatMessageEntity.sessionId, sessionId));
-    await this._db
-      .update(chatSessionEntity)
-      .set({
-        messageCount: 0,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(chatSessionEntity.id, sessionId));
-  }
-
   async replaceSessionMessages(sessionId: string, messages: IChatMessageEntityInsert[]) {
     await this._db.delete(chatMessageEntity).where(eq(chatMessageEntity.sessionId, sessionId));
     if (messages.length > 0) {
@@ -127,20 +116,5 @@ export class ChatRepository extends Disposable {
         updatedAt: new Date().toISOString(),
       })
       .where(eq(chatSessionEntity.id, sessionId));
-  }
-
-  async updateMessage(id: string, data: Partial<Omit<IChatMessageEntityInsert, 'id' | 'sessionId' | 'sortOrder'>>) {
-    await this._db
-      .update(chatMessageEntity)
-      .set({ ...data, updatedAt: new Date().toISOString() })
-      .where(eq(chatMessageEntity.id, id));
-  }
-
-  async getMessageCount(sessionId: string): Promise<number> {
-    const rows = await this._db
-      .select({ count: sql<number>`count(*)` })
-      .from(chatMessageEntity)
-      .where(eq(chatMessageEntity.sessionId, sessionId));
-    return rows[0]?.count ?? 0;
   }
 }

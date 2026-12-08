@@ -48,26 +48,21 @@ export interface ISSHSocket extends IDisposable {
   subsys(subsystem: string): Promise<ISSHChannel>;
   setNoDelay(noDelay?: boolean): Promise<void>;
 
-  // TCP Connection
   connect$: Observable<void>;
 
-  // Protocol handshake
   greeting$: Observable<string>;
   handshake$: Observable<IHandshakeEvent>;
 
-  // Certification
   banner$: Observable<string>;
   keyboardInteractive$: Observable<IKeyboardInteractiveEvent>;
   changePassword$: Observable<IChangePasswordEvent>;
   ready$: Observable<void>;
 
-  // During the session
   x11$: Observable<IX11Event>;
   tcpConnection$: Observable<ITcpConnectionEvent>;
   hostkeys$: Observable<IHostkeysEvent>;
   unixConnection$: Observable<IUnixConnectionEvent>;
 
-  // Close connection
   timeout$: Observable<void>;
   error$: Observable<IErrorEvent>;
   end$: Observable<void>;
@@ -220,10 +215,8 @@ export function createSSHSocket(id: string): ISSHSocket {
       client.setNoDelay(noDelay);
     },
 
-    // 1. TCP Connection
     connect$: connect$.asObservable(),
 
-    // 2. Protocol handshake
     greeting$: new Observable<string>((subscriber) => {
       const callback = (greeting: string) => subscriber.next(greeting);
       client.on('greeting', callback);
@@ -243,7 +236,6 @@ export function createSSHSocket(id: string): ISSHSocket {
       return () => cleanup.dispose();
     }).pipe(share()),
 
-    // 3. Certification
     banner$: new Observable<string>((subscriber) => {
       const callback = (message: string) => subscriber.next(message);
       client.on('banner', callback);
@@ -274,7 +266,6 @@ export function createSSHSocket(id: string): ISSHSocket {
     }).pipe(share()),
     ready$: ready$.asObservable(),
 
-    // 4. During the session
     x11$: new Observable<IX11Event>((subscriber) => {
       const callback = (details: X11Details, accept: AcceptConnection<ClientChannel>, reject: RejectConnection) =>
         subscriber.next({ details, accept, reject });
@@ -315,7 +306,6 @@ export function createSSHSocket(id: string): ISSHSocket {
       return () => cleanup.dispose();
     }).pipe(share()),
 
-    // 5. Close connection
     timeout$: new Observable<void>((subscriber) => {
       const callback = () => subscriber.next();
       client.on('timeout', callback);

@@ -18,7 +18,7 @@ import './global.css';
 export { ToggleRightSidebarCommand } from './commands/toggle-right-sidebar.command';
 export { generateCSSVariables } from './common/css-var';
 export { fromEvent, fromFontFaceSetEvent, fromGlobalEvent } from './common/event';
-export { injectUIFontToDOM, removeUIFontFromDOM } from './common/inject-ui-font';
+export { injectUIFontToDOM } from './common/inject-ui-font';
 export { DEFAULT_UI_FONT_FAMILY, DEFAULT_UI_FONT_SIZE, UI_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IUIConfig } from './controllers/config.schema';
 export { UI_PLUGIN_NAME, UIPlugin } from './plugin';
@@ -36,7 +36,7 @@ export { DialogService, IDialogService } from './services/dialog/dialog.service'
 export { DOMEventObserver } from './services/event/dom-event-observer';
 export type { IIMEState } from './services/event/dom-event-observer';
 export { ExternalLinkService, IExternalLinkService } from './services/external-link/external-link.service';
-export { ElectronHostEnvironmentService, IHostEnvironmentService, WebHostEnvironmentService } from './services/host-environment/host-environment.service';
+export { IHostEnvironmentService, WebHostEnvironmentService } from './services/host-environment/host-environment.service';
 export type { HostEnvironment } from './services/host-environment/host-environment.service';
 export { SIDE_TAB_BAR_WIDTH_REM } from './services/layout/layout.constants';
 export { DesktopLayoutService, ILayoutService } from './services/layout/layout.service';
@@ -55,7 +55,7 @@ export { SideTabBarService } from './services/side-tab-bar/side-tab-bar.service'
 export { IStatusBarService, StatusBarService } from './services/status-bar/status-bar.service';
 export type { IStatusBarItem } from './services/status-bar/status-bar.service';
 export { IThemeModeService } from './services/theme-mode/theme-mode.service';
-export { DEFAULT_DARK_THEME_NAME, DEFAULT_LIGHT_THEME_NAME, resolveEffectiveThemeName, resolveEffectiveThemeType } from './services/theme-mode/theme-resolver';
+export { DEFAULT_DARK_THEME_NAME, DEFAULT_LIGHT_THEME_NAME, resolveEffectiveThemeName } from './services/theme-mode/theme-resolver';
 export type { ThemeMode } from './services/theme-mode/theme-resolver';
 export { IThemeRegistryService, ThemeRegistryService } from './services/theme-registry/theme-registry.service';
 export { ThemeSwitcherService } from './services/theme-switcher/theme-switcher.service';

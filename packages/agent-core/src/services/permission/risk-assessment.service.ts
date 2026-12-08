@@ -57,7 +57,6 @@ export class RiskAssessmentService extends Disposable implements IRiskAssessment
       };
     }
 
-    // Skill: cautious by default.
     if (category === 'skill') {
       return { level: 'caution', reason: 'skill.default-caution' };
     }

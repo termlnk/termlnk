@@ -15,13 +15,13 @@
 
 import type { ILogService, Nullable } from '@termlnk/core';
 import type { ConfigRepository, HostRepository } from '@termlnk/database';
-import type { IPortForwardingRule, IPortForwardingRuntimeState, PortForwardingAuthEvent, PortForwardingHostKeyAction } from '@termlnk/rpc';
+import type { HostKeyVerifyAction, IPortForwardingRule, IPortForwardingRuntimeState, PortForwardingAuthEvent, PortForwardingHostKeyAction } from '@termlnk/rpc';
 import type { IHost } from '@termlnk/terminal';
 import type { Observable } from 'rxjs';
 import type { ChangePasswordCallback, KeyboardInteractiveCallback } from 'ssh2';
 import type { IHostChainHandle, ISSHHostChainService } from '../ssh/ssh-host-chain.service';
 import type { ISSHSocket } from '../ssh/ssh-socket';
-import type { HostKeyVerifyAction, IHostKeyPromptInfo, ISSHSocketService } from '../ssh/ssh-socket.service';
+import type { IHostKeyPromptInfo, ISSHSocketService } from '../ssh/ssh-socket.service';
 import { DisposableCollection, RxDisposable, toDisposable } from '@termlnk/core';
 import { PortForwardingTunnelStatus, SSHSocketStatus } from '@termlnk/rpc';
 import { BehaviorSubject, Subject, timer } from 'rxjs';

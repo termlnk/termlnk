@@ -13,6 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { Buffer } from 'node:buffer';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +40,6 @@ function createDmgBackgroundSvg(width: number, height: number): string {
   const cardWidth = width * 0.16;
   const cardHeight = height * 0.28;
   const arrowLeft = width * 0.43;
-  const arrowRight = width * 0.57;
   const arrowMidY = centerY;
   const arrowTop = centerY - height * 0.045;
   const arrowBottom = centerY + height * 0.045;
@@ -98,7 +98,6 @@ async function generateIcons() {
 
   const png1024 = await sharp(svgBuffer, { density: 72 }).png().toBuffer();
 
-  // --- Individual PNGs (for Linux .desktop, tray, etc.) ---
   mkdirSync(iconsDir, { recursive: true });
   await Promise.all(
     PNG_SIZES.map(async (size) => {
@@ -110,14 +109,12 @@ async function generateIcons() {
   );
   console.log(`Generated PNG set: ${PNG_SIZES.map((s) => `${s}x${s}`).join(', ')}`);
 
-  // --- icon.png — 512×512 for Electron Forge (Linux) ---
   writeFileSync(
     resolve(resourcesDir, 'icon.png'),
     readFileSync(resolve(iconsDir, '512x512.png'))
   );
   console.log('Generated icon.png (512×512)');
 
-  // --- icon.icns — macOS (sizes: 16 → 1024, BICUBIC scaling) ---
   const icns = png2icons.createICNS(png1024, png2icons.BICUBIC, 0);
   if (!icns) {
     console.error('Failed to generate icon.icns');
@@ -126,7 +123,6 @@ async function generateIcons() {
   writeFileSync(resolve(resourcesDir, 'icon.icns'), icns);
   console.log('Generated icon.icns');
 
-  // --- icon.ico — Windows (sizes: 16 → 256, BICUBIC scaling) ---
   const ico = png2icons.createICO(png1024, png2icons.BICUBIC, 0, true);
   if (!ico) {
     console.error('Failed to generate icon.ico');
@@ -135,7 +131,6 @@ async function generateIcons() {
   writeFileSync(resolve(resourcesDir, 'icon.ico'), ico);
   console.log('Generated icon.ico');
 
-  // --- DMG assets (macOS installer window) ---
   mkdirSync(staticDir, { recursive: true });
   writeFileSync(resolve(staticDir, 'dmg-icon.icns'), icns);
   console.log('Generated dmg-icon.icns');
@@ -148,7 +143,6 @@ async function generateIcons() {
   writeFileSync(resolve(staticDir, 'dmg-background@2x.png'), dmgBackground2x);
   console.log('Generated dmg-background@2x.png (1320x800)');
 
-  // --- Tray icons (colored app icon for system tray) ---
   const trayPng256 = await sharp(png1024).resize(256, 256).png().toBuffer();
   writeFileSync(resolve(resourcesDir, 'icon-tray.png'), trayPng256);
   console.log('Generated icon-tray.png (256×256)');

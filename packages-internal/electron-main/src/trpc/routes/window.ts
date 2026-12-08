@@ -18,7 +18,6 @@ import type { IRPCContext } from '@termlnk/rpc';
 import { IWindowManagerService, WindowEvent } from '@termlnk/electron';
 import { observableToAsyncGenerator } from '@termlnk/rpc';
 import { publicProcedure, router } from '@termlnk/rpc-server';
-import { BrowserWindow } from 'electron';
 import { z } from 'zod';
 
 function getWindowManagerService(ctx: IRPCContext) {
@@ -36,7 +35,7 @@ export const windowRouter = router({
     url: z.string(),
     options: z.any().optional() as z.ZodType<ICreateWindowOptions | undefined>,
   })).mutation(async ({ ctx, input }) => {
-    return getWindowManagerService(ctx).createWindow(input.url, input?.options);
+    return getWindowManagerService(ctx).createWindow(input.url, input.options);
   }),
   hasWindow: publicProcedure.input(z.number()).query(async ({ ctx, input }) => {
     return getWindowManagerService(ctx).hasWindow(input);
@@ -103,19 +102,7 @@ export const windowRouter = router({
     id: z.number(),
     event: z.enum(Object.values(WindowEvent) as [WindowEvent, ...WindowEvent[]]).optional(),
   })).subscription(async function* ({ ctx, input }) {
-    const observable = getWindowManagerService(ctx).onWindowEvent$(input.id, input?.event);
+    const observable = getWindowManagerService(ctx).onWindowEvent$(input.id, input.event);
     yield* observableToAsyncGenerator(observable);
   }),
-  setIgnoreMouseEvents: publicProcedure.input(z.object({
-    id: z.number(),
-    ignore: z.boolean(),
-    forward: z.boolean().optional(),
-  })).mutation(async ({ input }) => {
-    const win = BrowserWindow.fromId(input.id);
-    if (win) {
-      win.setIgnoreMouseEvents(input.ignore, { forward: input.forward ?? false });
-    }
-  }),
 });
-
-export type WindowRouter = typeof windowRouter;

@@ -23,7 +23,7 @@ const DEFAULT_HOST_ROOT = 'root';
 export const hostEntity = sqliteTable('host', {
   id: text('id').primaryKey().notNull(),
   label: text('label').notNull(),
-  type: text('type').notNull().$type<HostType>(), // type: host / group
+  type: text('type').notNull().$type<HostType>(),
 
   pid: text('pid').notNull().default(DEFAULT_HOST_ROOT),
   tree: text('tree').notNull().default(''), // id tree: root_10_12_13

@@ -13,8 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import { DEFAULT_AUTO_LAUNCH_ENABLED, DEFAULT_CLOSE_TO_TRAY, DEFAULT_KEEP_AWAKE_WHILE_AGENT_ACTIVE, DEFAULT_TRAY_ENABLED } from '../../config/config';
-
 export interface IAppSettings {
   trayEnabled: boolean;
   closeToTray: boolean;
@@ -23,20 +21,21 @@ export interface IAppSettings {
 }
 
 const DEFAULT_APP_SETTINGS: IAppSettings = {
-  trayEnabled: DEFAULT_TRAY_ENABLED,
-  closeToTray: DEFAULT_CLOSE_TO_TRAY,
-  autoLaunchEnabled: DEFAULT_AUTO_LAUNCH_ENABLED,
-  keepAwakeWhileAgentActive: DEFAULT_KEEP_AWAKE_WHILE_AGENT_ACTIVE,
+  trayEnabled: true,
+  closeToTray: true,
+  autoLaunchEnabled: false,
+  keepAwakeWhileAgentActive: false,
 };
 
 export function normalizeAppSettings(value: Partial<IAppSettings> | null): IAppSettings {
+  const result = { ...DEFAULT_APP_SETTINGS };
   if (!value) {
-    return { ...DEFAULT_APP_SETTINGS };
+    return result;
   }
-  return {
-    trayEnabled: typeof value.trayEnabled === 'boolean' ? value.trayEnabled : DEFAULT_TRAY_ENABLED,
-    closeToTray: typeof value.closeToTray === 'boolean' ? value.closeToTray : DEFAULT_CLOSE_TO_TRAY,
-    autoLaunchEnabled: typeof value.autoLaunchEnabled === 'boolean' ? value.autoLaunchEnabled : DEFAULT_AUTO_LAUNCH_ENABLED,
-    keepAwakeWhileAgentActive: typeof value.keepAwakeWhileAgentActive === 'boolean' ? value.keepAwakeWhileAgentActive : DEFAULT_KEEP_AWAKE_WHILE_AGENT_ACTIVE,
-  };
+  for (const key of Object.keys(DEFAULT_APP_SETTINGS) as Array<keyof IAppSettings>) {
+    if (typeof value[key] === 'boolean') {
+      result[key] = value[key];
+    }
+  }
+  return result;
 }

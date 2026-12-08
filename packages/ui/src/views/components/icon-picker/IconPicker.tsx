@@ -20,7 +20,6 @@ import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ALL_EMOJIS, searchEmojis } from './emoji-data';
 
-/** An emoji glyph plus the badge background color behind it. */
 export interface IIconPickerValue {
   emoji: string;
   /** Hex color. */

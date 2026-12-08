@@ -188,7 +188,6 @@ export class TerminalPersistenceService extends Disposable implements ITerminalP
         return null;
       }
 
-      // Migrate v1 → v2
       const v2State = this._migrateToV2(state);
 
       for (const session of v2State.sessions) {

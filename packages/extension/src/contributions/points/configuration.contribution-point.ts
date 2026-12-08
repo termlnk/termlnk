@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionPointDescriptor } from '../../registry/extension-point';
 import { z } from 'zod';
 
 export interface IContributedConfigurationProperty {
@@ -45,11 +44,6 @@ export const contributedConfigurationSchema: z.ZodType<IContributedConfiguration
   title: z.string().optional(),
   properties: z.record(z.string(), contributedConfigPropertySchema),
 });
-
-export const ConfigurationContributionPoint: IExtensionPointDescriptor<IContributedConfiguration> = {
-  name: 'configuration',
-  schema: contributedConfigurationSchema,
-};
 
 declare module '../../manifest/contribution-points' {
   interface IExtensionContributesMap {

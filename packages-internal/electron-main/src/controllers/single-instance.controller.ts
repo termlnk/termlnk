@@ -59,9 +59,7 @@ export class SingleInstanceController extends Disposable {
   }
 
   private async _raiseMainWindow(id: number): Promise<void> {
-    // Close-to-tray drops the app into Accessory mode via app.dock.hide().
-    // dock.show() runs an async setActivationPolicy(Regular); await it so the
-    // app is back in Regular mode before focusWindow raises the hidden window.
+    // Close-to-tray hides the Dock; dock.show() must settle before the window can be raised.
     if (platform === Platform.Mac) {
       await app.dock?.show();
     }

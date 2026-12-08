@@ -58,14 +58,9 @@ export class AgentCorePlugin extends Plugin {
   ) {
     super();
 
-    const config = merge(
-      {},
-      defaultPluginConfig,
-      this._config
-    );
+    const config = merge({}, defaultPluginConfig, this._config);
     this._configService.setConfig(AGENT_CORE_PLUGIN_CONFIG_KEY, config);
 
-    // Merge MCP config into the agent plugin config key
     const agentConfig = this._configService.getConfig<IAgentPluginConfig>(AGENT_PLUGIN_CONFIG_KEY) ?? {};
     this._configService.setConfig(AGENT_PLUGIN_CONFIG_KEY, {
       ...agentConfig,

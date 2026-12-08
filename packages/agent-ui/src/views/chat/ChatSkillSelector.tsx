@@ -14,11 +14,11 @@
  */
 
 import { ISkillService } from '@termlnk/agent';
-import { ILogService, LocaleService } from '@termlnk/core';
+import { LocaleService } from '@termlnk/core';
 import { Button, Checkbox, cn, HoverPanel, HoverPanelBody, HoverPanelContent, HoverPanelFooter, HoverPanelHeader, HoverPanelTrigger, useDependency } from '@termlnk/design';
-import { IChatSessionService } from '@termlnk/rpc-client';
 import { Loader2, UserRound, Wand2 } from 'lucide-react';
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSessionSelection } from './use-session-selection';
 
 type ChatSkillSource = 'builtin' | 'project' | 'user' | 'extension' | 'marketplace';
 
@@ -47,27 +47,11 @@ function sortSkills(skills: IChatSelectableSkill[]): IChatSelectableSkill[] {
   });
 }
 
-function readSelectedSkillIds(session: any): string[] | null {
-  if (!session || !Array.isArray(session.selectedSkillIds)) {
-    return null;
-  }
-
-  return session.selectedSkillIds.filter((id: unknown): id is string => typeof id === 'string');
-}
-
 export function ChatSkillSelector() {
-  const chatSessionService = useDependency(IChatSessionService);
-  const logService = useDependency(ILogService);
   const skillService = useDependency(ISkillService);
   const localeService = useDependency(LocaleService);
-  const currentSessionIdRef = useRef<string | null>(null);
-  const pendingSelectedSkillIdsRef = useRef<string[] | null>(null);
-  const sessionLoadVersionRef = useRef(0);
 
   const [skills, setSkills] = useState<IChatSelectableSkill[]>([]);
-  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
-  const [sessionSelectedSkillIds, setSessionSelectedSkillIds] = useState<string[] | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
 
   const loadSkills = useCallback(async () => {
     const enabled = await skillService.getEnabled();
@@ -83,9 +67,7 @@ export function ChatSkillSelector() {
               description = desc[1].trim();
             }
           }
-        } catch {
-          // ignore
-        }
+        } catch {}
         return { ...skill, description };
       })
     );
@@ -94,164 +76,25 @@ export function ChatSkillSelector() {
     });
   }, [skillService]);
 
-  const loadSessionSelection = useCallback(async (sessionId: string | null) => {
-    const loadVersion = sessionLoadVersionRef.current + 1;
-    sessionLoadVersionRef.current = loadVersion;
-
-    if (!sessionId) {
-      pendingSelectedSkillIdsRef.current = null;
-      startTransition(() => {
-        setSessionSelectedSkillIds(null);
-      });
-      return;
-    }
-
-    try {
-      const session = await chatSessionService.getSession(sessionId);
-      if (sessionLoadVersionRef.current !== loadVersion) {
-        return;
-      }
-
-      const nextSelectedSkillIds = readSelectedSkillIds(session);
-      if (pendingSelectedSkillIdsRef.current && nextSelectedSkillIds === null) {
-        return;
-      }
-
-      pendingSelectedSkillIdsRef.current = null;
-
-      startTransition(() => {
-        setSessionSelectedSkillIds(nextSelectedSkillIds);
-      });
-    } catch {
-      if (sessionLoadVersionRef.current !== loadVersion) {
-        return;
-      }
-
-      if (pendingSelectedSkillIdsRef.current) {
-        return;
-      }
-
-      startTransition(() => {
-        setSessionSelectedSkillIds(null);
-      });
-    }
-  }, [chatSessionService]);
-
   useEffect(() => {
-    let active = true;
-
     void loadSkills();
-
     const sub = skillService.onChanged$().subscribe(() => {
-      if (!active) {
-        return;
-      }
       void loadSkills();
     });
-
-    return () => {
-      active = false;
-      sub.unsubscribe();
-    };
+    return () => sub.unsubscribe();
   }, [loadSkills, skillService]);
 
-  useEffect(() => {
-    const currentSessionSub = chatSessionService.currentSessionId$.subscribe((sessionId) => {
-      currentSessionIdRef.current = sessionId;
-      startTransition(() => {
-        setCurrentSessionId(sessionId);
-      });
-      void loadSessionSelection(sessionId);
-    });
-
-    const sessionSub = chatSessionService.sessions$.subscribe((event) => {
-      if (event.sessionId !== currentSessionIdRef.current) {
-        return;
-      }
-
-      if (event.type === 'delete') {
-        currentSessionIdRef.current = null;
-        pendingSelectedSkillIdsRef.current = null;
-        startTransition(() => {
-          setCurrentSessionId(null);
-          setSessionSelectedSkillIds(null);
-        });
-        return;
-      }
-
-      void loadSessionSelection(currentSessionIdRef.current);
-    });
-
-    return () => {
-      currentSessionSub.unsubscribe();
-      sessionSub.unsubscribe();
-    };
-  }, [chatSessionService, loadSessionSelection]);
-
   const availableSkillIds = useMemo(() => skills.map((skill) => skill.id), [skills]);
-  const availableSkillIdSet = useMemo(() => new Set(availableSkillIds), [availableSkillIds]);
-
-  const selectedSkillIds = useMemo(() => {
-    if (sessionSelectedSkillIds === null) {
-      return availableSkillIds;
-    }
-
-    return sessionSelectedSkillIds.filter((id) => availableSkillIdSet.has(id));
-  }, [availableSkillIdSet, availableSkillIds, sessionSelectedSkillIds]);
-
-  const selectedSkillIdSet = useMemo(() => new Set(selectedSkillIds), [selectedSkillIds]);
-  const selectedCount = selectedSkillIds.length;
+  const {
+    currentSessionId,
+    isSaving,
+    selectedIdSet: selectedSkillIdSet,
+    selectedCount,
+    toggle: handleSkillToggle,
+    selectAll: handleSelectAll,
+    clearAll: handleClearAll,
+  } = useSessionSelection('skills', availableSkillIds);
   const triggerCountLabel = selectedCount > 99 ? '99+' : String(selectedCount);
-
-  const persistSelectedSkills = useCallback(async (nextSkillIds: string[]) => {
-    const previous = sessionSelectedSkillIds;
-
-    pendingSelectedSkillIdsRef.current = nextSkillIds;
-    startTransition(() => {
-      setSessionSelectedSkillIds(nextSkillIds);
-    });
-    setIsSaving(true);
-
-    try {
-      let sessionId = currentSessionIdRef.current;
-      if (!sessionId) {
-        sessionId = await chatSessionService.newSession();
-        currentSessionIdRef.current = sessionId;
-        startTransition(() => {
-          setCurrentSessionId(sessionId);
-        });
-      }
-
-      await chatSessionService.setSelectedSkills(sessionId, nextSkillIds);
-    } catch (error) {
-      logService.error('[ChatSkillSelector] Failed to persist selected skills:', error);
-      pendingSelectedSkillIdsRef.current = null;
-      startTransition(() => {
-        setSessionSelectedSkillIds(previous);
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  }, [chatSessionService, sessionSelectedSkillIds]);
-
-  const handleSkillToggle = useCallback((skillId: string, checked: boolean) => {
-    const nextSelectedIdSet = new Set(selectedSkillIdSet);
-    if (checked) {
-      nextSelectedIdSet.add(skillId);
-    } else {
-      nextSelectedIdSet.delete(skillId);
-    }
-
-    void persistSelectedSkills(availableSkillIds.filter((id) => nextSelectedIdSet.has(id)));
-  }, [availableSkillIds, persistSelectedSkills, selectedSkillIdSet]);
-
-  const handleSelectAll = useCallback(() => {
-    void persistSelectedSkills(availableSkillIds);
-  }, [availableSkillIds, persistSelectedSkills]);
-
-  const handleClearAll = useCallback(() => {
-    void persistSelectedSkills([]);
-  }, [persistSelectedSkills]);
 
   return (
     <HoverPanel>

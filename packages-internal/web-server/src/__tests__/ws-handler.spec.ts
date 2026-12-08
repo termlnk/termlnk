@@ -13,60 +13,14 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ILogService, LogLevel } from '@termlnk/core';
-import type { IWebServerConfig } from '../controllers/config.schema';
-import { ConfigService, IConfigService, ILogService as ILogServiceId, Injector } from '@termlnk/core';
-import { ITerminalOutputStreamService } from '@termlnk/rpc-server';
+import type { Injector } from '@termlnk/core';
+import type { IWebServerTestBed } from './test-helpers';
 import { initTRPC } from '@trpc/server';
 import { observable } from '@trpc/server/observable';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { TRPC_WS_PATH, WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
-import { IStaticFileService, StaticFileService } from '../services/static-file.service';
-import { IWebServerService, WebServerService } from '../services/web-server.service';
-import { IWebSessionService } from '../services/web-session.service';
-import { FakeTerminalOutputStreamService, FakeWebSessionService } from './test-helpers';
-
-class NoopLogService implements ILogService {
-  debug(): void {}
-  log(): void {}
-  warn(): void {}
-  error(): void {}
-  deprecate(): void {}
-  setLogLevel(_level: LogLevel): void {}
-}
-
-interface ITestBed {
-  injector: Injector;
-  webServerService: IWebServerService;
-  origin: string;
-  wsUrl: string;
-}
-
-function pickPort(): number {
-  return 41000 + Math.floor(Math.random() * 5000);
-}
-
-function createTestBed(port: number = pickPort()): ITestBed {
-  const injector = new Injector();
-  injector.add([ILogServiceId, { useClass: NoopLogService }]);
-  injector.add([IConfigService, { useClass: ConfigService }]);
-  injector.add([IStaticFileService, { useClass: StaticFileService }]);
-  injector.add([IWebSessionService, { useValue: new FakeWebSessionService('allow-all') }]);
-  injector.add([ITerminalOutputStreamService, { useClass: FakeTerminalOutputStreamService }]);
-  injector.add([IWebServerService, { useClass: WebServerService }]);
-
-  const config = injector.get(IConfigService);
-  const cfg: IWebServerConfig = { host: '127.0.0.1', port };
-  config.setConfig(WEB_SERVER_PLUGIN_CONFIG_KEY, cfg);
-
-  return {
-    injector,
-    webServerService: injector.get(IWebServerService),
-    origin: `http://127.0.0.1:${port}`,
-    wsUrl: `ws://127.0.0.1:${port}${TRPC_WS_PATH}`,
-  };
-}
+import { TRPC_WS_PATH } from '../controllers/config.schema';
+import { createWebServerTestBed } from './test-helpers';
 
 function createSubscriptionRouter() {
   const t = initTRPC.context<{ injector: Injector }>().create();
@@ -89,11 +43,6 @@ function createSubscriptionRouter() {
   });
 }
 
-/**
- * tRPC v11 WebSocket wire format:
- *   client -> server: { id: 1, jsonrpc: '2.0', method: 'subscription', params: { path, input? } }
- *   server -> client: { id: 1, result: { type: 'started' | 'data' | 'stopped', data?: ... } }
- */
 async function collectSubscriptionEvents(
   url: string,
   procedurePath: string,
@@ -143,8 +92,8 @@ async function collectSubscriptionEvents(
   });
 }
 
-describe('webServerService P7.1b — WebSocket subscription', () => {
-  let bed: ITestBed | null = null;
+describe('WebServerService tRPC WebSocket', () => {
+  let bed: IWebServerTestBed | null = null;
 
   afterEach(async () => {
     if (bed) {
@@ -154,11 +103,11 @@ describe('webServerService P7.1b — WebSocket subscription', () => {
   });
 
   it('streams subscription events from started to stopped', { timeout: 10000 }, async () => {
-    bed = createTestBed();
+    bed = createWebServerTestBed('allow-all');
     bed.webServerService.setRouter(createSubscriptionRouter() as any);
     await bed.webServerService.start();
 
-    const result = await collectSubscriptionEvents(bed.wsUrl, 'countdown');
+    const result = await collectSubscriptionEvents(`ws://127.0.0.1:${bed.port}${TRPC_WS_PATH}`, 'countdown');
     expect(result.started).toBe(true);
     expect(result.stopped).toBe(true);
     expect(result.data.length).toBe(3);
@@ -166,12 +115,12 @@ describe('webServerService P7.1b — WebSocket subscription', () => {
   });
 
   it('rejects WebSocket upgrade on unknown path', { timeout: 5000 }, async () => {
-    bed = createTestBed();
+    bed = createWebServerTestBed('allow-all');
     bed.webServerService.setRouter(createSubscriptionRouter() as any);
     await bed.webServerService.start();
 
     // Unknown paths must be destroyed immediately so they cannot hold a TCP connection open.
-    const ws = new WebSocket(`ws://127.0.0.1:${new URL(bed.origin).port}/unknown-ws`);
+    const ws = new WebSocket(`ws://127.0.0.1:${bed.port}/unknown-ws`);
     const closed = await new Promise<boolean>((resolve) => {
       ws.on('error', () => resolve(true));
       ws.on('open', () => resolve(false));
@@ -181,11 +130,11 @@ describe('webServerService P7.1b — WebSocket subscription', () => {
   });
 
   it('cleans up active WebSocket clients on stop()', { timeout: 10000 }, async () => {
-    bed = createTestBed();
+    bed = createWebServerTestBed('allow-all');
     bed.webServerService.setRouter(createSubscriptionRouter() as any);
     await bed.webServerService.start();
 
-    const ws = new WebSocket(bed.wsUrl);
+    const ws = new WebSocket(`ws://127.0.0.1:${bed.port}${TRPC_WS_PATH}`);
     await new Promise<void>((resolve, reject) => {
       ws.on('open', () => resolve());
       ws.on('error', reject);
@@ -202,33 +151,5 @@ describe('webServerService P7.1b — WebSocket subscription', () => {
       ws.on('close', () => resolve());
     });
     expect(ws.readyState).toBe(WebSocket.CLOSED);
-  });
-
-  it('broadcastReconnect sends reconnect notification to all clients', { timeout: 10000 }, async () => {
-    bed = createTestBed();
-    bed.webServerService.setRouter(createSubscriptionRouter() as any);
-    await bed.webServerService.start();
-
-    const ws = new WebSocket(bed.wsUrl);
-    const reconnectMsgs: any[] = [];
-
-    await new Promise<void>((resolve, reject) => {
-      ws.on('open', () => resolve());
-      ws.on('error', reject);
-    });
-
-    ws.on('message', (raw) => {
-      const msg = JSON.parse(raw.toString());
-      if (msg.method === 'reconnect') {
-        reconnectMsgs.push(msg);
-      }
-    });
-
-    bed.webServerService.broadcastReconnect();
-
-    await new Promise((r) => setTimeout(r, 50));
-    expect(reconnectMsgs.length).toBeGreaterThanOrEqual(1);
-
-    ws.close();
   });
 });

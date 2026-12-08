@@ -18,11 +18,10 @@ import type { Observable } from 'rxjs';
 import { createIdentifier } from '@termlnk/core';
 
 export interface IPromptSectionRegistration {
-  /** Use PROMPT_SECTION constants */
+  /** Use PROMPT_SECTION constants. */
   id: string;
-  /** Lower numbers appear first */
+  /** Lower numbers appear first. */
   priority: number;
-  /** Whether this section can be cached across requests (true for static content) */
   cacheable: boolean;
   getContent: () => string | Promise<string>;
   /** Defaults to true */

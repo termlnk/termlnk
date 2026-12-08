@@ -30,14 +30,9 @@ export class AgentPlugin extends Plugin {
   ) {
     super();
 
-    const { ...rest } = merge(
-      {},
-      defaultPluginConfig,
-      this._config
-    );
+    const config = merge({}, defaultPluginConfig, this._config);
+    config.mcp = merge({}, DEFAULT_MCP_CONFIG, config.mcp);
 
-    rest.mcp = merge({}, DEFAULT_MCP_CONFIG, rest.mcp);
-
-    this._configService.setConfig(AGENT_PLUGIN_CONFIG_KEY, rest);
+    this._configService.setConfig(AGENT_PLUGIN_CONFIG_KEY, config);
   }
 }

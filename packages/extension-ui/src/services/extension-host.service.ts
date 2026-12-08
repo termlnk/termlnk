@@ -43,8 +43,7 @@ export class ExtensionHostService extends Disposable implements IExtensionHostSe
 
     let extensionModule: any;
     try {
-      const mainPath = this._resolveMainPath(desc);
-      extensionModule = await import(/* @vite-ignore */ mainPath);
+      extensionModule = await import(/* @vite-ignore */ resolveExtensionModuleUrl(desc.id, desc.manifest.main));
     } catch (err) {
       throw new ExtensionActivationError(
         desc.id,
@@ -83,10 +82,8 @@ export class ExtensionHostService extends Disposable implements IExtensionHostSe
       module: extensionModule,
       pluginActivation: activation ?? undefined,
     };
-
-    this._activated.set(desc.id, record);
-
     // Status transitions are owned by `ExtensionService`; this service only loads/unloads modules.
+    this._activated.set(desc.id, record);
 
     this._logService.log('[ExtensionHostService]', `Extension activated: ${desc.id}`);
     return record;
@@ -133,23 +130,11 @@ export class ExtensionHostService extends Disposable implements IExtensionHostSe
     this._logService.log('[ExtensionHostService]', `Extension deactivated: ${extensionId}`);
   }
 
-  getActivatedExtension(extensionId: string): IActivatedExtension | undefined {
-    return this._activated.get(extensionId);
-  }
-
-  getAllActivated(): IActivatedExtension[] {
-    return [...this._activated.values()];
-  }
-
   override dispose(): void {
     for (const [id] of this._activated) {
       void this.deactivateExtension(id);
     }
     super.dispose();
-  }
-
-  private _resolveMainPath(desc: IExtensionDescription): string {
-    return resolveExtensionModuleUrl(desc.id, desc.manifest.main);
   }
 
   private _createPluginContext(desc: IExtensionDescription): PluginContext {

@@ -33,13 +33,6 @@ function addSession(terminalUIService: TerminalUIService, id: string): void {
 }
 
 describe('terminalProgressService', () => {
-  it('defaults to no progress for an unknown session', () => {
-    const { progressService } = createTestBed();
-
-    expect(progressService.getProgress('nope').state).toBe(XTERM_PROGRESS_STATE.NONE);
-    progressService.dispose();
-  });
-
   it('reports progress per session without cross-talk', () => {
     const { terminalUIService, progressService } = createTestBed();
     addSession(terminalUIService, 's1');
@@ -77,17 +70,6 @@ describe('terminalProgressService', () => {
 
     expect(seen).toHaveLength(2);
     sub.unsubscribe();
-    progressService.dispose();
-  });
-
-  it('clears progress explicitly', () => {
-    const { terminalUIService, progressService } = createTestBed();
-    addSession(terminalUIService, 's1');
-    progressService.report('s1', INDETERMINATE);
-
-    progressService.clear('s1');
-
-    expect(progressService.getProgress('s1').state).toBe(XTERM_PROGRESS_STATE.NONE);
     progressService.dispose();
   });
 

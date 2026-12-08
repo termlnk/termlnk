@@ -21,7 +21,7 @@ export interface ISkillRootDirs {
   userSkillsDir?: string;
 }
 
-export function resolveSkillRoot(source: SkillSource, dirs: ISkillRootDirs): string | undefined {
+function resolveSkillRoot(source: SkillSource, dirs: ISkillRootDirs): string | undefined {
   if (source === 'builtin') {
     return dirs.bundledSkillsDir;
   }

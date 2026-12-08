@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ILogService, LogLevel } from '@termlnk/core';
 import type { IWebServerConfig } from '../controllers/config.schema';
 import process from 'node:process';
 import { ConfigService, IConfigService, ILogService as ILogServiceId, Injector } from '@termlnk/core';
@@ -26,27 +25,12 @@ import { IStaticFileService, StaticFileService } from '../services/static-file.s
 import { IWebServerService, WebServerService } from '../services/web-server.service';
 import { IWebSessionService, SESSION_COOKIE_NAME, WebSessionService } from '../services/web-session.service';
 import { createAuthRouteHandler } from '../trpc/auth-routes';
-import { FakeTerminalOutputStreamService } from './test-helpers';
-
-class NoopLogService implements ILogService {
-  debug(): void {}
-  log(): void {}
-  warn(): void {}
-  error(): void {}
-  deprecate(): void {}
-  setLogLevel(_level: LogLevel): void {}
-}
+import { FakeTerminalOutputStreamService, NoopLogService, pickPort } from './test-helpers';
 
 interface ITestBed {
-  injector: Injector;
   webServerService: IWebServerService;
   holder: IMasterKeyHolderService;
-  sessionService: IWebSessionService;
   origin: string;
-}
-
-function pickPort(): number {
-  return 41000 + Math.floor(Math.random() * 5000);
 }
 
 function createMinimalRouter() {
@@ -94,15 +78,13 @@ async function setupBed(opts: { masterPassword?: string; sessionIdleTimeoutMs?: 
   await webServerService.start();
 
   return {
-    injector,
     webServerService,
     holder,
-    sessionService,
     origin: `http://127.0.0.1:${port}`,
   };
 }
 
-describe('p7.1c — auth routes (login / logout / status, session cookie, idle timeout)', () => {
+describe('auth routes', () => {
   let bed: ITestBed | null = null;
 
   afterEach(async () => {

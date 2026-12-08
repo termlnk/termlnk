@@ -15,16 +15,10 @@
 
 import type { Observable } from 'rxjs';
 import type { HTTPRequest } from './request';
-import type { HTTPEvent } from './response';
+import type { HTTPResponse } from './response';
 
-export type HTTPHandlerFn = (request: HTTPRequest) => Observable<HTTPEvent<unknown>>;
+export type HTTPHandlerFn = (request: HTTPRequest) => Observable<HTTPResponse<unknown>>;
 
-/**
- * Call `next(request)` to pass the request down the chain; the returned Observable is subscribed by
- * the previous interceptor.
- */
-export type HTTPInterceptorFn = (request: HTTPRequest, next: HTTPHandlerFn) => Observable<HTTPEvent<unknown>>;
+export type HTTPInterceptorFn = (request: HTTPRequest, next: HTTPHandlerFn) => Observable<HTTPResponse<unknown>>;
 
-export type RequestPipe<T> = (req: HTTPRequest, finalHandlerFn: HTTPHandlerFn) => Observable<HTTPEvent<T>>;
-
-export type HTTPInterceptorFnFactory<T extends unknown[] = []> = (...args: T) => HTTPInterceptorFn;
+export type RequestPipe = (req: HTTPRequest, finalHandlerFn: HTTPHandlerFn) => Observable<HTTPResponse<unknown>>;

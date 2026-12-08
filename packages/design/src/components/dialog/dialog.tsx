@@ -40,9 +40,7 @@ export interface IDialogDragHandleProps {
   style?: CSSProperties;
 }
 
-/**
- * Drag region for draggable Dialogs without a visible title bar. Renders nothing when the Dialog is not draggable.
- */
+/** Drag region for draggable Dialogs without a visible title bar. Renders nothing when the Dialog is not draggable. */
 export function DialogDragHandle({ height = 30, className, style }: IDialogDragHandleProps) {
   const { draggable, onMouseDown } = useContext(DialogDragContext);
   if (!draggable || !onMouseDown) {
@@ -85,9 +83,6 @@ export interface IDialogProps {
   draggable?: boolean;
   defaultPosition?: { x: number; y: number };
 
-  /** @deprecated */
-  destroyOnClose?: boolean;
-  preservePositionOnDestroy?: boolean;
   footer?: ReactNode;
   mask?: boolean;
 
@@ -100,10 +95,6 @@ export interface IDialogProps {
   closable?: boolean;
   maskClosable?: boolean;
 
-  /**
-   * whether support press esc to close
-   * @default true
-   */
   keyboard?: boolean;
   onOpenChange?: (open: boolean) => void;
   onClose?: () => void;
@@ -126,8 +117,7 @@ function useDraggable(
   const startPosRef = useRef({ x: 0, y: 0 });
   const startClientRef = useRef({ x: 0, y: 0 });
   const initializedRef = useRef(false);
-  // Once the user drags the dialog manually, we stop auto-recentering on
-  // content resize — their deliberate position wins over content-driven layout.
+  // A manual drag wins over content-driven re-centering.
   const userHasDraggedRef = useRef(false);
   // Lets late-arriving content re-center the dialog.
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
@@ -432,7 +422,7 @@ export function Dialog(props: IDialogProps) {
     if (!isOpen) {
       onClose?.();
     }
-  }, [onClose, onOpenChange]);
+  }, [mask, onClose, onOpenChange]);
 
   function handleClickClose() {
     onOpenChange?.(false);

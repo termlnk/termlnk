@@ -33,17 +33,13 @@ export interface IConfirmProps {
 
   description?: ReactNode;
 
-  /** Cancel button label. Falls back to the active locale's default cancel string. */
+  /** Falls back to the active locale's default. */
   cancelText?: ReactNode;
 
-  /** Confirm button label. Falls back to the active locale's default confirm string. */
+  /** Falls back to the active locale's default. */
   confirmText?: ReactNode;
 
-  /**
-   * Visual treatment for the confirm action.
-   * - 'primary' (default): blue, used for benign confirmations
-   * - 'destructive': red, used for irreversible / data-loss actions (revoke device, delete host, …)
-   */
+  /** Use 'destructive' for irreversible / data-loss actions. */
   confirmVariant?: IConfirmVariant;
 }
 
@@ -75,12 +71,10 @@ export function Confirm(props: IConfirmProps) {
         const intent = closeIntentRef.current;
         closeIntentRef.current = null;
         if (intent === 'confirm') {
-          // onConfirm was already invoked by the Action button's onClick;
-          // do not double-fire and do not fall through to onCancel.
+          // onConfirm already ran in the Action button's onClick.
           return;
         }
-        // 'cancel' (Cancel button) and null (esc / external dismiss) both
-        // map to onCancel — the caller treats either as "user declined".
+        // Cancel button and esc / external dismiss (null) both mean "declined".
         onCancel?.();
       }}
     >

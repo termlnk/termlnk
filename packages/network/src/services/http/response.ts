@@ -16,21 +16,9 @@
 import type { HTTPHeaders } from './headers';
 import type { HTTPRequest } from './request';
 
-export type HTTPEvent<T> = HTTPResponse<T> | HTTPProgress;
-export enum HTTPEventType {
-  DownloadProgress,
-  Response,
-}
-
-interface IHTTPEvent {
-  type: HTTPEventType;
-}
-
 export type HTTPResponseBody = string | ArrayBuffer | Blob | object | null;
 
-export class HTTPResponse<T> implements IHTTPEvent {
-  readonly type = HTTPEventType.Response;
-
+export class HTTPResponse<T> {
   readonly body: T;
   readonly headers: HTTPHeaders;
   readonly status: number;
@@ -51,32 +39,6 @@ export class HTTPResponse<T> implements IHTTPEvent {
     this.headers = headers;
     this.status = status;
     this.statusText = statusText;
-  }
-}
-
-export class HTTPProgress implements IHTTPEvent {
-  readonly type = HTTPEventType.DownloadProgress;
-
-  constructor(
-    /** May be absent when the total size is not computable. */
-    public readonly total: number | undefined,
-
-    public readonly loaded: number,
-
-    /** Only present if the responseType was `text`. */
-    public readonly partialText?: string | undefined
-  ) {
-    // empty
-  }
-}
-
-export class ResponseHeader {
-  constructor(
-    readonly headers: HTTPHeaders,
-    readonly status: number,
-    readonly statusText: string
-  ) {
-    // empty
   }
 }
 

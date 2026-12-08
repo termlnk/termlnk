@@ -33,17 +33,12 @@ export class NetworkPlugin extends Plugin {
   ) {
     super();
 
-    const { ...rest } = merge(
-      {},
-      defaultPluginConfig,
-      this._config
-    );
-    this._configService.setConfig(NETWORK_PLUGIN_CONFIG_KEY, rest);
+    this._configService.setConfig(NETWORK_PLUGIN_CONFIG_KEY, merge({}, defaultPluginConfig, this._config));
   }
 
   override onStarting(): void {
     const parent = this._injector.get(HTTPService, Quantity.OPTIONAL, LookUp.SKIP_SELF);
-    if (parent && !this._config?.forceUseNewInstance) {
+    if (parent && !this._config.forceUseNewInstance) {
       this._logger.warn(
         '[NetworkPlugin]',
         'HTTPService is already registered in an ancestor interceptor. Skipping registration. If you want to force a new instance, set "forceUseNewInstance" to true in the plugin configuration.'
@@ -51,7 +46,7 @@ export class NetworkPlugin extends Plugin {
       return;
     }
 
-    const impl = this._config?.useFetchImpl
+    const impl = this._config.useFetchImpl
       ? FetchHTTPImplementation
       : typeof window !== 'undefined'
         ? XHRHTTPImplementation
@@ -61,6 +56,6 @@ export class NetworkPlugin extends Plugin {
       [HTTPService],
       [IHTTPImplementation, { useClass: impl }],
       [IFetchProvider, { useClass: DefaultFetchProvider }],
-    ], this._config?.override));
+    ], this._config.override));
   }
 }

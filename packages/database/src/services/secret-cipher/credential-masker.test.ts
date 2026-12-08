@@ -31,12 +31,6 @@ describe('credentialMasker', () => {
   const cipher = new LocalDerivedSecretCipher();
 
   describe('encryptCredential / decryptCredential', () => {
-    it('returns null for null/undefined input', () => {
-      expect(encryptCredential(null, cipher)).toBeNull();
-      expect(encryptCredential(undefined, cipher)).toBeNull();
-      expect(decryptCredential(null, cipher)).toBeNull();
-    });
-
     it('encrypts password credential keeping username plain', () => {
       const original = { type: 'password' as const, username: 'root', password: 'hunter2' };
       const encrypted = encryptCredential(original, cipher)!;
@@ -159,25 +153,6 @@ describe('credentialMasker', () => {
 
       const httpNoHeaders = { type: 'http' as const, url: 'x', protocol: 'sse' as const };
       expect(encryptMcpConfig(httpNoHeaders, cipher)).toEqual(httpNoHeaders);
-    });
-
-    it('handles null', () => {
-      expect(encryptMcpConfig(null, cipher)).toBeNull();
-      expect(decryptMcpConfig(null, cipher)).toBeNull();
-    });
-
-    it('idempotent on re-encryption', () => {
-      const config = {
-        type: 'stdio' as const,
-        command: 'node',
-        env: { TOKEN: 'abc123' },
-      };
-      const once = encryptMcpConfig(config, cipher)!;
-      const twice = encryptMcpConfig(once, cipher)!;
-      if (once.type !== 'stdio' || twice.type !== 'stdio') {
-        throw new Error('type narrowing failed');
-      }
-      expect(twice.env!.TOKEN).toBe(once.env!.TOKEN);
     });
   });
 

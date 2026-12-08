@@ -41,7 +41,6 @@ export interface ITerminalSuggestion {
   command: string;
   /** One-sentence summary of what the command does (<= 72 chars). */
   summary: string;
-  /** Whether the command matches a "dangerous" pattern (rm -rf, dd of=, etc.). */
   dangerous: boolean;
   injected: boolean;
   createdAt: number;

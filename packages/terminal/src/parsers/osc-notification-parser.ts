@@ -15,9 +15,9 @@
 
 import type { ICreateNotificationParams } from '@termlnk/core';
 
-export type OscNotificationType = 9 | 99 | 777;
+type OscNotificationType = 9 | 99 | 777;
 
-export interface IOscNotificationResult {
+interface IOscNotificationResult {
   success: boolean;
   params?: ICreateNotificationParams;
   error?: string;
@@ -49,13 +49,15 @@ function createError(error: string): IOscNotificationResult {
   return { success: false, error };
 }
 
-/** ConEmu OSC 9 subcommand range (1-12); only 2 (show message) is a notification. */
-const CONEMU_MIN_SUBCOMMAND = 1;
-const CONEMU_MAX_SUBCOMMAND = 12;
+/** ConEmu OSC 9 subcommands are 1-12; only 2 (show message) is a notification. */
+function parseConEmuSubcommand(value: string): number | null {
+  const subcommand = Number.parseInt(value, 10);
+  return value === String(subcommand) && subcommand >= 1 && subcommand <= 12 ? subcommand : null;
+}
 
 /**
- * Following Ghostty: data starting with a ConEmu subcommand (1-12) followed by
- * ';' is ConEmu, otherwise iTerm2-style plain text.
+ * Following Ghostty: data starting with a ConEmu subcommand followed by ';'
+ * is ConEmu, otherwise iTerm2-style plain text.
  *
  * @see https://conemu.github.io/en/AnsiEscapeCodes.html#ConEmu_specific_OSC
  */
@@ -68,23 +70,14 @@ function parseOsc9(data: string): IOscNotificationResult {
 
   const semiIndex = normalized.indexOf(';');
   if (semiIndex > 0) {
-    const prefix = normalized.substring(0, semiIndex);
-    const subcommand = Number.parseInt(prefix, 10);
-    if (
-      prefix === String(subcommand)
-      && subcommand >= CONEMU_MIN_SUBCOMMAND
-      && subcommand <= CONEMU_MAX_SUBCOMMAND
-    ) {
+    const subcommand = parseConEmuSubcommand(normalized.substring(0, semiIndex));
+    if (subcommand !== null) {
       return parseOsc9ConEmu(subcommand, normalized.substring(semiIndex + 1));
     }
   }
 
-  const bareSubcommand = Number.parseInt(normalized, 10);
-  if (
-    normalized === String(bareSubcommand)
-    && bareSubcommand >= CONEMU_MIN_SUBCOMMAND
-    && bareSubcommand <= CONEMU_MAX_SUBCOMMAND
-  ) {
+  const bareSubcommand = parseConEmuSubcommand(normalized);
+  if (bareSubcommand !== null) {
     return createError(`Ignored ConEmu OSC 9 subcommand without payload: ${bareSubcommand}`);
   }
 
@@ -201,58 +194,23 @@ function parsePriority(urgency: string | undefined): ICreateNotificationParams['
   return 'normal';
 }
 
-export function parseOscNotification(
-  oscNumber: number,
-  data: string
-): IOscNotificationResult {
-  switch (oscNumber) {
-    case 9:
-      return parseOsc9(data);
-    case 99:
-      return parseOsc99(data);
-    case 777:
-      return parseOsc777(data);
-    default:
-      return createError(`Unsupported OSC number: ${oscNumber}`);
-  }
-}
-
-export function isOscNotification(oscNumber: number): boolean {
-  return oscNumber === 9 || oscNumber === 99 || oscNumber === 777;
-}
-
-export function createOscNotificationHandler(
-  onNotification: (params: ICreateNotificationParams) => void
-): (data: string) => boolean {
-  return (data: string) => {
-    const result = parseOscNotification(9, data);
-    if (result.success && result.params) {
-      onNotification(result.params);
-      return true;
-    }
-    return false;
-  };
-}
+const OSC_NOTIFICATION_PARSERS: Record<OscNotificationType, (data: string) => IOscNotificationResult> = {
+  9: parseOsc9,
+  99: parseOsc99,
+  777: parseOsc777,
+};
 
 export function registerOscNotificationHandlers(
   terminal: { parser: { registerOscHandler: (id: number, callback: (data: string) => boolean) => { dispose: () => void } } },
   onNotification: (params: ICreateNotificationParams, oscNumber: number) => void
 ): Array<{ dispose: () => void }> {
-  const disposables: Array<{ dispose: () => void }> = [];
-  const oscNumbers: OscNotificationType[] = [9, 99, 777];
-
-  for (const oscNumber of oscNumbers) {
-    const disposable = terminal.parser.registerOscHandler(oscNumber, (data: string) => {
-      const result = parseOscNotification(oscNumber, data);
+  return ([9, 99, 777] as const).map((oscNumber) =>
+    terminal.parser.registerOscHandler(oscNumber, (data: string) => {
+      const result = OSC_NOTIFICATION_PARSERS[oscNumber](data);
       if (result.success && result.params) {
         onNotification(result.params, oscNumber);
         return true;
       }
       return false;
-    });
-
-    disposables.push(disposable);
-  }
-
-  return disposables;
+    }));
 }

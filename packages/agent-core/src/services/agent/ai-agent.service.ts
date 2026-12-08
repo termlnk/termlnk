@@ -40,29 +40,38 @@ const RETRYABLE_ERROR_PATTERN = /overloaded|rate.?limit|too many requests|429|50
 const OVERFLOW_ERROR_PATTERN = /prompt.?too.?long|context.?length|max.?context|token.?limit|too many tokens|maximum context|exceeds.*context|input.*too.*large|request too large/i;
 
 function buildUserMessageParts(content: string, images?: IImageAttachment[]): IMessagePart[] {
-  const parts: IMessagePart[] = [];
-  if (content) {
-    parts.push({ type: 'text', text: content });
-  }
-  if (images && images.length > 0) {
-    for (const img of images) {
-      const imagePart: IImagePart = {
-        type: 'image',
-        data: img.data,
-        mimeType: img.mimeType,
-      };
-      parts.push(imagePart);
-    }
+  const parts: IMessagePart[] = content ? [{ type: 'text', text: content }] : [];
+  for (const img of images ?? []) {
+    parts.push({ type: 'image', data: img.data, mimeType: img.mimeType });
   }
   return parts;
+}
+
+function getImageAttachments(parts: IMessagePart[]): IImageAttachment[] {
+  return parts
+    .filter((p): p is IImagePart => p.type === 'image')
+    .map((p) => ({ data: p.data, mimeType: p.mimeType }));
 }
 
 function messageHasError(message: IChatMessage): boolean {
   return getErrorFromParts(message.parts) !== undefined;
 }
 
-function partsAsJsonValue(parts: IMessagePart[]): unknown[] {
-  return parts as unknown[];
+function isErrorMatching(message: AssistantMessage, pattern: RegExp): boolean {
+  return message.stopReason === 'error' && !!message.errorMessage && pattern.test(message.errorMessage);
+}
+
+function toMessageRow(message: IChatMessage, sessionId: string, sortOrder: number) {
+  return {
+    id: message.id,
+    sessionId,
+    role: message.role,
+    parts: message.parts as unknown[],
+    usage: message.usage ?? null,
+    compactMetadata: message.compactMetadata ?? null,
+    hiddenInUI: message.hiddenInUI ?? null,
+    sortOrder,
+  };
 }
 
 // Walks every content item so multi-block and image-leading results still render; falls back to a JSON dump.
@@ -244,9 +253,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
         createdAt: Date.now(),
         isStreaming: false,
       };
-      this._appendMessage(errorMessage);
-      this._persistMessage(errorMessage);
-      this._messageCompleted$.next(errorMessage);
+      this._commitMessage(errorMessage);
       this._status$.next('error');
       return;
     }
@@ -326,12 +333,9 @@ export class AIAgentService extends Disposable implements IAIAgentService {
 
     const userMsg = messages[userIdx];
     const userText = getTextFromParts(userMsg.parts);
-    const userImages = userMsg.parts
-      .filter((p): p is IImagePart => p.type === 'image')
-      .map((p) => ({ data: p.data, mimeType: p.mimeType }));
 
     await this._truncateAndReset(messages.slice(0, userIdx));
-    await this.sendMessage(userText, { images: userImages });
+    await this.sendMessage(userText, { images: getImageAttachments(userMsg.parts) });
   }
 
   async editUserMessage(messageId: string, content: string): Promise<void> {
@@ -347,10 +351,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       return;
     }
 
-    const userImages = messages[idx].parts
-      .filter((p): p is IImagePart => p.type === 'image')
-      .map((p) => ({ data: p.data, mimeType: p.mimeType }));
-
+    const userImages = getImageAttachments(messages[idx].parts);
     await this._truncateAndReset(messages.slice(0, idx));
     await this.sendMessage(content, { images: userImages });
   }
@@ -403,9 +404,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
         isStreaming: false,
       };
       this._currentMessage$.next(null);
-      this._appendMessage(completed);
-      this._persistMessage(completed);
-      this._messageCompleted$.next(completed);
+      this._commitMessage(completed);
     }
 
     this._pendingQueue.clear();
@@ -532,11 +531,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     const resolved = this._llmProviderService.resolveModel(provider, modelId);
     const providerConfig = this._llmProviderService.getProviderConfig(provider);
 
-    if (resolved) {
-      this._model = resolved;
-    } else {
-      this._model = buildFallbackModel(provider, modelId, providerConfig ?? undefined);
-    }
+    this._model = resolved ?? buildFallbackModel(provider, modelId, providerConfig ?? undefined);
 
     if (providerConfig?.apiKey) {
       this._apiKeys.set(provider, providerConfig.apiKey);
@@ -638,7 +633,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       return;
     }
 
-    // Extract previous summary for iterative compaction
     const lastBoundary = allMessages.findLast((m) => m.role === 'compact_boundary');
     const previousSummary = lastBoundary?.compactMetadata?.summary;
 
@@ -748,16 +742,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     }
 
     try {
-      await this._chatRepository.addMessage({
-        id: message.id,
-        sessionId,
-        role: message.role,
-        parts: partsAsJsonValue(message.parts),
-        usage: message.usage ?? null,
-        compactMetadata: message.compactMetadata ?? null,
-        hiddenInUI: message.hiddenInUI ?? null,
-        sortOrder: this._messageCounter++,
-      });
+      await this._chatRepository.addMessage(toMessageRow(message, sessionId, this._messageCounter++));
 
       // Auto-generate session title after first assistant reply (user + assistant = 2 messages)
       if (message.role === 'assistant' && !messageHasError(message) && this._messages$.getValue().length === 2) {
@@ -822,16 +807,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
   }
 
   private async _replaceSessionMessages(sessionId: string, messages: IChatMessage[]): Promise<void> {
-    const inserts = messages.map((msg, index) => ({
-      id: msg.id,
-      sessionId,
-      role: msg.role,
-      parts: partsAsJsonValue(msg.parts),
-      usage: msg.usage ?? null,
-      compactMetadata: msg.compactMetadata ?? null,
-      hiddenInUI: msg.hiddenInUI ?? null,
-      sortOrder: index,
-    }));
+    const inserts = messages.map((msg, index) => toMessageRow(msg, sessionId, index));
 
     await this._chatRepository.replaceSessionMessages(sessionId, inserts);
     this._messageCounter = inserts.length;
@@ -892,6 +868,12 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       this._logService.error('[AIAgentService] Title generation failed, using fallback:', error);
       await this._chatRepository.renameSession(sessionId, this._truncateTitle(userContent));
     }
+  }
+
+  private _commitMessage(message: IChatMessage): void {
+    this._appendMessage(message);
+    this._persistMessage(message);
+    this._messageCompleted$.next(message);
   }
 
   private _appendMessage(message: IChatMessage): void {
@@ -977,9 +959,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       },
       identity: { attribution: null },
       streamFn: (model, context, options) => this._llmProviderService.streamSimple(model, context, options),
-      getApiKey: async (provider: string) => {
-        return this._apiKeys.get(provider);
-      },
+      getApiKey: async (provider: string) => this._apiKeys.get(provider),
     });
     this._savedAgentMessages = [];
 
@@ -1014,7 +994,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
   }
 
   private _processAgentEvent(event: AgentEvent): void {
-    // Skip events after abort (except agent_end for cleanup)
     if (this._aborted && event.type !== 'agent_end') {
       return;
     }
@@ -1116,9 +1095,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
           isStreaming: false,
         };
         this._currentMessage$.next(null);
-        this._appendMessage(errorMsg);
-        this._persistMessage(errorMsg);
-        this._messageCompleted$.next(errorMsg);
+        this._commitMessage(errorMsg);
         return;
       }
     }
@@ -1135,7 +1112,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       return;
     }
 
-    // Track for retry detection in agent_end
     this._lastAssistantEvent = event;
 
     const current = this._currentMessage$.getValue();
@@ -1226,9 +1202,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     };
 
     this._currentMessage$.next(null);
-    this._appendMessage(completedMessage);
-    this._persistMessage(completedMessage);
-    this._messageCompleted$.next(completedMessage);
+    this._commitMessage(completedMessage);
     this._isStreaming$.next(false);
     this._status$.next(messageHasError(completedMessage) ? 'error' : 'idle');
 
@@ -1362,9 +1336,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
         isStreaming: false,
       };
       this._currentMessage$.next(null);
-      this._appendMessage(completed);
-      this._persistMessage(completed);
-      this._messageCompleted$.next(completed);
+      this._commitMessage(completed);
 
       if (apiError) {
         this._status$.next('error');
@@ -1373,14 +1345,13 @@ export class AIAgentService extends Disposable implements IAIAgentService {
 
     this._isStreaming$.next(false);
 
-    // Context overflow recovery: auto-compact and retry (once per run)
-    if (lastAssistant && !this._aborted && this._isContextOverflowError(lastAssistant)) {
+    if (lastAssistant && !this._aborted && isErrorMatching(lastAssistant, OVERFLOW_ERROR_PATTERN)) {
       this._recoverFromOverflow();
       this._lastAssistantEvent = null;
       return;
     }
 
-    if (lastAssistant && !this._aborted && this._isRetryableError(lastAssistant)) {
+    if (lastAssistant && !this._aborted && isErrorMatching(lastAssistant, RETRYABLE_ERROR_PATTERN)) {
       this._attemptRetry();
       this._lastAssistantEvent = null;
       return;
@@ -1395,13 +1366,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     if (this._status$.getValue() !== 'error') {
       this._status$.next('idle');
     }
-  }
-
-  private _isRetryableError(message: AssistantMessage): boolean {
-    if (message.stopReason !== 'error' || !message.errorMessage) {
-      return false;
-    }
-    return RETRYABLE_ERROR_PATTERN.test(message.errorMessage);
   }
 
   private _attemptRetry(): void {
@@ -1425,13 +1389,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       }
     }
 
-    const currentMessages = this._messages$.getValue();
-    if (currentMessages.length > 0) {
-      const lastMsg = currentMessages.at(-1);
-      if (lastMsg && lastMsg.role === 'assistant' && messageHasError(lastMsg)) {
-        this._messages$.next(currentMessages.slice(0, -1));
-      }
-    }
+    this._dropTrailingErrorMessage();
 
     this._status$.next('thinking');
     this._isStreaming$.next(true);
@@ -1457,6 +1415,14 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       // Aborted during sleep — retry was cancelled
       this._retryAbortController = null;
     });
+  }
+
+  private _dropTrailingErrorMessage(): void {
+    const messages = this._messages$.getValue();
+    const last = messages.at(-1);
+    if (last?.role === 'assistant' && messageHasError(last)) {
+      this._messages$.next(messages.slice(0, -1));
+    }
   }
 
   private _ensureRetryPromise(): void {
@@ -1520,18 +1486,9 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       isStreaming: false,
     };
     this._currentMessage$.next(null);
-    this._appendMessage(errorMessage);
-    this._persistMessage(errorMessage);
-    this._messageCompleted$.next(errorMessage);
+    this._commitMessage(errorMessage);
     this._isStreaming$.next(false);
     this._status$.next('error');
-  }
-
-  private _isContextOverflowError(message: AssistantMessage): boolean {
-    if (message.stopReason !== 'error' || !message.errorMessage) {
-      return false;
-    }
-    return OVERFLOW_ERROR_PATTERN.test(message.errorMessage);
   }
 
   private _recoverFromOverflow(): void {
@@ -1544,13 +1501,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
 
     this._logService.warn('[AIAgentService] Context overflow detected, attempting auto-compact recovery...');
 
-    const currentMessages = this._messages$.getValue();
-    if (currentMessages.length > 0) {
-      const lastMsg = currentMessages.at(-1);
-      if (lastMsg && lastMsg.role === 'assistant' && messageHasError(lastMsg)) {
-        this._messages$.next(currentMessages.slice(0, -1));
-      }
-    }
+    this._dropTrailingErrorMessage();
 
     this._ensureRetryPromise();
 

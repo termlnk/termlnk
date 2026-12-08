@@ -22,15 +22,8 @@ export const configSymbol = Symbol(ELECTRON_MAIN_PLUGIN_CONFIG_KEY);
 
 export interface IElectronMainConfig {
   override?: DependencyOverride;
-
   url?: string;
-
   preload?: string;
-
-  /**
-   * Persisted main window bounds + maximized/fullscreen flags.
-   * Written via ConfigRepository; restored on startup by MainController.
-   */
   mainWindowState?: IMainWindowState;
 }
 

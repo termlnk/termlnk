@@ -14,31 +14,12 @@
  */
 
 export enum LifecycleStages {
-  /**
-   * Register plugins to termlnk.
-   */
+  /** Plugins are being registered. */
   Starting = 0,
-
-  /**
-   * Termlnk business instances are created and services or controllers provided by
-   * plugins get initialized. The application is ready to do the first-time rendering.
-   */
+  /** Services and controllers are initialized; ready for first render. */
   Ready = 1,
-
-  /**
-   * First-time rendering is completed.
-   */
+  /** First render has completed. */
   Rendered = 2,
-
-  /**
-   * All lazy tasks are completed. The application is fully ready to provide features to users.
-   */
+  /** All lazy tasks have completed. */
   Steady = 3,
 }
-
-export const LifecycleNameMap = {
-  [LifecycleStages.Starting]: 'Starting',
-  [LifecycleStages.Ready]: 'Ready',
-  [LifecycleStages.Rendered]: 'Rendered',
-  [LifecycleStages.Steady]: 'Steady',
-};

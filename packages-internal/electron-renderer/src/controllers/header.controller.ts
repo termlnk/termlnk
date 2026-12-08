@@ -25,10 +25,6 @@ export class HeaderController extends Disposable {
   ) {
     super();
 
-    this._init();
-  }
-
-  private _init() {
     this.disposeWithMe(
       this._uiPartsService.registerComponent(BuiltInUIPart.HEADER, () => connectInjector(DesktopHeader, this._injector))
     );

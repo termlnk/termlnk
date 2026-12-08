@@ -70,7 +70,7 @@ export class TransferHistoryService extends Disposable implements ITransferHisto
     }
 
     if (next.length > MAX_HISTORY) {
-      // Remove oldest terminal entries first
+      // Evict finished entries first so in-flight transfers stay visible.
       const terminalIndices: number[] = [];
       for (let i = 0; i < next.length; i++) {
         if (isTerminal(next[i].status)) {

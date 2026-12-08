@@ -14,7 +14,7 @@
  */
 
 import type { IDisposable, Nullable } from '@termlnk/core';
-import type { SSHSessionEvent } from '@termlnk/rpc';
+import type { HostKeyVerifyAction, SSHSessionEvent } from '@termlnk/rpc';
 import type { IHost } from '@termlnk/terminal';
 import type { Observable } from 'rxjs';
 import type { ChangePasswordCallback, KeyboardInteractiveCallback } from 'ssh2';
@@ -22,7 +22,7 @@ import type { ITerminalMiddlewareStack } from '../middleware/terminal-middleware
 import type { ISSHChannel } from '../ssh/ssh-channel';
 import type { IHostChainHandle } from '../ssh/ssh-host-chain.service';
 import type { ISSHSocket } from '../ssh/ssh-socket';
-import type { HostKeyVerifyAction, IHostKeyPromptInfo } from '../ssh/ssh-socket.service';
+import type { IHostKeyPromptInfo } from '../ssh/ssh-socket.service';
 import * as process from 'node:process';
 import { Disposable, DisposableCollection, ILogService, takeAfter, toDisposable } from '@termlnk/core';
 import { SSHSessionStatus, SSHSocketStatus } from '@termlnk/rpc';

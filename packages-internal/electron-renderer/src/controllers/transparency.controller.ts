@@ -18,7 +18,7 @@ import { IWindowManagerService } from '@termlnk/electron';
 import { IConfigManagerService } from '@termlnk/rpc-client';
 import { filter } from 'rxjs';
 
-/** Duplicated from @termlnk/terminal to avoid a cross-package dependency. */
+// Duplicated from @termlnk/terminal to avoid a cross-package dependency.
 const TERMINAL_CONFIG_KEY = 'terminal.config';
 
 interface IWindowTransparencyConfig {
@@ -26,10 +26,8 @@ interface IWindowTransparencyConfig {
   opacity: number;
 }
 
-/**
- * Windows: adjusts native window opacity. macOS: vibrancy must be removed while transparency
- * is enabled so CSS transparent backgrounds reach the desktop, and restored when disabled.
- */
+// Windows uses native window opacity; macOS must drop vibrancy while transparent so CSS
+// transparent backgrounds reach the desktop.
 export class TransparencyController extends Disposable {
   private _windowId: number | null = null;
 
@@ -62,22 +60,16 @@ export class TransparencyController extends Disposable {
       this._windowId = windowId;
 
       const config = await this._configManagerService.getField<IWindowTransparencyConfig>(TERMINAL_CONFIG_KEY, 'transparency');
+      const isTransparent = config?.enabled === true && typeof config.opacity === 'number' && config.opacity < 1;
 
       if (platform === Platform.Windows) {
-        const opacity = config?.enabled && typeof config.opacity === 'number' && config.opacity < 1
-          ? config.opacity
-          : 1;
-        await this._windowManagerService.setOpacity(windowId, opacity);
+        await this._windowManagerService.setOpacity(windowId, isTransparent ? config.opacity : 1);
         return;
       }
 
-      if (config?.enabled && typeof config.opacity === 'number' && config.opacity < 1) {
-        await this._windowManagerService.setVibrancy(windowId, null);
-      } else {
-        await this._windowManagerService.setVibrancy(windowId, 'sidebar');
-      }
+      await this._windowManagerService.setVibrancy(windowId, isTransparent ? null : 'sidebar');
     } catch {
-      // Silently ignore errors (e.g., window not ready yet)
+      // The window may not be ready yet; the next config change retries.
     }
   }
 }

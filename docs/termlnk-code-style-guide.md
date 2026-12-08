@@ -577,14 +577,6 @@ export class EventSubject<T> extends Subject<[T, EventState]> {
     return { handled: this._sortedObservers.length > 0, lastReturnValue: state.lastReturnValue };
   }
 }
-
-// 将 EventSubject 转为普通 Observable
-export function fromEventSubject<T>(subject$: EventSubject<T>): Observable<T> {
-  return new Observable((subscriber) => {
-    const sub = subject$.subscribeEvent((evt) => subscriber.next(evt));
-    return () => sub.unsubscribe();
-  });
-}
 ```
 
 ### 3.10 操作符选择指南
@@ -611,13 +603,12 @@ export function fromEventSubject<T>(subject$: EventSubject<T>): Observable<T> {
 
 ### 4.1 Disposable 体系
 
-`@termlnk/core` 提供四层 Disposable 基类，根据需要选择：
+`@termlnk/core` 提供三种 Disposable 基类，根据需要选择：
 
 | 基类 | 用途 | 特性 |
 |-----|------|------|
 | `Disposable` | **首选** 通用基类 | `disposeWithMe()` 管理子资源 |
 | `RxDisposable` | 多个流需要 `takeUntil(dispose$)` 短路时 | 继承 Disposable，多一个 `protected dispose$ = new Subject<void>()` |
-| `RCDisposable` | 引用计数共享资源 | `inc()/dec()` 管理引用，归零时释放根资源 |
 | `DisposableCollection` | 批量管理多个 disposable | 集合式接口 |
 
 **默认选 `Disposable`。** 实际项目里绝大多数 Service 和 Controller 都用 `Disposable` + `disposeWithMe(observable$.subscribe(...))` 模式即可。`RxDisposable` 只在需要在 pipe 中通过 `takeUntil(this.dispose$)` 同时短路多条流时才有价值。
@@ -696,23 +687,7 @@ this.disposeWithMe(toDisposable(() => this._cache.clear()));
 
 > 历史代码中 `disposeWithMe(toDisposable(() => ...))` 包装风格仍然合法；新代码倾向于直接 `disposeWithMe(() => ...)`。
 
-### 4.5 RCDisposable — 引用计数
-
-`RCDisposable` 用于多个消费方共享同一个底层资源，引用归零时统一释放：
-
-```typescript
-import { RCDisposable } from '@termlnk/core';
-
-const shared = new RCDisposable(rootResource);
-shared.inc(); // 引用 +1，第一次 inc 不重复创建
-shared.inc(); // 引用 +1
-shared.dec(); // 引用 -1
-shared.dec(); // 引用 -1 → 归零，自动 dispose 内部 rootResource
-```
-
-适用场景：终端会话池、共享 WebSocket、共享 PTY 等。
-
-### 4.6 订阅清理规范（必须遵守）
+### 4.5 订阅清理规范（必须遵守）
 
 **所有 Observable 订阅都必须被清理**。
 
@@ -754,7 +729,7 @@ export class CFRenderController extends RxDisposable {
 
 > 单一 Observable 订阅不要用 `takeUntil`，直接 `disposeWithMe(...subscribe(...))` 更直接。
 
-### 4.7 Subject 完成规范
+### 4.6 Subject 完成规范
 
 **在 `dispose()` 中必须 `complete()` 所有 Subject**：
 

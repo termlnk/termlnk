@@ -26,7 +26,6 @@ import { isEncrypted } from '../../services/secret-cipher.service';
 import { encryptCredential, encryptIfNeeded, encryptMcpConfig, encryptProxy } from '../../services/secret-cipher/credential-masker';
 import { isLegacySafeStorageValue } from '../../services/secret-cipher/secret-payload';
 
-// Runs outside a transaction so a single bad row cannot block the rest.
 export interface IEncryptSecretsResult {
   hostsEncrypted: number;
   hostsScanned: number;
@@ -41,6 +40,7 @@ export interface IEncryptSecretsResult {
 
 const OAUTH_SENSITIVE_FIELDS = ['accessToken', 'refreshToken', 'clientSecret', 'codeVerifier'] as const;
 
+// Runs outside a transaction so a single bad row cannot block the rest.
 export async function runEncryptSecretsRuntimeMigration(
   db: BetterSQLite3Database,
   cipher: ISecretCipherService

@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionPointDescriptor } from '../../registry/extension-point';
 import { z } from 'zod';
 
 export interface IContributedCommand {
@@ -33,11 +32,6 @@ export const contributedCommandSchema: z.ZodType<IContributedCommand> = z.object
 });
 
 export const contributedCommandsSchema = z.array(contributedCommandSchema);
-
-export const CommandsContributionPoint: IExtensionPointDescriptor<IContributedCommand[]> = {
-  name: 'commands',
-  schema: contributedCommandsSchema,
-};
 
 declare module '../../manifest/contribution-points' {
   interface IExtensionContributesMap {

@@ -45,9 +45,7 @@ const nativeShell = {
   openExternal: (url: string) => shell.openExternal(url),
 };
 
-// Boot channel: renderer calls `window.__TERMLNK_BOOT__.getUIConfig()` before
-// creating Core so the initial theme reflects the persisted user preference
-// (avoids the default -> stored flash on cold start). See bootstrap.ts.
+// Lets the renderer pick the persisted theme before Core exists (no flash on cold start).
 const termlnkBoot = {
   getUIConfig: (): Promise<unknown> => ipcRenderer.invoke('termlnk:boot-ui-config'),
 };

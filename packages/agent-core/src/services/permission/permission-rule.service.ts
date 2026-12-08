@@ -17,13 +17,11 @@ import type {
   IPermissionRule,
   IPermissionRuleInput,
   IPermissionRuleService,
-  IShadowedRule,
   ToolPermissionScope,
 } from '@termlnk/agent';
-import type { ILogService } from '@termlnk/core';
 import type { Observable } from 'rxjs';
 import { AGENT_PLUGIN_CONFIG_KEY, matchRule } from '@termlnk/agent';
-import { Disposable, generateRandomId, ILogService as ILogServiceId, Inject } from '@termlnk/core';
+import { Disposable, generateRandomId, ILogService, Inject } from '@termlnk/core';
 import { ConfigRepository } from '@termlnk/database';
 import { BehaviorSubject, combineLatest, map, shareReplay, Subject } from 'rxjs';
 
@@ -45,7 +43,7 @@ export class PermissionRuleService extends Disposable implements IPermissionRule
 
   constructor(
     @Inject(ConfigRepository) private readonly _configRepo: ConfigRepository,
-    @ILogServiceId private readonly _logService: ILogService
+    @ILogService private readonly _logService: ILogService
   ) {
     super();
     void this._loadUserRules();
@@ -94,16 +92,14 @@ export class PermissionRuleService extends Disposable implements IPermissionRule
 
   async removeRule(ruleId: string): Promise<void> {
     const userRules = this._userRules$.getValue();
-    const userIdx = userRules.findIndex((r) => r.id === ruleId);
-    if (userIdx >= 0) {
+    if (userRules.some((r) => r.id === ruleId)) {
       const next = userRules.filter((r) => r.id !== ruleId);
       this._userRules$.next(next);
       await this._persistUserRules(next);
       return;
     }
     for (const [sessionId, rules] of this._sessionRules) {
-      const idx = rules.findIndex((r) => r.id === ruleId);
-      if (idx >= 0) {
+      if (rules.some((r) => r.id === ruleId)) {
         this._sessionRules.set(sessionId, rules.filter((r) => r.id !== ruleId));
         this._sessionRulesChanged$.next();
         return;
@@ -125,28 +121,6 @@ export class PermissionRuleService extends Disposable implements IPermissionRule
     if (this._sessionRules.delete(sessionId)) {
       this._sessionRulesChanged$.next();
     }
-  }
-
-  detectShadowedRules(): IShadowedRule[] {
-    const all = [...this._userRules$.getValue(), ...this._allSessionRules()];
-    const out: IShadowedRule[] = [];
-    for (const r of all) {
-      if (!r.pattern) {
-        continue;
-      }
-      const broader = all.find((other) => other !== r
-        && other.toolName === r.toolName
-        && !other.pattern
-        && other.scope === r.scope);
-      if (broader) {
-        out.push({
-          rule: r,
-          shadowedBy: broader,
-          reason: broader.decision === 'deny' ? 'tool-level-deny' : 'tool-level-allow',
-        });
-      }
-    }
-    return out;
   }
 
   private _findMatch(
@@ -193,7 +167,6 @@ export class PermissionRuleService extends Disposable implements IPermissionRule
         if (event.subKey !== undefined && event.subKey !== PERMISSION_RULES_FIELD) {
           return;
         }
-        // Reload if either the whole key or our subKey changed externally.
         void this._loadUserRules();
       })
     );

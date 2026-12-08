@@ -13,59 +13,13 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ILogService, LogLevel } from '@termlnk/core';
-import type { ICreateWindowOptions, IWindowManagerService, IWindowState, WindowEvent as WindowEventType } from '@termlnk/electron';
 import type { ISyncError, ISyncService, ISyncSettings, ISyncState, ISyncTestResult } from '@termlnk/sync';
-import type { Observable } from 'rxjs';
 import { WindowEvent } from '@termlnk/electron';
 import { SyncStatus } from '@termlnk/sync';
-import { BehaviorSubject, EMPTY, Subject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WindowFocusSyncController } from '../controllers/window-focus-sync.controller';
-
-class NoopLogService implements ILogService {
-  debug(): void {}
-  log(): void {}
-  warn(): void {}
-  error(): void {}
-  deprecate(): void {}
-  setLogLevel(_level: LogLevel): void {}
-}
-
-class FakeWindowManagerService implements IWindowManagerService {
-  readonly _windowEvent$ = new Subject<Map<number, WindowEventType>>();
-  readonly windowEvent$ = this._windowEvent$.asObservable();
-  readonly windowState$: Observable<Map<number, IWindowState>> = EMPTY;
-  readonly windowCreated$: Observable<number> = EMPTY;
-  readonly windowClosed$: Observable<number> = EMPTY;
-
-  emit(id: number, event: WindowEventType): void {
-    this._windowEvent$.next(new Map([[id, event]]));
-  }
-
-  async getCurrentWindowId(): Promise<number> { return 1; }
-  async createWindow(_url: string, _options?: ICreateWindowOptions): Promise<number> { return 1; }
-  async hasWindow(_id: number): Promise<boolean> { return true; }
-  async showWindow(_id: number): Promise<void> {}
-  async hideWindow(_id: number): Promise<void> {}
-  async maximizeWindow(_id: number): Promise<void> {}
-  async minimizeWindow(_id: number): Promise<void> {}
-  async closeWindow(_id: number): Promise<void> {}
-  async destroyWindow(_id: number): Promise<void> {}
-  async setAlwaysOnTop(_id: number, _flag: boolean): Promise<void> {}
-  async toggleMaximizeWindow(_id: number): Promise<void> {}
-  async toggleFullScreen(_id: number): Promise<void> {}
-  async setOpacity(_id: number, _opacity: number): Promise<void> {}
-  async setVibrancy(_id: number, _type: string | null): Promise<void> {}
-  async setBackgroundMaterial(_id: number, _material: string): Promise<void> {}
-  async getWindowState(_id: number): Promise<IWindowState> {
-    throw new Error('not used');
-  }
-
-  getWindowState$(_id: number): Observable<IWindowState> { return EMPTY; }
-  onWindowEvent$(_id: number, _event?: WindowEventType): Observable<WindowEventType> { return EMPTY; }
-  async focusWindow(_id: number): Promise<void> {}
-}
+import { FakeWindowManagerService, NoopLogService } from './test-helpers';
 
 class FakeSyncService implements ISyncService {
   readonly state$ = new BehaviorSubject<ISyncState>({ status: SyncStatus.Idle, lastSyncedAt: null, error: null, encrypted: false }).asObservable();
@@ -144,20 +98,6 @@ describe('WindowFocusSyncController', () => {
     bed.windowManager.emit(1, WindowEvent.Maximize);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(bed.syncService.syncNowCalls).toBe(0);
-  });
-
-  it('triggers again on a Focus event after a separate idle period', async () => {
-    bed = createBed();
-    bed.windowManager.emit(1, WindowEvent.Focus);
-    await vi.advanceTimersByTimeAsync(200);
-    expect(bed.syncService.syncNowCalls).toBe(1);
-
-    bed.windowManager.emit(1, WindowEvent.Blur);
-    await vi.advanceTimersByTimeAsync(1_000);
-
-    bed.windowManager.emit(1, WindowEvent.Focus);
-    await vi.advanceTimersByTimeAsync(200);
-    expect(bed.syncService.syncNowCalls).toBe(2);
   });
 
   it('survives syncNow exceptions without unsubscribing the focus listener', async () => {

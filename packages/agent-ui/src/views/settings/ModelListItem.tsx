@@ -67,7 +67,10 @@ export function ModelListItem({ model, isExpanded, onToggleExpand }: IModelListI
     <div
       className={cn(
         'tm:rounded-lg tm:border tm:border-border/50 tm:transition-colors',
-        model.enabled ? 'tm:bg-transparent' : 'tm:opacity-60'
+        {
+          'tm:bg-transparent': model.enabled,
+          'tm:opacity-60': !model.enabled,
+        }
       )}
     >
       <div className="tm:flex tm:items-center tm:gap-2.5 tm:px-3 tm:py-2">
@@ -116,7 +119,9 @@ export function ModelListItem({ model, isExpanded, onToggleExpand }: IModelListI
               tm:flex tm:size-6 tm:items-center tm:justify-center tm:rounded-md tm:text-fg-subtle tm:transition-colors
               tm:hover:bg-one-bg2 tm:hover:text-fg
             `,
-            isExpanded && 'tm:bg-one-bg2 tm:text-fg'
+            {
+              'tm:bg-one-bg2 tm:text-fg': isExpanded,
+            }
           )}
           title={localeService.t('agent-ui.model.overrides')}
         >

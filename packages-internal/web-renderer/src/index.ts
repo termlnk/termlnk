@@ -15,10 +15,6 @@
 
 import './global.css';
 
-export { TRPC_HTTP_PATH, TRPC_WS_PATH, WEB_RENDERER_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
+export { WEB_RENDERER_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IWebRendererConfig, IWebUpdaterConfig } from './controllers/config.schema';
 export { WEB_RENDERER_PLUGIN_NAME, WebRendererPlugin } from './plugin';
-export { WebRPCClientService } from './services/rpc/web-rpc-client.service';
-export { BrowserFileTransferService } from './services/sftp/browser-file-transfer.service';
-export { WebUpdaterService } from './services/updater/web-updater.service';
-export { NoopWindowManagerService } from './services/window-manager/noop-window-manager.service';

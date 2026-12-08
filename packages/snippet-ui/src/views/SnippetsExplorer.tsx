@@ -31,8 +31,6 @@ import { PACKAGE_CONTEXT_MENU, SNIPPET_CONTEXT_MENU } from '../controllers/snipp
 import { ISnippetContextService } from '../services/snippet-context/snippet-context.service';
 import { ISnippetDialogService } from '../services/snippet-dialog.service';
 
-export const SNIPPETS_EXPLORER_NAME_COMPONENT = 'snippet-ui.component.snippets-explorer';
-
 export const SnippetsExplorer: FC = () => {
   const snippetService = useDependency(ISnippetService) as ISnippetServiceType;
   const snippetDialog = useDependency(ISnippetDialogService);
@@ -161,8 +159,7 @@ export const SnippetsExplorer: FC = () => {
 
         const countEntries: Array<[string, number]> = [[id, list.length]];
 
-        // Eagerly preload children counts for all package-type items so
-        // collapsed packages always display the correct count.
+        // Preload child counts so collapsed packages still show them.
         const childPackages = list.filter((item) => item.type === SnippetType.PACKAGE);
         if (childPackages.length > 0) {
           const childCounts = await Promise.all(
@@ -240,7 +237,7 @@ export const SnippetsExplorer: FC = () => {
     }
   }, [focusedItem, snippetContextService, tree]);
 
-  // React to changes made elsewhere (WebDAV sync, other windows)
+  // Changes can also come from WebDAV sync or other windows.
   useEffect(() => {
     const changed$ = snippetService.onChanged$().pipe(share());
     const subscription = changed$.pipe(

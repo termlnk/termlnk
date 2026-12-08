@@ -21,8 +21,7 @@ export interface IRuleIdParams {
   ruleId: string;
 }
 
-// Resolve the rule id from explicit params (toggle button click) or from the
-// rule-context service (right-click menu set the target before triggering).
+// Params come from the toggle button; the right-click menu sets the context target instead.
 export function resolveRuleId(accessor: IAccessor, params?: IRuleIdParams): string | null {
   return params?.ruleId ?? accessor.get(IRuleContextService).target?.rule.id ?? null;
 }

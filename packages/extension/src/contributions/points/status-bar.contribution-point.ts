@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionPointDescriptor } from '../../registry/extension-point';
 import { z } from 'zod';
 
 export interface IContributedStatusBarItem {
@@ -39,11 +38,6 @@ export const contributedStatusBarItemSchema: z.ZodType<IContributedStatusBarItem
 });
 
 export const contributedStatusBarSchema = z.array(contributedStatusBarItemSchema);
-
-export const StatusBarContributionPoint: IExtensionPointDescriptor<IContributedStatusBarItem[]> = {
-  name: 'statusBar',
-  schema: contributedStatusBarSchema,
-};
 
 declare module '../../manifest/contribution-points' {
   interface IExtensionContributesMap {

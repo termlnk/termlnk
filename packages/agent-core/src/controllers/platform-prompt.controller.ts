@@ -14,9 +14,8 @@
  */
 
 import type { PlatformType } from '@termlnk/agent';
-import type { ILogService } from '@termlnk/core';
 import { IPlatformContextService, ISystemPromptService, PROMPT_PRIORITY, PROMPT_SECTION } from '@termlnk/agent';
-import { Disposable, ILogService as ILogServiceId } from '@termlnk/core';
+import { Disposable, ILogService } from '@termlnk/core';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { PLATFORM_LINUX_SECTION } from '../common/prompt-sections/platform-linux';
 import { PLATFORM_MACOS_SECTION } from '../common/prompt-sections/platform-macos';
@@ -41,7 +40,7 @@ export class PlatformPromptController extends Disposable {
   constructor(
     @IPlatformContextService private readonly _platformContext: IPlatformContextService,
     @ISystemPromptService private readonly _systemPrompt: ISystemPromptService,
-    @ILogServiceId private readonly _logService: ILogService
+    @ILogService private readonly _logService: ILogService
   ) {
     super();
     this._initialize();

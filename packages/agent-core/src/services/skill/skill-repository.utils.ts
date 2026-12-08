@@ -22,11 +22,11 @@ import { SKILL_REPOSITORY_CLONE_DIR } from '@termlnk/agent';
 
 const GITHUB_HOST = 'github.com';
 
-export function getSkillRepositoryRootDir(configPath: string): string {
+function getSkillRepositoryRootDir(configPath: string): string {
   return join(configPath, SKILL_REPOSITORY_CLONE_DIR);
 }
 
-export function getSkillRepositoryDirectoryName(id: string): string {
+function getSkillRepositoryDirectoryName(id: string): string {
   return id
     .replace(/^github:/, 'github__')
     .replace(/[^a-zA-Z0-9._-]+/g, '_')
@@ -165,7 +165,7 @@ export async function cloneGitHubRepository(configPath: string, repository: ISki
   throw lastError instanceof Error ? lastError : new Error('Failed to clone GitHub repository');
 }
 
-export async function runGitCommand(configPath: string, args: string[], cwd?: string, env?: Record<string, string>): Promise<void> {
+async function runGitCommand(configPath: string, args: string[], cwd?: string, env?: Record<string, string>): Promise<void> {
   mkdirSync(getSkillRepositoryRootDir(configPath), { recursive: true });
 
   await new Promise<void>((resolve, reject) => {
@@ -203,17 +203,6 @@ export function getSkillRepositoryScanRoot(repository: ISkillRepository): string
 export function createRepositoryDiscoveryKey(repository: ISkillRepository, skillDirectory: string): string {
   const relativeDirectory = normalizeRelativePath(relative(repository.localPath, skillDirectory));
   return `${repository.id}:${relativeDirectory || repository.repo}`;
-}
-
-export function isSkillPathManagedByRepository(skillPath: string, repositories: ISkillRepository[]): boolean {
-  return repositories.some((repository) => isPathInRepository(skillPath, repository.localPath));
-}
-
-export function isPathInRepository(targetPath: string, repositoryPath: string): boolean {
-  const normalizedTarget = normalizePath(targetPath);
-  const normalizedRepository = normalizePath(repositoryPath);
-
-  return normalizedTarget === normalizedRepository || normalizedTarget.startsWith(`${normalizedRepository}/`);
 }
 
 export interface IProxyConfig {
@@ -271,10 +260,6 @@ function normalizeSubdirectory(value?: string | null): string | undefined {
 
 function normalizeRelativePath(value: string): string {
   return value.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/g, '');
-}
-
-function normalizePath(value: string): string {
-  return value.replace(/\\/g, '/').replace(/\/+$/g, '');
 }
 
 function uniqueValues<T>(values: T[]): T[] {

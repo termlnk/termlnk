@@ -132,8 +132,7 @@ async function bootstrap(): Promise<void> {
 
   core.start();
 
-  // Graceful shutdown on SIGINT / SIGTERM so the HTTP server gets a chance
-  // to flush in-flight requests and the SQLite WAL gets a clean close.
+  // Lets in-flight requests finish and closes the SQLite WAL cleanly.
   const shutdown = (): void => {
     // eslint-disable-next-line no-console
     console.log('[termlnk-web] received signal, shutting down...');

@@ -31,11 +31,10 @@ export interface ILayoutService {
 
   get rootContainerElement(): Nullable<HTMLElement>;
   focus(): void;
-  /** Register a focus handler to focus on certain type of unit. */
   registerFocusHandler(type: UnitType, handler: FocusHandlerFn): IDisposable;
   registerRootContainerElement(container: HTMLElement): IDisposable;
   registerContentElement(container: HTMLElement): IDisposable;
-  /** Register an element as a container, especially floating components like Dialogs and Notifications. */
+  /** For floating components such as dialogs and notifications. */
   registerContainerElement(container: HTMLElement): IDisposable;
 
   getContentElement(): HTMLElement;

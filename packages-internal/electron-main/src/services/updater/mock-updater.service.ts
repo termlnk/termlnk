@@ -20,16 +20,10 @@ import { Disposable, ILogService, UpdateStatus } from '@termlnk/core';
 import { app } from 'electron';
 import { BehaviorSubject, Subject } from 'rxjs';
 
-/**
- * Scenario that drives the mocked update lifecycle. Selected via the
- * `TERMLNK_MOCK_UPDATER` environment variable.
- *
- *  - `normal`         — CHECKING → AVAILABLE → DOWNLOADING → DOWNLOADED
- *  - `check-error`    — CHECKING → ERROR (simulates network failure)
- *  - `download-error` — CHECKING → AVAILABLE → DOWNLOADING → ERROR mid-way
- *  - `no-update`      — CHECKING → NOT_AVAILABLE (button never appears)
- */
-export type MockUpdaterScenario = 'normal' | 'check-error' | 'download-error' | 'no-update';
+// Selected via the TERMLNK_MOCK_UPDATER environment variable.
+type MockUpdaterScenario = 'normal' | 'check-error' | 'download-error' | 'no-update';
+
+const MOCK_UPDATER_SCENARIOS: readonly MockUpdaterScenario[] = ['normal', 'check-error', 'download-error', 'no-update'];
 
 const MOCK_UPDATE_INFO: IUpdateInfo = {
   version: '99.99.99',
@@ -170,16 +164,7 @@ export class MockUpdaterService extends Disposable implements IUpdaterService {
   }
 
   private _resolveScenario(): MockUpdaterScenario {
-    const raw = process.env.TERMLNK_MOCK_UPDATER;
-    switch (raw) {
-      case 'check-error':
-        return 'check-error';
-      case 'download-error':
-        return 'download-error';
-      case 'no-update':
-        return 'no-update';
-      default:
-        return 'normal';
-    }
+    const raw = process.env.TERMLNK_MOCK_UPDATER as MockUpdaterScenario | undefined;
+    return raw && MOCK_UPDATER_SCENARIOS.includes(raw) ? raw : 'normal';
   }
 }

@@ -19,5 +19,4 @@ import { initTRPC } from '@trpc/server';
 export const t = initTRPC.context<IRPCContext>().create();
 export const router = t.router;
 export const publicProcedure = t.procedure;
-export const createCallerFactory = t.createCallerFactory;
 export const mergeRouters = t.mergeRouters;

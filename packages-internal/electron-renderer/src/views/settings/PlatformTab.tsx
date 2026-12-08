@@ -14,7 +14,7 @@
  */
 
 import type { IAppSettings } from '@termlnk/electron';
-import { LocaleService } from '@termlnk/core';
+import { ILogService, LocaleService } from '@termlnk/core';
 import { Card, CardContent, CardDescription, CardHeader, cn, Field, FieldContent, FieldGroup, FieldLabel, Switch, useDependency } from '@termlnk/design';
 import { ELECTRON_PLUGIN_CONFIG_KEY, normalizeAppSettings } from '@termlnk/electron';
 import { IConfigManagerService } from '@termlnk/rpc-client';
@@ -26,6 +26,7 @@ const horizontalFieldLabelCls = 'tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start
 export function PlatformTab() {
   const localeService = useDependency(LocaleService);
   const configManagerService = useDependency(IConfigManagerService);
+  const logService = useDependency(ILogService);
 
   const [appSettings, setAppSettings] = useState<IAppSettings>(() => normalizeAppSettings(null));
 
@@ -49,7 +50,7 @@ export function PlatformTab() {
         }
       })
       .catch((err) => {
-        console.error('[PlatformTab] Failed to load app settings:', err);
+        logService.error('[PlatformTab]', 'Failed to load app settings', err);
         if (active) {
           setAppSettings(normalizeAppSettings(null));
         }
@@ -57,7 +58,7 @@ export function PlatformTab() {
     return () => {
       active = false;
     };
-  }, [configManagerService]);
+  }, [configManagerService, logService]);
 
   return (
     <FieldGroup className="tm:gap-5">

@@ -16,9 +16,7 @@
 import type { ITheme } from '../types';
 import { ACCENT_COLOR_KEYS, deriveSemanticColors } from './semantic-colors';
 
-/**
- * Tailwind v4 使用 color-mix() 处理透明度，因此颜色值直接使用 hex 格式
- */
+/** Values stay plain hex: Tailwind v4 applies opacity modifiers via color-mix(). */
 export function generateCSSVariables(theme: ITheme, prefix = '--tm'): string {
   const lines: string[] = [];
 
@@ -77,13 +75,9 @@ export function removeThemeFromDOM(): void {
 
 const TRANSPARENCY_STYLE_ID = 'tm-transparency-override';
 
-/** 需要添加 alpha 通道的背景色 key */
 const BG_COLOR_KEYS = ['black', 'darker_black', 'black2', 'one_bg', 'one_bg2', 'one_bg3', 'statusline_bg', 'lightbg', 'pmenu_bg'];
 
-/**
- * 前景色（文字、边框等）不受影响，保持完全不透明。
- * @param opacity - 背景不透明度 (0.0 - 1.0)
- */
+/** Only background keys get alpha; text and border colors stay opaque. `opacity` is 0..1. */
 export function injectTransparencyToDOM(theme: ITheme, opacity: number, prefix = '--tm'): void {
   if (typeof document === 'undefined') {
     return;

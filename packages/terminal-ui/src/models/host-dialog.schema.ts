@@ -188,21 +188,10 @@ export const hostSchema = z.object({
   }
 });
 
-export type HostFormData = z.infer<typeof hostSchema>;
-export type CredentialFormData = z.infer<typeof credentialSchema>;
-export type ProxyFormData = z.infer<typeof proxySchema>;
-
 export function getFieldError(error: z.ZodError | null, path: string): string | undefined {
   if (!error) {
     return undefined;
   }
   const issue = error.issues.find((i) => i.path.join('.') === path);
   return issue?.message;
-}
-
-export function hasFieldErrors(error: z.ZodError | null, pathPrefix: string): boolean {
-  if (!error) {
-    return false;
-  }
-  return error.issues.some((i) => i.path.join('.').startsWith(pathPrefix));
 }

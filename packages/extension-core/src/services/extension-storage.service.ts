@@ -48,23 +48,13 @@ export class ExtensionStorageService extends Disposable implements IExtensionSto
         }
 
         const extPath = join(extensionsDir, entry.name);
-        const manifestPath = join(extPath, 'manifest.json');
-
-        if (!existsSync(manifestPath)) {
+        if (!existsSync(join(extPath, 'manifest.json'))) {
           this._logService.warn('[ExtensionStorageService]', `No manifest.json found in extension directory: ${entry.name}`);
           continue;
         }
 
         try {
-          const raw = JSON.parse(readFileSync(manifestPath, 'utf-8'));
-          const manifest = validateManifest(raw);
-          descriptions.push({
-            id: manifest.id,
-            extensionPath: extPath,
-            manifest,
-            status: ExtensionStatus.Discovered,
-          });
-          this._extensionDirCache.set(manifest.id, extPath);
+          descriptions.push(this._readDescription(extPath));
         } catch (err) {
           this._logService.warn('[ExtensionStorageService]', `Invalid manifest in extension: ${entry.name}`, err);
         }
@@ -84,22 +74,11 @@ export class ExtensionStorageService extends Disposable implements IExtensionSto
       throw new Error(`Path is not a directory: ${resolvedPath}`);
     }
 
-    const manifestPath = join(resolvedPath, 'manifest.json');
-    if (!existsSync(manifestPath)) {
+    if (!existsSync(join(resolvedPath, 'manifest.json'))) {
       throw new Error(`No manifest.json found in: ${resolvedPath}`);
     }
 
-    const raw = JSON.parse(readFileSync(manifestPath, 'utf-8'));
-    const manifest = validateManifest(raw);
-    this._extensionDirCache.set(manifest.id, resolvedPath);
-
-    return {
-      id: manifest.id,
-      extensionPath: resolvedPath,
-      manifest,
-      status: ExtensionStatus.Discovered,
-      isDev: true,
-    };
+    return { ...this._readDescription(resolvedPath), isDev: true };
   }
 
   readExtensionFile(extensionId: string, filePath: string): string {
@@ -123,6 +102,12 @@ export class ExtensionStorageService extends Disposable implements IExtensionSto
       return null;
     }
     return resolvedPath;
+  }
+
+  private _readDescription(extensionPath: string): IExtensionDescription {
+    const manifest = validateManifest(JSON.parse(readFileSync(join(extensionPath, 'manifest.json'), 'utf-8')));
+    this._extensionDirCache.set(manifest.id, extensionPath);
+    return { id: manifest.id, extensionPath, manifest, status: ExtensionStatus.Discovered };
   }
 
   private _resolveExtensionDir(extensionId: string): string | null {

@@ -44,18 +44,14 @@ export default mergeConfig(baseConfig, {
     externalizeDeps: {
       exclude: [
         '@termlnk/core',
-        '@termlnk/ai',
         '@termlnk/database',
         '@termlnk/rpc',
         '@termlnk/rpc-server',
-        '@termlnk/rpc-electron',
         '@termlnk/network',
         '@termlnk/themes',
         '@termlnk/electron',
         '@termlnk/electron-main',
-        '@termlnk/mcp',
         '@termlnk/agent-core',
-        '@termlnk/skill',
         '@termlnk/terminal',
         '@termlnk/electron-renderer',
         'dayjs',

@@ -15,8 +15,6 @@
 
 /* eslint-disable ts/prefer-literal-enum-member */
 
-// Useful keyboard event inspection tool https://www.toptal.com/developers/keycode
-
 /** KeyCode that maps to browser standard keycode. */
 export enum KeyCode {
   UNKNOWN = 0,

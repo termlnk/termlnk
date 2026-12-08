@@ -139,7 +139,6 @@ export const WidgetRenderer = memo(function WidgetRenderer({
     setHeight(0);
   }, [html, isStreaming, themeCss]);
 
-  // Loaded fallback timer.
   useEffect(() => {
     if (!html || (loaded && height > 0)) {
       return;
@@ -188,7 +187,7 @@ export const WidgetRenderer = memo(function WidgetRenderer({
     }
     window.addEventListener('message', handle);
     return () => window.removeEventListener('message', handle);
-  }, [aiAgentClient]);
+  }, [aiAgentClient, logService]);
 
   const ready = loaded && height > 0;
 

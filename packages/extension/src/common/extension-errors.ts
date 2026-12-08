@@ -29,23 +29,9 @@ export class ExtensionError extends Error {
   }
 }
 
-export class ExtensionManifestError extends ExtensionError {
-  constructor(extensionId: string, message: string, cause?: unknown) {
-    super(extensionId, `Manifest error: ${message}`, cause);
-    this.name = 'ExtensionManifestError';
-  }
-}
-
 export class ExtensionActivationError extends ExtensionError {
   constructor(extensionId: string, message: string, cause?: unknown) {
     super(extensionId, `Activation failed: ${message}`, cause);
     this.name = 'ExtensionActivationError';
-  }
-}
-
-export class ExtensionInstallError extends ExtensionError {
-  constructor(extensionId: string, message: string, cause?: unknown) {
-    super(extensionId, `Installation failed: ${message}`, cause);
-    this.name = 'ExtensionInstallError';
   }
 }

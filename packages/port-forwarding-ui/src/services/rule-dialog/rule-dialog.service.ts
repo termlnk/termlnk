@@ -30,9 +30,7 @@ export interface IRuleDialogState {
 
 export interface IRuleDialogService {
   readonly state$: Observable<IRuleDialogState>;
-  // Emits only on explicit transitions, never on subscription. Controllers
-  // bridging this state to IDialogService must subscribe here to avoid acting
-  // on the initial `open: false` value of state$.
+  /** Never replays: bridges to IDialogService must not act on the initial `open: false`. */
   readonly stateUpdate$: Observable<IRuleDialogState>;
   getState(): IRuleDialogState;
   openCreate(initialType: PortForwardingType): void;

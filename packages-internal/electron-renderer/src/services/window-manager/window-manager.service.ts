@@ -33,8 +33,7 @@ export class WindowManagerService extends Disposable implements IWindowManagerSe
   }
 
   private get _client() {
-    const client = this._rpcClientService.getClient() as any;
-    return client.window;
+    return (this._rpcClientService.getClient() as any).window;
   }
 
   async getCurrentWindowId(): Promise<number> {
@@ -102,8 +101,7 @@ export class WindowManagerService extends Disposable implements IWindowManagerSe
   }
 
   async getWindowState(id: number): Promise<IWindowState> {
-    const result = await this._client.getWindowState.query(id);
-    return result as unknown as IWindowState;
+    return this._client.getWindowState.query(id);
   }
 
   getWindowState$(id: number): Observable<IWindowState> {

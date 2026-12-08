@@ -108,12 +108,7 @@ export class SafeStorageCipher implements ISecretCipherService {
     // rotation); the deprecated sync reader (still in Electron 45) can decode values from 0.4.x.
     let result: string;
     try {
-      const decrypted = await safeStorage.decryptStringAsync(encrypted);
-      if (decrypted.shouldReEncrypt) {
-        ({ result } = await safeStorage.decryptStringAsync(encrypted));
-      } else {
-        ({ result } = decrypted);
-      }
+      ({ result } = await decryptStringRotating(encrypted));
     } catch (error) {
       try {
         result = (safeStorage as LegacySafeStorage).decryptString!(encrypted);
@@ -137,9 +132,9 @@ export class SafeStorageCipher implements ISecretCipherService {
 
 export async function createSafeStorageCipher(options: ISafeStorageCipherOptions): Promise<SafeStorageCipher> {
   const { keyFilePath, logService } = options;
+  const legacyAvailable = (safeStorage as LegacySafeStorage).isEncryptionAvailable?.() ?? false;
 
   if (!(await safeStorage.isAsyncEncryptionAvailable())) {
-    const legacyAvailable = (safeStorage as LegacySafeStorage).isEncryptionAvailable?.() ?? false;
     if (legacyAvailable) {
       logService.warn('[SafeStorageCipher] Async keystore unavailable; continuing with legacy safe-storage reads until migration can complete.');
     } else {
@@ -152,7 +147,6 @@ export async function createSafeStorageCipher(options: ISafeStorageCipherOptions
   }
 
   const dek = await _loadOrCreateDek(keyFilePath, logService);
-  const legacyAvailable = (safeStorage as LegacySafeStorage).isEncryptionAvailable?.() ?? false;
   return new SafeStorageCipher(dek ? new AesGcmSecretCipher('safe-storage-envelope', dek) : null, logService, legacyAvailable);
 }
 
@@ -172,20 +166,13 @@ async function _loadOrCreateDek(keyFilePath: string, logService: ILogService): P
   }
 
   try {
-    let decrypted = await safeStorage.decryptStringAsync(wrapped);
-    const needsReEncrypt = decrypted.shouldReEncrypt;
-    if (needsReEncrypt) {
-      // Electron may return the value from an older key provider first. The documented
-      // contract is to decrypt again so the provider can finish its key rotation.
-      decrypted = await safeStorage.decryptStringAsync(wrapped);
-    }
-    const { result } = decrypted;
+    const { result, shouldReEncrypt } = await decryptStringRotating(wrapped);
     const dek = Buffer.from(result, 'base64');
     if (dek.length !== DEK_BYTES) {
       throw new Error(`Unexpected data key length ${dek.length}`);
     }
 
-    if (needsReEncrypt) {
+    if (shouldReEncrypt) {
       try {
         await _writeKeyFile(keyFilePath, await safeStorage.encryptStringAsync(result));
       } catch (error) {
@@ -201,6 +188,17 @@ async function _loadOrCreateDek(keyFilePath: string, logService: ILogService): P
     );
     return null;
   }
+}
+
+// Electron may return the value from an older key provider first; the documented contract is to
+// decrypt again so the provider can finish its key rotation.
+async function decryptStringRotating(encrypted: Buffer): Promise<{ result: string; shouldReEncrypt: boolean }> {
+  const decrypted = await safeStorage.decryptStringAsync(encrypted);
+  if (!decrypted.shouldReEncrypt) {
+    return decrypted;
+  }
+  const { result } = await safeStorage.decryptStringAsync(encrypted);
+  return { result, shouldReEncrypt: true };
 }
 
 async function _createDek(keyFilePath: string, logService: ILogService): Promise<Nullable<Buffer>> {

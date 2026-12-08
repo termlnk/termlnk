@@ -40,5 +40,5 @@ export { ISSHService, SSHService } from './services/ssh/ssh.service';
 export type { ISSHTestConnectionInput, ISSHTestConnectionResult } from './services/ssh/ssh.service';
 export { SyncService } from './services/sync/sync.service';
 export { ITerminalSessionBackupService, TerminalSessionBackupService } from './services/terminal-session-backup/terminal-session-backup.service';
-export type { AnyRouter, AppRouter, IConfigChangeEvent, IConfigEntry } from '@termlnk/rpc-server';
+export type { AppRouter } from '@termlnk/rpc-server';
 export type { TRPCClient } from '@trpc/client';

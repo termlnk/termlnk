@@ -31,11 +31,7 @@ export interface ISettingsTabDescriptor {
 
   component: ComponentType;
 
-  /**
-   * Ascending. Built-in: APPEARANCE=10, PLATFORM=15, INTERFACE=20, TERMINAL=30,
-   * COLOR_SCHEME=40, NETWORK=50, MCP=60, AI_PROVIDER=70, CHAT=80, SKILL=90,
-   * SYNC=110, SHORTCUTS=120, ABOUT=130.
-   */
+  /** Ascending; built-in slots are listed in SettingsController. */
   order: number;
 
   /** When omitted, the tab is always shown. */
@@ -102,7 +98,7 @@ export class SettingsTabRegistryService extends Disposable implements ISettingsT
     this._descriptors$.next(next);
     return toDisposable(() => {
       const cur = this._descriptors$.getValue();
-      // Guard against the descriptor having been replaced/removed already.
+      // The id may already have been re-registered by a newer descriptor.
       if (cur.get(descriptor.id) === descriptor) {
         const n = new Map(cur);
         n.delete(descriptor.id);

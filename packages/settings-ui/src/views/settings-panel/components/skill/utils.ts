@@ -13,7 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ISkill, ISkillRepository } from '@termlnk/agent';
+import type { ISkillRepository } from '@termlnk/agent';
 
 export function getSkillRepositoryForPath(skillPath: string, repositories: ISkillRepository[]): ISkillRepository | undefined {
   const normalizedPath = normalizePath(skillPath);
@@ -22,17 +22,6 @@ export function getSkillRepositoryForPath(skillPath: string, repositories: ISkil
     const normalizedRepositoryPath = normalizePath(repository.localPath);
     return normalizedPath === normalizedRepositoryPath || normalizedPath.startsWith(`${normalizedRepositoryPath}/`);
   });
-}
-
-export function getSkillCountsByRepository(skills: ISkill[], repositories: ISkillRepository[]): Record<string, number> {
-  return skills.reduce<Record<string, number>>((result, skill) => {
-    const repository = getSkillRepositoryForPath(skill.path, repositories);
-    if (repository) {
-      result[repository.id] = (result[repository.id] ?? 0) + 1;
-    }
-
-    return result;
-  }, {});
 }
 
 function normalizePath(value: string): string {

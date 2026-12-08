@@ -22,7 +22,6 @@ interface IRegisteredTool {
   readonly definition: IToolDefinition;
 }
 
-/** Keeps `@termlnk/extension-ui` decoupled from `@termlnk/agent-core`, which observes this registry. */
 export interface IToolRegistryService {
   register(extensionId: string, definition: IToolDefinition): IDisposable;
   get(toolId: string): IToolDefinition | undefined;

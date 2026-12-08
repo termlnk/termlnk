@@ -13,8 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-/** Uses line numbers instead of xterm.js IMarker for cross-environment compatibility. */
-
 export interface ITerminalCommand {
   id: string;
   command: string;
@@ -30,11 +28,9 @@ export interface ITerminalCommand {
   };
   duration: number;
   sessionId: string;
-  /** Monotonically increasing sequence number within the session (main-process tracker) */
   seq?: number;
   /** ANSI preserved; disabled by default to save memory. */
   outputRaw?: string;
-  /** Before any truncation. */
   outputTotalBytes?: number;
   outputTruncated?: boolean;
   /**
@@ -43,16 +39,4 @@ export interface ITerminalCommand {
    * active in the foreground shell).
    */
   shellIntegrated?: boolean;
-}
-
-/** OSC 633 event types (includes Termlnk-private Q and R) */
-export type OscEventType = 'A' | 'B' | 'C' | 'D' | 'E' | 'P' | 'Q' | 'R';
-
-export interface IOscEvent {
-  /**
-   * Event type: A=PromptStart, B=PromptEnd, C=CommandStart, D=CommandEnd,
-   * E=CommandLine, P=Property, Q=NaturalLanguageQuery, R=RunEnd (Termlnk private).
-   */
-  type: OscEventType;
-  args: string[];
 }

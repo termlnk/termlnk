@@ -24,9 +24,8 @@ export interface ITheme {
 }
 
 export interface IBase30Colors {
-  // 主背景
-  white: string; // 主文本色
-  black: string; // 主背景 (基准色)
+  white: string; // foreground
+  black: string; // base background; the ramp below is relative to it
   darker_black: string; // black - 6%
   black2: string; // black + 6%
   one_bg: string; // black + 10%
@@ -37,7 +36,6 @@ export interface IBase30Colors {
   grey_fg: string; // grey + 10%
   grey_fg2: string; // grey + 20%
   light_grey: string; // grey + 28%
-  // 语义色
   red: string;
   baby_pink: string;
   pink: string;
@@ -52,31 +50,30 @@ export interface IBase30Colors {
   teal: string;
   orange: string;
   cyan: string;
-  // UI 专用色
-  line: string; // 分隔线颜色
-  statusline_bg: string; // 状态栏背景色
-  lightbg: string; // 浅背景色
-  pmenu_bg: string; // 弹出菜单背景色
-  folder_bg: string; // 文件夹图标颜色
+  line: string;
+  statusline_bg: string;
+  lightbg: string;
+  pmenu_bg: string; // popup menu background
+  folder_bg: string; // folder icon color
 }
 
 export interface IBase16Colors {
-  base00: string; // 默认背景色
-  base01: string; // 浅背景色（状态栏、行号等）
-  base02: string; // 选择背景色
-  base03: string; // 注释、不可见字符
-  base04: string; // 深前景色（状态栏）
-  base05: string; // 默认前景色
-  base06: string; // 浅前景色
-  base07: string; // 最浅前景色
-  base08: string; // 变量、标签
-  base09: string; // 整数、布尔值、常量
-  base0A: string; // 类名
-  base0B: string; // 字符串
-  base0C: string; // 正则表达式
-  base0D: string; // 函数名
-  base0E: string; // 关键字
-  base0F: string; // 废弃代码标记
+  base00: string; // default background
+  base01: string; // lighter background (status bars, line numbers)
+  base02: string; // selection background
+  base03: string; // comments, invisibles
+  base04: string; // dark foreground (status bars)
+  base05: string; // default foreground
+  base06: string; // light foreground
+  base07: string; // lightest foreground
+  base08: string; // variables, tags
+  base09: string; // integers, booleans, constants
+  base0A: string; // classes
+  base0B: string; // strings
+  base0C: string; // regex, escapes
+  base0D: string; // functions
+  base0E: string; // keywords
+  base0F: string; // deprecated
 }
 
 export interface ICustomTheme extends ITheme {

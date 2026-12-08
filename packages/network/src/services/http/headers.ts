@@ -17,7 +17,6 @@ interface IHeadersConstructorProps {
   [key: string]: string | number | boolean;
 }
 
-// Header keys in `HTTPHeaders` should be in lower case.
 export const ApplicationJSONType = 'application/json';
 
 export function isApplicationJSONType(contentType: string | string[]): boolean {
@@ -53,10 +52,6 @@ export class HTTPHeaders {
     return this._headers.has(k) ? this._headers.get(k)! : null;
   }
 
-  set(key: string, value: string | number | boolean): void {
-    this._setHeader(key, value);
-  }
-
   toHeadersInit(body?: any): HeadersInit {
     const headers: HeadersInit = {};
     this._headers.forEach((values, key) => {
@@ -65,7 +60,7 @@ export class HTTPHeaders {
 
     headers.accept ??= 'application/json, text/plain, */*';
 
-    // If the request body is FormData, the browser will automatically generate Content Type with boundary
+    // The browser generates the multipart Content-Type with its boundary for FormData.
     if (!(body instanceof FormData)) {
       headers['content-type'] ??= 'application/json;charset=UTF-8';
     }
@@ -73,7 +68,7 @@ export class HTTPHeaders {
     return headers;
   }
 
-  private _setHeader(name: string, value: string | number | boolean): void {
+  set(name: string, value: string | number | boolean): void {
     const lowerCase = name.toLowerCase();
     if (this._headers.has(lowerCase)) {
       this._headers.get(lowerCase)!.push(value.toString());
@@ -86,16 +81,16 @@ export class HTTPHeaders {
     headers.split('\n').forEach((header) => {
       const [name, value] = header.split(':');
       if (name && value) {
-        this._setHeader(name, value);
+        this.set(name, value);
       }
     });
   }
 
   private _handleHeadersConstructorProps(headers: IHeadersConstructorProps): void {
-    Object.entries(headers).forEach(([name, value]) => this._setHeader(name, value));
+    Object.entries(headers).forEach(([name, value]) => this.set(name, value));
   }
 
   private _handleHeaders(headers: Headers): void {
-    headers.forEach((value, name) => this._setHeader(name, value));
+    headers.forEach((value, name) => this.set(name, value));
   }
 }

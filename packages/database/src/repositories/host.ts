@@ -68,9 +68,6 @@ export class HostRepository extends Disposable {
   }
 
   private _decryptEntity<T extends IHostEntity>(entity: T): T {
-    if (!entity) {
-      return entity;
-    }
     return {
       ...entity,
       credential: decryptCredential(entity.credential, this._cipher),
@@ -142,26 +139,6 @@ export class HostRepository extends Disposable {
     return sortNodes(roots);
   }
 
-  async getDescendants(id: string): Promise<IHostEntity[]> {
-    const parent = await this.getInfoById(id);
-    if (!parent) {
-      return [];
-    }
-
-    const treePrefix = await this._getTreeById(id);
-
-    const rows = await this._db
-      .select()
-      .from(hostEntity)
-      .where(
-        and(
-          not(eq(hostEntity.id, id)),
-          like(hostEntity.tree, `${treePrefix}%`)
-        )
-      );
-    return this._decryptEntities(rows);
-  }
-
   async getMaxSortByParentId(parentId: string = DEFAULT_HOST_ROOT): Promise<number> {
     const result = await this._db
       .select({ maxSort: hostEntity.sort })
@@ -182,22 +159,15 @@ export class HostRepository extends Disposable {
     }
 
     const pid = record?.pid || DEFAULT_HOST_ROOT;
-    let tree = `${DEFAULT_HOST_ROOT}_${id}`;
-    if (pid !== DEFAULT_HOST_ROOT) {
-      const parentTree = await this._getTreeById(pid);
-      tree = `${parentTree}_${id}`;
-    }
-
+    const tree = `${await this._getTreeById(pid)}_${id}`;
     const maxSort = await this.getMaxSortByParentId(pid);
 
-    const hostChainIds = this._normalizeHostChainIds(
-      (record as Partial<IHost>).hostChainIds
-    );
+    const partial = record as Partial<IHost>;
+    const hostChainIds = this._normalizeHostChainIds(partial.hostChainIds);
     if (hostChainIds) {
       await this._validateHostChain(id, hostChainIds);
     }
 
-    const partial = record as Partial<IHost>;
     const insertData: IHostEntityInsert = {
       ...record,
       id,
@@ -279,7 +249,7 @@ export class HostRepository extends Disposable {
   async move(id: string, targetPid: string, targetSort: number): Promise<void> {
     const host = await this.getInfoById(id);
     if (!host) {
-      return undefined;
+      return;
     }
 
     const sourcePid = host.pid;
@@ -567,11 +537,7 @@ export class HostRepository extends Disposable {
     const clampedTargetSort = Math.max(0, Math.min(targetSort, targetMaxSort + 1));
 
     // Resolve the new tree path outside the transaction to keep tx body sync-only.
-    let newTree = `${DEFAULT_HOST_ROOT}_${id}`;
-    if (targetPid !== DEFAULT_HOST_ROOT) {
-      const targetTree = await this._getTreeById(targetPid);
-      newTree = `${targetTree}_${id}`;
-    }
+    const newTree = `${await this._getTreeById(targetPid)}_${id}`;
     const oldTree = host.tree;
 
     this._db.transaction((tx) => {
@@ -643,10 +609,6 @@ export class HostRepository extends Disposable {
         like(hostEntity.tree, `${oldParentTree}_%`)
       )
     ).all();
-
-    if (descendants.length === 0) {
-      return;
-    }
 
     for (const descendant of descendants) {
       const newTree = newParentTree + descendant.tree.substring(oldParentTree.length);

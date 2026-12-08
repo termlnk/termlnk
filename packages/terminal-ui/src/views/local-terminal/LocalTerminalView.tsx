@@ -17,7 +17,7 @@ import type { TerminalSessionStatus } from '../../services/terminal/terminal-ui.
 import type { ITerminalViewProps } from '../../services/terminal/terminal-view-registry.service';
 import { isWindows } from '@termlnk/core';
 import { useDependency, useObservable } from '@termlnk/design';
-import { formatXtVersionResponse, IPTYService, IShellIntegrationService, PTYSessionStatus } from '@termlnk/terminal';
+import { formatXtVersionResponse, IPTYService, PTYSessionStatus } from '@termlnk/terminal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hasMeasurableProgress } from '../../models/terminal-progress.model';
 import { ILastCwdService } from '../../services/local-terminal/last-cwd.service';
@@ -33,7 +33,6 @@ import { useTerminalSearch } from '../terminal/use-terminal-search';
 import { useErrorFixNotice } from '../use-error-fix-notice';
 import { useOscNotification } from '../use-osc-notification';
 import { useReportTerminalProgress } from '../use-report-terminal-progress';
-import { useShellIntegration } from '../use-shell-integration';
 import { useSuggestionSpinner } from '../use-suggestion-spinner';
 
 export function LocalTerminalView(props: ITerminalViewProps) {
@@ -41,7 +40,6 @@ export function LocalTerminalView(props: ITerminalViewProps) {
   const ptyService = useDependency(IPTYService);
   const terminalUIService = useDependency(ITerminalUIService);
   const persistenceService = useDependency(ITerminalPersistenceService);
-  const shellIntegrationService = useDependency(IShellIntegrationService);
   const terminalInputService = useDependency(ITerminalInputService);
   const globalAppearance = useGlobalTerminalAppearance();
   const lastCwdService = useDependency(ILastCwdService);
@@ -97,12 +95,6 @@ export function LocalTerminalView(props: ITerminalViewProps) {
     clearSearchDecorations,
   });
 
-  const { onOsc633 } = useShellIntegration({
-    sessionId,
-    xtermRef,
-    shellIntegrationService,
-  });
-
   useOscNotification({
     sessionId,
     xtermRef,
@@ -136,7 +128,6 @@ export function LocalTerminalView(props: ITerminalViewProps) {
     }
 
     const disposable = term.parser.registerOscHandler(633, (data: string) => {
-      onOsc633(data);
       if (data.startsWith('P;Cwd=')) {
         const cwd = data.slice(6);
         cwdRef.current = cwd;
@@ -146,7 +137,7 @@ export function LocalTerminalView(props: ITerminalViewProps) {
     });
 
     return () => disposable.dispose();
-  }, [globalAppearance.isReady, xtermRef, onOsc633, lastCwdService]);
+  }, [globalAppearance.isReady, xtermRef, lastCwdService]);
 
   useEffect(() => {
     if (!globalAppearance.isReady) {
@@ -222,7 +213,6 @@ export function LocalTerminalView(props: ITerminalViewProps) {
         const { cols, rows } = getSize();
         ptyService.resize(sessionId, rows, cols);
 
-        // Best-effort shell path detection for drag-and-drop path escaping
         ptyService.getShellPath(sessionId).then((sp) => {
           if (!disposed) {
             setShellPath(sp);
@@ -245,7 +235,6 @@ export function LocalTerminalView(props: ITerminalViewProps) {
           if (status === PTYSessionStatus.CLOSED || status === PTYSessionStatus.ERROR) {
             connectedRef.current = false;
           }
-          // Auto-close tab when PTY process exits (e.g. user types `exit`)
           if (status === PTYSessionStatus.CLOSED) {
             if (closeTabTimeout) {
               clearTimeout(closeTabTimeout);

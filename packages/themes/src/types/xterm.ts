@@ -25,7 +25,6 @@ export interface IXtermTheme {
   scrollbarSliderHoverBackground?: string;
   scrollbarSliderActiveBackground?: string;
 
-  // ANSI 标准 16 色
   black: string;
   red: string;
   green: string;

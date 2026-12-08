@@ -26,8 +26,7 @@ import { ELECTRON_MAIN_PLUGIN_CONFIG_KEY } from './config.schema';
 // Debounce persistence so a resize drag emits a single DB write on settle.
 const PERSIST_DEBOUNCE_MS = 500;
 
-// A window must overlap at least this many px with a display's work area
-// to be considered reachable; otherwise the saved bounds are discarded.
+// Saved bounds overlapping a display's work area by less than this are treated as off-screen.
 const MIN_VISIBLE_OVERLAP = 100;
 
 export class WindowStateController extends Disposable {
@@ -67,8 +66,7 @@ export class WindowStateController extends Disposable {
       })
     );
 
-    // Debounce may swallow the final move/resize if the user quits fast;
-    // flush once more when the window begins closing.
+    // The debounce may swallow the last move/resize on a fast quit.
     this.disposeWithMe(
       this._windowManagerService.onWindowEvent$(windowId, WindowEvent.Close).subscribe(() => {
         void this._persistWindowState(windowId);
@@ -94,8 +92,7 @@ export class WindowStateController extends Disposable {
     if (!window || window.isDestroyed()) {
       return;
     }
-    // getNormalBounds reports the unmaximized/unfullscreen rectangle,
-    // so we never overwrite the restorable size with screen-sized values.
+    // Normal bounds keep the restorable size instead of the maximized/fullscreen one.
     const bounds = window.getNormalBounds();
     const state: IMainWindowState = {
       bounds: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },

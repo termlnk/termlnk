@@ -14,19 +14,19 @@
  */
 
 import type { Observable } from 'rxjs';
-import { BehaviorSubject, filter, firstValueFrom, map, merge, of, skip } from 'rxjs';
+import { BehaviorSubject, filter, firstValueFrom, map } from 'rxjs';
 import { createIdentifier } from '../../common/di';
 import { Disposable } from '../../common/lifecycle';
 import { takeAfter } from '../../common/rxjs';
 import { ILogService } from '../log/log.service';
-import { LifecycleNameMap, LifecycleStages } from './lifecycle';
+import { LifecycleStages } from './lifecycle';
 
 /**
  * A lifecycle stage will never be reached, usually because the instance is disposed.
  */
 export class LifecycleUnreachableError extends Error {
   constructor(stage: LifecycleStages) {
-    super(`[LifecycleService]: lifecycle stage "${LifecycleNameMap[stage]}" will never be reached!`);
+    super(`[LifecycleService]: lifecycle stage "${LifecycleStages[stage]}" will never be reached!`);
     this.name = 'LifecycleUnreachableError';
   }
 }
@@ -37,7 +37,6 @@ export interface ILifecycleService {
   getStage(): LifecycleStages;
   setStage(stage: LifecycleStages): void;
   onStage(stage: LifecycleStages): Promise<void>;
-  subscribeWithPrevious(): Observable<LifecycleStages>;
 }
 export const ILifecycleService = createIdentifier<ILifecycleService>('core.lifecycle-service');
 
@@ -97,36 +96,7 @@ export class LifecycleService extends Disposable implements ILifecycleService {
     });
   }
 
-  /**
-   * All previous stages and the current stage are emitted immediately.
-   */
-  subscribeWithPrevious(): Observable<LifecycleStages> {
-    return merge(
-      getLifecycleStagesAndBefore(this.getStage()),
-      this._lifecycle$.pipe(skip(1))
-    )
-      .pipe(takeAfter((s) => s === LifecycleStages.Steady));
-  }
-
   private _reportProgress(stage: LifecycleStages): void {
-    this._logService.debug('[LifecycleService]', `lifecycle progressed to "${LifecycleNameMap[stage]}".`);
-  }
-}
-
-export function getLifecycleStagesAndBefore(lifecycleStage: LifecycleStages): Observable<LifecycleStages> {
-  switch (lifecycleStage) {
-    case LifecycleStages.Starting:
-      return of(LifecycleStages.Starting);
-    case LifecycleStages.Ready:
-      return of(LifecycleStages.Starting, LifecycleStages.Ready);
-    case LifecycleStages.Rendered:
-      return of(LifecycleStages.Starting, LifecycleStages.Ready, LifecycleStages.Rendered);
-    default:
-      return of(
-        LifecycleStages.Starting,
-        LifecycleStages.Ready,
-        LifecycleStages.Rendered,
-        LifecycleStages.Steady
-      );
+    this._logService.debug('[LifecycleService]', `lifecycle progressed to "${LifecycleStages[stage]}".`);
   }
 }

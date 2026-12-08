@@ -45,11 +45,6 @@ export class SkillRepository extends Disposable {
     return result[0];
   }
 
-  async getByName(name: string): Promise<ISkillEntity | undefined> {
-    const result = await this._db.select().from(skillEntity).where(eq(skillEntity.name, name)).limit(1);
-    return result[0];
-  }
-
   async getEnabled(): Promise<ISkillEntity[]> {
     return this._db.select().from(skillEntity).where(eq(skillEntity.enabled, true));
   }

@@ -418,21 +418,6 @@ export function getFishIntegrationScript(): string {
   ].join('\n');
 }
 
-export type SupportedRemoteShell = 'bash' | 'zsh' | 'fish';
-
-export function getIntegrationScriptForShell(shell: string): string | null {
-  switch (shell) {
-    case 'bash':
-      return getBashIntegrationScript();
-    case 'zsh':
-      return getZshIntegrationScript();
-    case 'fish':
-      return getFishIntegrationScript();
-    default:
-      return null;
-  }
-}
-
 /** `--rcfile` makes bash a non-login shell, so this reproduces the SSH login profile chain. */
 export function getBashSshRcFile(): string {
   return [

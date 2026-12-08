@@ -15,9 +15,6 @@
 
 import { createIdentifier } from '@termlnk/core';
 
-/**
- * Components use this instead of touching `window.nativeShell` directly.
- */
 export interface IExternalLinkService {
   /** Returns false when the URL was rejected or no shell could handle it. */
   openExternal(url: string): boolean;

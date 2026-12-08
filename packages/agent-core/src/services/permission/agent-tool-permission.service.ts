@@ -61,7 +61,6 @@ export class AgentToolPermissionService extends Disposable implements IAgentTool
   }
 
   async guard(input: IGuardInput): Promise<IGuardResult> {
-    // User-initiated invokes bypass approval.
     if (input.userInitiated) {
       return { decision: 'allow', via: 'user' };
     }
@@ -115,9 +114,7 @@ export class AgentToolPermissionService extends Disposable implements IAgentTool
     }
 
     this._cleanup(response.requestId, resolver);
-    const current = this._pendingRequests$.getValue();
-    const request = current.find((r) => r.id === response.requestId);
-    this._pendingRequests$.next(current.filter((r) => r.id !== response.requestId));
+    const request = this._removePendingRequest(response.requestId);
 
     if (response.rule && response.scope !== 'once') {
       if (response.scope === 'user') {
@@ -127,19 +124,9 @@ export class AgentToolPermissionService extends Disposable implements IAgentTool
       }
     }
 
-    if (response.decision === 'allow') {
-      resolver.resolve({
-        decision: 'allow',
-        via: 'user',
-        updatedInput: response.updatedInput,
-      });
-    } else {
-      resolver.resolve({
-        decision: 'deny',
-        via: 'user',
-        reason: 'Denied by user',
-      });
-    }
+    resolver.resolve(response.decision === 'allow'
+      ? { decision: 'allow', via: 'user', updatedInput: response.updatedInput }
+      : { decision: 'deny', via: 'user', reason: 'Denied by user' });
 
     this._logService.log(
       '[AgentToolPermissionService]',
@@ -180,9 +167,7 @@ export class AgentToolPermissionService extends Disposable implements IAgentTool
       if (input.signal) {
         const handler = (): void => {
           this._cleanup(request.id, resolver);
-          this._pendingRequests$.next(
-            this._pendingRequests$.getValue().filter((r) => r.id !== request.id)
-          );
+          this._removePendingRequest(request.id);
           resolve({ decision: 'deny', via: 'user', reason: 'Aborted by user' });
         };
         resolver.signal = input.signal;
@@ -198,6 +183,12 @@ export class AgentToolPermissionService extends Disposable implements IAgentTool
         `Pending approval: ${input.toolName} risk=${risk.level} (id=${request.id})`
       );
     });
+  }
+
+  private _removePendingRequest(requestId: string): IAgentToolPermissionRequest | undefined {
+    const current = this._pendingRequests$.getValue();
+    this._pendingRequests$.next(current.filter((r) => r.id !== requestId));
+    return current.find((r) => r.id === requestId);
   }
 
   private _cleanup(requestId: string, resolver: IPendingResolver): void {

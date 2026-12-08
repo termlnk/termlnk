@@ -72,7 +72,7 @@ export class SkillDiscoveryService extends Disposable implements ISkillDiscovery
 
     const skills: ISkillRepositoryMarketplaceItem[] = [];
     for (const repository of targetRepositories) {
-      const repositorySkills = await this.discoverRepository(repository);
+      const repositorySkills = await this._discoverRepository(repository);
       skills.push(...repositorySkills);
     }
 
@@ -114,7 +114,6 @@ export class SkillDiscoveryService extends Disposable implements ISkillDiscovery
             continue;
           }
 
-          // Validate name matches directory name
           if (parsed.frontmatter.name !== entry) {
             this._logService.warn(`[SkillDiscovery] Skill name "${parsed.frontmatter.name}" doesn't match directory "${entry}" in ${skillDir}`);
           }
@@ -142,9 +141,9 @@ export class SkillDiscoveryService extends Disposable implements ISkillDiscovery
     return skills;
   }
 
-  private async discoverRepository(repository: ISkillRepository): Promise<ISkillRepositoryMarketplaceItem[]> {
+  private async _discoverRepository(repository: ISkillRepository): Promise<ISkillRepositoryMarketplaceItem[]> {
     const scanRoot = getSkillRepositoryScanRoot(repository);
-    const skillDirectories = this.findRepositorySkillDirectories(scanRoot);
+    const skillDirectories = this._findRepositorySkillDirectories(scanRoot);
     const skills: ISkillRepositoryMarketplaceItem[] = [];
 
     for (const skillDir of skillDirectories) {
@@ -184,7 +183,7 @@ export class SkillDiscoveryService extends Disposable implements ISkillDiscovery
     return skills;
   }
 
-  private findRepositorySkillDirectories(rootPath: string): string[] {
+  private _findRepositorySkillDirectories(rootPath: string): string[] {
     if (!existsSync(rootPath) || !statSync(rootPath).isDirectory()) {
       return [];
     }

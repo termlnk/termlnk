@@ -28,7 +28,6 @@ const MODE_OPTIONS: ReadonlyArray<{ value: ToolPermissionMode; labelKey: string;
 ];
 
 function detectShadowed(rules: IPermissionRule[]): Map<string, IPermissionRule> {
-  // For each specific rule, find a tool-wide rule on the same tool+scope.
   const out = new Map<string, IPermissionRule>();
   for (const r of rules) {
     if (!r.pattern) {

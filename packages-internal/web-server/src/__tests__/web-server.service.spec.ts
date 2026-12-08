@@ -13,61 +13,17 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ILogService, LogLevel } from '@termlnk/core';
-import type { IWebServerConfig } from '../controllers/config.schema';
+import type { Injector } from '@termlnk/core';
+import type { IWebServerTestBed } from './test-helpers';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ConfigService, IConfigService, ILogService as ILogServiceId, Injector } from '@termlnk/core';
-import { ITerminalOutputStreamService } from '@termlnk/rpc-server';
 import { initTRPC } from '@trpc/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
-import { IStaticFileService, StaticFileService } from '../services/static-file.service';
-import { IWebServerService, WebServerService } from '../services/web-server.service';
-import { IWebSessionService } from '../services/web-session.service';
-import { FakeTerminalOutputStreamService, FakeWebSessionService } from './test-helpers';
+import { createWebServerTestBed } from './test-helpers';
 
-class NoopLogService implements ILogService {
-  debug(): void {}
-  log(): void {}
-  warn(): void {}
-  error(): void {}
-  deprecate(): void {}
-  setLogLevel(_level: LogLevel): void {}
-}
-
-interface ITestBed {
-  injector: Injector;
-  webServerService: IWebServerService;
-  staticDir: string;
-  origin(): string;
-}
-
-function pickPort(): number {
-  return 41000 + Math.floor(Math.random() * 5000);
-}
-
-function createTestBed(opts: { staticRoot?: string; port?: number } = {}): ITestBed {
-  const port = opts.port ?? pickPort();
-  const injector = new Injector();
-  injector.add([ILogServiceId, { useClass: NoopLogService }]);
-  injector.add([IConfigService, { useClass: ConfigService }]);
-  injector.add([IStaticFileService, { useClass: StaticFileService }]);
-  injector.add([IWebSessionService, { useValue: new FakeWebSessionService('allow-all') }]);
-  injector.add([ITerminalOutputStreamService, { useClass: FakeTerminalOutputStreamService }]);
-  injector.add([IWebServerService, { useClass: WebServerService }]);
-
-  const config = injector.get(IConfigService);
-  const cfg: IWebServerConfig = { host: '127.0.0.1', port, staticRoot: opts.staticRoot };
-  config.setConfig(WEB_SERVER_PLUGIN_CONFIG_KEY, cfg);
-
-  return {
-    injector,
-    webServerService: injector.get(IWebServerService),
-    staticDir: opts.staticRoot ?? '',
-    origin: () => `http://127.0.0.1:${port}`,
-  };
+function createTestBed(staticRoot?: string): IWebServerTestBed {
+  return createWebServerTestBed('allow-all', { staticRoot });
 }
 
 function createMinimalRouter() {
@@ -77,8 +33,8 @@ function createMinimalRouter() {
   });
 }
 
-describe('webServerService P7.1a', () => {
-  let bed: ITestBed | null = null;
+describe('WebServerService', () => {
+  let bed: IWebServerTestBed | null = null;
 
   afterEach(async () => {
     if (bed) {
@@ -100,7 +56,7 @@ describe('webServerService P7.1a', () => {
 
     expect(bed.webServerService.getState().status).toBe('running');
 
-    const resp = await fetch(`${bed.origin()}/trpc/greeting`);
+    const resp = await fetch(`${bed.origin}/trpc/greeting`);
     expect(resp.ok).toBe(true);
     const body: any = await resp.json();
     expect(body?.result?.data?.message ?? body?.message).toBe('hello from web-server');
@@ -111,11 +67,11 @@ describe('webServerService P7.1a', () => {
     writeFileSync(join(dir, 'index.html'), '<!doctype html><title>spa</title>');
     writeFileSync(join(dir, 'app.js'), 'console.log(1);');
 
-    bed = createTestBed({ staticRoot: dir });
+    bed = createTestBed(dir);
     bed.webServerService.setRouter(createMinimalRouter() as any);
     await bed.webServerService.start();
 
-    const resp = await fetch(`${bed.origin()}/app.js`);
+    const resp = await fetch(`${bed.origin}/app.js`);
     expect(resp.status).toBe(200);
     expect(resp.headers.get('content-type')).toContain('javascript');
     const body = await resp.text();
@@ -126,11 +82,11 @@ describe('webServerService P7.1a', () => {
     const dir = mkdtempSync(join(tmpdir(), 'web-server-fallback-'));
     writeFileSync(join(dir, 'index.html'), '<!doctype html><title>spa</title>');
 
-    bed = createTestBed({ staticRoot: dir });
+    bed = createTestBed(dir);
     bed.webServerService.setRouter(createMinimalRouter() as any);
     await bed.webServerService.start();
 
-    const resp = await fetch(`${bed.origin()}/some/spa/route`);
+    const resp = await fetch(`${bed.origin}/some/spa/route`);
     expect(resp.status).toBe(200);
     expect(resp.headers.get('content-type')).toContain('text/html');
     const body = await resp.text();
@@ -141,11 +97,11 @@ describe('webServerService P7.1a', () => {
     const dir = mkdtempSync(join(tmpdir(), 'web-server-noext-'));
     writeFileSync(join(dir, 'index.html'), '<!doctype html><title>spa</title>');
 
-    bed = createTestBed({ staticRoot: dir });
+    bed = createTestBed(dir);
     bed.webServerService.setRouter(createMinimalRouter() as any);
     await bed.webServerService.start();
 
-    const resp = await fetch(`${bed.origin()}/missing.png`);
+    const resp = await fetch(`${bed.origin}/missing.png`);
     expect(resp.status).toBe(404);
   });
 
@@ -153,11 +109,11 @@ describe('webServerService P7.1a', () => {
     const dir = mkdtempSync(join(tmpdir(), 'web-server-traversal-'));
     writeFileSync(join(dir, 'index.html'), '<!doctype html><title>spa</title>');
 
-    bed = createTestBed({ staticRoot: dir });
+    bed = createTestBed(dir);
     bed.webServerService.setRouter(createMinimalRouter() as any);
     await bed.webServerService.start();
 
-    const resp = await fetch(`${bed.origin()}/..%2F..%2Fetc%2Fpasswd`);
+    const resp = await fetch(`${bed.origin}/..%2F..%2Fetc%2Fpasswd`);
     expect(resp.status).toBe(403);
   });
 
@@ -166,7 +122,7 @@ describe('webServerService P7.1a', () => {
     bed.webServerService.setRouter(createMinimalRouter() as any);
     await bed.webServerService.start();
 
-    const resp = await fetch(`${bed.origin()}/some/random`);
+    const resp = await fetch(`${bed.origin}/some/random`);
     expect(resp.status).toBe(404);
   });
 
@@ -181,7 +137,7 @@ describe('webServerService P7.1a', () => {
     });
     await bed.webServerService.start();
 
-    const resp = await fetch(`${bed.origin()}/__termlnk-web/login/init`);
+    const resp = await fetch(`${bed.origin}/__termlnk-web/login/init`);
     expect(resp.status).toBe(200);
     expect(await resp.text()).toBe('not implemented');
   });

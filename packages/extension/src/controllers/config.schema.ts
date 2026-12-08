@@ -17,8 +17,6 @@ import type { DependencyOverride } from '@termlnk/core';
 
 export const EXTENSION_PLUGIN_CONFIG_KEY = 'extension.config';
 
-export const configSymbol = Symbol(EXTENSION_PLUGIN_CONFIG_KEY);
-
 export interface IExtensionConfig {
   override?: DependencyOverride;
 }

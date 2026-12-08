@@ -24,11 +24,10 @@ import { useLocalFileBrowser } from '../hooks/use-local-file-browser';
 import { setPanelDragData, usePanelDrop } from '../hooks/use-panel-drop';
 
 interface ILocalFilePaneProps {
-  onTransferRequest?: (localPath: string, filename: string) => void;
   onDownloadDrop?: (remotePaths: string[], localTargetPath: string) => void;
 }
 
-export function LocalFilePane({ onTransferRequest, onDownloadDrop }: ILocalFilePaneProps) {
+export function LocalFilePane({ onDownloadDrop }: ILocalFilePaneProps) {
   const browser = useLocalFileBrowser();
   const [showHiddenFiles, setShowHiddenFiles] = useState(false);
 

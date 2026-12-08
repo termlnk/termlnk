@@ -41,6 +41,10 @@ interface IProviderListItem {
   isBuiltin: boolean;
 }
 
+function matchesModelQuery(model: IModelOption, query: string): boolean {
+  return model.name.toLowerCase().includes(query) || model.id.toLowerCase().includes(query);
+}
+
 export function AiProviderTab() {
   const localeService = useDependency(LocaleService);
   const providerConfigService = useDependency(IProviderConfigService);
@@ -149,8 +153,7 @@ export function AiProviderTab() {
     }
     const query = modelQuery.trim().toLowerCase();
     const models = query
-      ? selectedProvider.models.filter((m) =>
-        m.name.toLowerCase().includes(query) || m.id.toLowerCase().includes(query))
+      ? selectedProvider.models.filter((m) => matchesModelQuery(m, query))
       : [...selectedProvider.models];
     return models.sort((a, b) => {
       if (a.enabled !== b.enabled) {
@@ -172,8 +175,7 @@ export function AiProviderTab() {
     if (!query) {
       return selectedProvider.models;
     }
-    return selectedProvider.models.filter((m) =>
-      m.name.toLowerCase().includes(query) || m.id.toLowerCase().includes(query));
+    return selectedProvider.models.filter((m) => matchesModelQuery(m, query));
   }, [selectedProvider, testModelQuery]);
 
   const defaultBaseUrl = selectedProvider ? getDefaultProviderBaseUrl(selectedProvider.id) : undefined;
@@ -285,7 +287,7 @@ export function AiProviderTab() {
     }
   }, [localeService, providerConfigService]);
 
-  const isProviderSyncing = syncingProviderId && syncingProviderId === selectedProviderId;
+  const isProviderSyncing = syncingProviderId !== null && syncingProviderId === selectedProviderId;
   const isTesting = testingModelId !== null;
 
   return (
@@ -333,13 +335,13 @@ export function AiProviderTab() {
                 onClick={() => handleSelectProvider(provider.id)}
                 className={cn(
                   `
-                    tm:group
-                    tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent tm:p-2
-                    tm:text-left tm:transition-all tm:duration-150
+                    tm:group tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent
+                    tm:p-2 tm:text-left tm:transition-all tm:duration-150
                   `,
-                  selectedProviderId === provider.id
-                    ? 'tm:border-blue/30 tm:bg-blue/10'
-                    : 'tm:hover:border-border tm:hover:bg-one-bg2/45'
+                  {
+                    'tm:border-blue/30 tm:bg-blue/10': selectedProviderId === provider.id,
+                    'tm:hover:border-border tm:hover:bg-one-bg2/45': selectedProviderId !== provider.id,
+                  }
                 )}
               >
                 <span className="tm:flex tm:size-7 tm:shrink-0 tm:items-center tm:justify-center">
@@ -365,12 +367,19 @@ export function AiProviderTab() {
                 </span>
 
                 <span className="tm:flex tm:items-center tm:gap-1.5">
-                  <span className={cn('tm:size-2 tm:rounded-full', provider.isEnabled ? 'tm:bg-blue' : 'tm:bg-grey')} />
+                  <span
+                    className={cn('tm:size-2 tm:rounded-full', {
+                      'tm:bg-blue': provider.isEnabled,
+                      'tm:bg-grey': !provider.isEnabled,
+                    })}
+                  />
                   <ChevronRight
                     size={12}
                     className={cn(
                       'tm:text-fg-muted tm:transition-transform tm:duration-150',
-                      selectedProviderId === provider.id && 'tm:translate-x-0.5 tm:text-blue'
+                      {
+                        'tm:translate-x-0.5 tm:text-blue': selectedProviderId === provider.id,
+                      }
                     )}
                   />
                 </span>
@@ -378,7 +387,9 @@ export function AiProviderTab() {
             ))
             : (
               <div
-                className="tm:flex tm:h-full tm:min-h-24 tm:items-center tm:justify-center tm:text-small tm:text-fg-muted"
+                className="
+                  tm:flex tm:h-full tm:min-h-24 tm:items-center tm:justify-center tm:text-small tm:text-fg-muted
+                "
               >
                 {localeService.t('agent-ui.provider.empty-provider')}
               </div>
@@ -519,9 +530,10 @@ export function AiProviderTab() {
 
                 {syncFeedback?.providerId === selectedProvider.id && (
                   <p
-                    className={cn('tm:mt-2 tm:text-small', syncFeedback.type === 'success'
-                      ? 'tm:text-green'
-                      : 'tm:text-yellow')}
+                    className={cn('tm:mt-2 tm:text-small', {
+                      'tm:text-green': syncFeedback.type === 'success',
+                      'tm:text-yellow': syncFeedback.type !== 'success',
+                    })}
                   >
                     {syncFeedback.message}
                   </p>
@@ -602,7 +614,7 @@ export function AiProviderTab() {
                           onClick={() => void handleRefreshModels(selectedProvider.id)}
                           disabled={!!isProviderSyncing}
                         >
-                          <RefreshCw size={11} className={isProviderSyncing ? 'tm:animate-spin' : ''} />
+                          <RefreshCw size={11} className={cn({ 'tm:animate-spin': isProviderSyncing })} />
                           fetch
                         </Button>
                       </div>

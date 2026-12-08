@@ -48,9 +48,7 @@ export interface IShortcutItem<P extends object = object> {
    */
   group?: string;
 
-  /**
-   * Sent to {@link ICommandService.executeCommand} as the second parameter.
-   */
+  /** Sent to {@link ICommandService.executeCommand} as the second parameter. */
   staticParameters?: P;
 }
 
@@ -59,14 +57,9 @@ export const IShortcutService = createIdentifier<IShortcutService>('ui.shortcut.
 export interface IShortcutService {
   shortcutChanged$: Observable<void>;
 
-  /**
-   * Make the shortcut service ignore all keyboard events.
-   */
+  /** Ignore all keyboard events until the returned disposable is disposed. */
   forceEscape(): IDisposable;
 
-  /**
-   * Force disable all shortcut keys; not restored by selection.
-   */
   forceDisable(): IDisposable;
 
   dispatch(e: KeyboardEvent): IShortcutItem<object> | undefined;

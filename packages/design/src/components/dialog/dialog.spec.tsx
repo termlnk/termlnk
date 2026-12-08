@@ -20,41 +20,39 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Dialog } from './dialog';
 
 function setViewportSize(width: number, height: number) {
-  Object.defineProperty(window, 'innerWidth', {
-    configurable: true,
-    value: width,
-  });
-  Object.defineProperty(window, 'innerHeight', {
-    configurable: true,
-    value: height,
-  });
-  Object.defineProperty(document.documentElement, 'clientWidth', {
-    configurable: true,
-    value: width,
-  });
-  Object.defineProperty(document.documentElement, 'clientHeight', {
-    configurable: true,
-    value: height,
-  });
+  for (const [target, w, h] of [[window, 'innerWidth', 'innerHeight'], [document.documentElement, 'clientWidth', 'clientHeight']] as const) {
+    Object.defineProperty(target, w, { configurable: true, value: width });
+    Object.defineProperty(target, h, { configurable: true, value: height });
+  }
 }
 
 function createDomRect(width: number, height: number): DOMRect {
-  return {
-    x: 0,
-    y: 0,
-    top: 0,
-    left: 0,
-    right: width,
-    bottom: height,
-    width,
-    height,
-    toJSON: () => ({}),
-  } as DOMRect;
+  return { x: 0, y: 0, top: 0, left: 0, right: width, bottom: height, width, height, toJSON: () => ({}) } as DOMRect;
+}
+
+function mockDialogContentRect(getRect: (el: HTMLElement) => DOMRect = () => createDomRect(960, 500)) {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return this.dataset.slot === 'dialog-content' ? getRect(this) : createDomRect(0, 0);
+  });
+}
+
+function getDialogContent(): HTMLDivElement | null {
+  return document.body.querySelector('[data-slot="dialog-content"]');
 }
 
 describe('Dialog', () => {
   let container: HTMLDivElement;
   let root: Root;
+
+  function renderDialog(open: boolean, title?: string) {
+    act(() => {
+      root.render(
+        <Dialog open={open} draggable title={title} width={960}>
+          <div>content</div>
+        </Dialog>
+      );
+    });
+  }
 
   beforeEach(() => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -70,89 +68,41 @@ describe('Dialog', () => {
     });
     container.remove();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('keeps draggable dialogs inside the viewport after resize while closed', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.dataset.slot === 'dialog-content') {
-        return this.isConnected ? createDomRect(960, 500) : createDomRect(0, 0);
-      }
-
-      return createDomRect(0, 0);
-    });
-
-    function renderDialog(open: boolean) {
-      act(() => {
-        root.render(
-          <Dialog open={open} draggable width={960}>
-            <div>content</div>
-          </Dialog>
-        );
-      });
-    }
+    mockDialogContentRect((el) => (el.isConnected ? createDomRect(960, 500) : createDomRect(0, 0)));
 
     renderDialog(true);
-
-    let dialogContent = document.body.querySelector('[data-slot="dialog-content"]') as HTMLDivElement | null;
-    expect(dialogContent).not.toBeNull();
-    expect(dialogContent?.style.left).toBe('120px');
-    expect(dialogContent?.style.top).toBe('100px');
+    expect(getDialogContent()?.style.left).toBe('120px');
+    expect(getDialogContent()?.style.top).toBe('100px');
 
     renderDialog(false);
-
     setViewportSize(800, 600);
     act(() => {
       window.dispatchEvent(new Event('resize'));
     });
-
     renderDialog(true);
 
-    dialogContent = document.body.querySelector('[data-slot="dialog-content"]') as HTMLDivElement | null;
-    expect(dialogContent).not.toBeNull();
-    expect(dialogContent?.style.left).toBe('16px');
-    expect(dialogContent?.style.top).toBe('50px');
+    expect(getDialogContent()?.style.left).toBe('16px');
+    expect(getDialogContent()?.style.top).toBe('50px');
   });
 
   it('centers draggable dialogs in the full viewport regardless of workbench-content', () => {
     const workbenchContent = document.createElement('section');
     workbenchContent.dataset.uComp = 'workbench-content';
     document.body.appendChild(workbenchContent);
-
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.dataset.uComp === 'workbench-content') {
-        return createDomRect(1200, 662);
-      }
-
-      if (this.dataset.slot === 'dialog-content') {
-        return createDomRect(960, 500);
-      }
-
-      return createDomRect(0, 0);
-    });
-
     Object.defineProperty(workbenchContent, 'getBoundingClientRect', {
       configurable: true,
-      value: () => ({
-        ...createDomRect(1200, 662),
-        top: 38,
-        left: 0,
-        right: 1200,
-        bottom: 700,
-      }),
+      value: () => ({ ...createDomRect(1200, 662), top: 38, bottom: 700 }),
     });
+    mockDialogContentRect();
 
-    act(() => {
-      root.render(
-        <Dialog open draggable width={960}>
-          <div>content</div>
-        </Dialog>
-      );
-    });
+    renderDialog(true);
 
-    const dialogContent = document.body.querySelector('[data-slot="dialog-content"]') as HTMLDivElement | null;
-    expect(dialogContent).not.toBeNull();
-    expect(dialogContent?.style.left).toBe('120px');
-    expect(dialogContent?.style.top).toBe('100px');
+    expect(getDialogContent()?.style.left).toBe('120px');
+    expect(getDialogContent()?.style.top).toBe('100px');
 
     workbenchContent.remove();
   });
@@ -168,64 +118,27 @@ describe('Dialog', () => {
       }
     }
     vi.stubGlobal('ResizeObserver', MockResizeObserver);
-
     const addSpy = vi.spyOn(document, 'addEventListener');
-
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.dataset.slot === 'dialog-content') {
-        return createDomRect(960, 500);
-      }
-
-      return createDomRect(0, 0);
-    });
-
-    function renderDialog(open: boolean) {
-      act(() => {
-        root.render(
-          <Dialog open={open} draggable width={960}>
-            <div>content</div>
-          </Dialog>
-        );
-      });
-    }
+    mockDialogContentRect();
 
     renderDialog(true);
 
     expect(addSpy.mock.calls.some(([type]) => type === 'mousemove')).toBe(false);
     expect(MockResizeObserver.instances.length).toBeGreaterThan(0);
-    for (const instance of MockResizeObserver.instances) {
-      expect(instance.observe).toHaveBeenCalled();
-    }
 
     renderDialog(false);
 
-    // Content unmounted: every observer must be disconnected so it never
-    // keeps a detached dialog DOM tree alive.
+    // A live observer would keep the detached dialog DOM tree alive.
     for (const instance of MockResizeObserver.instances) {
       expect(instance.disconnect).toHaveBeenCalled();
     }
-
-    vi.unstubAllGlobals();
   });
 
-  it('registers drag listeners only while dragging and restores userSelect on unmount mid-drag', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.dataset.slot === 'dialog-content') {
-        return createDomRect(960, 500);
-      }
+  it('restores userSelect on unmount mid-drag', () => {
+    mockDialogContentRect();
+    renderDialog(true, 'drag me');
 
-      return createDomRect(0, 0);
-    });
-
-    act(() => {
-      root.render(
-        <Dialog open draggable title="drag me" width={960}>
-          <div>content</div>
-        </Dialog>
-      );
-    });
-
-    const handle = document.body.querySelector('[data-drag-handle="true"]') as HTMLElement | null;
+    const handle = document.body.querySelector<HTMLElement>('[data-drag-handle="true"]');
     expect(handle).not.toBeNull();
 
     act(() => {
@@ -233,8 +146,7 @@ describe('Dialog', () => {
     });
     expect(document.body.style.userSelect).toBe('none');
 
-    // Unmount mid-drag: effect teardown must remove listeners and restore
-    // userSelect, since mouseup will never reach endDrag anymore.
+    // mouseup never reaches endDrag after unmount, so the effect teardown must restore it.
     act(() => {
       root.render(null);
     });

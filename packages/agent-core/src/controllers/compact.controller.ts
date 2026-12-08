@@ -14,7 +14,7 @@
  */
 
 import type { ICompactConfig } from '@termlnk/agent';
-import { IAIAgentService, normalizeCompactConfig } from '@termlnk/agent';
+import { AGENT_COMPACT_CONFIG_SUB_KEY, IAIAgentService, normalizeCompactConfig } from '@termlnk/agent';
 import { Disposable, ILogService, Inject } from '@termlnk/core';
 import { ConfigRepository } from '@termlnk/database';
 import { debounceTime, filter, from, switchMap } from 'rxjs';
@@ -33,7 +33,7 @@ export class CompactController extends Disposable {
   }
 
   private _loadInitial(): void {
-    const sub = from(this._configRepository.getField<ICompactConfig>(AGENT_CORE_PLUGIN_CONFIG_KEY, 'compact'))
+    const sub = from(this._configRepository.getField<ICompactConfig>(AGENT_CORE_PLUGIN_CONFIG_KEY, AGENT_COMPACT_CONFIG_SUB_KEY))
       .subscribe({
         next: (stored) => this._applyConfig(stored),
         error: (err) => this._logService.error('[CompactController] Failed to load compact config:', err),
@@ -43,9 +43,9 @@ export class CompactController extends Disposable {
 
   private _watchChanges(): void {
     const sub = this._configRepository.changed$.pipe(
-      filter((event) => event.key === AGENT_CORE_PLUGIN_CONFIG_KEY && (event.subKey === 'compact' || event.subKey === undefined)),
+      filter((event) => event.key === AGENT_CORE_PLUGIN_CONFIG_KEY && (event.subKey === AGENT_COMPACT_CONFIG_SUB_KEY || event.subKey === undefined)),
       debounceTime(200),
-      switchMap(() => from(this._configRepository.getField<ICompactConfig>(AGENT_CORE_PLUGIN_CONFIG_KEY, 'compact')))
+      switchMap(() => from(this._configRepository.getField<ICompactConfig>(AGENT_CORE_PLUGIN_CONFIG_KEY, AGENT_COMPACT_CONFIG_SUB_KEY)))
     ).subscribe({
       next: (stored) => this._applyConfig(stored),
       error: (err) => this._logService.error('[CompactController] Failed to reload compact config:', err),

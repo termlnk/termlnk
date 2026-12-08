@@ -15,7 +15,7 @@
 
 import type { Dependency } from '@termlnk/core';
 import type { IUIConfig } from './controllers/config.schema';
-import { IConfigService, IConfirmService, IContextService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
+import { IConfigService, IConfirmService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
 import { defaultPluginConfig, UI_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { LeftSidebarController } from './controllers/left-sidebar/left-sidebar.controller';
 import { RightSidebarController } from './controllers/right-sidebar/right-sidebar.controller';
@@ -48,7 +48,6 @@ export class UIPlugin extends Plugin {
 
   constructor(
     private readonly _config: Partial<IUIConfig> = defaultPluginConfig,
-    @IContextService private readonly _contextService: IContextService,
     @Inject(Injector) protected readonly _injector: Injector,
     @IConfigService private readonly _configService: IConfigService
   ) {

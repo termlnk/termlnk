@@ -27,15 +27,9 @@ if (result.status !== 0) {
 const workspaceRoot = resolve(import.meta.dirname, '../../..');
 const require_ = createRequire(resolve(workspaceRoot, 'package.json'));
 
-// 2. Build node-pty from source on Linux
-//    The node-pty npm tarball ships prebuilds only for darwin/win32 — there is
-//    no linux-<arch> pty.node. node-pty's own install script
-//    (scripts/prebuild.js || node-gyp rebuild) is disabled by
-//    `allowBuilds: node-pty: false` in pnpm-workspace.yaml, so without this
-//    step Linux packages (AppImage/deb/rpm) would silently ship without the
-//    native module and crash on startup (see issue #7). node-pty is N-API, so
-//    a plain node-gyp rebuild against the system Node headers also loads under
-//    Electron — the same reason its shipped prebuilds work there.
+// 2. node-pty ships no linux prebuilds and its install script is disabled via pnpm
+//    `allowBuilds`, so Linux packages would ship without pty.node (issue #7). It is N-API,
+//    so a node-gyp build against system Node headers also loads under Electron.
 if (process.platform === 'linux') {
   const nodePtyDir = dirname(require_.resolve('node-pty/package.json'));
   const prebuildDir = resolve(nodePtyDir, 'prebuilds', `${process.platform}-${process.arch}`);
@@ -54,9 +48,7 @@ if (process.platform === 'linux') {
   }
 }
 
-// 3. Fix node-pty spawn-helper executable permission
-//    The prebuilt spawn-helper binary may lack +x after pnpm install,
-//    causing posix_spawnp to fail in dev mode.
+// 3. pnpm can drop +x from the prebuilt spawn-helper, breaking posix_spawnp in dev.
 if (process.platform !== 'win32') {
   const spawnHelper = resolve(
     workspaceRoot,

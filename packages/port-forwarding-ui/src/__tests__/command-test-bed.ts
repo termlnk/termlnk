@@ -39,11 +39,7 @@ export interface ICommandTestBed {
   setContextTarget: (ruleId: string, status?: PortForwardingTunnelStatus) => void;
 }
 
-/**
- * Commands run through `injector.invoke(handler)` in production, so the bed
- * uses a real Injector instead of a hand-rolled accessor: a wrong identifier
- * then fails here the same way it would at runtime.
- */
+/** A real Injector, so a wrong identifier fails here the same way it would at runtime. */
 export function createCommandTestBed(): ICommandTestBed {
   const portForwarding: ITestPortForwardingService = {
     startRule: vi.fn().mockResolvedValue(undefined),

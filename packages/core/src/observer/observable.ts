@@ -14,7 +14,7 @@
  */
 
 import type { Observer as RxObserver, Subscription } from 'rxjs';
-import { Observable, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
 
 export class EventState {
   /**
@@ -110,13 +110,4 @@ export class EventSubject<T> extends Subject<[T, EventState]> {
 
     throw new Error('[EventSubject]: cannot emit event on a closed subject.');
   }
-}
-
-export function fromEventSubject<T>(subject$: EventSubject<T>) {
-  return new Observable<T>((subscriber) => {
-    const ob = subject$.subscribeEvent((evt) => {
-      subscriber.next(evt);
-    });
-    return () => ob.unsubscribe();
-  });
 }

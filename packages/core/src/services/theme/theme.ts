@@ -14,4 +14,3 @@
  */
 
 export type { IBase16Colors, IBase30Colors, ICustomTheme, ITheme, ThemeType } from '@termlnk/themes';
-export { isCustomTheme } from '@termlnk/themes';

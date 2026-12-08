@@ -27,7 +27,6 @@ export interface IValueOption {
   value?: string | number;
   label: string;
   icon?: string;
-  /** Params forwarded to the executed command for this option. */
   params?: object;
   /** Overrides the parent item's `selectionsCommandId` for this option. */
   commandId?: string;
@@ -37,7 +36,6 @@ export interface IValueOption {
 interface IMenuItemBase {
   id: string;
   commandId?: string;
-  /** Params forwarded to the command when this item is selected. */
   params?: object;
 
   type: MenuItemType;
@@ -58,7 +56,6 @@ export interface IMenuButtonItem extends IMenuItemBase {
 
 export interface IMenuSelectorItem extends IMenuItemBase {
   type: MenuItemType.SELECTOR;
-  /** Static options or a stream of options for variable-length lists. */
   selections?: IValueOption[] | Observable<IValueOption[]>;
   /** Command run when an option is chosen (an option may override it). */
   selectionsCommandId?: string;

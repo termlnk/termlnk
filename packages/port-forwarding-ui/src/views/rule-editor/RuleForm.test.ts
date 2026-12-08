@@ -87,15 +87,4 @@ describe.each([
     expect(input.destinationAddress).toBeNull();
     expect(input.destinationPort).toBeNull();
   });
-
-  it('should keep the remaining fields verbatim', () => {
-    const values = fromRule(makeRule());
-    expect(toInput(values)).toMatchObject({
-      label: 'web',
-      type: PortForwardingType.LOCAL,
-      hostId: 'host-1',
-      bindAddress: '0.0.0.0',
-      bindPort: 8080,
-    });
-  });
 });

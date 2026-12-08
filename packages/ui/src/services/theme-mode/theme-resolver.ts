@@ -20,9 +20,7 @@ export type ThemeMode = 'auto' | 'dark' | 'light';
 export const DEFAULT_DARK_THEME_NAME = 'termlnk-dark';
 export const DEFAULT_LIGHT_THEME_NAME = 'termlnk-light';
 
-/**
- * Callers must translate the name back to an ITheme via IThemeRegistryService.
- */
+/** Callers must translate the name back to an ITheme via IThemeRegistryService. */
 export function resolveEffectiveThemeName(
   mode: ThemeMode,
   scheme: OSColorScheme,
@@ -36,14 +34,4 @@ export function resolveEffectiveThemeName(
     return lightThemeName;
   }
   return scheme === 'dark' ? darkThemeName : lightThemeName;
-}
-
-export function resolveEffectiveThemeType(mode: ThemeMode, scheme: OSColorScheme): OSColorScheme {
-  if (mode === 'dark') {
-    return 'dark';
-  }
-  if (mode === 'light') {
-    return 'light';
-  }
-  return scheme;
 }

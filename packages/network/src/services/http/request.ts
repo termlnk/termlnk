@@ -20,17 +20,12 @@ import { ApplicationJSONType, isApplicationJSONType } from './headers';
 
 export type HTTPRequestMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
-/**
- * @internal
- */
 export interface IHTTPRequestParams {
-
   body?: any;
   headers: HTTPHeaders;
   params?: HTTPParams;
   responseType: HTTPResponseType;
   withCredentials: boolean;
-  reportProgress?: boolean;
 }
 
 let HTTPRequestUID = 0;
@@ -77,7 +72,6 @@ export class HTTPRequest {
   }
 
   getHeadersInit(): HeadersInit {
-    const headersInit = this.headers.toHeadersInit(this.requestParams?.body);
-    return headersInit;
+    return this.headers.toHeadersInit(this.requestParams?.body);
   }
 }

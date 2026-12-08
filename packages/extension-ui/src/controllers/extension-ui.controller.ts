@@ -15,7 +15,6 @@
 
 import { ICommandService, Inject, RxDisposable } from '@termlnk/core';
 import { ComponentManagerService, IMenuManagerService } from '@termlnk/ui';
-import { Injector } from '@wendellhu/redi';
 import { Blocks } from 'lucide-react';
 import { ToggleExtensionsPanelCommand } from '../commands/toggle-extensions-panel.command';
 import { ExtensionExplorer } from '../views/ExtensionExplorer';
@@ -24,7 +23,6 @@ import { menuSchema } from './menu.schema';
 
 export class ExtensionUIController extends RxDisposable {
   constructor(
-    @Inject(Injector) private readonly _injector: Injector,
     @Inject(ComponentManagerService) private readonly _componentManagerService: ComponentManagerService,
     @ICommandService private readonly _commandService: ICommandService,
     @IMenuManagerService private readonly _menuManagerService: IMenuManagerService

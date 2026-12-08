@@ -27,7 +27,6 @@ export interface IIconBadgeProps {
   size?: number;
 }
 
-/** Emoji badge on a colored rounded square; renders `fallback` when no icon is set. */
 export function IconBadge({ icon, fallback = null, size = DEFAULT_BADGE_SIZE }: IIconBadgeProps) {
   if (!icon) {
     return fallback;

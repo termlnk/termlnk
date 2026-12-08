@@ -56,10 +56,7 @@ interface IBootUIConfig {
   readonly theme?: string;
 }
 
-/**
- * Web counterpart of the Electron boot IPC: fetches `/boot/ui-config` to pick the initial theme
- * before Core is constructed. Fails soft to matchMedia + built-in defaults.
- */
+// Web counterpart of the Electron boot IPC; falls back to matchMedia + built-in defaults.
 async function seedInitialTheme() {
   const bootConfig = await fetchBootConfig();
   const osScheme = readOSColorScheme();
@@ -128,7 +125,7 @@ export async function createCore(ref: string | HTMLElement, options?: Partial<IC
   core.registerPlugin(RPCPlugin);
   core.registerPlugin(RPCClientPlugin);
   core.registerPlugin(UIPlugin, {
-    container: ref!,
+    container: ref,
   });
   core.registerPlugin(NetworkPlugin, { useFetchImpl: true });
   core.registerPlugin(WebRendererPlugin);

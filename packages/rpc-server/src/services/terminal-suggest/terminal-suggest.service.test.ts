@@ -25,104 +25,16 @@ import { TerminalSuggestService } from './terminal-suggest.service';
 
 const completeSimpleMock = vi.fn<(...args: unknown[]) => Promise<AssistantMessage>>();
 
-interface IBlockStartedEvent {
-  sessionId: string;
-  blockId: string;
-}
-interface INaturalLanguageQueryEvent {
-  sessionId: string;
-  query: string;
-  seq: number;
-  observedAt: number;
-}
-
-class FakeCommandBlockService implements ICommandBlockService {
+class FakeCommandBlockService {
   blockFinished$ = new Subject<ITerminalCommand>();
-  blockStarted$ = new Subject<IBlockStartedEvent>();
-  query$ = new Subject<INaturalLanguageQueryEvent>();
-  envChanged$ = new Subject<{ sessionId: string; env: { remoteOS: string; remoteShell: string; remoteDistro: string } }>();
-  private _cwd = new Map<string, string>();
-  private _env = new Map<string, { remoteOS: string; remoteShell: string; remoteDistro: string }>();
-  private _blocks = new Map<string, ITerminalCommand[]>();
-
-  setCwd(sessionId: string, cwd: string): void {
-    this._cwd.set(sessionId, cwd);
-  }
-
-  setEnv(sessionId: string, env: { remoteOS?: string; remoteShell?: string; remoteDistro?: string }): void {
-    this._env.set(sessionId, {
-      remoteOS: env.remoteOS ?? '',
-      remoteShell: env.remoteShell ?? '',
-      remoteDistro: env.remoteDistro ?? '',
-    });
-  }
-
-  pushBlock(block: ITerminalCommand): void {
-    const arr = this._blocks.get(block.sessionId) ?? [];
-    arr.push(block);
-    this._blocks.set(block.sessionId, arr);
-  }
-
-  attachSession(): void {}
-  detachSession(): void {}
-
-  getBlocks(sessionId: string): ITerminalCommand[] {
-    return this._blocks.get(sessionId) ?? [];
-  }
-
-  getLastBlock(sessionId: string): ITerminalCommand | null {
-    const arr = this._blocks.get(sessionId);
-    return arr && arr.length > 0 ? arr[arr.length - 1] : null;
-  }
-
-  getRunningSnapshot(): null {
-    return null;
-  }
-
-  isAtPrompt(): boolean {
-    return false;
-  }
-
-  beginRun(): void {}
-
-  getBlockById(): ITerminalCommand | null {
-    return null;
-  }
-
-  getPendingSnapshot(): null {
-    return null;
-  }
-
-  getCurrentCwd(sessionId: string): string {
-    return this._cwd.get(sessionId) ?? '';
-  }
-
-  getRawEnv(sessionId: string): { remoteOS: string; remoteShell: string; remoteDistro: string } {
-    return this._env.get(sessionId) ?? { remoteOS: '', remoteShell: '', remoteDistro: '' };
-  }
-
-  isAttached(): boolean {
-    return false;
-  }
-}
-
-interface IFakeProviderConfig {
-  apiKey?: string;
+  blockStarted$ = new Subject<{ sessionId: string; blockId: string }>();
+  query$ = new Subject<{ sessionId: string; query: string; seq: number; observedAt: number }>();
+  getBlocks = (): ITerminalCommand[] => [];
+  getCurrentCwd = (): string => '';
+  getRawEnv = () => ({ remoteOS: '', remoteShell: '', remoteDistro: '' });
 }
 
 class FakeLLMProviderService {
-  private _activeModel = {
-    id: 'openai/gpt-test',
-    name: 'gpt-test',
-    providerId: 'openai',
-    enabled: true,
-    reasoning: false,
-    input: ['text'] as const,
-    contextWindow: 8000,
-    maxTokens: 512,
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-  };
-
   resolveModel(_p: string, modelId: string): Model<Api> {
     return {
       id: modelId,
@@ -138,53 +50,24 @@ class FakeLLMProviderService {
     } as Model<Api>;
   }
 
-  getProviderConfig(_p: string): IFakeProviderConfig {
+  getProviderConfig(): { apiKey: string } {
     return { apiKey: 'sk-test' };
   }
 
-  getActiveModel(): typeof this._activeModel {
-    return this._activeModel;
+  getActiveModel(): { id: string; providerId: string } {
+    return { id: 'openai/gpt-test', providerId: 'openai' };
   }
 
   completeSimple = (...args: unknown[]) => completeSimpleMock(...args);
-  streamSimple = vi.fn();
-
-  readonly providers$ = new Subject<unknown>();
-  readonly activeModelId$ = new Subject<unknown>();
-  readonly activeModel$ = new Subject<unknown>();
-  readonly activeProvider$ = new Subject<unknown>();
 }
 
-class FakeSSHSessionService {
+class FakeSessionWriter {
   write = vi.fn().mockResolvedValue(undefined);
-  createSession = vi.fn();
-  closeSession = vi.fn();
-  retrySession = vi.fn();
-  resize = vi.fn();
-  getSession = vi.fn();
-  getAllSessions = vi.fn(() => []);
-}
-
-class FakePTYSessionService {
-  write = vi.fn().mockResolvedValue(undefined);
-  createSession = vi.fn();
-  closeSession = vi.fn();
-  resize = vi.fn();
-  getSession = vi.fn();
-  getAllSessions = vi.fn(() => []);
-  getShellPath = vi.fn();
 }
 
 class FakeSessionNotifyService {
   sessionCreated$ = new Subject<{ sessionId: string; type: 'ssh' | 'local' }>();
   sessionClosed$ = new Subject<{ sessionId: string }>();
-  sessionStatusChanged$ = new Subject<unknown>();
-  focusedSessionId$ = new Subject<string | null>();
-  notifySessionCreated = vi.fn();
-  notifySessionClosed = vi.fn();
-  notifySessionStatusChanged = vi.fn();
-  setFocusedSession = vi.fn();
-  getFocusedSessionId = vi.fn(() => null);
 }
 
 class FakeConfigService {
@@ -200,7 +83,6 @@ class FakeConfigService {
 
 class FakeLogService {
   debug = vi.fn();
-  info = vi.fn();
   warn = vi.fn();
   error = vi.fn();
 }
@@ -233,8 +115,8 @@ interface ITestEnv {
   service: TerminalSuggestService;
   block: FakeCommandBlockService;
   notify: FakeSessionNotifyService;
-  ssh: FakeSSHSessionService;
-  pty: FakePTYSessionService;
+  ssh: FakeSessionWriter;
+  pty: FakeSessionWriter;
   config: FakeConfigService;
   suggestions: ITerminalSuggestion[];
   phases: ITerminalSuggestionPhaseEvent[];
@@ -245,8 +127,8 @@ function setup(): ITestEnv {
   const llm = new FakeLLMProviderService();
   const config = new FakeConfigService();
   const notify = new FakeSessionNotifyService();
-  const ssh = new FakeSSHSessionService();
-  const pty = new FakePTYSessionService();
+  const ssh = new FakeSessionWriter();
+  const pty = new FakeSessionWriter();
   const log = new FakeLogService();
 
   config.setConfig(AGENT_PLUGIN_CONFIG_KEY, {

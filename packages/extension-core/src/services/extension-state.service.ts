@@ -92,10 +92,6 @@ export class ExtensionStateService extends Disposable implements IExtensionState
     this._loaded = true;
   }
 
-  async save(): Promise<void> {
-    await this._save();
-  }
-
   private async _save(): Promise<void> {
     try {
       const data: IExtensionStateData = {

@@ -13,16 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionPointDescriptor } from '../../registry/extension-point';
-import { CommandsContributionPoint } from './commands.contribution-point';
-import { ConfigurationContributionPoint } from './configuration.contribution-point';
-import { KeybindingsContributionPoint } from './keybindings.contribution-point';
-import { MenusContributionPoint } from './menus.contribution-point';
-import { StatusBarContributionPoint } from './status-bar.contribution-point';
-import { TerminalProfilesContributionPoint } from './terminal-profiles.contribution-point';
-import { ThemesContributionPoint } from './themes.contribution-point';
-import { ToolsContributionPoint } from './tools.contribution-point';
-
 export * from './commands.contribution-point';
 export * from './configuration.contribution-point';
 export * from './keybindings.contribution-point';
@@ -31,14 +21,3 @@ export * from './status-bar.contribution-point';
 export * from './terminal-profiles.contribution-point';
 export * from './themes.contribution-point';
 export * from './tools.contribution-point';
-
-export const BUILT_IN_CONTRIBUTION_POINTS: ReadonlyArray<IExtensionPointDescriptor<unknown>> = [
-  CommandsContributionPoint as IExtensionPointDescriptor<unknown>,
-  MenusContributionPoint as IExtensionPointDescriptor<unknown>,
-  KeybindingsContributionPoint as IExtensionPointDescriptor<unknown>,
-  StatusBarContributionPoint as IExtensionPointDescriptor<unknown>,
-  ThemesContributionPoint as IExtensionPointDescriptor<unknown>,
-  TerminalProfilesContributionPoint as IExtensionPointDescriptor<unknown>,
-  ConfigurationContributionPoint as IExtensionPointDescriptor<unknown>,
-  ToolsContributionPoint as IExtensionPointDescriptor<unknown>,
-];

@@ -21,9 +21,10 @@ import { IContextMenuService } from '@termlnk/ui';
 import { Play, Square } from 'lucide-react';
 import { StartRuleCommand } from '../../commands/start-rule.command';
 import { StopRuleCommand } from '../../commands/stop-rule.command';
+import { isRunning } from '../../common/tunnel-status';
 import { PORT_FORWARDING_RULE_CONTEXT_MENU } from '../../controllers/rule-context.menu';
 import { IRuleContextService } from '../../services/rule-context/rule-context.service';
-import { isRunning, useRuleState } from '../hooks/use-rule-list';
+import { useRuleState } from '../hooks/use-rule-list';
 import { StatusBadge } from '../status/StatusBadge';
 import { TrafficStats } from '../status/TrafficStats';
 
@@ -80,8 +81,7 @@ export function RuleListItem({ rule, selected, onSelect }: IRuleListItemProps) {
       onClick={() => onSelect(rule.id)}
       onContextMenu={handleContextMenu}
       className={cn(`
-        tm:group
-        tm:flex tm:flex-col tm:gap-2 tm:rounded-md tm:border tm:border-border/70 tm:bg-black tm:px-2.5 tm:py-2
+        tm:group tm:flex tm:flex-col tm:gap-2 tm:rounded-md tm:border tm:border-border/70 tm:bg-black tm:px-2.5 tm:py-2
         tm:transition-[background-color,border-color,box-shadow]
         tm:hover:border-border tm:hover:bg-one-bg2 tm:hover:shadow-xs
       `, {
@@ -130,8 +130,6 @@ export function RuleListItem({ rule, selected, onSelect }: IRuleListItemProps) {
           <TrafficStats
             bytesIn={state.bytesIn}
             bytesOut={state.bytesOut}
-            bytesInRate={state.bytesInRate}
-            bytesOutRate={state.bytesOutRate}
             activeConnections={state.activeConnections}
           />
         )}

@@ -16,13 +16,8 @@
 import type { IDisposable } from '@termlnk/core';
 import { createIdentifier } from '@termlnk/core';
 
-/**
- * Cross-platform service that prevents the display from sleeping while at
- * least one acquired handle is alive. Implementations manage a single
- * OS-level blocker via reference counting across `acquire()` calls.
- */
+// Keeps the display awake while any acquired handle is alive (one ref-counted OS blocker).
 export interface IKeepAwakeService {
-  /** @param reason Debug label included in log output. */
   acquire(reason: string): IDisposable;
 }
 

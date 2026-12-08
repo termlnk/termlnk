@@ -49,7 +49,6 @@ export interface IAIAgentMessagingService {
   setThinkingLevel(level: ThinkingLevel): Promise<void>;
   setApiKey(provider: string, apiKey: string): Promise<void>;
   compactConversation(options: ICompactOptions): Promise<void>;
-  /** Cancel any in-flight inline-suggestion request for the given session. */
   cancelTerminalSuggestion(sessionId: string): Promise<void>;
   /** Apply the last error-fix suggestion for the session. Returns false if nothing is queued. */
   applyTerminalErrorFix(sessionId: string): Promise<boolean>;

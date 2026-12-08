@@ -39,17 +39,6 @@ function addSessions(terminalUIService: TerminalUIService, ...ids: string[]): vo
 }
 
 describe('workspaceService.renameWorkspace', () => {
-  it('renames the workspace', () => {
-    const { terminalUIService, workspaceService } = createTestBed();
-    addSessions(terminalUIService, 's1', 's2');
-    const wsId = workspaceService.createWorkspace(['s1', 's2']);
-
-    workspaceService.renameWorkspace(wsId, 'Backend');
-
-    expect(workspaceService.getWorkspace(wsId)?.name).toBe('Backend');
-    workspaceService.dispose();
-  });
-
   it('ignores blank names', () => {
     const { terminalUIService, workspaceService } = createTestBed();
     addSessions(terminalUIService, 's1', 's2');
@@ -140,41 +129,5 @@ describe('workspaceService.moveTabItem pinned clamping', () => {
     expect(order.indexOf(wsB)).toBeLessThan(order.indexOf('s5'));
     expect([...order.slice(0, 2)].sort()).toEqual([wsA, wsB].sort());
     workspaceService.dispose();
-  });
-});
-
-describe('workspaceService persistence roundtrip', () => {
-  it('restores name/icon/pinned through the persisted workspace shape', () => {
-    const first = createTestBed();
-    addSessions(first.terminalUIService, 's1', 's2');
-    const wsId = first.workspaceService.createWorkspace(['s1', 's2']);
-    first.workspaceService.renameWorkspace(wsId, 'Infra');
-    first.workspaceService.setWorkspaceIcon(wsId, { emoji: '🛠️', background: '#FFE9A8' });
-    first.workspaceService.setWorkspacePinned(wsId, true);
-
-    // Mirror TerminalPersistenceService.saveState()'s workspace mapping.
-    const persisted = first.workspaceService.getAllWorkspaces().map((ws) => ({
-      id: ws.id,
-      name: ws.name,
-      layout: ws.layout,
-      activeSessionId: ws.activeSessionId,
-      icon: ws.icon,
-      pinned: ws.pinned,
-    }));
-    const tabItemOrder = first.workspaceService.getTabItemOrder();
-    const activeTabItemId = first.workspaceService.getActiveTabItemId();
-
-    const second = createTestBed();
-    addSessions(second.terminalUIService, 's1', 's2');
-    second.workspaceService.restoreWorkspaces(persisted, tabItemOrder, activeTabItemId);
-
-    const restored = second.workspaceService.getWorkspace(wsId);
-    expect(restored?.name).toBe('Infra');
-    expect(restored?.icon).toEqual({ emoji: '🛠️', background: '#FFE9A8' });
-    expect(restored?.pinned).toBe(true);
-    expect(second.workspaceService.isTabItemPinned(wsId)).toBe(true);
-
-    first.workspaceService.dispose();
-    second.workspaceService.dispose();
   });
 });

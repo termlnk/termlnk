@@ -15,14 +15,14 @@
 
 import type { Subscriber } from 'rxjs';
 import type { HTTPRequest } from '../request';
-import type { HTTPEvent, HTTPResponseBody } from '../response';
+import type { HTTPResponseBody } from '../response';
 import type { IHTTPImplementation } from './implementation';
 import { ILogService } from '@termlnk/core';
 import { Observable } from 'rxjs';
 import { IFetchProvider } from '../fetch-provider/fetch-provider.service';
 import { HTTPHeaders } from '../headers';
 import { HTTPStatusCode } from '../http';
-import { HTTPProgress, HTTPResponse, HTTPResponseError } from '../response';
+import { HTTPResponse, HTTPResponseError } from '../response';
 import { parseFetchParamsFromRequest } from './util';
 
 export class FetchHTTPImplementation implements IHTTPImplementation {
@@ -35,7 +35,7 @@ export class FetchHTTPImplementation implements IHTTPImplementation {
     this._fetch = fetchProvider.fetch.bind(fetchProvider);
   }
 
-  send(request: HTTPRequest): Observable<HTTPEvent<any>> {
+  send(request: HTTPRequest): Observable<HTTPResponse<unknown>> {
     return new Observable((subscriber) => {
       const abortController = new AbortController();
       this._send(request, subscriber, abortController).catch((error) => {
@@ -49,7 +49,7 @@ export class FetchHTTPImplementation implements IHTTPImplementation {
     });
   }
 
-  private async _send(request: HTTPRequest, subscriber: Subscriber<HTTPEvent<any>>, abortController: AbortController) {
+  private async _send(request: HTTPRequest, subscriber: Subscriber<HTTPResponse<unknown>>, abortController: AbortController) {
     let response: Response;
 
     try {
@@ -116,18 +116,11 @@ export class FetchHTTPImplementation implements IHTTPImplementation {
   private async _readBody(
     request: HTTPRequest,
     response: Response,
-    subscriber: Subscriber<HTTPEvent<any>>
+    subscriber: Subscriber<HTTPResponse<unknown>>
   ): Promise<HTTPResponseBody> {
     const chunks: Uint8Array[] = [];
     const reader = response.body!.getReader();
-    const contentLength = response.headers.get('content-length');
-
     let receivedLength = 0;
-
-    const reportProgress = request.requestParams?.reportProgress;
-    const responseType = request.responseType;
-    let partialText: string | undefined;
-    let decoder: TextDecoder;
 
     while (true) {
       const { done, value } = await reader.read();
@@ -137,22 +130,11 @@ export class FetchHTTPImplementation implements IHTTPImplementation {
 
       chunks.push(value);
       receivedLength += value.length;
-
-      if (reportProgress && responseType === 'text') {
-        partialText = (partialText ?? '') + (decoder ??= new TextDecoder()).decode(value, { stream: true });
-        subscriber.next(new HTTPProgress(
-          contentLength ? Number.parseInt(contentLength, 10) : undefined,
-          receivedLength,
-          partialText
-        ));
-      }
     }
 
     const all = mergeChunks(chunks, receivedLength);
     try {
-      const contentType = response.headers.get('content-type') ?? '';
-      const body = deserialize(request, all, contentType);
-      return body;
+      return deserialize(request, all, response.headers.get('content-type') ?? '');
     } catch (error) {
       const e = new HTTPResponseError({
         request,

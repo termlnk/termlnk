@@ -63,8 +63,7 @@ export class TrayService extends Disposable implements ITrayService {
     }
 
     try {
-      const iconPath = getTrayIconPath();
-      const icon = nativeImage.createFromPath(iconPath);
+      const icon = nativeImage.createFromPath(getTrayIconPath());
       const trayIcon = platform === Platform.Mac ? icon.resize({ width: 18 }) : icon;
 
       this._tray = new Tray(trayIcon);
@@ -104,9 +103,7 @@ export class TrayService extends Disposable implements ITrayService {
 
     const target = windows.find((w) => !w.isMinimized()) ?? windows[0];
 
-    // `dock.show()` runs an async `setActivationPolicy(Regular)`. We have
-    // to await it so the app leaves Accessory mode before `window.show()`
-    // can actually bring the window to the front.
+    // dock.show() switches the activation policy asynchronously; the window cannot come to front until it settles.
     if (platform === Platform.Mac) {
       await app.dock?.show();
     }

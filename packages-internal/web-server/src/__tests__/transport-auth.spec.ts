@@ -13,64 +13,18 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ILogService, LogLevel } from '@termlnk/core';
-import type { IWebServerConfig } from '../controllers/config.schema';
-import { ConfigService, IConfigService, ILogService as ILogServiceId, Injector } from '@termlnk/core';
-import { ITerminalOutputStreamService } from '@termlnk/rpc-server';
+import type { Injector } from '@termlnk/core';
+import type { IWebServerTestBed } from './test-helpers';
 import { TERMINAL_OUTPUT_WEB_SOCKET_PATH } from '@termlnk/terminal';
 import { initTRPC } from '@trpc/server';
 import { observable } from '@trpc/server/observable';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { TRPC_WS_PATH, WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
-import { IStaticFileService, StaticFileService } from '../services/static-file.service';
-import { IWebServerService, WebServerService } from '../services/web-server.service';
-import { IWebSessionService } from '../services/web-session.service';
-import { FakeTerminalOutputStreamService, FakeWebSessionService } from './test-helpers';
+import { TRPC_WS_PATH } from '../controllers/config.schema';
+import { createWebServerTestBed } from './test-helpers';
 
-class NoopLogService implements ILogService {
-  debug(): void {}
-  log(): void {}
-  warn(): void {}
-  error(): void {}
-  deprecate(): void {}
-  setLogLevel(_level: LogLevel): void {}
-}
-
-interface ITestBed {
-  injector: Injector;
-  webServerService: IWebServerService;
-  origin: string;
-  terminalOutputWSUrl: string;
-  wsUrl: string;
-}
-
-function pickPort(): number {
-  return 41000 + Math.floor(Math.random() * 5000);
-}
-
-function createTestBed(): ITestBed {
-  const port = pickPort();
-  const injector = new Injector();
-  injector.add([ILogServiceId, { useClass: NoopLogService }]);
-  injector.add([IConfigService, { useClass: ConfigService }]);
-  injector.add([IStaticFileService, { useClass: StaticFileService }]);
-  injector.add([IWebSessionService, { useValue: new FakeWebSessionService('cookie-required') }]);
-  injector.add([ITerminalOutputStreamService, { useClass: FakeTerminalOutputStreamService }]);
-  injector.add([IWebServerService, { useClass: WebServerService }]);
-
-  const config = injector.get(IConfigService);
-  const cfg: IWebServerConfig = { host: '127.0.0.1', port };
-  config.setConfig(WEB_SERVER_PLUGIN_CONFIG_KEY, cfg);
-
-  return {
-    injector,
-    webServerService: injector.get(IWebServerService),
-    origin: `http://127.0.0.1:${port}`,
-    terminalOutputWSUrl: `ws://127.0.0.1:${port}${TERMINAL_OUTPUT_WEB_SOCKET_PATH}`,
-    wsUrl: `ws://127.0.0.1:${port}${TRPC_WS_PATH}`,
-  };
-}
+const trpcWsUrl = (bed: IWebServerTestBed): string => `ws://127.0.0.1:${bed.port}${TRPC_WS_PATH}`;
+const terminalOutputWsUrl = (bed: IWebServerTestBed): string => `ws://127.0.0.1:${bed.port}${TERMINAL_OUTPUT_WEB_SOCKET_PATH}`;
 
 function createTestRouter() {
   const t = initTRPC.context<{ injector: Injector }>().create();
@@ -91,8 +45,8 @@ function createTestRouter() {
   });
 }
 
-describe('webServerService P7.5 — cookie-based transport authentication', () => {
-  let bed: ITestBed | null = null;
+describe('WebServerService cookie transport authentication', () => {
+  let bed: IWebServerTestBed | null = null;
 
   afterEach(async () => {
     if (bed) {
@@ -105,7 +59,7 @@ describe('webServerService P7.5 — cookie-based transport authentication', () =
     ['no session cookie', {}],
     ['a wrong cookie', { cookie: 'termlnk-web-sid=stolen-or-stale' }],
   ])('rejects /trpc HTTP query with 401 given %s', { timeout: 10000 }, async (_label, headers) => {
-    bed = createTestBed();
+    bed = createWebServerTestBed('cookie-required');
     bed.webServerService.setRouter(createTestRouter() as any);
     await bed.webServerService.start();
 
@@ -114,7 +68,7 @@ describe('webServerService P7.5 — cookie-based transport authentication', () =
   });
 
   it('lets /trpc HTTP query through with a valid session cookie', { timeout: 10000 }, async () => {
-    bed = createTestBed();
+    bed = createWebServerTestBed('cookie-required');
     bed.webServerService.setRouter(createTestRouter() as any);
     await bed.webServerService.start();
 
@@ -127,10 +81,10 @@ describe('webServerService P7.5 — cookie-based transport authentication', () =
   });
 
   it.each([
-    ['tRPC subscription', (b: ITestBed) => b.wsUrl],
-    ['terminal output', (b: ITestBed) => b.terminalOutputWSUrl],
+    ['tRPC subscription', trpcWsUrl],
+    ['terminal output', terminalOutputWsUrl],
   ])('rejects %s WebSocket upgrade without a session cookie', { timeout: 10000 }, async (_label, url) => {
-    bed = createTestBed();
+    bed = createWebServerTestBed('cookie-required');
     bed.webServerService.setRouter(createTestRouter() as any);
     await bed.webServerService.start();
 
@@ -144,11 +98,11 @@ describe('webServerService P7.5 — cookie-based transport authentication', () =
   });
 
   it('accepts WebSocket subscription upgrade when the cookie is valid', { timeout: 10000 }, async () => {
-    bed = createTestBed();
+    bed = createWebServerTestBed('cookie-required');
     bed.webServerService.setRouter(createTestRouter() as any);
     await bed.webServerService.start();
 
-    const ws = new WebSocket(bed.wsUrl, { headers: { cookie: 'termlnk-web-sid=test-session' } });
+    const ws = new WebSocket(trpcWsUrl(bed), { headers: { cookie: 'termlnk-web-sid=test-session' } });
     const opened = await new Promise<boolean>((resolve) => {
       ws.on('error', () => resolve(false));
       ws.on('open', () => resolve(true));
@@ -183,11 +137,11 @@ describe('webServerService P7.5 — cookie-based transport authentication', () =
   });
 
   it('accepts terminal output WebSocket upgrades with a valid session cookie', { timeout: 10000 }, async () => {
-    bed = createTestBed();
+    bed = createWebServerTestBed('cookie-required');
     bed.webServerService.setRouter(createTestRouter() as any);
     await bed.webServerService.start();
 
-    const ws = new WebSocket(bed.terminalOutputWSUrl, { headers: { cookie: 'termlnk-web-sid=test-session' } });
+    const ws = new WebSocket(terminalOutputWsUrl(bed), { headers: { cookie: 'termlnk-web-sid=test-session' } });
     const opened = await new Promise<boolean>((resolve) => {
       ws.on('error', () => resolve(false));
       ws.on('open', () => resolve(true));

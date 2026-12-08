@@ -31,14 +31,12 @@ export interface IConfirmPartOptions {
 
   confirmVariant?: IConfirmVariant;
 
-  /**
-   * Set by the service; call sites should leave it unset.
-   */
+  /** Set by the service; call sites should leave it unset. */
   visible?: boolean;
 
-  /** Invoked when the user clicks confirm. Disposed automatically by `confirm()`. */
+  /** Disposed automatically by `confirm()`. */
   onConfirm?: () => void;
 
-  /** Invoked when the user dismisses (cancel button or esc). */
+  /** Also fires on esc. */
   onCancel?: () => void;
 }

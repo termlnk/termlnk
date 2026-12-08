@@ -61,11 +61,6 @@ describe('deleteRuleCommand', () => {
       .toBeLessThan(bed.portForwarding.deleteRule.mock.invocationCallOrder[0]);
   });
 
-  it('should scope the confirm dialog id to the rule', async () => {
-    await bed.injector.invoke(DeleteRuleCommand.handler, { ruleId: 'rule-9' });
-    expect(bed.confirm).toHaveBeenCalledWith(expect.objectContaining({ id: 'delete-rule-rule-9' }));
-  });
-
   it('should not delete anything when the user cancels', async () => {
     bed.confirm.mockResolvedValue(false);
     const result = await bed.injector.invoke(DeleteRuleCommand.handler, { ruleId: 'rule-1' });

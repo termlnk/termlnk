@@ -15,14 +15,10 @@
 
 import { Disposable, toDisposable } from '@termlnk/core';
 
-/** Keep the compositor producing frames for this long after the last input. */
 const WARMUP_DURATION_MS = 250;
 
-/**
- * Chromium stops producing compositor frames on an idle foreground page, so the first
- * animation after idle drops a frame or two. Keeping the compositor warm briefly after
- * each input avoids that without the power cost of an always-on rAF loop.
- */
+// Chromium stops producing frames on an idle page, so the first animation after idle drops frames;
+// a short rAF loop after each input avoids that without an always-on loop's power cost.
 export class CompositorWarmupController extends Disposable {
   private _warmUntil = 0;
   private _rafId: number | null = null;
@@ -54,8 +50,6 @@ export class CompositorWarmupController extends Disposable {
     }
   }
 
-  // No-op frame: scheduling rAF keeps the frame loop active (no DOM mutation, so
-  // no extra paint) so the next CSS animation's first frame skips idle ramp-up.
   private readonly _tick = (): void => {
     if (performance.now() >= this._warmUntil) {
       this._rafId = null;

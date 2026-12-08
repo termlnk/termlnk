@@ -13,5 +13,4 @@
  * governing permissions and limitations under the License.
  */
 
-export { ThemeEditor } from './views/theme-editor';
 export { ThemePicker } from './views/theme-picker';

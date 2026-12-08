@@ -13,8 +13,14 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Ctor } from '@termlnk/core';
-import type { IDBAdaptorService } from '../services/db-adaptor.service';
-import { SQLiteAdaptor } from '../services/db-adaptor/sqlite.adaptor';
-
-export const DEFAULT_DB_ADAPTOR: Ctor<IDBAdaptorService> = SQLiteAdaptor;
+export function resolveWebSocketUrl(origin: string | undefined, path: string): string {
+  if (origin) {
+    return `${origin.replace(/^http/, 'ws')}${path}`;
+  }
+  // Non-browser fallback so client factories never throw.
+  if (typeof window === 'undefined' || !window.location) {
+    return `ws://localhost${path}`;
+  }
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${protocol}//${window.location.host}${path}`;
+}

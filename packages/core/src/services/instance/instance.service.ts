@@ -229,7 +229,7 @@ export class InstanceService extends Disposable implements IInstanceService {
     if (this.focused?.getId() === unitId) {
       this._focused$.next(null);
     }
-  };
+  }
 
   private _getUnitById(unitId: string): Nullable<[UnitModel, UnitType]> {
     for (const [type, units] of this._unitsMap) {

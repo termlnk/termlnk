@@ -19,6 +19,7 @@ import type { IWebRendererConfig } from '../../controllers/config.schema';
 import { Disposable, IConfigService } from '@termlnk/core';
 import { decodeTerminalOutputFrame, parseTerminalOutputServerMessage, TERMINAL_OUTPUT_WEB_SOCKET_PATH, TerminalOutputAckBuffer } from '@termlnk/terminal';
 import { Observable as RxObservable } from 'rxjs';
+import { resolveWebSocketUrl } from '../../common/websocket-url';
 import { WEB_RENDERER_PLUGIN_CONFIG_KEY } from '../../controllers/config.schema';
 
 export class WebTerminalOutputTransportService extends Disposable implements ITerminalOutputTransportService {
@@ -31,7 +32,8 @@ export class WebTerminalOutputTransportService extends Disposable implements ITe
   data$(source: TerminalOutputSourceType, sessionId: string): Observable<ITerminalOutputChunk> {
     this.ensureNotDisposed();
     return new RxObservable<ITerminalOutputChunk>((subscriber) => {
-      const socket = new WebSocket(this._resolveUrl());
+      const config = this._configService.getConfig<IWebRendererConfig>(WEB_RENDERER_PLUGIN_CONFIG_KEY);
+      const socket = new WebSocket(resolveWebSocketUrl(config?.origin, TERMINAL_OUTPUT_WEB_SOCKET_PATH));
       const ackBuffer = new TerminalOutputAckBuffer((sequence) => {
         if (socket.readyState === WebSocket.OPEN) {
           socket.send(JSON.stringify({ type: 'ack', sequence }));
@@ -119,15 +121,5 @@ export class WebTerminalOutputTransportService extends Disposable implements ITe
         subscriber.error(error instanceof Error ? error : new Error(String(error)));
       }
     });
-  }
-
-  private _resolveUrl(): string {
-    const config = this._configService.getConfig<IWebRendererConfig>(WEB_RENDERER_PLUGIN_CONFIG_KEY);
-    const origin = config?.origin ?? '';
-    if (origin) {
-      return `${origin.replace(/^http/, 'ws')}${TERMINAL_OUTPUT_WEB_SOCKET_PATH}`;
-    }
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${window.location.host}${TERMINAL_OUTPUT_WEB_SOCKET_PATH}`;
   }
 }

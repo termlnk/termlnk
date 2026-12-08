@@ -14,13 +14,12 @@
  */
 
 import type { Injector } from '@termlnk/core';
-import type { ISFTPTransferTask } from '@termlnk/rpc';
+import type { ISFTPFileAttrs, ISFTPFileEntry, ISFTPTransferTask } from '@termlnk/rpc';
 import type { IHost } from '@termlnk/terminal';
 import type { Buffer } from 'node:buffer';
 import type { Observable } from 'rxjs';
 import type { IHostChainHandle } from '../ssh/ssh-host-chain.service';
 import type { ISSHSocket } from '../ssh/ssh-socket';
-import type { ISFTPFileAttrs, ISFTPFileEntry } from './sftp-session';
 import { createIdentifier, Disposable, ILogService, Inject, InjectSelf } from '@termlnk/core';
 import { ConfigRepository, HostRepository } from '@termlnk/database';
 import { SFTPSessionStatus, SSHSocketStatus, TransferDirection, TransferStatus } from '@termlnk/rpc';

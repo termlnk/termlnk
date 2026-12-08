@@ -23,8 +23,6 @@ export const AGENT_PLUGIN_CONFIG_KEY = 'agent.config';
 
 export const AGENT_TERMINAL_SUGGEST_CONFIG_SUB_KEY = 'terminalSuggest';
 
-export const configSymbol = Symbol(AGENT_PLUGIN_CONFIG_KEY);
-
 export interface IAgentPluginConfig {
   override?: DependencyOverride;
   mcp?: IMcpConfig;

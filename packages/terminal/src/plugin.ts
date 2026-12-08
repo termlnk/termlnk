@@ -13,11 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Dependency } from '@termlnk/core';
 import type { ITerminalConfig } from './controllers/config.schema';
-import { IConfigService, Inject, Injector, merge, Plugin, registerDependencies } from '@termlnk/core';
+import { IConfigService, Inject, Injector, merge, Plugin } from '@termlnk/core';
 import { defaultPluginConfig, TERMINAL_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
-import { IShellIntegrationService, ShellIntegrationService } from './services/shell-integration.service';
 
 export const TERMINAL_PLUGIN_NAME = 'TERMINAL_PLUGIN';
 
@@ -37,12 +35,5 @@ export class TerminalPlugin extends Plugin {
       this._config
     );
     this._configService.setConfig(TERMINAL_PLUGIN_CONFIG_KEY, config);
-  }
-
-  override onStarting(): void {
-    const dependencies: Dependency[] = [
-      [IShellIntegrationService, { useClass: ShellIntegrationService }],
-    ];
-    registerDependencies(this._injector, dependencies);
   }
 }

@@ -13,15 +13,15 @@
  * governing permissions and limitations under the License.
  */
 
-import type { MockHTTPImplementation } from '../__testing__/http-testing-utils';
 import type { HTTPInterceptorFn } from '../interceptor';
+import type { MockHTTPImplementation } from './http-testing-utils';
 import { describe, expect, it } from 'vitest';
-import { createHTTPTestBed } from '../__testing__/http-testing-utils';
 import { HTTPHeaders } from '../headers';
 import { HTTPService } from '../http.service';
 import { IHTTPImplementation } from '../implementations/implementation';
 import { __TEST_ONLY_RESET_REQUEST_UID_DO_NOT_USE_IN_PRODUCTION } from '../request';
 import { HTTPResponse } from '../response';
+import { createHTTPTestBed } from './http-testing-utils';
 
 describe('hTTPService interceptor priority', () => {
   it('runs lower priority values first regardless of registration order', async () => {

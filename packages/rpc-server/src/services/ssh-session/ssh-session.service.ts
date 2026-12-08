@@ -85,7 +85,7 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
 
     const multiplexerKey = this._sshSocketService.getMultiplexerKey(resolvedHost);
 
-    // Create an ssh socket (increments refCount)
+    // Increments the socket refCount.
     const socket = this._sshSocketService.createSocket(multiplexerKey);
 
     const shellIntegrationConfig = await this._readShellIntegrationConfig();

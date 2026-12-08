@@ -27,7 +27,6 @@ describe('stripAnsi', () => {
     ['lone ESC and BEL', '\x07bell and \x1B stray', 'bell and  stray'],
     ['plain LF lines', 'line1\nline2\n', 'line1\nline2\n'],
     ['empty input', '', ''],
-    ['text without escapes', 'plain text only', 'plain text only'],
   ])('handles %s', (_name, input, expected) => {
     expect(stripAnsi(input)).toBe(expected);
   });

@@ -29,7 +29,7 @@ interface IWindowControlsProps {
 }
 
 function useWindowFocusState(): boolean {
-  const [isFocused, setIsFocused] = useState(document.hasFocus());
+  const [isFocused, setIsFocused] = useState(() => document.hasFocus());
 
   useEffect(() => {
     const handleFocus = () => setIsFocused(true);
@@ -55,7 +55,7 @@ function WindowsRestoreIcon({ className, ...props }: ComponentPropsWithoutRef<'s
       viewBox="0 0 10 10"
       fill="none"
       aria-hidden="true"
-      className={cn(className)}
+      className={className}
       {...props}
     >
       <path
@@ -79,39 +79,38 @@ function WindowsRestoreIcon({ className, ...props }: ComponentPropsWithoutRef<'s
   );
 }
 
-export function TrafficLightWindowControls({ windowId, isFullScreen, minimizable, maximizable }: IWindowControlsProps): ReactElement | null {
+function useWindowActions(windowId: number | null, maximizeUsesFullScreen: boolean) {
   const windowManagerService = useDependency(IWindowManagerService);
-  const isFocused = useWindowFocusState();
-  const maximizeUsesFullScreen = platform === Platform.Mac;
 
   const handleClose = useCallback(() => {
-    if (windowId === null) {
-      return;
+    if (windowId !== null) {
+      windowManagerService.closeWindow(windowId);
     }
-
-    windowManagerService.closeWindow(windowId);
   }, [windowManagerService, windowId]);
 
   const handleMinimize = useCallback(() => {
-    if (windowId === null) {
-      return;
+    if (windowId !== null) {
+      windowManagerService.minimizeWindow(windowId);
     }
-
-    windowManagerService.minimizeWindow(windowId);
   }, [windowManagerService, windowId]);
 
   const handleMaximize = useCallback(() => {
     if (windowId === null) {
       return;
     }
-
     if (maximizeUsesFullScreen) {
       windowManagerService.toggleFullScreen(windowId);
-      return;
+    } else {
+      windowManagerService.toggleMaximizeWindow(windowId);
     }
-
-    windowManagerService.toggleMaximizeWindow(windowId);
   }, [maximizeUsesFullScreen, windowManagerService, windowId]);
+
+  return { handleClose, handleMinimize, handleMaximize };
+}
+
+export function TrafficLightWindowControls({ windowId, isFullScreen, minimizable, maximizable }: IWindowControlsProps): ReactElement | null {
+  const isFocused = useWindowFocusState();
+  const { handleClose, handleMinimize, handleMaximize } = useWindowActions(windowId, platform === Platform.Mac);
 
   if (isFullScreen) {
     return null;
@@ -198,32 +197,8 @@ export function TrafficLightWindowControls({ windowId, isFullScreen, minimizable
 }
 
 export function WindowsWindowControls({ windowId, isMaximized, isFullScreen, minimizable, maximizable }: IWindowControlsProps): ReactElement | null {
-  const windowManagerService = useDependency(IWindowManagerService);
   const isFocused = useWindowFocusState();
-
-  const handleClose = useCallback(() => {
-    if (windowId === null) {
-      return;
-    }
-
-    windowManagerService.closeWindow(windowId);
-  }, [windowManagerService, windowId]);
-
-  const handleMinimize = useCallback(() => {
-    if (windowId === null) {
-      return;
-    }
-
-    windowManagerService.minimizeWindow(windowId);
-  }, [windowManagerService, windowId]);
-
-  const handleMaximize = useCallback(() => {
-    if (windowId === null) {
-      return;
-    }
-
-    windowManagerService.toggleMaximizeWindow(windowId);
-  }, [windowManagerService, windowId]);
+  const { handleClose, handleMinimize, handleMaximize } = useWindowActions(windowId, false);
 
   if (isFullScreen) {
     return null;
@@ -277,14 +252,4 @@ export function WindowsWindowControls({ windowId, isMaximized, isFullScreen, min
       </Button>
     </div>
   );
-}
-
-export function WindowControls(props: IWindowControlsProps): ReactElement {
-  const usesTrafficLightControls = platform === Platform.Mac || platform === Platform.Linux;
-
-  if (usesTrafficLightControls) {
-    return <TrafficLightWindowControls {...props} />;
-  }
-
-  return <WindowsWindowControls {...props} />;
 }

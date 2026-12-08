@@ -58,14 +58,14 @@ export class PTYSession extends Disposable implements IDisposable {
 
   constructor(
     private readonly _sessionId: string,
-    private readonly _options: IPTYSessionOptions,
+    options: IPTYSessionOptions,
     @ILogService private readonly _logService: ILogService,
     @IConfigService private readonly _configService: IConfigService
   ) {
     super();
-    this._cols = _options.cols ?? 80;
-    this._rows = _options.rows ?? 24;
-    this._createProcess(_options);
+    this._cols = options.cols ?? 80;
+    this._rows = options.rows ?? 24;
+    this._createProcess(options);
   }
 
   get sessionId(): string {

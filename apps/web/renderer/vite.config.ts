@@ -33,9 +33,7 @@ const rootPkg = JSON.parse(
 export default defineConfig({
   base: '/',
   resolve: {
-    // Under pnpm hoisted mode a dependency (e.g. redi) can end up with a nested react
-    // copy next to the root one — two React instances, null dispatcher, hook crash.
-    // Dedupe forces a single copy.
+    // pnpm hoisting can leave a nested react copy (e.g. under redi): two Reacts crash hooks.
     dedupe: ['react', 'react-dom'],
   },
   build: {

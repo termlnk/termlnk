@@ -24,14 +24,10 @@ import { mergeMenuConfigs } from './menu-utils';
 export interface IMenuManagerService {
   readonly menuChanged$: Observable<void>;
 
-  /**
-   * The returned disposable removes this contribution from the merged menu.
-   */
+  /** The returned disposable removes this contribution from the merged menu. */
   appendRootMenu(source: MenuSchemaType): IDisposable;
 
-  /**
-   * With a `target`, merges in place and creates no contribution record: the return value cannot roll back.
-   */
+  /** With a `target`, merges in place and creates no contribution record: the return value cannot roll back. */
   mergeMenu(source: MenuSchemaType, target?: MenuSchemaType): IDisposable;
 
   getMenuByPosition(key: string): IMenuSchema[];
@@ -43,9 +39,7 @@ export class MenuManagerService extends Disposable implements IMenuManagerServic
   private readonly _menuChanged$ = new Subject<void>();
   readonly menuChanged$: Observable<void> = this._menuChanged$.asObservable();
 
-  /**
-   * `_menu` is always derived from this map via `_rebuild()`.
-   */
+  /** `_menu` is always derived from this map via `_rebuild()`. */
   private readonly _contributions = new Map<string, MenuSchemaType>();
 
   private _menu: MenuSchemaType = this._createBaseMenu();

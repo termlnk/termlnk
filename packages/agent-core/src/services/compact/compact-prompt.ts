@@ -79,7 +79,7 @@ export function getCompactPrompt(customInstructions?: string): string {
   return buildPromptWithInstructions(BASE_COMPACT_PROMPT, customInstructions);
 }
 
-export function getUpdateCompactPrompt(customInstructions?: string): string {
+function getUpdateCompactPrompt(customInstructions?: string): string {
   return buildPromptWithInstructions(UPDATE_COMPACT_PROMPT, customInstructions);
 }
 
@@ -196,7 +196,7 @@ function extractPathFromToolInput(input: Record<string, unknown>): string | unde
   return typeof candidate === 'string' && candidate.length > 0 ? candidate : undefined;
 }
 
-export function extractFileOperationsFromMessages(messages: IChatMessage[]): IFileOperations {
+function extractFileOperationsFromMessages(messages: IChatMessage[]): IFileOperations {
   const ops: IFileOperations = { readFiles: new Set(), modifiedFiles: new Set() };
 
   for (const msg of messages) {
@@ -219,7 +219,7 @@ export function extractFileOperationsFromMessages(messages: IChatMessage[]): IFi
   return ops;
 }
 
-export function formatFileOperations(ops: IFileOperations): string {
+function formatFileOperations(ops: IFileOperations): string {
   const blocks: string[] = [];
 
   if (ops.readFiles.size > 0) {

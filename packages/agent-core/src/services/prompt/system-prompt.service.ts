@@ -14,10 +14,10 @@
  */
 
 import type { IPromptSectionRegistration, ISystemPromptService } from '@termlnk/agent';
-import type { IDisposable, ILogService } from '@termlnk/core';
+import type { IDisposable } from '@termlnk/core';
 import type { Observable } from 'rxjs';
 import { PROMPT_DYNAMIC_BOUNDARY, PROMPT_PRIORITY, PROMPT_SECTION } from '@termlnk/agent';
-import { Disposable, ILogService as ILogServiceId, toDisposable } from '@termlnk/core';
+import { Disposable, ILogService, toDisposable } from '@termlnk/core';
 import { BehaviorSubject, debounceTime, Subject } from 'rxjs';
 import { BEHAVIOR_SECTION } from '../../common/prompt-sections/behavior';
 import { COMMAND_SAFETY_SECTION } from '../../common/prompt-sections/command-safety';
@@ -36,7 +36,7 @@ export class SystemPromptService extends Disposable implements ISystemPromptServ
   private readonly _pendingAsyncSections = new Set<string>();
 
   constructor(
-    @ILogServiceId private readonly _logService: ILogService
+    @ILogService private readonly _logService: ILogService
   ) {
     super();
 
@@ -136,7 +136,6 @@ export class SystemPromptService extends Disposable implements ISystemPromptServ
       for (const section of sections) {
         const content = section.getContent();
         if (content instanceof Promise) {
-          // Track pending async section and schedule rebuild after resolution
           if (!this._pendingAsyncSections.has(section.id)) {
             this._pendingAsyncSections.add(section.id);
             content.then((resolved) => {

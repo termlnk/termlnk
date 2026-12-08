@@ -21,9 +21,6 @@ export function registerDependencies(injector: Injector, dependencies: Dependenc
   dependencies.forEach((d) => injector.add(d));
 }
 
-/**
- * Ensures the dependencies are instantiated.
- */
 export function touchDependencies(injector: Injector, dependencies: [DependencyIdentifier<unknown>][]): void {
   dependencies.forEach(([d]) => {
     if (injector.has(d)) {

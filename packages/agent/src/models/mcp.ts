@@ -65,7 +65,7 @@ export interface IMcpRemoteTool {
   inputSchema: Record<string, unknown>;
   serverId: string;
   serverName: string;
-  /** Optional human-readable display label. Falls back to name if not set. */
+  /** Falls back to name if not set. */
   label?: string;
   category?: AgentToolCategory;
   /** Mirrored from MCP tool annotations.readOnlyHint. */

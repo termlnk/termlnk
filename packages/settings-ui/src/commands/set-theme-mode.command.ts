@@ -17,9 +17,7 @@ import type { IAccessor, ICommand } from '@termlnk/core';
 import { ILogService } from '@termlnk/core';
 import { IThemeModeService } from '@termlnk/ui';
 
-/**
- * Public automation boundary for extensions and skills; in-tree UI may inject IThemeModeService directly.
- */
+/** Public automation boundary for extensions and skills; in-tree UI may inject IThemeModeService directly. */
 export const SetThemeModeCommand: ICommand = {
   id: 'settings-ui.command.set-theme-mode',
   handler: async (accessor: IAccessor, mode: unknown): Promise<boolean> => {

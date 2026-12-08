@@ -132,17 +132,8 @@ export class WebUpdaterService extends Disposable implements IUpdaterService {
         responseType: 'json',
       });
       const release = response.body;
-      if (!release) {
-        this._status$.next(UpdateStatus.NOT_AVAILABLE);
-        return null;
-      }
-      if (release.draft || release.prerelease) {
-        this._status$.next(UpdateStatus.NOT_AVAILABLE);
-        return null;
-      }
-      const remoteVersion = stripTagPrefix(release.tag_name);
-      const currentVersion = this._readCurrentVersion();
-      if (!isNewerVersion(remoteVersion, currentVersion)) {
+      const remoteVersion = release ? stripTagPrefix(release.tag_name) : '';
+      if (!release || release.draft || release.prerelease || !isNewerVersion(remoteVersion, this._readCurrentVersion())) {
         this._status$.next(UpdateStatus.NOT_AVAILABLE);
         return null;
       }
@@ -188,8 +179,7 @@ export class WebUpdaterService extends Disposable implements IUpdaterService {
       return cfg.updater.currentVersion;
     }
     // Bare identifier so Vite's `define` replaces it; `typeof` guards the undeclared case.
-    const fromBuild = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : undefined;
-    return typeof fromBuild === 'string' && fromBuild.length > 0 ? fromBuild : '0.0.0';
+    return typeof __APP_VERSION__ === 'string' && __APP_VERSION__.length > 0 ? __APP_VERSION__ : '0.0.0';
   }
 }
 
@@ -197,13 +187,10 @@ function stripTagPrefix(tag: string): string {
   return tag.startsWith('v') ? tag.slice(1) : tag;
 }
 
-/**
- * Minimal semver comparison to avoid bundling `semver`. Prerelease tags compare
- * lexicographically, which matches semver for `alpha < beta < rc`.
- */
+// Avoids bundling `semver`; prerelease tags compare lexicographically (alpha < beta < rc).
 function isNewerVersion(remote: string, current: string): boolean {
   try {
-    const a = parseVersion(stripTagPrefix(remote));
+    const a = parseVersion(remote);
     const b = parseVersion(stripTagPrefix(current));
     const len = Math.max(a.numbers.length, b.numbers.length);
     for (let i = 0; i < len; i++) {

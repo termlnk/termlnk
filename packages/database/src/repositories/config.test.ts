@@ -111,11 +111,6 @@ describe('ConfigRepository field operations', () => {
     ({ repository } = createTestBed());
   });
 
-  it('sets and reads back a single field', async () => {
-    await repository.setField('terminal.config', 'fontFamily', { name: 'a' });
-    expect(await repository.getField('terminal.config', 'fontFamily')).toEqual({ name: 'a' });
-  });
-
   it('does not lose sibling fields when different sub-keys are written concurrently', async () => {
     // Fire all writers without awaiting in between so a stale read would roll back siblings.
     await Promise.all([

@@ -14,6 +14,7 @@
  */
 
 import type { ISFTPTransferTask } from '@termlnk/rpc';
+import { ILogService } from '@termlnk/core';
 import { useDependency } from '@termlnk/design';
 import { IRPCClientService, ISFTPService } from '@termlnk/rpc-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -33,6 +34,7 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
   const sftpService = useDependency(ISFTPService);
   const rpcClient = useDependency(IRPCClientService);
   const historyService = useDependency(ITransferHistoryService);
+  const logService = useDependency(ILogService);
   const [transfers, setTransfers] = useState<ISFTPTransferTask[]>([]);
   const onTransferCompleteRef = useRef(options?.onTransferComplete);
   onTransferCompleteRef.current = options?.onTransferComplete;
@@ -118,10 +120,10 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
           await sftpService.upload(sessionId, localPath, remotePath);
         }
       } catch (err) {
-        console.error('Native file upload failed:', err);
+        logService.error('[useTransferQueue]', 'Native file upload failed', err);
       }
     }
-  }, [sessionId, rpcClient, sftpService]);
+  }, [sessionId, rpcClient, sftpService, logService]);
 
   const downloadDirectory = useCallback(async (
     remoteDir: string,
@@ -167,10 +169,10 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
           await sftpService.download(sessionId, remotePath, localPath);
         }
       } catch (err) {
-        console.error('Download failed:', err);
+        logService.error('[useTransferQueue]', 'Download failed', err);
       }
     }
-  }, [sessionId, rpcClient, sftpService, downloadDirectory]);
+  }, [sessionId, rpcClient, sftpService, downloadDirectory, logService]);
 
   return {
     transfers,

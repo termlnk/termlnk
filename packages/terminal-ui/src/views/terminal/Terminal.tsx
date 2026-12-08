@@ -19,7 +19,7 @@ import { LocaleService } from '@termlnk/core';
 import { cn, useDependency, useObservable } from '@termlnk/design';
 import { IFileTransferService } from '@termlnk/rpc';
 import { IHostManagerService, ISSHService } from '@termlnk/rpc-client';
-import { getCredentialUsername, HostType, IShellIntegrationService } from '@termlnk/terminal';
+import { getCredentialUsername, HostType } from '@termlnk/terminal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hasMeasurableProgress } from '../../models/terminal-progress.model';
 import { ITerminalInputService } from '../../services/terminal-input/terminal-input.service';
@@ -29,7 +29,6 @@ import { useGlobalTerminalAppearance, useSubscriptionManager, useXterm } from '.
 import { useErrorFixNotice } from '../use-error-fix-notice';
 import { useOscNotification } from '../use-osc-notification';
 import { useReportTerminalProgress } from '../use-report-terminal-progress';
-import { useShellIntegration } from '../use-shell-integration';
 import { useSuggestionSpinner } from '../use-suggestion-spinner';
 import { FileTransferOverlay } from './FileTransferOverlay';
 import { SSHConnectionOverlay } from './SSHConnectionOverlay';
@@ -55,7 +54,6 @@ export function TerminalView(props: ITerminalViewProps) {
   const passwordOverrideRef = useRef<string | null>(null);
   const terminalScopeRef = useRef<HTMLDivElement>(null);
   const [hostInfo, setHostInfo] = useState<IHost | null>(null);
-  const [hostLoaded, setHostLoaded] = useState(false);
   const [requiresPassword, setRequiresPassword] = useState(false);
 
   const hostLabel = hostInfo?.label ?? hostName;
@@ -106,28 +104,6 @@ export function TerminalView(props: ITerminalViewProps) {
   }, [notifyUserInput]);
   useErrorFixNotice({ sessionId, xtermRef });
   useReportTerminalProgress(sessionId, progressState);
-
-  const shellIntegrationService = useDependency(IShellIntegrationService);
-  const { onOsc633 } = useShellIntegration({
-    sessionId,
-    xtermRef,
-    shellIntegrationService,
-  });
-
-  useEffect(() => {
-    if (!globalAppearance.isReady) {
-      return;
-    }
-    const term = xtermRef.current;
-    if (!term) {
-      return;
-    }
-    const disposable = term.parser.registerOscHandler(633, (data: string) => {
-      onOsc633(data);
-      return false;
-    });
-    return () => disposable.dispose();
-  }, [globalAppearance.isReady, xtermRef, onOsc633]);
 
   useEffect(() => {
     if (!globalAppearance.isReady) {
@@ -193,7 +169,6 @@ export function TerminalView(props: ITerminalViewProps) {
         if (disposed) {
           return;
         }
-        setHostLoaded(true);
         if (host?.type === HostType.HOST) {
           const normalized = host as IHost;
           setHostInfo(normalized);
@@ -204,7 +179,6 @@ export function TerminalView(props: ITerminalViewProps) {
       })
       .catch((err) => {
         console.error('[Terminal] Failed to load host info:', err);
-        setHostLoaded(true);
       });
 
     return () => {
@@ -212,7 +186,6 @@ export function TerminalView(props: ITerminalViewProps) {
     };
   }, [globalAppearance.isReady, hostId, hostManagerService]);
 
-  // Attach to existing backend session (created by command layer)
   useEffect(() => {
     if (!globalAppearance.isReady) {
       return;

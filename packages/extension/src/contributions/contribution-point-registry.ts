@@ -67,11 +67,6 @@ export class ContributionPointRegistry extends Disposable implements IContributi
     return this._points.get(name)?.point;
   }
 
-  listNames(): readonly string[] {
-    return [...this._points.keys()];
-  }
-
-  /** Queues the entry for replay if the point is not yet registered. Internal API for `ContributionRegistry`. */
   applyContribution(
     pointName: string,
     description: IExtensionDescription,
@@ -103,14 +98,7 @@ export class ContributionPointRegistry extends Disposable implements IContributi
   override dispose(): void {
     super.dispose();
     for (const state of this._points.values()) {
-      for (const disposable of state.bindings.values()) {
-        try {
-          disposable.dispose();
-        } catch (err) {
-          this._logService.error('[ContributionPointRegistry]', `Error disposing binding for ${state.point.name}`, err);
-        }
-      }
-      state.bindings.clear();
+      this._disposeBindings(state);
     }
     this._points.clear();
     this._pending.clear();
@@ -122,12 +110,15 @@ export class ContributionPointRegistry extends Disposable implements IContributi
       return;
     }
     this._points.delete(name);
+    this._disposeBindings(state);
+  }
 
+  private _disposeBindings(state: IPointState): void {
     for (const disposable of state.bindings.values()) {
       try {
         disposable.dispose();
       } catch (err) {
-        this._logService.error('[ContributionPointRegistry]', `Error disposing binding for ${name}`, err);
+        this._logService.error('[ContributionPointRegistry]', `Error disposing binding for ${state.point.name}`, err);
       }
     }
     state.bindings.clear();

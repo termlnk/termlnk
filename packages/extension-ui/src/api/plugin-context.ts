@@ -15,7 +15,6 @@
 
 import type { IDisposable, Injector } from '@termlnk/core';
 import type {
-  ExtensionPermission,
   IComponentRegistration,
   IConfirmDialogOptions,
   IExtensionContext,
@@ -108,7 +107,7 @@ export class PluginContext implements IExtensionContext {
       showConfirmDialog: 'ui:dialogs',
       withProgress: 'ui:notifications',
       createStatusBarItem: 'ui:statusBar',
-      registerComponent: 'ui:components' as ExtensionPermission,
+      registerComponent: 'ui:components',
     });
     this.events = this._createEventsAPI();
     this.tools = this._gate(this._createToolsAPI(), {
@@ -126,11 +125,6 @@ export class PluginContext implements IExtensionContext {
     manifest: PermissionManifest<T>
   ): T {
     return createGatedAPI(raw, manifest, this._permissionService, this.extensionId);
-  }
-
-  /** Exposed so the host can force-dispose if the extension's `dispose()` hangs or throws. */
-  get scope(): ExtensionDisposableScope {
-    return this._scope;
   }
 
   dispose(): void {

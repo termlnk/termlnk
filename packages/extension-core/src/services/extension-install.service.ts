@@ -24,7 +24,6 @@ import { resolveConfigPath } from '@termlnk/rpc';
 export interface IExtensionInstallService {
   npmInstall(packageName: string, version: string, extensionId: string): Promise<{ path: string }>;
   removeExtension(extensionId: string): Promise<void>;
-  showOpenDirectoryDialog(title?: string): Promise<{ canceled: boolean; path: string | null }>;
 }
 
 export const IExtensionInstallService = createIdentifier<IExtensionInstallService>('extension-core.install-service');
@@ -86,11 +85,6 @@ export class ExtensionInstallService extends Disposable implements IExtensionIns
       rmSync(targetDir, { recursive: true, force: true });
       this._logService.log('[ExtensionInstallService]', `Removed extension: ${extensionId}`);
     }
-  }
-
-  async showOpenDirectoryDialog(title?: string): Promise<{ canceled: boolean; path: string | null }> {
-    // Stub: the real dialog is wired via the tRPC router, which has `IFileDialogService`.
-    return { canceled: true, path: null };
   }
 
   private _getExtensionsDir(): string {

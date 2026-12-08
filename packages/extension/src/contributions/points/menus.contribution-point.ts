@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionPointDescriptor } from '../../registry/extension-point';
 import { z } from 'zod';
 
 export interface IContributedMenuItem {
@@ -35,11 +34,6 @@ export const contributedMenuItemSchema: z.ZodType<IContributedMenuItem> = z.obje
 });
 
 export const contributedMenusSchema = z.record(z.string(), z.array(contributedMenuItemSchema));
-
-export const MenusContributionPoint: IExtensionPointDescriptor<Record<string, IContributedMenuItem[]>> = {
-  name: 'menus',
-  schema: contributedMenusSchema,
-};
 
 declare module '../../manifest/contribution-points' {
   interface IExtensionContributesMap {

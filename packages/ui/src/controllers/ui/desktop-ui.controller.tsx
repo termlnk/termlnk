@@ -99,7 +99,7 @@ function bootstrap(injector: Injector, options: IWorkbenchOptions, callback: (co
   render();
 
   return toDisposable(() => {
-    // https://github.com/facebook/react/issues/26031
+    // Workaround for https://github.com/facebook/react/issues/26031
     createRoot(<div />, mountContainer);
     setTimeout(() => createRoot(<div />, mountContainer), 200);
     setTimeout(unmount, 500, mountContainer);

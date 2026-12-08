@@ -108,10 +108,6 @@ export function sanitizeProviderEntity(entity: IAIProviderEntity): IPublicProvid
   return { ...rest, apiKeyConfigured: !!apiKey };
 }
 
-export function sanitizeProviderEntities(entities: IAIProviderEntity[]): IPublicProviderEntity[] {
-  return entities.map(sanitizeProviderEntity);
-}
-
 type IPublicProviderUserConfig = Omit<IProviderUserConfig, 'apiKey'> & {
   apiKeyConfigured: boolean;
 };

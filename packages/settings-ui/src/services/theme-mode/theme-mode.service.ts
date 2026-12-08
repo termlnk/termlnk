@@ -50,8 +50,6 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
   readonly effectiveTheme$: Observable<ITheme | null>;
 
   private _initialized = false;
-  private readonly _initPromise: Promise<void>;
-  private _initResolve!: () => void;
   private readonly _pendingSetters: IQueuedSetter[] = [];
 
   constructor(
@@ -63,10 +61,6 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
     @INotificationService private readonly _notificationService: INotificationService
   ) {
     super();
-
-    this._initPromise = new Promise<void>((resolve) => {
-      this._initResolve = resolve;
-    });
 
     this.effectiveTheme$ = combineLatest([
       this._mode$,
@@ -105,28 +99,25 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
     await this._persistField(CONFIG_FIELD_MODE, mode);
   }
 
-  async setDarkTheme(themeName: string): Promise<void> {
-    if (!this._initialized) {
-      return this._enqueue('dark', themeName);
-    }
-    this._assertSlotType(themeName, 'dark');
-    if (this._darkThemeName$.getValue() === themeName) {
-      return;
-    }
-    this._darkThemeName$.next(themeName);
-    await this._persistField(CONFIG_FIELD_DARK, themeName);
+  setDarkTheme(themeName: string): Promise<void> {
+    return this._setSlot('dark', themeName);
   }
 
-  async setLightTheme(themeName: string): Promise<void> {
+  setLightTheme(themeName: string): Promise<void> {
+    return this._setSlot('light', themeName);
+  }
+
+  private async _setSlot(slot: 'dark' | 'light', themeName: string): Promise<void> {
     if (!this._initialized) {
-      return this._enqueue('light', themeName);
+      return this._enqueue(slot, themeName);
     }
-    this._assertSlotType(themeName, 'light');
-    if (this._lightThemeName$.getValue() === themeName) {
+    this._assertSlotType(themeName, slot);
+    const subject = slot === 'dark' ? this._darkThemeName$ : this._lightThemeName$;
+    if (subject.getValue() === themeName) {
       return;
     }
-    this._lightThemeName$.next(themeName);
-    await this._persistField(CONFIG_FIELD_LIGHT, themeName);
+    subject.next(themeName);
+    await this._persistField(slot === 'dark' ? CONFIG_FIELD_DARK : CONFIG_FIELD_LIGHT, themeName);
   }
 
   private _assertSlotType(themeName: string, expected: 'dark' | 'light'): void {
@@ -151,10 +142,8 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
       try {
         if (setter.kind === 'mode') {
           await this.setMode(setter.value as ThemeMode);
-        } else if (setter.kind === 'dark') {
-          await this.setDarkTheme(setter.value);
         } else {
-          await this.setLightTheme(setter.value);
+          await this._setSlot(setter.kind, setter.value);
         }
         setter.resolve();
       } catch (err) {
@@ -218,12 +207,10 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
       await this._writeMigratedFieldsIfNeeded(stored, migrated);
 
       this._initialized = true;
-      this._initResolve();
       await this._flushPending();
     } catch (err) {
       this._logService.error('[ThemeModeService]', 'initFromConfig failed', err);
       this._initialized = true;
-      this._initResolve();
       for (const pending of this._pendingSetters.splice(0)) {
         pending.reject(err instanceof Error ? err : new Error(String(err)));
       }
@@ -247,7 +234,6 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
 
   private _migrateAndFill(stored: IStoredPreferences): IResolvedPreferences {
     // Any new field present means already migrated: legacy must not overwrite.
-
     const hasAnyNewField = stored.mode !== null || stored.darkThemeName !== null || stored.lightThemeName !== null;
 
     let mode: ThemeMode = stored.mode ?? 'auto';
@@ -320,9 +306,7 @@ export class ThemeModeService extends Disposable implements IThemeModeService {
     return this._themeRegistry.resolveTheme(fallbackName);
   }
 
-  /**
-   * Writes only fields missing at read time; best-effort, failures are logged only.
-   */
+  // Best-effort: failures are logged and retried next boot.
   private async _writeMigratedFieldsIfNeeded(
     stored: IStoredPreferences,
     resolved: IResolvedPreferences

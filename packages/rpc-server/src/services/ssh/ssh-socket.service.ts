@@ -23,12 +23,10 @@ import * as process from 'node:process';
 import { createIdentifier, Disposable, ILogService, Inject } from '@termlnk/core';
 import { IdentityRepository, KnownHostRepository, SshKeyRepository } from '@termlnk/database';
 import { DEFAULT_SSH_CONNECTION_HEARTBEAT, DEFAULT_SSH_CONNECTION_TIMEOUT } from '../../config/config';
-import { IProxySocketService } from '../proxy/proxy-socket.service';
+import { createProxySocket } from '../proxy/proxy-socket';
 import { hostKeyAlgorithm, sha256Fingerprint } from './host-key-fingerprint';
 import { resolveHostCredential } from './resolve-host-credential';
 import { createSSHSocket } from './ssh-socket';
-
-export type { HostKeyVerifyAction };
 
 export interface IHostKeyPromptInfo {
   algorithm: string;
@@ -63,7 +61,6 @@ export class SSHSocketService extends Disposable implements ISSHSocketService {
 
   constructor(
     @ILogService private readonly _logService: ILogService,
-    @IProxySocketService private readonly _proxySocketService: IProxySocketService,
     @Inject(SshKeyRepository) private readonly _sshKeyRepository: SshKeyRepository,
     @Inject(IdentityRepository) private readonly _identityRepository: IdentityRepository,
     @Inject(KnownHostRepository) private readonly _knownHostRepository: KnownHostRepository
@@ -156,7 +153,7 @@ export class SSHSocketService extends Disposable implements ISSHSocketService {
       delete config.host;
       delete config.port;
     } else if (proxy?.enabled) {
-      const proxySocket = this._proxySocketService.createSocket(host.id);
+      const proxySocket = createProxySocket(host.id);
       const tunnelSocket = await proxySocket.connect({
         proxy,
         destination: { host: address, port: sshPort },

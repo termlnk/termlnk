@@ -27,10 +27,13 @@ import { autoUpdater } from 'electron-updater';
 import { BehaviorSubject, Subject, switchMap, timer } from 'rxjs';
 import { gt as semverGt, prerelease as semverPrerelease } from 'semver';
 
-/** Default stable channel name used by electron-builder (maps to `latest-<os>.yml`) */
+// electron-builder's stable channel (`latest-<os>.yml`).
 const STABLE_CHANNEL = 'latest';
 
-/** Lock file under pending/. If present at startup, the previous session was killed mid-download — clear stale artifacts. */
+const INITIAL_CHECK_DELAY_MS = 5 * 1000;
+const AUTO_CHECK_INTERVAL_MS = 2 * 60 * 60 * 1000;
+
+// Present at startup only if the previous session died mid-download.
 const DOWNLOAD_LOCK_FILENAME = '.termlnk-download.lock';
 
 interface IUpdateCandidate {
@@ -40,9 +43,6 @@ interface IUpdateCandidate {
 }
 
 export class UpdaterService extends Disposable implements IUpdaterService {
-  private static readonly _INITIAL_CHECK_DELAY_MS = 5 * 1000;
-  private static readonly _AUTO_CHECK_INTERVAL_MS = 2 * 60 * 60 * 1000;
-
   private readonly _status$ = new BehaviorSubject<UpdateStatus>(UpdateStatus.IDLE);
   readonly status$: Observable<UpdateStatus> = this._status$.asObservable();
 
@@ -55,13 +55,12 @@ export class UpdaterService extends Disposable implements IUpdaterService {
   private readonly _error$ = new Subject<IUpdateError>();
   readonly error$: Observable<IUpdateError> = this._error$.asObservable();
 
-  /** Prerelease channel extracted from the current version (e.g. "beta"), or null for stable */
   private readonly _prereleaseChannel: string | null;
 
-  /** Suppresses event handlers during multi-channel check to avoid intermediate status flicker */
+  // Suppresses autoUpdater event handlers so per-channel results do not flicker the status.
   private _isMultiChannelChecking = false;
 
-  /** Shared by concurrent callers (controller + scheduler) so they make only one network round-trip */
+  // Shared by concurrent callers (UI + scheduler) so they make one network round-trip.
   private _inFlightCheck: Promise<IUpdateInfo | null> | null = null;
 
   constructor(
@@ -161,14 +160,13 @@ export class UpdaterService extends Disposable implements IUpdaterService {
       return null;
     }
 
-    // Pin the winning channel so a subsequent downloadUpdate() fetches the right artifact
+    // Pin the winning channel so a subsequent downloadUpdate() fetches the right artifact.
     this._setChannel(best.channel);
     this._status$.next(UpdateStatus.AVAILABLE);
     this._updateInfo$.next(best.info);
     return best.info;
   }
 
-  /** Returns the highest-semver candidate newer than `currentVersion`, or `null`. */
   private async _pickBestAcrossChannels(
     channels: string[],
     currentVersion: string
@@ -191,7 +189,7 @@ export class UpdaterService extends Disposable implements IUpdaterService {
     }
   }
 
-  /** Errors (network, 404, invalid yml) are swallowed so one missing channel cannot break the other. */
+  // Errors are swallowed so one missing channel cannot break the other.
   private async _checkChannel(channel: string, currentVersion: string): Promise<IUpdateCandidate | null> {
     this._setChannel(channel);
     try {
@@ -214,10 +212,7 @@ export class UpdaterService extends Disposable implements IUpdaterService {
     }
   }
 
-  /**
-   * The `channel` setter implicitly flips `allowDowngrade` to `true`; force it back so
-   * beta users are never silently rolled back to an older stable.
-   */
+  // The `channel` setter flips `allowDowngrade` to true; reset it so beta users are never rolled back to stable.
   private _setChannel(channel: string): void {
     autoUpdater.channel = channel;
     autoUpdater.allowDowngrade = false;
@@ -229,16 +224,13 @@ export class UpdaterService extends Disposable implements IUpdaterService {
     }
 
     this.disposeWithMe(
-      timer(
-        UpdaterService._INITIAL_CHECK_DELAY_MS,
-        UpdaterService._AUTO_CHECK_INTERVAL_MS
-      ).pipe(
+      timer(INITIAL_CHECK_DELAY_MS, AUTO_CHECK_INTERVAL_MS).pipe(
         switchMap(() => this.checkForUpdates().catch(() => null))
       ).subscribe()
     );
   }
 
-  /** Mirrors electron-updater's `getAppCacheDir()`; Electron typings dropped `'cache'` from PathName so we resolve manually. */
+  // Mirrors electron-updater's getAppCacheDir(); Electron's PathName has no 'cache'.
   private _getPendingCacheDir(): string {
     let baseCachePath: string;
     if (process.platform === 'win32') {
@@ -276,7 +268,8 @@ export class UpdaterService extends Disposable implements IUpdaterService {
     }
   }
 
-  /** Wipe the entire pending/ dir: electron-updater's partial-file naming varies by version and a stale `.blockmap` can corrupt the next differential download. */
+  // Wipes all of pending/: partial-file naming varies by electron-updater version and a stale
+  // .blockmap can corrupt the next differential download.
   private async _cleanupOrphanedDownload(): Promise<void> {
     if (!app.isPackaged) {
       return;
@@ -350,13 +343,9 @@ export class UpdaterService extends Disposable implements IUpdaterService {
   }
 }
 
-/** First prerelease identifier (e.g. "0.0.1-beta.0" -> "beta"), or `null` for stable/invalid versions. */
+// "0.0.1-beta.0" -> "beta"; null for stable or invalid versions.
 function extractPrereleaseChannel(version: string): string | null {
-  const parts = semverPrerelease(version);
-  if (!parts || parts.length === 0) {
-    return null;
-  }
-  const head = parts[0];
+  const head = semverPrerelease(version)?.[0];
   return typeof head === 'string' ? head : null;
 }
 

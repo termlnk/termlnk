@@ -16,8 +16,6 @@
 export interface ITrafficStatsProps {
   bytesIn: number;
   bytesOut: number;
-  bytesInRate: number;
-  bytesOutRate: number;
   activeConnections: number;
 }
 
@@ -34,12 +32,7 @@ function fmtBytes(n: number): string {
   return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 
-function fmtRate(n: number): string {
-  return `${fmtBytes(n)}/s`;
-}
-
-export function TrafficStats({ bytesIn, bytesOut, bytesInRate, bytesOutRate, activeConnections }: ITrafficStatsProps) {
-  const showRate = bytesInRate > 1 || bytesOutRate > 1;
+export function TrafficStats({ bytesIn, bytesOut, activeConnections }: ITrafficStatsProps) {
   return (
     <span
       className={`

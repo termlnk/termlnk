@@ -20,17 +20,10 @@ export interface IRender {
   id: string;
   type: UnitType;
 
-  /**
-   * Whether the render unit is activated. It should emit value when subscribed immediately.
-   * When created, the render unit is activated by default.
-   */
+  /** Must emit synchronously on subscribe; a new render unit starts activated. */
   activated$: Observable<boolean>;
 
-  /**
-   * Deactivate the render unit, means the render unit would be freezed and not updated,
-   * even removed from the webpage. However, the render unit is still in the memory and
-   * could be activated again.
-   */
+  /** Freezes the unit (it may be detached from the DOM) but keeps it in memory for reactivation. */
   deactivate(): void;
 
   activate(): void;

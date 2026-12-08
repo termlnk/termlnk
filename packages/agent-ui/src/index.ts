@@ -16,11 +16,5 @@
 import './global.css';
 
 export { AGENT_UI_PLUGIN_NAME } from './common/constants';
-export { AIAgentController } from './controllers/ai-agent.controller';
-export { ChatPanelController } from './controllers/chat-panel.controller';
-export { AGENT_UI_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IAgentUIPluginConfig } from './controllers/config.schema';
 export { AgentUIPlugin } from './plugin';
-export { ChatPanel } from './views/chat/ChatPanel';
-export { AgentTab } from './views/settings/AgentTab';
-export { AiProviderTab } from './views/settings/AiProviderTab';

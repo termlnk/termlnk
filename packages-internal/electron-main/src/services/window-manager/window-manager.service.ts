@@ -15,12 +15,34 @@
 
 import type { IDisposable } from '@termlnk/core';
 import type { ICreateWindowOptions, IWindowManagerService, IWindowState } from '@termlnk/electron';
+import type { Event } from 'electron';
 import type { Observable } from 'rxjs';
-import { ILogService, merge, Platform, platform, RxDisposable, toDisposable, URI } from '@termlnk/core';
+import { merge, Platform, platform, RxDisposable, toDisposable, URI } from '@termlnk/core';
 import { WindowEvent } from '@termlnk/electron';
 import { app, BrowserWindow } from 'electron';
 import { filter, map, Subject } from 'rxjs';
 import { DEFAULT_WINDOW_OPTIONS } from '../../config/config';
+
+const EVENTS_WITHOUT_STATE = [
+  WindowEvent.Focus,
+  WindowEvent.Blur,
+  WindowEvent.Show,
+  WindowEvent.Hide,
+  WindowEvent.ReadyToShow,
+  WindowEvent.Moved,
+  WindowEvent.WillMove,
+  WindowEvent.Resized,
+];
+
+const EVENTS_WITH_STATE = [
+  WindowEvent.Maximize,
+  WindowEvent.Unmaximize,
+  WindowEvent.Minimize,
+  WindowEvent.Restore,
+  WindowEvent.Move,
+  WindowEvent.Resize,
+  WindowEvent.AlwaysOnTopChanged,
+];
 
 export class WindowManagerService extends RxDisposable implements IWindowManagerService {
   private readonly _windowMap: Map<number, BrowserWindow> = new Map();
@@ -40,28 +62,26 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
 
   private _closeInterceptor: ((windowId: number) => boolean) | null = null;
 
-  // Set once a real shutdown begins; the close interceptor reads it to allow
-  // real closes instead of hiding to tray.
+  // Lets the close interceptor allow real closes instead of hiding to tray.
   private _isQuitting = false;
 
   private readonly _onBeforeQuit = () => this.markWillQuit();
 
-  constructor(
-    @ILogService private readonly _logService: ILogService
-  ) {
+  constructor() {
     super();
 
-    this._init();
-  }
-
-  private _init() {
-    this.disposeWithMe(this._listenAppEvent());
+    app.on('browser-window-created', this._onWindowCreated);
+    app.on('before-quit', this._onBeforeQuit);
+    this.disposeWithMe(toDisposable(() => {
+      app.off('browser-window-created', this._onWindowCreated);
+      app.off('before-quit', this._onBeforeQuit);
+    }));
   }
 
   override dispose() {
     super.dispose();
     this._closeInterceptor = null;
-    this._windowDisposable.forEach((d) => d?.dispose());
+    this._windowDisposable.forEach((d) => d.dispose());
     this._windowDisposable.clear();
     this._windowMap.clear();
     this._windowState$.complete();
@@ -83,11 +103,8 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
     return this._isQuitting;
   }
 
-  /**
-   * Flag a quit before it begins. Squirrel.Mac closes all windows before
-   * app.quit(), so otherwise the close-to-tray interceptor would hide them
-   * and stall the install.
-   */
+  // Squirrel.Mac closes all windows before app.quit(), so without this flag the
+  // close-to-tray interceptor would hide them and stall the install.
   markWillQuit(): void {
     this._isQuitting = true;
   }
@@ -97,18 +114,9 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
   }
 
   async createWindow(url: string, options?: ICreateWindowOptions): Promise<number> {
-    const window = new BrowserWindow(merge(DEFAULT_WINDOW_OPTIONS, this._getWindowOptions(), options));
-    const id = window.id;
+    const window = new BrowserWindow(merge({}, DEFAULT_WINDOW_OPTIONS, this._getWindowOptions(), options));
     await this._loadContent(window, url);
-    return id;
-  }
-
-  getWindows(): BrowserWindow[] {
-    return [...this._windowMap.values()];
-  }
-
-  getWindow(id: number): BrowserWindow | undefined {
-    return this._windowMap.get(id);
+    return window.id;
   }
 
   async hasWindow(id: number): Promise<boolean> {
@@ -116,19 +124,11 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
   }
 
   async showWindow(id: number): Promise<void> {
-    const window = this._windowMap.get(id);
-    if (!window) {
-      return;
-    }
-    window.show();
+    this._windowMap.get(id)?.show();
   }
 
   async hideWindow(id: number): Promise<void> {
-    const window = this._windowMap.get(id);
-    if (!window) {
-      return;
-    }
-    window.hide();
+    this._windowMap.get(id)?.hide();
   }
 
   async focusWindow(id: number): Promise<void> {
@@ -147,13 +147,9 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
 
   async maximizeWindow(id: number): Promise<void> {
     const window = this._windowMap.get(id);
-    if (!window) {
-      return;
+    if (window && !window.isMaximized()) {
+      window.maximize();
     }
-    if (window.isMaximized()) {
-      return;
-    }
-    window.maximize();
   }
 
   async toggleMaximizeWindow(id: number): Promise<void> {
@@ -170,70 +166,38 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
 
   async toggleFullScreen(id: number): Promise<void> {
     const window = this._windowMap.get(id);
-    if (!window) {
-      return;
-    }
-    window.setFullScreen(!window.isFullScreen());
+    window?.setFullScreen(!window.isFullScreen());
   }
 
   async minimizeWindow(id: number): Promise<void> {
     const window = this._windowMap.get(id);
-    if (!window) {
-      return;
+    if (window && !window.isMinimized()) {
+      window.minimize();
     }
-    if (window.isMinimized()) {
-      return;
-    }
-    window.minimize();
   }
 
   async closeWindow(id: number): Promise<void> {
-    const window = this._windowMap.get(id);
-    if (!window) {
-      return;
-    }
-    window.close();
+    this._windowMap.get(id)?.close();
   }
 
   async destroyWindow(id: number): Promise<void> {
-    const window = this._windowMap.get(id);
-    if (!window) {
-      return;
-    }
-    window.destroy();
+    this._windowMap.get(id)?.destroy();
   }
 
   async setAlwaysOnTop(id: number, flag: boolean): Promise<void> {
-    const window = this._windowMap.get(id);
-    if (!window) {
-      return;
-    }
-    window.setAlwaysOnTop(flag);
+    this._windowMap.get(id)?.setAlwaysOnTop(flag);
   }
 
   async setOpacity(id: number, opacity: number): Promise<void> {
-    const window = this._windowMap.get(id);
-    if (!window) {
-      return;
-    }
-
-    window.setOpacity(Math.min(1, Math.max(0, opacity)));
+    this._windowMap.get(id)?.setOpacity(Math.min(1, Math.max(0, opacity)));
   }
 
   async setVibrancy(id: number, type: string | null): Promise<void> {
-    const window = this._windowMap.get(id);
-    if (!window) {
-      return;
-    }
-    window.setVibrancy(type as any);
+    this._windowMap.get(id)?.setVibrancy(type as any);
   }
 
   async setBackgroundMaterial(id: number, material: string): Promise<void> {
-    const window = this._windowMap.get(id);
-    if (!window) {
-      return;
-    }
-    window.setBackgroundMaterial(material as any);
+    this._windowMap.get(id)?.setBackgroundMaterial(material as any);
   }
 
   async getWindowState(id: number): Promise<IWindowState> {
@@ -253,48 +217,31 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
   onWindowEvent$(id: number, event?: WindowEvent): Observable<WindowEvent> {
     return this._windowEvent$.pipe(
       map((m) => m.get(id)),
-      filter((e): e is WindowEvent => {
-        if (event) {
-          return e !== undefined && e === event;
-        }
-        return e !== undefined;
-      })
+      filter((e): e is WindowEvent => e !== undefined && (!event || e === event))
     );
   }
 
-  private _listenAppEvent() {
-    const appEvents: Partial<Record<WindowEvent, Function>> = {
-      [WindowEvent.Created]: (_event: Event, browserWindow: BrowserWindow) => {
-        const id = browserWindow.id;
-        this._windowMap.set(id, browserWindow);
-        this._windowDisposable.set(id, this._listenWindowEvent(browserWindow));
-        this._windowEvent$.next(new Map([[id, WindowEvent.Created]]));
-        this._windowCreated$.next(id);
+  private readonly _onWindowCreated = (_event: Event, browserWindow: BrowserWindow): void => {
+    const id = browserWindow.id;
+    this._windowMap.set(id, browserWindow);
+    this._windowDisposable.set(id, this._listenWindowEvent(browserWindow));
+    this._windowEvent$.next(new Map([[id, WindowEvent.Created]]));
+    this._windowCreated$.next(id);
 
-        if (platform === Platform.Mac) {
-          browserWindow.setWindowButtonVisibility(false);
-        }
-      },
-    };
-    for (const [event, handler] of Object.entries(appEvents)) {
-      app.on(event as any, handler as any);
+    if (platform === Platform.Mac) {
+      browserWindow.setWindowButtonVisibility(false);
     }
-    app.on('before-quit', this._onBeforeQuit);
-
-    return toDisposable(() => {
-      for (const [event, handler] of Object.entries(appEvents)) {
-        app.off(event as any, handler as any);
-      }
-      app.off('before-quit', this._onBeforeQuit);
-    });
-  }
+  };
 
   private _listenWindowEvent(window: BrowserWindow): IDisposable {
     const id = window.id;
 
-    const handleState = () => {
-      const state = this._getWindowState(id);
-      this._windowState$.next(new Map([[id, state]]));
+    const emit = (event: WindowEvent) => {
+      this._windowEvent$.next(new Map([[id, event]]));
+    };
+    const emitWithState = (event: WindowEvent) => {
+      emit(event);
+      this._windowState$.next(new Map([[id, this._getWindowState(id)]]));
     };
 
     const events: Partial<Record<WindowEvent, Function>> = {
@@ -304,76 +251,29 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
           return;
         }
         this._windowDisposable.get(id)?.dispose();
-        this._windowEvent$.next(new Map([[id, WindowEvent.Close]]));
+        emit(WindowEvent.Close);
       },
       [WindowEvent.Closed]: () => {
         this._windowMap.delete(id);
-        this._windowEvent$.next(new Map([[id, WindowEvent.Closed]]));
+        emit(WindowEvent.Closed);
         this._windowClosed$.next(id);
-      },
-      [WindowEvent.Focus]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Focus]]));
-      },
-      [WindowEvent.Blur]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Blur]]));
-      },
-      [WindowEvent.Show]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Show]]));
-      },
-      [WindowEvent.Hide]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Hide]]));
-      },
-      [WindowEvent.ReadyToShow]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.ReadyToShow]]));
       },
       [WindowEvent.EnterFullScreen]: () => {
         window.setWindowButtonVisibility(true);
-        this._windowEvent$.next(new Map([[id, WindowEvent.EnterFullScreen]]));
-        handleState();
+        emitWithState(WindowEvent.EnterFullScreen);
       },
       [WindowEvent.LeaveFullScreen]: () => {
         window.setWindowButtonVisibility(false);
-        this._windowEvent$.next(new Map([[id, WindowEvent.LeaveFullScreen]]));
-        handleState();
-      },
-      [WindowEvent.Maximize]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Maximize]]));
-        handleState();
-      },
-      [WindowEvent.Unmaximize]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Unmaximize]]));
-        handleState();
-      },
-      [WindowEvent.Minimize]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Minimize]]));
-        handleState();
-      },
-      [WindowEvent.Restore]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Restore]]));
-        handleState();
-      },
-      [WindowEvent.Move]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Move]]));
-        handleState();
-      },
-      [WindowEvent.Moved]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Moved]]));
-      },
-      [WindowEvent.WillMove]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.WillMove]]));
-      },
-      [WindowEvent.Resize]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Resize]]));
-        handleState();
-      },
-      [WindowEvent.Resized]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.Resized]]));
-      },
-      [WindowEvent.AlwaysOnTopChanged]: () => {
-        this._windowEvent$.next(new Map([[id, WindowEvent.AlwaysOnTopChanged]]));
-        handleState();
+        emitWithState(WindowEvent.LeaveFullScreen);
       },
     };
+    for (const event of EVENTS_WITHOUT_STATE) {
+      events[event] = () => emit(event);
+    }
+    for (const event of EVENTS_WITH_STATE) {
+      events[event] = () => emitWithState(event);
+    }
+
     for (const [event, handler] of Object.entries(events)) {
       window.on(event as any, handler as any);
     }
@@ -399,9 +299,9 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
     };
   }
 
-  /** URI.parse treats a Windows drive letter ("C:/foo") as a scheme, so detect paths before parsing. */
+  // URI.parse treats a Windows drive letter ("C:/foo") as a scheme, so detect paths before parsing.
   private async _loadContent(window: BrowserWindow, url: string): Promise<void> {
-    if (/^[a-zA-Z]:[/\\]/.test(url)) {
+    if (/^[a-z]:[/\\]/i.test(url)) {
       await window.loadFile(url);
       return;
     }
@@ -410,7 +310,6 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
     if (parsed.scheme === 'file') {
       await window.loadFile(parsed.fsPath);
     } else if (!parsed.scheme) {
-      // Unix absolute path without scheme (e.g. /usr/local/.../index.html)
       await window.loadFile(url);
     } else {
       await window.loadURL(url);
@@ -428,8 +327,7 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
       case Platform.Linux:
         return {
           frame: false,
-          // Linux still relies on native window transparency plus a compositor
-          // to reveal the desktop through CSS transparent backgrounds.
+          // Linux needs native window transparency (plus a compositor) for CSS transparent backgrounds.
           transparent: true,
           backgroundColor: '#00000000',
         };

@@ -21,13 +21,6 @@ import type {
 } from '../models/agent-tool-permission';
 import { createIdentifier } from '@termlnk/core';
 
-/** A rule that is unreachable because a broader rule on the same tool overrides it. */
-export interface IShadowedRule {
-  rule: IPermissionRule;
-  shadowedBy: IPermissionRule;
-  reason: 'tool-level-deny' | 'tool-level-allow';
-}
-
 export interface IPermissionRuleService {
   readonly rules$: Observable<IPermissionRule[]>;
 
@@ -46,9 +39,6 @@ export interface IPermissionRuleService {
   listRules(scope?: ToolPermissionScope): IPermissionRule[];
 
   clearSessionRules(sessionId: string): void;
-
-  /** Detects rules masked by broader tool-wide rules. */
-  detectShadowedRules(): IShadowedRule[];
 }
 
 export const IPermissionRuleService = createIdentifier<IPermissionRuleService>(

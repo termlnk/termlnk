@@ -16,31 +16,28 @@
 import type { Observable } from 'rxjs';
 import type { ISettingsState } from '../../models/settings.state';
 import { Disposable } from '@termlnk/core';
-import { distinctUntilChanged, map } from 'rxjs';
-import { SettingsStateModel, SettingsTab } from '../../models/settings.state';
+import { BehaviorSubject, Subject } from 'rxjs';
+import { SettingsTab } from '../../models/settings.state';
 
 export class SettingsService extends Disposable {
-  private readonly _model = new SettingsStateModel();
+  private readonly _state$ = new BehaviorSubject<ISettingsState>({ open: false, activeTab: SettingsTab.APPEARANCE });
+  readonly state$: Observable<ISettingsState> = this._state$.asObservable();
 
-  readonly activeTab$: Observable<string> = this._model.state$.pipe(
-    map((state) => state.activeTab),
-    distinctUntilChanged()
-  );
-
-  get stateUpdate$(): Observable<Partial<ISettingsState>> {
-    return this._model.stateUpdate$;
-  }
-
-  get state$(): Observable<ISettingsState> {
-    return this._model.state$;
-  }
+  private readonly _stateUpdate$ = new Subject<Partial<ISettingsState>>();
+  readonly stateUpdate$: Observable<Partial<ISettingsState>> = this._stateUpdate$.asObservable();
 
   get state(): ISettingsState {
-    return this._model.state;
+    return this._state$.getValue();
+  }
+
+  override dispose(): void {
+    super.dispose();
+    this._state$.complete();
+    this._stateUpdate$.complete();
   }
 
   start(options?: Partial<ISettingsState>): void {
-    this._model.changeState({
+    this._changeState({
       open: true,
       activeTab: SettingsTab.APPEARANCE,
       ...options,
@@ -48,14 +45,26 @@ export class SettingsService extends Disposable {
   }
 
   setActiveTab(tabId: string): void {
-    this._model.changeState({ activeTab: tabId });
-  }
-
-  changeState(newState: Partial<ISettingsState>): void {
-    this._model.changeState(newState);
+    this._changeState({ activeTab: tabId });
   }
 
   terminate(): void {
-    this._model.changeState({ open: false });
+    this._changeState({ open: false });
+  }
+
+  private _changeState(changes: Partial<ISettingsState>): void {
+    const current = this.state;
+    const changed: Partial<ISettingsState> = {};
+    for (const key of Object.keys(changes) as Array<keyof ISettingsState>) {
+      const value = changes[key];
+      if (value !== undefined && value !== current[key]) {
+        (changed as Record<string, unknown>)[key] = value;
+      }
+    }
+    if (Object.keys(changed).length === 0) {
+      return;
+    }
+    this._state$.next({ ...current, ...changed });
+    this._stateUpdate$.next(changed);
   }
 }

@@ -42,9 +42,7 @@ export function DesktopHeader() {
   const headerTrailingComponents = useComponentsOfPart(BuiltInUIPart.HEADER_TRAILING);
 
   useEffect(() => {
-    windowManagerService.getCurrentWindowId().then((id) => {
-      setWindowId(id);
-    });
+    windowManagerService.getCurrentWindowId().then(setWindowId);
   }, [windowManagerService]);
 
   useEffect(() => {
@@ -52,13 +50,8 @@ export function DesktopHeader() {
       return;
     }
 
-    const subscription = windowManagerService.getWindowState$(windowId).subscribe((state) => {
-      setWindowState(state);
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
+    const subscription = windowManagerService.getWindowState$(windowId).subscribe(setWindowState);
+    return () => subscription.unsubscribe();
   }, [windowManagerService, windowId]);
 
   useEffect(() => {
@@ -141,7 +134,6 @@ export function DesktopHeader() {
           tm:select-none
         `}
       >
-        {/* Left area - traffic lights + header actions */}
         <div
           className="tm:relative tm:flex tm:shrink-0 tm:items-stretch"
           style={{
@@ -152,7 +144,6 @@ export function DesktopHeader() {
           {showTrafficLightControls && (
             <TrafficLightWindowControls {...windowControlProps} />
           )}
-          {/* Header action buttons (e.g., SFTP) */}
           {hasHeaderActions && (
             <div
               className="electron-no-drag tm:flex tm:h-full tm:items-center tm:justify-center tm:gap-0.5 tm:px-2"
@@ -160,11 +151,9 @@ export function DesktopHeader() {
               <ComponentContainer components={headerActionComponents} />
             </div>
           )}
-          {/* Short centered divider */}
           <div className="tm:absolute tm:top-[25%] tm:right-0 tm:h-[50%] tm:w-px tm:bg-divider" />
         </div>
 
-        {/* Right area - Tab bar */}
         <div className="tm:flex tm:h-full tm:min-w-0 tm:flex-1 tm:overflow-hidden">
           <div className="tm:min-w-0 tm:flex-1">
             <ComponentContainer components={tabBarComponents} />
@@ -186,7 +175,6 @@ export function DesktopHeader() {
         </div>
       </div>
 
-      {/* Notification Panel */}
       {isPanelOpen && (
         <div
           ref={notificationPanelRef}

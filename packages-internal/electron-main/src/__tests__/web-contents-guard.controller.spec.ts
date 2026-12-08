@@ -13,10 +13,10 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ILogService, LogLevel } from '@termlnk/core';
 import type { HandlerDetails } from 'electron';
 import { EventEmitter } from 'node:events';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NoopLogService } from './test-helpers';
 
 const openExternal = vi.fn<(url: string) => Promise<void>>().mockResolvedValue(undefined);
 
@@ -28,15 +28,6 @@ vi.mock('electron', async () => {
 
 const { app } = await import('electron');
 const { WebContentsGuardController } = await import('../controllers/web-contents-guard.controller');
-
-class NoopLogService implements ILogService {
-  debug(): void {}
-  log(): void {}
-  warn(): void {}
-  error(): void {}
-  deprecate(): void {}
-  setLogLevel(_level: LogLevel): void {}
-}
 
 class FakeWebContents extends EventEmitter {
   setWindowOpenHandler = vi.fn();

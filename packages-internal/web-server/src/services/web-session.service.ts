@@ -13,13 +13,10 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Buffer as BufferType } from 'node:buffer';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Observable } from 'rxjs';
 import type { IWebServerConfig } from '../controllers/config.schema';
 import { randomBytes } from 'node:crypto';
 import { createIdentifier, Disposable, IConfigService, ILogService } from '@termlnk/core';
-import { BehaviorSubject } from 'rxjs';
 import { DEFAULT_SESSION_IDLE_TIMEOUT_MS, WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
 
 export const SESSION_COOKIE_NAME = 'termlnk-web-sid';
@@ -32,17 +29,11 @@ export interface IWebSession {
 }
 
 export interface IWebSessionService {
-  readonly activeCount$: Observable<number>;
-
   create(): IWebSession;
-
-  /** Bumps `lastActivityAt` on hit; returns null on miss or expiry. */
-  touch(sessionId: string): IWebSession | null;
 
   destroy(sessionId: string): void;
 
-  destroyAll(): void;
-
+  /** Bumps `lastActivityAt` on hit; returns null on miss or expiry. */
   resolveFromRequest(req: IncomingMessage): IWebSession | null;
 
   /** No Max-Age: idle eviction is server-side so a stolen cookie value still expires. */
@@ -57,69 +48,32 @@ const SESSION_ID_LEN_BYTES = 32;
 
 export class WebSessionService extends Disposable implements IWebSessionService {
   private readonly _sessions = new Map<string, IWebSession>();
-  private readonly _activeCount$ = new BehaviorSubject<number>(0);
-  readonly activeCount$: Observable<number> = this._activeCount$.asObservable();
-
-  private _sweepTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly _sweepTimer = setInterval(() => this._sweepIdle(), 60_000);
 
   constructor(
     @IConfigService private readonly _configService: IConfigService,
     @ILogService private readonly _logService: ILogService
   ) {
     super();
-    this._sweepTimer = setInterval(() => this._sweepIdle(), 60_000);
-    if (typeof this._sweepTimer.unref === 'function') {
-      this._sweepTimer.unref();
-    }
+    this._sweepTimer.unref();
   }
 
   override dispose(): void {
     super.dispose();
-    if (this._sweepTimer) {
-      clearInterval(this._sweepTimer);
-      this._sweepTimer = null;
-    }
+    clearInterval(this._sweepTimer);
     this._sessions.clear();
-    this._activeCount$.next(0);
-    this._activeCount$.complete();
   }
 
   create(): IWebSession {
-    const id = this._generateId();
+    const id = randomBytes(SESSION_ID_LEN_BYTES).toString('base64url');
     const now = Date.now();
     const session: IWebSession = { id, createdAt: now, lastActivityAt: now };
     this._sessions.set(id, session);
-    this._activeCount$.next(this._sessions.size);
-    return session;
-  }
-
-  touch(sessionId: string): IWebSession | null {
-    const session = this._sessions.get(sessionId);
-    if (!session) {
-      return null;
-    }
-    const idleTimeoutMs = this._idleTimeoutMs();
-    if (Date.now() - session.lastActivityAt > idleTimeoutMs) {
-      this._sessions.delete(sessionId);
-      this._activeCount$.next(this._sessions.size);
-      return null;
-    }
-    session.lastActivityAt = Date.now();
     return session;
   }
 
   destroy(sessionId: string): void {
-    if (this._sessions.delete(sessionId)) {
-      this._activeCount$.next(this._sessions.size);
-    }
-  }
-
-  destroyAll(): void {
-    if (this._sessions.size === 0) {
-      return;
-    }
-    this._sessions.clear();
-    this._activeCount$.next(0);
+    this._sessions.delete(sessionId);
   }
 
   resolveFromRequest(req: IncomingMessage): IWebSession | null {
@@ -131,34 +85,29 @@ export class WebSessionService extends Disposable implements IWebSessionService 
     if (!sessionId) {
       return null;
     }
-    return this.touch(sessionId);
+    return this._touch(sessionId);
   }
 
   setCookie(res: ServerResponse, session: IWebSession, opts: { secure: boolean }): void {
-    const parts = [
-      `${SESSION_COOKIE_NAME}=${session.id}`,
-      'Path=/',
-      'HttpOnly',
-      'SameSite=Strict',
-    ];
-    if (opts.secure) {
-      parts.push('Secure');
-    }
-    appendSetCookie(res, parts.join('; '));
+    appendSetCookie(res, buildSessionCookie(session.id, [], opts.secure));
   }
 
   clearCookie(res: ServerResponse, opts: { secure: boolean }): void {
-    const parts = [
-      `${SESSION_COOKIE_NAME}=`,
-      'Path=/',
-      'HttpOnly',
-      'SameSite=Strict',
-      'Max-Age=0',
-    ];
-    if (opts.secure) {
-      parts.push('Secure');
+    appendSetCookie(res, buildSessionCookie('', ['Max-Age=0'], opts.secure));
+  }
+
+  private _touch(sessionId: string): IWebSession | null {
+    const session = this._sessions.get(sessionId);
+    if (!session) {
+      return null;
     }
-    appendSetCookie(res, parts.join('; '));
+    const now = Date.now();
+    if (now - session.lastActivityAt > this._idleTimeoutMs()) {
+      this._sessions.delete(sessionId);
+      return null;
+    }
+    session.lastActivityAt = now;
+    return session;
   }
 
   private _idleTimeoutMs(): number {
@@ -167,8 +116,7 @@ export class WebSessionService extends Disposable implements IWebSessionService 
   }
 
   private _sweepIdle(): void {
-    const idleTimeoutMs = this._idleTimeoutMs();
-    const cutoff = Date.now() - idleTimeoutMs;
+    const cutoff = Date.now() - this._idleTimeoutMs();
     let dropped = 0;
     for (const [id, session] of this._sessions) {
       if (session.lastActivityAt < cutoff) {
@@ -177,27 +125,28 @@ export class WebSessionService extends Disposable implements IWebSessionService 
       }
     }
     if (dropped > 0) {
-      this._activeCount$.next(this._sessions.size);
       this._logService.log(`[WebSessionService] swept ${dropped} idle session(s)`);
     }
-  }
-
-  private _generateId(): string {
-    const bytes: BufferType = randomBytes(SESSION_ID_LEN_BYTES);
-    return bytes.toString('base64url');
   }
 }
 
 function parseCookieValue(header: string, name: string): string | null {
   const target = `${name}=`;
-  const segments = header.split(';');
-  for (const seg of segments) {
+  for (const seg of header.split(';')) {
     const trimmed = seg.trim();
     if (trimmed.startsWith(target)) {
       return trimmed.slice(target.length);
     }
   }
   return null;
+}
+
+function buildSessionCookie(value: string, extra: string[], secure: boolean): string {
+  const parts = [`${SESSION_COOKIE_NAME}=${value}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', ...extra];
+  if (secure) {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
 }
 
 function appendSetCookie(res: ServerResponse, value: string): void {

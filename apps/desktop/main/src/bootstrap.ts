@@ -74,7 +74,7 @@ function loadDotenv(): void {
 
 loadDotenv();
 
-// Must run before any child-process spawning (PTY, MCP stdio, etc.)
+// Must run before any child-process spawn (PTY, MCP stdio).
 fixProcessPath();
 
 // Must run before app.whenReady(); covers Windows/Linux fork-per-launch and CLI launches
@@ -113,29 +113,18 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
+const PRIVILEGED_SCHEME_OPTIONS = {
+  standard: true,
+  secure: true,
+  supportFetchAPI: true,
+  corsEnabled: true,
+  stream: true,
+  bypassCSP: true,
+};
+
 protocol.registerSchemesAsPrivileged([
-  {
-    scheme: 'app',
-    privileges: {
-      standard: true,
-      secure: true,
-      supportFetchAPI: true,
-      corsEnabled: true,
-      stream: true,
-      bypassCSP: true,
-    },
-  },
-  {
-    scheme: 'termlnk-ext',
-    privileges: {
-      standard: true,
-      secure: true,
-      supportFetchAPI: true,
-      corsEnabled: true,
-      stream: true,
-      bypassCSP: true,
-    },
-  },
+  { scheme: 'app', privileges: PRIVILEGED_SCHEME_OPTIONS },
+  { scheme: 'termlnk-ext', privileges: PRIVILEGED_SCHEME_OPTIONS },
 ]);
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
@@ -189,6 +178,19 @@ function resolveExtensionAssetPath(
   return storageService.resolveExtensionFilePath(extensionId, relativePath);
 }
 
+async function serveFile(filePath: string | null, read: (path: string) => Promise<Uint8Array>): Promise<Response> {
+  if (!filePath) {
+    return new Response('Not Found', { status: 404 });
+  }
+  try {
+    const data = await read(filePath);
+    const mimeType = MIME_TYPES[extname(filePath).toLowerCase()] || 'application/octet-stream';
+    return new Response(data as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': mimeType } });
+  } catch {
+    return new Response('Not Found', { status: 404 });
+  }
+}
+
 function withAsarEnabled<T>(fn: () => Promise<T>): Promise<T> {
   const prev = (process as any).noAsar;
   (process as any).noAsar = false;
@@ -220,30 +222,12 @@ function resolveRendererAssetPath(requestURL: string): string | null {
   return filePath;
 }
 
-// Register protocol handler BEFORE core.start() to guarantee
-// the handler is ready before any window loads an app:// URL.
 app.whenReady().then(async () => {
-  protocol.handle('app', async (request) => {
-    const filePath = resolveRendererAssetPath(request.url);
-    if (!filePath) {
-      return new Response('Not Found', { status: 404 });
-    }
+  // Registered before core.start() so it exists before any window loads an app:// URL.
+  protocol.handle('app', (request) =>
+    serveFile(resolveRendererAssetPath(request.url), (path) => withAsarEnabled(() => readFile(path))));
 
-    try {
-      const data = await withAsarEnabled(() => readFile(filePath));
-      const ext = extname(filePath).toLowerCase();
-      const mimeType = MIME_TYPES[ext] || 'application/octet-stream';
-      return new Response(data, {
-        headers: { 'Content-Type': mimeType },
-      });
-    } catch {
-      return new Response('Not Found', { status: 404 });
-    }
-  });
-
-  // Initialize database BEFORE registering plugins, since plugin
-  // registration eagerly triggers onStarting() and services may
-  // access the database immediately.
+  // Plugin registration runs onStarting() eagerly and services may hit the database immediately.
   await dbAdaptor.initialize();
 
   const core = new Core({
@@ -283,9 +267,8 @@ app.whenReady().then(async () => {
   });
   core.registerPlugin(RPCPlugin, { configPath: configDir });
 
-  // Register before any plugin that issues HTTP traffic. NodeProxyFetchProvider routes
-  // every in-process HTTP call through the user's configured proxy. useFetchImpl forces
-  // Fetch in the main process — the default switch picks XHR when `window` is absent.
+  // Before any plugin that issues HTTP. The default implementation switch picks XHR when
+  // `window` is absent, so force Fetch; NodeProxyFetchProvider applies the user's proxy.
   core.registerPlugin(NetworkPlugin, {
     useFetchImpl: true,
     override: [
@@ -296,9 +279,7 @@ app.whenReady().then(async () => {
   core.registerPlugin(SyncPlugin);
   core.registerPlugin(SyncCorePlugin);
 
-  // Bundled skills must live outside app.asar — Node's fs APIs throw ENOENT
-  // on asar virtual directory entries; extraResources drops them into
-  // Contents/Resources/bundled-skills/ on the real filesystem.
+  // Shipped via extraResources: Node's fs APIs throw ENOENT on asar directory entries.
   const bundledSkillsDir = is.dev
     ? join(appRoot, '../../../../packages/agent-core/src/bundled-skills')
     : join(process.resourcesPath, 'bundled-skills');
@@ -317,9 +298,7 @@ app.whenReady().then(async () => {
     ],
   });
 
-  // Dev-only: TERMLNK_MOCK_UPDATER swaps in a scripted mock so the updater UI can be
-  // exercised without a packaged build. Accepts `normal`, `check-error`, `download-error`,
-  // or `no-update`.
+  // Dev-only: TERMLNK_MOCK_UPDATER=normal|check-error|download-error|no-update scripts the updater UI.
   const useMockUpdater = !app.isPackaged && process.env.TERMLNK_MOCK_UPDATER !== undefined;
   core.registerPlugin(ElectronMainPlugin, {
     url,
@@ -331,33 +310,16 @@ app.whenReady().then(async () => {
   core.start();
 
   const injector = core.getInjector();
-  // Unblock the boot-ui-config IPC handler now that DatabasePlugin has bound
-  // ConfigRepository. Any renderer invoke that landed earlier will resolve.
   try {
     bootConfigResolve(injector.get(ConfigRepository));
   } catch (err) {
     bootConfigReject(err);
   }
-  const extensionStateService = injector.get(IExtensionStateService);
-  await extensionStateService.load();
+  await injector.get(IExtensionStateService).load();
   const extensionStorageService = injector.get(IExtensionStorageService);
 
-  protocol.handle('termlnk-ext', async (request) => {
-    const filePath = resolveExtensionAssetPath(request.url, extensionStorageService);
-    if (!filePath) {
-      return new Response('Not Found', { status: 404 });
-    }
-    try {
-      const data = await readFile(filePath);
-      const ext = extname(filePath).toLowerCase();
-      const mimeType = MIME_TYPES[ext] || 'application/octet-stream';
-      return new Response(data, {
-        headers: { 'Content-Type': mimeType },
-      });
-    } catch {
-      return new Response('Not Found', { status: 404 });
-    }
-  });
+  protocol.handle('termlnk-ext', (request) =>
+    serveFile(resolveExtensionAssetPath(request.url, extensionStorageService), readFile));
 }).catch((err) => {
   // Bootstrap may fail before any ILogService is bound; stderr is the only sink left.
   console.error('[Bootstrap] Fatal initialization error:', err);

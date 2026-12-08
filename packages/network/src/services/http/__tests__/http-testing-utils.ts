@@ -15,7 +15,7 @@
 
 import type { Observer } from 'rxjs';
 import type { HTTPRequest } from '../request';
-import type { HTTPEvent, HTTPResponse, HTTPResponseError } from '../response';
+import type { HTTPResponse, HTTPResponseError } from '../response';
 import { Disposable, Injector } from '@termlnk/core';
 import { Observable, Subject } from 'rxjs';
 import { HTTPService } from '../http.service';
@@ -32,9 +32,9 @@ export class MockHTTPImplementation extends Disposable implements IHTTPImplement
     this._newRequest$.complete();
   }
 
-  send(request: HTTPRequest): Observable<HTTPEvent<any>> {
-    return new Observable((observer: Observer<HTTPEvent<any>>) => {
-      const service = this;
+  send(request: HTTPRequest): Observable<HTTPResponse<unknown>> {
+    return new Observable((observer: Observer<HTTPResponse<unknown>>) => {
+      const removeHandler = () => this._handlers.delete(request.uid);
       const handler: IMockHTTPHandler = {
         emitResponse: (response) => {
           observer.next(response);
@@ -45,10 +45,6 @@ export class MockHTTPImplementation extends Disposable implements IHTTPImplement
           removeHandler();
         },
       };
-
-      function removeHandler() {
-        service._handlers.delete(request.uid);
-      }
 
       this._handlers.set(request.uid, handler);
       this._newRequest$.next(request);

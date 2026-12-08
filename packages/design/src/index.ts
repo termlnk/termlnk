@@ -15,7 +15,6 @@
 
 import './global.css';
 
-export { borderBottomClassName, borderClassName, borderLeftBottomClassName, borderLeftClassName, borderRightClassName, borderTopClassName, divideXClassName, divideYClassName } from './common/class-utils';
 export { cn } from './common/cn';
 export { connectDependencies, connectInjector, RediConsumer, RediContext, RediProvider, useDependency, useInjector, useObservable, useObservableRef, useUpdateBinder, WithDependency } from './common/di';
 export { render, unmount } from './common/react-dom';

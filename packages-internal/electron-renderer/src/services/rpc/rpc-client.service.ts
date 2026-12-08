@@ -21,19 +21,9 @@ import { Disposable } from '@termlnk/core';
 import { createTRPCClient } from '@trpc/client';
 
 export class RPCClientService extends Disposable implements IRPCClientService {
-  private _client: TRPCClient<DesktopAppRouter>;
-
-  constructor() {
-    super();
-
-    this._init();
-  }
-
-  private _init() {
-    this._client = createTRPCClient<DesktopAppRouter>({
-      links: [ipcLink()],
-    });
-  }
+  private readonly _client: TRPCClient<DesktopAppRouter> = createTRPCClient<DesktopAppRouter>({
+    links: [ipcLink()],
+  });
 
   getClient() {
     return this._client as any;

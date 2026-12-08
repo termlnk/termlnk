@@ -17,6 +17,4 @@ import './global.css';
 
 export { ELECTRON_RENDERER_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IElectronRendererConfig } from './controllers/config.schema';
-export { HeaderController } from './controllers/header.controller';
 export { ELECTRON_RENDERER_PLUGIN_NAME, ElectronRendererPlugin } from './plugin';
-export { WindowManagerService } from './services/window-manager/window-manager.service';

@@ -13,12 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-/**
- * When adding a new hook:
- *   1. Add it to this union.
- *   2. Extend `HookContractOf<T>` in `hook-contracts.ts` with its I/O shape.
- *   3. Find the nearest business call site and call `invokeHook(...)` there.
- */
+// A new hook also needs its I/O shape in `HookContractOf<T>` (hook-contracts.ts).
 export type ExtensionHookName =
   | 'chat.message.willSend'
   | 'chat.message.didSend'

@@ -21,26 +21,16 @@ import { app, Menu } from 'electron';
 const APPLICATION_NAME = 'Termlnk';
 
 export class MenuController extends Disposable {
-  constructor(
-  ) {
+  constructor() {
     super();
 
-    this._init();
-  }
-
-  private _init(): void {
     this._setupApplicationMenu();
   }
 
-  /**
-   * Set a custom application menu to prevent the default macOS menu from
-   * intercepting Cmd+W (Close Window). The renderer-side shortcut system
-   * handles Cmd+W to close the active terminal tab instead.
-   */
+  // The default macOS menu binds Cmd+W to Close Window; the renderer uses it to close the active tab.
+  // Windows/Linux default menus do not bind Ctrl+W, so they keep the default.
   private _setupApplicationMenu(): void {
     if (process.platform !== 'darwin') {
-      // On Windows/Linux autoHideMenuBar is true and the default menu
-      // does not bind Ctrl+W to Close Window, so no override is needed.
       return;
     }
 
@@ -92,7 +82,6 @@ export class MenuController extends Disposable {
         submenu: [
           { role: 'minimize' },
           { role: 'zoom' },
-          // No 'close' role — Cmd+W is handled by the renderer shortcut system
         ],
       },
     ];

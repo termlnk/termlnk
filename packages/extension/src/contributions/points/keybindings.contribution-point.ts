@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionPointDescriptor } from '../../registry/extension-point';
 import { z } from 'zod';
 
 /** Platform-specific overrides can be supplied via `mac` / `win` / `linux`. */
@@ -36,11 +35,6 @@ export const contributedKeybindingSchema: z.ZodType<IContributedKeybinding> = z.
 });
 
 export const contributedKeybindingsSchema = z.array(contributedKeybindingSchema);
-
-export const KeybindingsContributionPoint: IExtensionPointDescriptor<IContributedKeybinding[]> = {
-  name: 'keybindings',
-  schema: contributedKeybindingsSchema,
-};
 
 declare module '../../manifest/contribution-points' {
   interface IExtensionContributesMap {

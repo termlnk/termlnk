@@ -34,7 +34,6 @@ export interface ISSHSessionHandle {
   readonly error$: Observable<string>;
   readonly resize$: Observable<{ cols: number; rows: number }>;
 
-  /** Filters installed on this session's byte stream (trzsz / zmodem). */
   readonly middlewareStack: ITerminalMiddlewareStack;
 
   write(data: string | Uint8Array): Promise<void>;

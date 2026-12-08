@@ -29,9 +29,7 @@ import { TerminalOutputController } from './controllers/terminal-output.controll
 import { WebContentsGuardController } from './controllers/web-contents-guard.controller';
 import { WindowFocusSyncController } from './controllers/window-focus-sync.controller';
 import { WindowStateController } from './controllers/window-state.controller';
-import { DiskFileService } from './services/file/disk-file.service';
 import { KeepAwakeService } from './services/keep-awake/keep-awake.service';
-import { IPlatformService, PlatformService } from './services/platform';
 import { ITrayService, TrayService } from './services/tray/tray.service';
 import { UpdaterService } from './services/updater/updater.service';
 import { WindowManagerService } from './services/window-manager/window-manager.service';
@@ -49,12 +47,7 @@ export class ElectronMainPlugin extends Plugin {
   ) {
     super();
 
-    const config = merge(
-      {},
-      defaultPluginConfig,
-      this._config
-    );
-    this._configService.setConfig(ELECTRON_MAIN_PLUGIN_CONFIG_KEY, config);
+    this._configService.setConfig(ELECTRON_MAIN_PLUGIN_CONFIG_KEY, merge({}, defaultPluginConfig, this._config));
   }
 
   override onStarting(): void {
@@ -81,9 +74,7 @@ export class ElectronMainPlugin extends Plugin {
 
   private _initDependencies(): void {
     const dependencies: Dependency[] = [
-      [DiskFileService, { useClass: DiskFileService }],
       [IWindowManagerService, { useClass: WindowManagerService }],
-      [IPlatformService, { useClass: PlatformService }],
       [IUpdaterService, { useClass: UpdaterService }],
       [ITrayService, { useClass: TrayService }],
       [IKeepAwakeService, { useClass: KeepAwakeService }],

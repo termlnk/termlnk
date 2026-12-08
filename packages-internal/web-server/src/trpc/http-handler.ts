@@ -15,8 +15,8 @@
 
 import type { Injector } from '@termlnk/core';
 import type { IRPCContext } from '@termlnk/rpc';
+import type { AnyRouter } from '@trpc/server';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { AnyRouter } from './types';
 import { TRPCError } from '@trpc/server';
 import { createHTTPHandler } from '@trpc/server/adapters/standalone';
 

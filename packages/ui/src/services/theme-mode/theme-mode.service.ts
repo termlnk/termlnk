@@ -18,9 +18,7 @@ import type { Observable } from 'rxjs';
 import type { ThemeMode } from './theme-resolver';
 import { createIdentifier } from '@termlnk/core';
 
-/**
- * Implemented in @termlnk/settings-ui, which owns the config-manager wiring.
- */
+/** Implemented in @termlnk/settings-ui, which owns the config-manager wiring. */
 export interface IThemeModeService {
   readonly mode$: Observable<ThemeMode>;
   readonly mode: ThemeMode;

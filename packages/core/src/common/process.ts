@@ -16,56 +16,24 @@
 import type { INodeProcess } from './platform';
 import { isMacintosh, isWindows } from './platform';
 
-let safeProcess: Omit<INodeProcess, 'arch'> & { arch: string | undefined };
+let safeProcess: Pick<INodeProcess, 'platform' | 'env' | 'cwd'>;
 declare const process: INodeProcess;
 
 if (typeof process !== 'undefined' && typeof process?.versions?.node === 'string') {
-  // Native node.js environment
   safeProcess = {
     get platform() { return process.platform; },
-    get arch() { return process.arch; },
     get env() { return process.env; },
     cwd() { return process.cwd(); },
   };
 } else {
-  // Web environment
+  // Web: env and cwd are stubbed.
   safeProcess = {
-    // Supported
     get platform() { return isWindows ? 'win32' : isMacintosh ? 'darwin' : 'linux'; },
-    get arch() { return undefined; /* arch is undefined in web */ },
-    // Unsupported
     get env() { return {}; },
     cwd() { return '/'; },
   };
 }
 
-/**
- * Provides safe access to the `cwd` property in node.js, sandboxed or web
- * environments.
- *
- * Note: in web, this property is hardcoded to be `/`.
- *
- * @skipMangle
- */
 export const cwd = safeProcess.cwd;
-
-/**
- * Provides safe access to the `env` property in node.js, sandboxed or web
- * environments.
- *
- * Note: in web, this property is hardcoded to be `{}`.
- */
 export const env = safeProcess.env;
-
-/**
- * Provides safe access to the `platform` property in node.js, sandboxed or web
- * environments.
- */
 export const platform = safeProcess.platform;
-
-/**
- * Provides safe access to the `arch` method in node.js, sandboxed or web
- * environments.
- * Note: `arch` is `undefined` in web
- */
-export const arch = safeProcess.arch;

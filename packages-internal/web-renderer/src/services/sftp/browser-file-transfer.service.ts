@@ -85,13 +85,10 @@ async function pickFilesFromBrowser(): Promise<File[]> {
     input.multiple = true;
     input.style.display = 'none';
     let resolved = false;
-    const cleanup = () => {
-      input.remove();
-    };
     input.addEventListener('change', () => {
       resolved = true;
       const files = input.files ? Array.from(input.files) : [];
-      cleanup();
+      input.remove();
       resolve(files);
     }, { once: true });
     // `cancel` is not dispatched on every platform; focus returning means dismissed.
@@ -99,7 +96,7 @@ async function pickFilesFromBrowser(): Promise<File[]> {
       // `change` fires before `focus` on success.
       setTimeout(() => {
         if (!resolved) {
-          cleanup();
+          input.remove();
           resolve([]);
         }
       }, 200);
@@ -132,10 +129,7 @@ function base64ToBytes(b64: string): Uint8Array {
 }
 
 function joinRemotePath(dir: string, name: string): string {
-  if (dir.endsWith('/')) {
-    return `${dir}${name}`;
-  }
-  return `${dir}/${name}`;
+  return dir.endsWith('/') ? `${dir}${name}` : `${dir}/${name}`;
 }
 
 function formatBytes(bytes: number): string {

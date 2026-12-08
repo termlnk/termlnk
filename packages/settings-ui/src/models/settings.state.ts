@@ -13,11 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { BehaviorSubject, Subject } from 'rxjs';
-
-/**
- * Built-in tab ids only; other packages register their own ids via ISettingsTabRegistryService.
- */
+/** Built-in tab ids only; other packages register their own ids via ISettingsTabRegistryService. */
 export enum SettingsTab {
   APPEARANCE = 'appearance',
   INTERFACE = 'interface',
@@ -35,43 +31,4 @@ export interface ISettingsState {
   open: boolean;
   /** String-typed because plugins/extensions can register tabs with arbitrary ids. */
   activeTab: string;
-}
-
-export function createDefaultSettingsState(): ISettingsState {
-  return {
-    open: false,
-    activeTab: SettingsTab.APPEARANCE,
-  };
-}
-
-export class SettingsStateModel {
-  private readonly _stateUpdate$ = new Subject<Partial<ISettingsState>>();
-  readonly stateUpdate$ = this._stateUpdate$.asObservable();
-
-  private readonly _state$ = new BehaviorSubject<ISettingsState>(createDefaultSettingsState());
-  readonly state$ = this._state$.asObservable();
-
-  get state(): ISettingsState {
-    return this._state$.getValue();
-  }
-
-  changeState(changes: Partial<ISettingsState>) {
-    let changed = false;
-    const changedState: Partial<ISettingsState> = {};
-    const currentState = this.state;
-
-    const keys = Object.keys(changes) as Array<keyof ISettingsState>;
-    keys.forEach((key) => {
-      const newValue = changes[key];
-      if (typeof newValue !== 'undefined' && newValue !== currentState[key]) {
-        (changedState as Record<string, unknown>)[key] = newValue;
-        changed = true;
-      }
-    });
-
-    if (changed) {
-      this._state$.next({ ...currentState, ...changedState });
-      this._stateUpdate$.next(changedState);
-    }
-  }
 }

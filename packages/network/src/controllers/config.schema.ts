@@ -17,8 +17,6 @@ import type { DependencyOverride } from '@termlnk/core';
 
 export const NETWORK_PLUGIN_CONFIG_KEY = 'network.config';
 
-export const configSymbol = Symbol(NETWORK_PLUGIN_CONFIG_KEY);
-
 export interface INetworkProxyConfig {
   enabled?: boolean;
   type?: 'socks5' | 'http';

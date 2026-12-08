@@ -45,12 +45,7 @@ export class ElectronRendererPlugin extends Plugin {
   ) {
     super();
 
-    const config = merge(
-      {},
-      defaultPluginConfig,
-      this._config
-    );
-    this._configService.setConfig(ELECTRON_RENDERER_PLUGIN_CONFIG_KEY, config);
+    this._configService.setConfig(ELECTRON_RENDERER_PLUGIN_CONFIG_KEY, merge({}, defaultPluginConfig, this._config));
   }
 
   override onStarting(): void {
@@ -92,7 +87,6 @@ export class ElectronRendererPlugin extends Plugin {
       [ITerminalOutputTransportService, { useClass: ElectronTerminalOutputTransportService }],
       [IWindowManagerService, { useClass: WindowManagerService }],
       [IUpdaterService, { useClass: UpdaterService }],
-
       [HeaderController],
       [TransparencyController],
       [CompositorWarmupController],

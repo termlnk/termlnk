@@ -68,6 +68,19 @@ interface ILegacyProviderConfig {
   models?: string[];
 }
 
+function findModelOption(providers: IProviderGroup[], modelId: string | null): IModelOption | null {
+  if (!modelId) {
+    return null;
+  }
+  for (const provider of providers) {
+    const model = provider.models.find((m) => m.id === modelId);
+    if (model) {
+      return model;
+    }
+  }
+  return null;
+}
+
 export class LLMProviderService extends Disposable implements ILLMProviderService {
   private _builtProviders: ILLMProvider[] = [];
   private _providerConfigs = new Map<string, IProviderUserConfig>();
@@ -86,18 +99,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
     this._providers$,
     this._activeModelId$,
   ]).pipe(
-    map(([providers, modelId]) => {
-      if (!modelId) {
-        return null;
-      }
-      for (const provider of providers) {
-        const model = provider.models.find((m) => m.id === modelId);
-        if (model) {
-          return model;
-        }
-      }
-      return null;
-    })
+    map(([providers, modelId]) => findModelOption(providers, modelId))
   );
 
   readonly activeProvider$: Observable<IProviderUserConfig | null> = combineLatest([
@@ -186,12 +188,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
     await this._providerRepository.deleteProvider(providerId);
     this._providerConfigs.delete(providerId);
     this._rebuildAndPublish();
-
-    const activeModelId = this._activeModelId$.getValue();
-    if (activeModelId?.startsWith(`${providerId}/`)) {
-      this._activeModelId$.next(null);
-      this._persistActiveModel(null);
-    }
+    this._clearActiveModelIf((id) => id.startsWith(`${providerId}/`));
   }
 
   async updateProviderConfig(providerId: string, patch: Partial<IProviderUserConfig>): Promise<void> {
@@ -247,12 +244,8 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
     this._providerConfigs.set(providerId, updated);
     this._rebuildAndPublish();
 
-    if (updated.enabled === false) {
-      const activeModelId = this._activeModelId$.getValue();
-      if (activeModelId?.startsWith(`${providerId}/`)) {
-        this._activeModelId$.next(null);
-        this._persistActiveModel(null);
-      }
+    if (!updated.enabled) {
+      this._clearActiveModelIf((id) => id.startsWith(`${providerId}/`));
     }
   }
 
@@ -298,8 +291,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       }
     }
 
-    // Ensure provider config is updated with baseUrl
-    if (resolvedBaseUrl && (!config?.baseUrl || config.baseUrl !== resolvedBaseUrl)) {
+    if (resolvedBaseUrl && config?.baseUrl !== resolvedBaseUrl) {
       await this.updateProviderConfig(providerId, { baseUrl: resolvedBaseUrl });
     }
 
@@ -345,17 +337,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
   }
 
   getActiveModel(): IModelOption | null {
-    const modelId = this._activeModelId$.getValue();
-    if (!modelId) {
-      return null;
-    }
-    for (const provider of this._providers$.getValue()) {
-      const model = provider.models.find((m) => m.id === modelId);
-      if (model) {
-        return model;
-      }
-    }
-    return null;
+    return findModelOption(this._providers$.getValue(), this._activeModelId$.getValue());
   }
 
   async toggleModel(providerId: string, modelId: string, enabled: boolean): Promise<void> {
@@ -433,12 +415,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
     await this._providerRepository.deleteModelConfig(compositeId);
 
     await this._reloadAndRebuild();
-
-    const activeModelId = this._activeModelId$.getValue();
-    if (activeModelId === compositeId) {
-      this._activeModelId$.next(null);
-      this._persistActiveModel(null);
-    }
+    this._clearActiveModelIf((id) => id === compositeId);
   }
 
   resolveModel(providerId: string, modelId: string): Model<Api> | null {
@@ -660,7 +637,6 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
           sort: isBuiltin ? getDefaultProviderSort(legacy.provider) : 999,
         });
 
-        // If legacy had model IDs and it's not a built-in provider, create custom models
         if (legacy.models && legacy.models.length > 0 && !isBuiltin) {
           for (const modelId of legacy.models) {
             await this._providerRepository.upsertCustomModel({
@@ -684,46 +660,23 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       throw new Error(`Provider "${providerId}" requires specialized auth and cannot be auto-synced yet.`);
     }
 
-    if (providerId === 'anthropic') {
-      return this._fetchAnthropicModelIds(config.apiKey, config.baseUrl);
-    }
-
     if (providerId === 'google') {
       return this._fetchGoogleModelIds(config.apiKey, config.baseUrl);
     }
 
-    return this._fetchOpenAICompatibleModelIds(providerId, config.apiKey, config.baseUrl);
+    return this._fetchModelListIds(providerId, config.apiKey, config.baseUrl);
   }
 
-  private async _fetchOpenAICompatibleModelIds(providerId: string, apiKey?: string, baseUrl?: string): Promise<string[]> {
+  private async _fetchModelListIds(providerId: string, apiKey?: string, baseUrl?: string): Promise<string[]> {
     const resolvedApiKey = this._requireApiKey(providerId, apiKey);
     const modelsUrl = this._resolveModelsUrl(providerId, baseUrl, this._getDefaultBaseUrl(providerId));
+    const headers: Record<string, string> = providerId === 'anthropic'
+      ? { 'x-api-key': resolvedApiKey, 'anthropic-version': '2023-06-01' }
+      : { Authorization: `Bearer ${resolvedApiKey}` };
 
-    const response = await this._fetchJson<IModelListResponse>(modelsUrl, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${resolvedApiKey}` },
-    });
+    const response = await this._fetchJson<IModelListResponse>(modelsUrl, { method: 'GET', headers });
 
-    return this._normalizeModelIds(
-      (response.data ?? []).map((model) => model.id ?? '').filter(Boolean)
-    );
-  }
-
-  private async _fetchAnthropicModelIds(apiKey?: string, baseUrl?: string): Promise<string[]> {
-    const resolvedApiKey = this._requireApiKey('anthropic', apiKey);
-    const modelsUrl = this._resolveModelsUrl('anthropic', baseUrl, this._getDefaultBaseUrl('anthropic'));
-
-    const response = await this._fetchJson<IModelListResponse>(modelsUrl, {
-      method: 'GET',
-      headers: {
-        'x-api-key': resolvedApiKey,
-        'anthropic-version': '2023-06-01',
-      },
-    });
-
-    return this._normalizeModelIds(
-      (response.data ?? []).map((model) => model.id ?? '').filter(Boolean)
-    );
+    return this._normalizeModelIds((response.data ?? []).map((model) => model.id ?? ''));
   }
 
   private async _fetchGoogleModelIds(apiKey?: string, baseUrl?: string): Promise<string[]> {
@@ -773,7 +726,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
     for (const custom of customModels) {
       const existingIndex = result.findIndex((m) => m.id === custom.id);
       if (existingIndex >= 0) {
-        result[existingIndex] = custom; // Custom overrides built-in
+        result[existingIndex] = custom;
       } else {
         result.push(custom);
       }
@@ -842,6 +795,14 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       }
     }
     return [...deduped].sort((a, b) => a.localeCompare(b));
+  }
+
+  private _clearActiveModelIf(predicate: (activeModelId: string) => boolean): void {
+    const activeModelId = this._activeModelId$.getValue();
+    if (activeModelId && predicate(activeModelId)) {
+      this._activeModelId$.next(null);
+      this._persistActiveModel(null);
+    }
   }
 
   private _persistActiveModel(modelId: string | null): void {

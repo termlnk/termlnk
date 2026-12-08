@@ -143,10 +143,7 @@ export function WebHeader() {
   const demo = isDemoMode();
 
   const handleLogout = () => {
-    const fn = (window as unknown as { __termlnkWebLogout?: () => void }).__termlnkWebLogout;
-    if (typeof fn === 'function') {
-      fn();
-    }
+    (window as unknown as { __termlnkWebLogout?: () => void }).__termlnkWebLogout?.();
   };
 
   const signOutLabel = 'Sign out';

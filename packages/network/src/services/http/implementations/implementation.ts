@@ -15,10 +15,10 @@
 
 import type { Observable } from 'rxjs';
 import type { HTTPRequest } from '../request';
-import type { HTTPEvent } from '../response';
+import type { HTTPResponse } from '../response';
 import { createIdentifier } from '@termlnk/core';
 
 export interface IHTTPImplementation {
-  send(request: HTTPRequest): Observable<HTTPEvent<any>>;
+  send(request: HTTPRequest): Observable<HTTPResponse<unknown>>;
 }
 export const IHTTPImplementation = createIdentifier<IHTTPImplementation>('network.http-implementation');

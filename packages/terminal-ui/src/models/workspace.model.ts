@@ -18,7 +18,6 @@ import type { TerminalSessionStatus } from '../services/terminal/terminal-ui.ser
 
 export type WorkspaceLayoutDirection = 'horizontal' | 'vertical';
 
-// 9-zone drop detection
 export type DropSide = 'left' | 'right' | 'top' | 'bottom'
   | 'outer-left' | 'outer-right' | 'outer-top' | 'outer-bottom'
   | 'center';

@@ -17,18 +17,9 @@ import { firstValueFrom } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { NotificationService } from './notification.service';
 
-const noopLog = {
-  debug: () => {},
-  log: () => {},
-  warn: () => {},
-  error: () => {},
-  deprecate: () => {},
-  setLogLevel: () => {},
-};
-
 describe('NotificationService bell panel isolation', () => {
   it('forces agent notifications to transient and keeps them out of the bell list', async () => {
-    const service = new NotificationService(noopLog as any);
+    const service = new NotificationService();
 
     const agent = service.notify({
       title: 'Claude Code needs approval',
@@ -52,7 +43,7 @@ describe('NotificationService bell panel isolation', () => {
   });
 
   it('keeps system / application notifications in the bell list', async () => {
-    const service = new NotificationService(noopLog as any);
+    const service = new NotificationService();
 
     service.notify({
       title: 'New version available',

@@ -13,13 +13,14 @@
  * governing permissions and limitations under the License.
  */
 
+import type { AnyRouter } from '@trpc/server';
 import type { Buffer } from 'node:buffer';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { Server as HttpsServer } from 'node:https';
+import type { Socket } from 'node:net';
 import type { Observable } from 'rxjs';
 import type { IWebServerConfig } from '../controllers/config.schema';
 import type { ITerminalOutputWSHandlerHandle } from '../terminal-output/terminal-output-ws-handler';
-import type { AnyRouter } from '../trpc/types';
 import type { ITRPCWSHandlerHandle } from '../trpc/ws-handler';
 import type { IRouteHandler } from './static-file.service';
 import { readFile } from 'node:fs/promises';
@@ -29,7 +30,7 @@ import { createIdentifier, Disposable, IConfigService, ILogService, Inject, Inje
 import { ITerminalOutputStreamService } from '@termlnk/rpc-server';
 import { TERMINAL_OUTPUT_WEB_SOCKET_PATH } from '@termlnk/terminal';
 import { BehaviorSubject } from 'rxjs';
-import { TRPC_WS_PATH, WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
+import { TRPC_HTTP_PATH_PREFIX, TRPC_WS_PATH, WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
 import { createTerminalOutputWSHandler } from '../terminal-output/terminal-output-ws-handler';
 import { createTRPCStandaloneHandler } from '../trpc/http-handler';
 import { createTRPCWSHandler } from '../trpc/ws-handler';
@@ -68,8 +69,6 @@ export interface IWebServerService {
 
   /** Handlers run in registration order before tRPC / static SPA; returning `true` short-circuits. */
   mountRouteHandler(prefix: string, handler: IRouteHandler): void;
-
-  broadcastReconnect(): void;
 }
 
 export const IWebServerService = createIdentifier<IWebServerService>('web-server.service');
@@ -85,7 +84,7 @@ export class WebServerService extends Disposable implements IWebServerService {
   private _trpcHandler: ((req: IncomingMessage, res: ServerResponse) => Promise<void> | void) | null = null;
   private _wsHandle: ITRPCWSHandlerHandle | null = null;
   private _terminalOutputWSHandle: ITerminalOutputWSHandlerHandle | null = null;
-  private _upgradeListener: ((req: IncomingMessage, socket: import('node:net').Socket, head: Buffer) => void) | null = null;
+  private _upgradeListener: ((req: IncomingMessage, socket: Socket, head: Buffer) => void) | null = null;
   private readonly _customRoutes: Array<{ prefix: string; handler: IRouteHandler }> = [];
 
   constructor(
@@ -111,23 +110,16 @@ export class WebServerService extends Disposable implements IWebServerService {
 
   setRouter(router: AnyRouter): void {
     this._router = router;
-    const demo = this._isDemoMode();
     this._trpcHandler = createTRPCStandaloneHandler({
       router,
       injector: this._injector,
-      basePath: '/trpc',
-      authenticate: demo
-        ? () => true
-        : (req) => this._sessionService.resolveFromRequest(req) !== null,
+      basePath: TRPC_HTTP_PATH_PREFIX,
+      authenticate: this._authenticate,
     });
   }
 
   mountRouteHandler(prefix: string, handler: IRouteHandler): void {
     this._customRoutes.push({ prefix, handler });
-  }
-
-  broadcastReconnect(): void {
-    this._wsHandle?.broadcastReconnect();
   }
 
   async start(): Promise<void> {
@@ -143,18 +135,15 @@ export class WebServerService extends Disposable implements IWebServerService {
     this._state$.next({ ...INITIAL_STATE, status: 'starting' });
 
     const config = this._resolveConfig();
-    const demo = this._isDemoMode();
     const requestListener = this._buildRequestListener();
 
     try {
       this._server = await this._listen(config, requestListener);
 
       this._wsHandle = createTRPCWSHandler({
-        router: this._router!,
+        router: this._router,
         injector: this._injector,
-        authenticate: demo
-          ? () => true
-          : (req) => this._sessionService.resolveFromRequest(req) !== null,
+        authenticate: this._authenticate,
       });
       this._terminalOutputWSHandle = createTerminalOutputWSHandler(this._terminalOutputStreamService);
 
@@ -166,7 +155,7 @@ export class WebServerService extends Disposable implements IWebServerService {
           return;
         }
         if (pathname === TERMINAL_OUTPUT_WEB_SOCKET_PATH) {
-          if (!demo && this._sessionService.resolveFromRequest(req) === null) {
+          if (!this._authenticate(req)) {
             socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
             socket.destroy();
             return;
@@ -217,25 +206,24 @@ export class WebServerService extends Disposable implements IWebServerService {
     await new Promise<void>((resolve) => {
       server.close(() => resolve());
     });
-    this._state$.next({ ...INITIAL_STATE, status: 'stopped' });
+    this._state$.next(INITIAL_STATE);
     this._logService.log('[WebServerService] stopped');
   }
 
-  private _resolveConfig(): Required<Pick<IWebServerConfig, 'port' | 'host'>> & Pick<IWebServerConfig, 'staticRoot' | 'tlsCert' | 'tlsKey'> {
+  private _resolveConfig(): Required<Pick<IWebServerConfig, 'port' | 'host'>> & Pick<IWebServerConfig, 'tlsCert' | 'tlsKey'> {
     const cfg = this._configService.getConfig<IWebServerConfig>(WEB_SERVER_PLUGIN_CONFIG_KEY) ?? {};
     return {
       port: cfg.port ?? 3000,
       host: cfg.host ?? '127.0.0.1',
-      staticRoot: cfg.staticRoot,
       tlsCert: cfg.tlsCert,
       tlsKey: cfg.tlsKey,
     };
   }
 
-  private _isDemoMode(): boolean {
-    const cfg = this._configService.getConfig<IWebServerConfig>(WEB_SERVER_PLUGIN_CONFIG_KEY);
-    return cfg?.demo ?? false;
-  }
+  private readonly _authenticate = (req: IncomingMessage): boolean => {
+    const demo = this._configService.getConfig<IWebServerConfig>(WEB_SERVER_PLUGIN_CONFIG_KEY)?.demo ?? false;
+    return demo || this._sessionService.resolveFromRequest(req) !== null;
+  };
 
   private _buildRequestListener() {
     return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
@@ -251,13 +239,12 @@ export class WebServerService extends Disposable implements IWebServerService {
           }
         }
 
-        if (this._pathMatchesPrefix(pathname, '/trpc')) {
+        if (this._pathMatchesPrefix(pathname, TRPC_HTTP_PATH_PREFIX)) {
           await this._trpcHandler!(req, res);
           return;
         }
 
-        const staticHandled = await this._staticFileService.handle(req, res);
-        if (staticHandled) {
+        if (await this._staticFileService.handle(req, res)) {
           return;
         }
 
@@ -283,10 +270,7 @@ export class WebServerService extends Disposable implements IWebServerService {
   }
 
   private _pathMatchesPrefix(pathname: string, prefix: string): boolean {
-    if (pathname === prefix) {
-      return true;
-    }
-    return pathname.startsWith(`${prefix}/`);
+    return pathname === prefix || pathname.startsWith(`${prefix}/`);
   }
 
   private async _listen(

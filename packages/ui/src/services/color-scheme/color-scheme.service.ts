@@ -27,9 +27,7 @@ export interface IColorSchemeService {
 }
 export const IColorSchemeService = createIdentifier<IColorSchemeService>('ui.color-scheme-service');
 
-/**
- * Falls back to 'dark' without matchMedia (SSR, jsdom without polyfill).
- */
+/** Falls back to 'dark' without matchMedia (SSR, jsdom without polyfill). */
 export class WebColorSchemeService extends Disposable implements IColorSchemeService {
   private readonly _scheme$: BehaviorSubject<OSColorScheme>;
   readonly scheme$: Observable<OSColorScheme>;

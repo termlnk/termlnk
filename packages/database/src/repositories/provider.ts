@@ -55,15 +55,6 @@ export class ProviderRepository extends Disposable {
     return rows.map((row) => this._decryptProvider(row));
   }
 
-  async getProviderById(id: string) {
-    const rows = await this._db
-      .select()
-      .from(aiProviderEntity)
-      .where(eq(aiProviderEntity.id, id))
-      .limit(1);
-    return rows[0] ? this._decryptProvider(rows[0]) : null;
-  }
-
   async upsertProvider(data: IAIProviderEntityInsert) {
     const encryptedApiKey = encryptIfNeeded(data.apiKey, this._cipher);
     const payload: IAIProviderEntityInsert = {
@@ -97,13 +88,6 @@ export class ProviderRepository extends Disposable {
     this._changed$.next({ type: 'provider', action: 'delete', id });
   }
 
-  async getModelConfigs(providerId: string) {
-    return this._db
-      .select()
-      .from(aiProviderModelEntity)
-      .where(eq(aiProviderModelEntity.providerId, providerId));
-  }
-
   async getAllModelConfigs() {
     return this._db.select().from(aiProviderModelEntity);
   }
@@ -126,18 +110,6 @@ export class ProviderRepository extends Disposable {
   async deleteModelConfig(id: string) {
     await this._db.delete(aiProviderModelEntity).where(eq(aiProviderModelEntity.id, id));
     this._changed$.next({ type: 'model-config', action: 'delete', id });
-  }
-
-  async deleteModelConfigsByProviderId(providerId: string) {
-    await this._db.delete(aiProviderModelEntity).where(eq(aiProviderModelEntity.providerId, providerId));
-    this._changed$.next({ type: 'model-config', action: 'delete', id: providerId });
-  }
-
-  async getCustomModels(providerId: string) {
-    return this._db
-      .select()
-      .from(aiCustomModelEntity)
-      .where(eq(aiCustomModelEntity.providerId, providerId));
   }
 
   async getAllCustomModels() {
@@ -171,10 +143,5 @@ export class ProviderRepository extends Disposable {
   async deleteCustomModel(id: string) {
     await this._db.delete(aiCustomModelEntity).where(eq(aiCustomModelEntity.id, id));
     this._changed$.next({ type: 'custom-model', action: 'delete', id });
-  }
-
-  async deleteCustomModelsByProviderId(providerId: string) {
-    await this._db.delete(aiCustomModelEntity).where(eq(aiCustomModelEntity.providerId, providerId));
-    this._changed$.next({ type: 'custom-model', action: 'delete', id: providerId });
   }
 }

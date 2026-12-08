@@ -29,7 +29,6 @@ export interface IPanelDropOptions {
 
 export interface IPanelDropResult {
   isDragOver: boolean;
-  activeDragType: DragSourceType | null;
   dropHandlers: {
     onDragEnter: (e: React.DragEvent) => void;
     onDragOver: (e: React.DragEvent) => void;
@@ -49,14 +48,7 @@ export function setPanelDragData(
 }
 
 function hasType(types: readonly string[], type: string): boolean {
-  // DOMStringList has `contains()`, frozen arrays have `includes()`
-  if (typeof (types as any).includes === 'function') {
-    return types.includes(type);
-  }
-  if (typeof (types as any).contains === 'function') {
-    return (types as any).contains(type);
-  }
-  return [...types].includes(type);
+  return Array.from(types).includes(type);
 }
 
 function detectDragSource(dataTransfer: DataTransfer): DragSourceType | null {
@@ -109,14 +101,14 @@ function extractNativeFilePaths(files: FileList): string[] {
     const file = files[i];
     let filePath = '';
 
-    // Primary: webUtils.getPathForFile exposed via preload contextBridge
+    // webUtils.getPathForFile exposed via the preload contextBridge.
     if (getPathForFile) {
       try {
         filePath = getPathForFile(file);
       } catch { /* fallback below */ }
     }
 
-    // Fallback: Electron File.path extension (works when sandbox: false)
+    // Legacy Electron File.path, only present with sandbox: false.
     if (!filePath) {
       filePath = (file as any).path ?? '';
     }
@@ -131,7 +123,6 @@ function extractNativeFilePaths(files: FileList): string[] {
 
 export function usePanelDrop(options: IPanelDropOptions): IPanelDropResult {
   const [isDragOver, setIsDragOver] = useState(false);
-  const [activeDragType, setActiveDragType] = useState<DragSourceType | null>(null);
   const dragCounterRef = useRef(0);
   const optsRef = useRef(options);
   optsRef.current = options;
@@ -146,7 +137,6 @@ export function usePanelDrop(options: IPanelDropOptions): IPanelDropResult {
     dragCounterRef.current += 1;
     if (dragCounterRef.current === 1) {
       setIsDragOver(true);
-      setActiveDragType(source);
     }
   }, []);
 
@@ -159,11 +149,10 @@ export function usePanelDrop(options: IPanelDropOptions): IPanelDropResult {
     e.stopPropagation();
     e.dataTransfer.dropEffect = 'copy';
 
-    // Recover drag-over state if onDragEnter missed it
+    // onDragEnter may have been missed.
     if (!dragCounterRef.current) {
       dragCounterRef.current = 1;
       setIsDragOver(true);
-      setActiveDragType(source);
     }
   }, []);
 
@@ -178,7 +167,6 @@ export function usePanelDrop(options: IPanelDropOptions): IPanelDropResult {
     if (dragCounterRef.current <= 0) {
       dragCounterRef.current = 0;
       setIsDragOver(false);
-      setActiveDragType(null);
     }
   }, []);
 
@@ -191,7 +179,6 @@ export function usePanelDrop(options: IPanelDropOptions): IPanelDropResult {
     e.stopPropagation();
     dragCounterRef.current = 0;
     setIsDragOver(false);
-    setActiveDragType(null);
 
     let paths: string[] = [];
     if (source === 'native') {
@@ -215,7 +202,6 @@ export function usePanelDrop(options: IPanelDropOptions): IPanelDropResult {
 
   return {
     isDragOver,
-    activeDragType,
     dropHandlers: { onDragEnter, onDragOver, onDragLeave, onDrop },
   };
 }

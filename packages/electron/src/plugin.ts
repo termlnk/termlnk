@@ -31,12 +31,7 @@ export class ElectronPlugin extends Plugin {
   ) {
     super();
 
-    const config = merge(
-      {},
-      defaultPluginConfig,
-      this._config
-    );
-    this._configService.setConfig(ELECTRON_PLUGIN_CONFIG_KEY, config);
+    this._configService.setConfig(ELECTRON_PLUGIN_CONFIG_KEY, merge({}, defaultPluginConfig, this._config));
   }
 
   override onStarting(): void {

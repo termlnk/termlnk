@@ -113,8 +113,7 @@ export function WebShell() {
     try {
       await fetch(LOGOUT_PATH, { method: 'POST', credentials: 'same-origin' });
     } catch {
-      // Best effort — even if the request fails the client should still drop
-      // back to the login screen so the operator can re-auth.
+      // Best effort: drop back to the login screen regardless.
     }
     setState({ kind: 'login_required' });
   }, []);
@@ -417,10 +416,8 @@ function Workbench({ onLogout, demo }: IWorkbenchProps) {
 
     return () => {
       cancelled = true;
-      if (coreRef.current) {
-        coreRef.current.dispose();
-        coreRef.current = null;
-      }
+      coreRef.current?.dispose();
+      coreRef.current = null;
     };
   }, []);
 
@@ -433,9 +430,7 @@ function Workbench({ onLogout, demo }: IWorkbenchProps) {
     };
   }, [onLogout, demo]);
 
-  // tm:size-full only sets width/height (no color vars), so it is safe even
-  // before ThemeService has injected the Base46 palette. Inline black
-  // background covers the async gap between mount and Core init.
+  // Inline black covers the gap before ThemeService injects the Base46 palette.
   return (
     <div
       ref={containerRef}

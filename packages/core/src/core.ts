@@ -25,7 +25,6 @@ import { DisposableCollection, toDisposable } from './common/lifecycle';
 import { CommandService, ICommandService } from './services/command/command.service';
 import { ConfigService, IConfigService } from './services/config/config.service';
 import { ContextService, IContextService } from './services/context/context.service';
-import { ErrorService } from './services/error/error.service';
 import { IInstanceService, InstanceService } from './services/instance/instance.service';
 import { LifecycleStages } from './services/lifecycle/lifecycle';
 import { ILifecycleService, LifecycleService } from './services/lifecycle/lifecycle.service';
@@ -89,7 +88,6 @@ export class Core implements IDisposable {
     return this._injector;
   }
 
-  /** @ignore */
   onDispose(callback: () => void): IDisposable {
     const d = this._disposingCallbacks.add(toDisposable(callback));
     return toDisposable(() => d.dispose(true));
@@ -135,7 +133,6 @@ export class Core implements IDisposable {
 
 function createCoreInjector(parentInjector?: Injector, override?: DependencyOverride): Injector {
   const dependencies: Dependency[] = mergeOverrideWithDependencies([
-    [ErrorService],
     [LocaleService],
     [PluginService],
 

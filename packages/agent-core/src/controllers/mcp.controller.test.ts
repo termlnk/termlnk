@@ -91,7 +91,6 @@ describe('McpController tool schema bridging', () => {
     const args = { query: 'q', mode: 'deep', filters: { tags: ['a', 'b'], range: { from: 1 } } };
     expect(validateToolArguments(tool, call(args))).toEqual(args);
 
-    // limit and filters.range are optional
     const minimal = { query: 'q', mode: 'fast', filters: { tags: [] } };
     expect(validateToolArguments(tool, call(minimal))).toEqual(minimal);
   });

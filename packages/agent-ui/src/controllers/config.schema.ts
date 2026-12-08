@@ -17,8 +17,6 @@ import type { DependencyOverride } from '@termlnk/core';
 
 export const AGENT_UI_PLUGIN_CONFIG_KEY = 'agent-ui.config';
 
-export const configSymbol = Symbol(AGENT_UI_PLUGIN_CONFIG_KEY);
-
 export interface IAgentUIPluginConfig {
   override?: DependencyOverride;
 }

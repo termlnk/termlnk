@@ -14,7 +14,7 @@
  */
 
 import type { IDisposable, Nullable } from '@termlnk/core';
-import type { SFTPSessionEvent } from '@termlnk/rpc';
+import type { ISFTPFileAttrs, ISFTPFileEntry, SFTPSessionEvent } from '@termlnk/rpc';
 import type { Buffer } from 'node:buffer';
 import type { Observable } from 'rxjs';
 import type { ChangePasswordCallback, FileEntry, KeyboardInteractiveCallback, SFTPWrapper, Stats } from 'ssh2';
@@ -25,23 +25,6 @@ import { Disposable, DisposableCollection, ILogService, takeAfter, toDisposable 
 import { SFTPSessionStatus, SSHSocketStatus } from '@termlnk/rpc';
 import { BehaviorSubject, merge, of, ReplaySubject, skip } from 'rxjs';
 import { ISSHSocketService } from '../ssh/ssh-socket.service';
-
-export interface ISFTPFileEntry {
-  filename: string;
-  longname: string;
-  attrs: ISFTPFileAttrs;
-  isDirectory: boolean;
-  isSymlink: boolean;
-}
-
-export interface ISFTPFileAttrs {
-  mode: number;
-  uid: number;
-  gid: number;
-  size: number;
-  atime: number;
-  mtime: number;
-}
 
 export class SFTPSession extends Disposable implements IDisposable {
   private readonly _status$ = new BehaviorSubject<SFTPSessionStatus>(SFTPSessionStatus.IDLE);

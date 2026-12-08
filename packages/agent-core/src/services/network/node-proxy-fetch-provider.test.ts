@@ -29,15 +29,9 @@ const mocks = vi.hoisted(() => {
   return { handles, createProxyFetch };
 });
 
-vi.mock('../mcp/proxy-fetch', () => ({
+vi.mock('../mcp/proxy-fetch', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../mcp/proxy-fetch')>(),
   createProxyFetch: mocks.createProxyFetch,
-  proxyConfigEqual: (a: IProxy, b: IProxy) =>
-    a.type === b.type
-    && a.host === b.host
-    && a.port === b.port
-    && a.username === b.username
-    && a.password === b.password
-    && a.enabled === b.enabled,
 }));
 
 const noopLog = {

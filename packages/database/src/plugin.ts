@@ -16,7 +16,6 @@
 import type { Dependency, Injector } from '@termlnk/core';
 import type { IDatabaseConfig } from './controllers/config.schema';
 import { IConfigService, ILogService, InjectSelf, merge, mergeOverrideWithDependencies, Plugin, registerDependencies } from '@termlnk/core';
-import { DEFAULT_DB_ADAPTOR } from './config/config';
 import { DATABASE_PLUGIN_CONFIG_KEY, defaultPluginConfig } from './controllers/config.schema';
 import { runEncryptSecretsRuntimeMigration } from './migrations/runtime/encrypt-secrets.runtime';
 import { runSkillRelativePathRuntimeMigration } from './migrations/runtime/skill-relative-path.runtime';
@@ -25,7 +24,6 @@ import { ConfigRepository } from './repositories/config';
 import { HostRepository } from './repositories/host';
 import { IdentityRepository } from './repositories/identity';
 import { KnownHostRepository } from './repositories/known-host';
-import { McpOAuthTokenRepository } from './repositories/mcp-oauth-token';
 import { McpServerRepository } from './repositories/mcp-server';
 import { PortForwardingRuleRepository } from './repositories/port-forwarding-rule';
 import { ProviderRepository } from './repositories/provider';
@@ -35,6 +33,7 @@ import { SshKeyRepository } from './repositories/ssh-key';
 import { SyncRowMetaRepository } from './repositories/sync-row-meta';
 import { TerminalSessionBackupRepository } from './repositories/terminal-session-backup';
 import { IDBAdaptorService } from './services/db-adaptor.service';
+import { SQLiteAdaptor } from './services/db-adaptor/sqlite.adaptor';
 import { ISecretCipherService } from './services/secret-cipher.service';
 import { LocalDerivedSecretCipher } from './services/secret-cipher/local-derived.cipher';
 
@@ -55,12 +54,7 @@ export class DatabasePlugin extends Plugin {
       throw new Error('migrationsFolder is required');
     }
 
-    const config = merge(
-      {},
-      defaultPluginConfig,
-      this._config
-    );
-    this._configService.setConfig(DATABASE_PLUGIN_CONFIG_KEY, config);
+    this._configService.setConfig(DATABASE_PLUGIN_CONFIG_KEY, merge({}, defaultPluginConfig, this._config));
   }
 
   override onStarting(): void {
@@ -75,10 +69,8 @@ export class DatabasePlugin extends Plugin {
   }
 
   private _initDependencies(): void {
-    const dbAdaptor = this._config.dbAdaptor || DEFAULT_DB_ADAPTOR;
-
     const dependencies: Dependency[] = [
-      [IDBAdaptorService, { useClass: dbAdaptor }],
+      [IDBAdaptorService, { useClass: this._config.dbAdaptor || SQLiteAdaptor }],
       // apps/desktop/main overrides this with the keystore-backed envelope cipher.
       [ISecretCipherService, { useClass: LocalDerivedSecretCipher }],
       [ConfigRepository, { useClass: ConfigRepository }],
@@ -87,7 +79,6 @@ export class DatabasePlugin extends Plugin {
       [IdentityRepository, { useClass: IdentityRepository }],
       [KnownHostRepository, { useClass: KnownHostRepository }],
       [McpServerRepository, { useClass: McpServerRepository }],
-      [McpOAuthTokenRepository, { useClass: McpOAuthTokenRepository }],
       [PortForwardingRuleRepository, { useClass: PortForwardingRuleRepository }],
       [ProviderRepository, { useClass: ProviderRepository }],
       [SkillRepository, { useClass: SkillRepository }],
@@ -102,10 +93,8 @@ export class DatabasePlugin extends Plugin {
   // Idempotent: re-runs are safe because the prefix probe skips already-encrypted rows.
   private async _runEncryptSecretsMigration(): Promise<void> {
     try {
-      const dbService = this._injector.get(IDBAdaptorService);
       const cipher = this._injector.get(ISecretCipherService);
-      const db = dbService.db;
-      const result = await runEncryptSecretsRuntimeMigration(db, cipher);
+      const result = await runEncryptSecretsRuntimeMigration(this._injector.get(IDBAdaptorService).db, cipher);
       if (result.sanitized > 0) {
         this._logService.warn(
           `[DatabasePlugin] Cleared ${result.sanitized} row(s) with stale encryption — `
@@ -130,9 +119,7 @@ export class DatabasePlugin extends Plugin {
   // Idempotent: rows whose `path` is already a basename are left untouched.
   private async _runSkillRelativePathMigration(): Promise<void> {
     try {
-      const dbService = this._injector.get(IDBAdaptorService);
-      const db = dbService.db;
-      const result = await runSkillRelativePathRuntimeMigration(db);
+      const result = await runSkillRelativePathRuntimeMigration(this._injector.get(IDBAdaptorService).db);
       if (result.rewritten > 0) {
         this._logService.log(
           `[DatabasePlugin] Rewrote skill paths to per-source basenames — ${result.rewritten}/${result.scanned}`

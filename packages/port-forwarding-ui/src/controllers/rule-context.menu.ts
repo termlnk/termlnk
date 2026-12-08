@@ -15,22 +15,16 @@
 
 import type { IAccessor } from '@termlnk/core';
 import type { IMenuButtonItem } from '@termlnk/ui';
-import { PortForwardingTunnelStatus } from '@termlnk/rpc';
 import { MenuItemType } from '@termlnk/ui';
 import { map } from 'rxjs';
 import { DeleteRuleCommand, EditRuleCommand } from '../commands/edit-rule.command';
 import { StartRuleCommand } from '../commands/start-rule.command';
 import { RestartRuleCommand, StopRuleCommand } from '../commands/stop-rule.command';
+import { isRunning } from '../common/tunnel-status';
 import { IRuleContextService } from '../services/rule-context/rule-context.service';
 
 /** Right-click menu on a rule list item. */
 export const PORT_FORWARDING_RULE_CONTEXT_MENU = 'port-forwarding-ui.context-menu.rule';
-
-function isRunning(status: PortForwardingTunnelStatus | undefined): boolean {
-  return status === PortForwardingTunnelStatus.ACTIVE
-    || status === PortForwardingTunnelStatus.STARTING
-    || status === PortForwardingTunnelStatus.AUTHENTICATING;
-}
 
 export function StartRuleMenuFactory(accessor: IAccessor): IMenuButtonItem {
   const ctx = accessor.get(IRuleContextService);

@@ -31,8 +31,6 @@ export interface IExtensionStateService {
   removeDevExtensionPath(path: string): void;
 
   load(): Promise<void>;
-
-  save(): Promise<void>;
 }
 
 export const IExtensionStateService = createIdentifier<IExtensionStateService>('extension.state-service');

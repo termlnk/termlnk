@@ -19,12 +19,13 @@ import type { TRPCClient, TRPCWebSocketClient } from '@trpc/client';
 import type { IWebRendererConfig } from '../../controllers/config.schema';
 import { Disposable, IConfigService } from '@termlnk/core';
 import { createTRPCClient, createWSClient, httpBatchLink, splitLink, wsLink } from '@trpc/client';
+import { resolveWebSocketUrl } from '../../common/websocket-url';
 import { TRPC_HTTP_PATH, TRPC_WS_PATH, WEB_RENDERER_PLUGIN_CONFIG_KEY } from '../../controllers/config.schema';
 
 // The HttpOnly session cookie is attached by the browser, so no credentials are
 // handled here. createWSClient requires an absolute URL, unlike httpBatchLink.
 export class WebRPCClientService extends Disposable implements IRPCClientService {
-  private _client: TRPCClient<AppRouter>;
+  private readonly _client: TRPCClient<AppRouter>;
   private _wsClient: TRPCWebSocketClient | null = null;
 
   constructor(
@@ -46,31 +47,16 @@ export class WebRPCClientService extends Disposable implements IRPCClientService
 
   private _createClient(): TRPCClient<AppRouter> {
     const cfg = this._configService.getConfig<IWebRendererConfig>(WEB_RENDERER_PLUGIN_CONFIG_KEY);
-    const httpUrl = `${cfg?.origin ?? ''}${TRPC_HTTP_PATH}`;
-    const wsUrl = this._resolveWsUrl(cfg?.origin ?? '');
-
-    this._wsClient = createWSClient({ url: wsUrl });
+    this._wsClient = createWSClient({ url: resolveWebSocketUrl(cfg?.origin, TRPC_WS_PATH) });
 
     return createTRPCClient<AppRouter>({
       links: [
         splitLink({
           condition: (op) => op.type === 'subscription',
           true: wsLink({ client: this._wsClient }),
-          false: httpBatchLink({ url: httpUrl }),
+          false: httpBatchLink({ url: `${cfg?.origin ?? ''}${TRPC_HTTP_PATH}` }),
         }),
       ],
     });
-  }
-
-  private _resolveWsUrl(origin: string): string {
-    if (origin) {
-      return `${origin.replace(/^http/, 'ws')}${TRPC_WS_PATH}`;
-    }
-    // Non-browser fallback so the link factory never throws.
-    if (typeof window === 'undefined' || !window.location) {
-      return `ws://localhost${TRPC_WS_PATH}`;
-    }
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${proto}//${window.location.host}${TRPC_WS_PATH}`;
   }
 }

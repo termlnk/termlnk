@@ -30,9 +30,7 @@ const config: Configuration = {
   },
   npmRebuild: false,
   nodeGypRebuild: false,
-  // Explicit allow-list (relative to `directories.app` = build/app). Native
-  // modules are pre-staged into build/app/node_modules by scripts/stage-app.ts,
-  // so electron-builder only needs to copy what the staging step produced.
+  // scripts/stage-app.ts pre-stages build/app (native modules included); copy only that.
   files: [
     'package.json',
     'dist/**/*',
@@ -54,8 +52,7 @@ const config: Configuration = {
     { from: 'resources/icon-tray.png', to: '.' },
     { from: 'resources/icon-tray.ico', to: '.' },
     { from: 'resources/app-update.yml', to: '.' },
-    // Outside app.asar so Node's fs APIs read real files instead of asar
-    // virtual entries (which throw ENOENT for some directory entries).
+    // Outside app.asar: Node's fs APIs throw ENOENT on some asar directory entries.
     { from: '../../packages/agent-core/src/bundled-skills', to: 'bundled-skills' },
   ],
   electronFuses: {

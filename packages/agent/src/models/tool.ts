@@ -15,7 +15,7 @@
 
 export type AgentToolCategory = 'network' | 'terminal' | 'file' | 'host' | 'mcp' | 'skill' | 'other';
 
-export interface IAgentToolPropertySchema {
+interface IAgentToolPropertySchema {
   type: string;
   description?: string;
   enum?: string[];

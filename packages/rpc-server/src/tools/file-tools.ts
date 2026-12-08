@@ -23,7 +23,7 @@ import { ISSHSessionService, SFTPSessionStatus } from '@termlnk/rpc';
 import { filter, firstValueFrom, take, timeout } from 'rxjs';
 import { ISFTPSessionService } from '../services/sftp/sftp-session.service';
 
-const MAX_FILE_SIZE = 1024 * 1024; // 1MB
+const MAX_FILE_SIZE = 1024 * 1024;
 
 /** Local fs when sessionId is omitted, SFTP when it is supplied. */
 export function registerFileTools(toolRegistry: IAgentToolRegistryService, injector: Injector): IDisposable[] {

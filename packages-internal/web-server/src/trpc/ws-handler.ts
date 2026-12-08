@@ -15,10 +15,10 @@
 
 import type { Injector } from '@termlnk/core';
 import type { IRPCContext } from '@termlnk/rpc';
+import type { AnyRouter } from '@trpc/server';
 import type { Buffer } from 'node:buffer';
 import type { IncomingMessage } from 'node:http';
 import type { Socket } from 'node:net';
-import type { AnyRouter } from './types';
 import { TRPCError } from '@trpc/server';
 import { applyWSSHandler } from '@trpc/server/adapters/ws';
 import { WebSocketServer } from 'ws';
@@ -35,7 +35,6 @@ export interface ICreateTRPCWSHandlerOptions {
 export interface ITRPCWSHandlerHandle {
   /** Caller already filtered by URL. */
   handleUpgrade(req: IncomingMessage, socket: Socket, head: Buffer): void;
-  broadcastReconnect(): void;
   close(): Promise<void>;
 }
 
@@ -46,7 +45,7 @@ export function createTRPCWSHandler(
 ): ITRPCWSHandlerHandle {
   const wss = new WebSocketServer({ noServer: true });
 
-  const trpcHandle = applyWSSHandler({
+  applyWSSHandler({
     wss,
     router: opts.router,
     keepAlive: {
@@ -83,7 +82,6 @@ export function createTRPCWSHandler(
         wss.emit('connection', client, req);
       });
     },
-    broadcastReconnect: () => trpcHandle.broadcastReconnectNotification(),
     close: async () => {
       for (const client of wss.clients) {
         client.terminate();

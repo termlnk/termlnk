@@ -13,10 +13,10 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionRegistryService, IRegistryExtensionMetadata, IRegistryVersionInfo } from '@termlnk/extension';
+import type { IExtensionRegistryService, IRegistryExtensionMetadata } from '@termlnk/extension';
 import { Disposable, ILogService } from '@termlnk/core';
 
-const DEFAULT_REGISTRY_BASE_URL = 'https://raw.githubusercontent.com/termlnk/termlnk-extensions/main';
+const REGISTRY_URL = 'https://raw.githubusercontent.com/termlnk/termlnk-extensions/main/registry.json';
 const REGISTRY_CACHE_TTL_MS = 5 * 60 * 1000;
 
 interface IRegistryEntry {
@@ -44,7 +44,6 @@ interface IRegistryFile {
 }
 
 export class ExtensionRegistryService extends Disposable implements IExtensionRegistryService {
-  private _baseUrl = DEFAULT_REGISTRY_BASE_URL;
   private _cache: { data: IRegistryFile; expiresAt: number } | null = null;
 
   constructor(
@@ -83,21 +82,6 @@ export class ExtensionRegistryService extends Disposable implements IExtensionRe
     return entry ? this._toMetadata(entry) : undefined;
   }
 
-  async getLatestCompatibleVersion(extensionId: string): Promise<IRegistryVersionInfo | undefined> {
-    const registry = await this._fetchRegistry();
-    const entry = registry.extensions.find((e) => e.id === extensionId);
-    if (!entry) {
-      return undefined;
-    }
-    return {
-      version: entry.version,
-      npmPackage: entry.npmPackage,
-      engines: entry.engines ?? { termlnk: '*' },
-      extensionDependencies: [],
-      publishedAt: registry.lastUpdated ?? '',
-    };
-  }
-
   async getFeatured(): Promise<IRegistryExtensionMetadata[]> {
     const registry = await this._fetchRegistry();
     return registry.extensions
@@ -127,9 +111,8 @@ export class ExtensionRegistryService extends Disposable implements IExtensionRe
       return this._cache.data;
     }
 
-    const url = `${this._baseUrl}/registry.json`;
     try {
-      const response = await fetch(url);
+      const response = await fetch(REGISTRY_URL);
       if (!response.ok) {
         this._logService.warn('[ExtensionRegistryService]', `Registry fetch failed: ${response.status} ${response.statusText}`);
         return this._cache?.data ?? { version: '0', extensions: [] };

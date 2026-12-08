@@ -15,7 +15,6 @@
 
 export { resolveConfigPath } from './common/resolve-config-path';
 export { observableToAsyncGenerator, trpcSubscriptionToObservable } from './common/subscribe';
-export { decodeBase64Utf8Stream } from './common/utf8-stream';
 export { RPC_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IRPCConfig } from './controllers/config.schema';
 export { FileTransferEventType } from './models/file-transfer';

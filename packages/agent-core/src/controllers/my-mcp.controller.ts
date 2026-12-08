@@ -55,11 +55,8 @@ export class MyMcpController extends Disposable {
           if (proxy?.enabled) {
             return this._acquireProxyFetch(proxy);
           }
-          // Proxy turned off — release the cached dispatcher eagerly.
           this._closeProxyFetch();
-        } catch {
-          // Proxy config unavailable, use direct fetch
-        }
+        } catch {}
         return undiciFetch as unknown as (url: string | URL, init?: RequestInit) => Promise<Response>;
       };
       this.disposeWithMe(registerWebFetchTool(this._toolRegistryService, this._logService, getFetch));
@@ -67,7 +64,6 @@ export class MyMcpController extends Disposable {
 
       this.disposeWithMe(registerSystemInfoTool(this._toolRegistryService, this._logService));
 
-      // Always available regardless of session selection
       const widgetDisposables = registerWidgetTools(this._toolRegistryService, this._logService);
       for (const d of widgetDisposables) {
         this.disposeWithMe(d);

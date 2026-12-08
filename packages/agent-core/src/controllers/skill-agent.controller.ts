@@ -40,7 +40,6 @@ export class SkillAgentController extends Disposable {
       })
     );
 
-    // Rebuild skill sections when skills or the active chat session changes
     this.disposeWithMe(
       merge(
         this._stateService.skills$,

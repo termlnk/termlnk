@@ -47,22 +47,12 @@ export class LocaleService extends Disposable {
     }));
   }
 
-  /**
-   * Load more locales after init.
-   */
   load(locales: ILocales) {
     this._locales = merge(this._locales ?? {}, locales);
   }
 
   /**
-   * @example
-   * const locales = {
-   *   [LocaleType.EN_US]: {
-   *     foo: {
-   *       bar: 'Hello {0}'
-   *    }
-   * }
-   * t('foo.bar', 'World') => 'Hello World'
+   * Resolves a dotted key and substitutes `{0}`, `{1}`... with `args`; falls back to the key itself.
    */
   t = (key: string, ...args: string[]): string => {
     if (!this._locales) {
@@ -70,7 +60,7 @@ export class LocaleService extends Disposable {
     }
 
     const keys = key.split('.');
-    const resolvedValue = this.resolveKeyPath(this._locales[this._currentLocale], keys);
+    const resolvedValue = this._resolveKeyPath(this._locales[this._currentLocale], keys);
     if (typeof resolvedValue === 'string') {
       let result = resolvedValue;
       args.forEach((arg, index) => {
@@ -95,14 +85,14 @@ export class LocaleService extends Disposable {
     return this._currentLocale;
   }
 
-  public resolveKeyPath(obj: ILanguagePack, keys: string[]): LanguageValue | null {
+  private _resolveKeyPath(obj: ILanguagePack, keys: string[]): LanguageValue | null {
     const currentKey = keys.shift();
 
     if (currentKey && obj && currentKey in obj) {
       const nextObj = (obj as ILanguagePack)[currentKey];
 
       if (keys.length > 0 && (typeof nextObj === 'object' || Array.isArray(nextObj))) {
-        return this.resolveKeyPath(nextObj as ILanguagePack, keys);
+        return this._resolveKeyPath(nextObj as ILanguagePack, keys);
       } else {
         return nextObj;
       }

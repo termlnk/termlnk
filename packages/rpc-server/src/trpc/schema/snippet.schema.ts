@@ -55,11 +55,6 @@ export const moveSchema = z.object({
   targetSort: z.number().int(),
 });
 
-export const runOnHostsSchema = z.object({
-  snippetId: z.string(),
-  hostIds: z.array(z.string()).min(1).max(50),
-});
-
 export const pasteOrRunSchema = z.object({
   sessionId: z.string(),
   content: z.string(),

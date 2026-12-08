@@ -44,7 +44,15 @@ export interface IContributionPointRegistry {
 
   getPoint(name: string): IContributionPoint<unknown> | undefined;
 
-  listNames(): readonly string[];
+  /** Queues the entry for replay if the point is not yet registered. */
+  applyContribution(
+    pointName: string,
+    description: IExtensionDescription,
+    value: unknown,
+    onApplied: (disposable: IDisposable) => void
+  ): void;
+
+  dropPendingFor(extensionId: string): void;
 }
 
 export const IContributionPointRegistry = createIdentifier<IContributionPointRegistry>('extension.contribution-point-registry');

@@ -13,12 +13,31 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ITerminalOutputSink, ITerminalOutputStreamHandle, ITerminalOutputStreamService } from '@termlnk/rpc-server';
+import type { ILogService, LogLevel } from '@termlnk/core';
+import type { ITerminalOutputSink, ITerminalOutputStreamHandle } from '@termlnk/rpc-server';
 import type { TerminalOutputSourceType } from '@termlnk/terminal';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Observable } from 'rxjs';
-import type { IWebSession, IWebSessionService } from '../services/web-session.service';
-import { BehaviorSubject } from 'rxjs';
+import type { IWebServerConfig } from '../controllers/config.schema';
+import type { IWebSession } from '../services/web-session.service';
+import { ConfigService, IConfigService, ILogService as ILogServiceId, Injector } from '@termlnk/core';
+import { ITerminalOutputStreamService } from '@termlnk/rpc-server';
+import { WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
+import { IStaticFileService, StaticFileService } from '../services/static-file.service';
+import { IWebServerService, WebServerService } from '../services/web-server.service';
+import { IWebSessionService } from '../services/web-session.service';
+
+export class NoopLogService implements ILogService {
+  debug(): void {}
+  log(): void {}
+  warn(): void {}
+  error(): void {}
+  deprecate(): void {}
+  setLogLevel(_level: LogLevel): void {}
+}
+
+export function pickPort(): number {
+  return 41000 + Math.floor(Math.random() * 5000);
+}
 
 export class FakeTerminalOutputStreamService implements ITerminalOutputStreamService {
   async open(_source: TerminalOutputSourceType, _sessionId: string, _sink: ITerminalOutputSink): Promise<ITerminalOutputStreamHandle> {
@@ -36,9 +55,6 @@ export class FakeTerminalOutputStreamService implements ITerminalOutputStreamSer
  * the cookie `termlnk-web-sid=test-session`.
  */
 export class FakeWebSessionService implements IWebSessionService {
-  private readonly _activeCount$ = new BehaviorSubject<number>(0);
-  readonly activeCount$: Observable<number> = this._activeCount$.asObservable();
-
   constructor(private readonly _mode: 'allow-all' | 'cookie-required' = 'allow-all') {}
 
   create(): IWebSession {
@@ -46,17 +62,7 @@ export class FakeWebSessionService implements IWebSessionService {
     return { id: 'test-session', createdAt: now, lastActivityAt: now };
   }
 
-  touch(sessionId: string): IWebSession | null {
-    if (this._mode === 'allow-all') {
-      return { id: sessionId, createdAt: Date.now(), lastActivityAt: Date.now() };
-    }
-    return sessionId === 'test-session'
-      ? { id: sessionId, createdAt: Date.now(), lastActivityAt: Date.now() }
-      : null;
-  }
-
   destroy(): void {}
-  destroyAll(): void {}
 
   resolveFromRequest(req: IncomingMessage): IWebSession | null {
     if (this._mode === 'allow-all') {
@@ -76,4 +82,31 @@ export class FakeWebSessionService implements IWebSessionService {
   clearCookie(res: ServerResponse): void {
     res.setHeader('Set-Cookie', 'termlnk-web-sid=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');
   }
+}
+
+export interface IWebServerTestBed {
+  webServerService: IWebServerService;
+  port: number;
+  origin: string;
+}
+
+export function createWebServerTestBed(
+  sessionMode: 'allow-all' | 'cookie-required',
+  config: Omit<IWebServerConfig, 'host' | 'port'> = {}
+): IWebServerTestBed {
+  const port = pickPort();
+  const injector = new Injector();
+  injector.add([ILogServiceId, { useClass: NoopLogService }]);
+  injector.add([IConfigService, { useClass: ConfigService }]);
+  injector.add([IStaticFileService, { useClass: StaticFileService }]);
+  injector.add([IWebSessionService, { useValue: new FakeWebSessionService(sessionMode) }]);
+  injector.add([ITerminalOutputStreamService, { useClass: FakeTerminalOutputStreamService }]);
+  injector.add([IWebServerService, { useClass: WebServerService }]);
+  injector.get(IConfigService).setConfig(WEB_SERVER_PLUGIN_CONFIG_KEY, { ...config, host: '127.0.0.1', port });
+
+  return {
+    webServerService: injector.get(IWebServerService),
+    port,
+    origin: `http://127.0.0.1:${port}`,
+  };
 }

@@ -24,8 +24,6 @@ import { ELECTRON_MAIN_PLUGIN_CONFIG_KEY } from './config.schema';
 import { WindowStateController } from './window-state.controller';
 
 export class MainController extends Disposable {
-  protected _steadyTimeout: ReturnType<typeof setTimeout>;
-
   constructor(
     @IConfigService private readonly _configService: IConfigService,
     @IWindowManagerService private readonly _windowManagerService: IWindowManagerService,
@@ -36,11 +34,6 @@ export class MainController extends Disposable {
     super();
 
     this._init();
-  }
-
-  override dispose(): void {
-    super.dispose();
-    clearTimeout(this._steadyTimeout);
   }
 
   private _init(): void {

@@ -18,8 +18,6 @@ import type { IDBAdaptorService } from '../services/db-adaptor.service';
 
 export const DATABASE_PLUGIN_CONFIG_KEY = 'database.config';
 
-export const configSymbol = Symbol(DATABASE_PLUGIN_CONFIG_KEY);
-
 export interface IDatabaseConfig {
   override?: DependencyOverride;
 

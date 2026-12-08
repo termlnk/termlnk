@@ -39,9 +39,7 @@ export function ComponentContainer(props: IComponentContainerProps): ReactNode {
   });
 }
 
-/**
- * `injector` must not change for a given component.
- */
+/** `injector` must not change for a given component. */
 export function useComponentsOfPart(part: string, injector?: Injector): ComponentRenderer[] {
   const uiPartsService = injector?.get(IUIPartsService) ?? useDependency(IUIPartsService);
   const uiVisibleChange$ = useMemo(() => uiPartsService.uiVisibleChange$.pipe(filter((ui) => ui.ui === part)), [part, uiPartsService]);
@@ -53,7 +51,7 @@ export function useComponentsOfPart(part: string, injector?: Injector): Componen
       filter((key) => key === part),
       debounceTime(200),
       map(() => updateCounterRef.current += 1),
-      startWith(updateCounterRef.current += 1) // trigger update when subscribe
+      startWith(updateCounterRef.current += 1)
     ),
     undefined,
     undefined,

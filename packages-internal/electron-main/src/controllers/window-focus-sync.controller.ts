@@ -13,10 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ISyncService } from '@termlnk/sync';
 import { ILogService, Inject, Optional, RxDisposable } from '@termlnk/core';
 import { IWindowManagerService, WindowEvent } from '@termlnk/electron';
-import { ISyncService as ISyncServiceId } from '@termlnk/sync';
+import { ISyncService } from '@termlnk/sync';
 import { debounceTime, filter, map, takeUntil } from 'rxjs';
 
 // Coalesces focus bursts (e.g. switching between several app windows).
@@ -26,7 +25,7 @@ const FOCUS_DEBOUNCE_MS = 200;
 export class WindowFocusSyncController extends RxDisposable {
   constructor(
     @Inject(IWindowManagerService) windowManagerService: IWindowManagerService,
-    @Optional(ISyncServiceId) private readonly _syncService: ISyncService | null = null,
+    @Optional(ISyncService) private readonly _syncService: ISyncService | null = null,
     @Inject(ILogService) private readonly _logService: ILogService
   ) {
     super();

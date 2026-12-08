@@ -61,7 +61,7 @@ export class SessionSyncController extends Disposable {
       })
     );
 
-    // Forward focus changes to backend (session.id IS the backend session ID)
+    // session.id is the backend session id, so it can be forwarded as-is.
     this.disposeWithMe(
       this._terminalUIService.activeSessionId$.pipe(
         distinctUntilChanged()

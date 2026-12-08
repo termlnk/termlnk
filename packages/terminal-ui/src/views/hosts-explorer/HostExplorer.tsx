@@ -97,15 +97,14 @@ export function HostExplorer() {
       let insertionIndex: number;
 
       if (isOrderedTarget) {
-        // 排序拖拽（在节点之间）：target.item 是父节点
+        // Reorder between nodes: target.item is the parent.
         targetParentId = target.item.getId();
         insertionIndex = target.insertionIndex as number;
       } else if (target.item.isFolder()) {
-        // 放入文件夹：移到文件夹内的开头
         targetParentId = target.item.getId();
         insertionIndex = 0;
       } else {
-        // 放到非文件夹节点上：作为兄弟节点，放在目标后面
+        // Dropped onto a host: insert as its next sibling.
         const meta = target.item.getItemMeta();
         targetParentId = meta.parentId || DEFAULT_HOST_ROOT;
         insertionIndex = target.item.getItemData().sort + 1;

@@ -14,9 +14,3 @@
  */
 
 export const EXTENSIONS_DIR_NAME = 'extensions';
-
-export const EXTENSION_DATA_DIR_NAME = 'extension-data';
-
-export const EXTENSION_STATE_FILENAME = 'extension-state.json';
-
-export const EXTENSION_STATE_STORAGE_KEY = 'termlnk.extension-state';

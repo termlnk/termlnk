@@ -48,13 +48,10 @@ export class SnippetRepository extends Disposable {
     const exists = await this._db.$count(snippetEntity, eq(snippetEntity.id, row.id));
     if (exists > 0) {
       await this._db.update(snippetEntity).set(row).where(eq(snippetEntity.id, row.id));
-      const eventType = row.type === SnippetType.PACKAGE ? 'package' : 'snippet';
-      this._changed$.next({ type: eventType, action: 'update', id: row.id, pid: row.pid ?? DEFAULT_SNIPPET_ROOT });
     } else {
       await this._db.insert(snippetEntity).values(row);
-      const eventType = row.type === SnippetType.PACKAGE ? 'package' : 'snippet';
-      this._changed$.next({ type: eventType, action: 'add', id: row.id, pid: row.pid ?? DEFAULT_SNIPPET_ROOT });
     }
+    this._changed$.next({ type: toEventType(row.type), action: exists > 0 ? 'update' : 'add', id: row.id, pid: row.pid ?? DEFAULT_SNIPPET_ROOT });
   }
 
   async getAllSnippets(): Promise<ISnippetEntity[]> {
@@ -99,44 +96,12 @@ export class SnippetRepository extends Disposable {
     return this._buildTree(list, rootId);
   }
 
-  async getDescendants(id: string): Promise<ISnippetEntity[]> {
-    const treePrefix = await this._getTreeById(id);
-    return this._db
-      .select()
-      .from(snippetEntity)
-      .where(
-        and(
-          not(eq(snippetEntity.id, id)),
-          like(snippetEntity.tree, `${treePrefix}%`)
-        )
-      );
+  createSnippet(record: Omit<ISnippetEntityInsert, 'id' | 'type' | 'tree'> & { id?: string }): Promise<string> {
+    return this._createItem(record, SnippetType.SNIPPET);
   }
 
-  async createSnippet(record: Omit<ISnippetEntityInsert, 'id' | 'type' | 'tree'> & { id?: string }): Promise<string> {
-    const id = record.id || generateId();
-    const pid = record.pid || DEFAULT_SNIPPET_ROOT;
-    const tree = await this._buildTreePath(id, pid);
-    const maxSort = await this._getMaxSortByPid(pid);
-
-    await this._db.insert(snippetEntity).values({
-      ...record,
-      id,
-      pid,
-      tree,
-      type: SnippetType.SNIPPET,
-      sort: record.sort ?? maxSort + 1,
-    });
-    this._changed$.next({ type: 'snippet', action: 'add', id, pid });
-    return id;
-  }
-
-  async updateSnippet(id: string, updates: Partial<Omit<ISnippetEntityInsert, 'id' | 'type'>>): Promise<void> {
-    await this._db
-      .update(snippetEntity)
-      .set({ ...updates, updatedAt: new Date().toISOString() })
-      .where(eq(snippetEntity.id, id));
-    const entity = await this.getItemById(id);
-    this._changed$.next({ type: 'snippet', action: 'update', id, pid: entity?.pid ?? DEFAULT_SNIPPET_ROOT });
+  updateSnippet(id: string, updates: Partial<Omit<ISnippetEntityInsert, 'id' | 'type'>>): Promise<void> {
+    return this._updateItem(id, updates, SnippetType.SNIPPET);
   }
 
   async deleteSnippet(id: string): Promise<void> {
@@ -146,31 +111,12 @@ export class SnippetRepository extends Disposable {
     this._changed$.next({ type: 'snippet', action: 'delete', id, pid });
   }
 
-  async createPackage(record: Omit<ISnippetEntityInsert, 'id' | 'type' | 'tree'> & { id?: string }): Promise<string> {
-    const id = record.id || generateId();
-    const pid = record.pid || DEFAULT_SNIPPET_ROOT;
-    const tree = await this._buildTreePath(id, pid);
-    const maxSort = await this._getMaxSortByPid(pid);
-
-    await this._db.insert(snippetEntity).values({
-      ...record,
-      id,
-      pid,
-      tree,
-      type: SnippetType.PACKAGE,
-      sort: record.sort ?? maxSort + 1,
-    });
-    this._changed$.next({ type: 'package', action: 'add', id, pid });
-    return id;
+  createPackage(record: Omit<ISnippetEntityInsert, 'id' | 'type' | 'tree'> & { id?: string }): Promise<string> {
+    return this._createItem(record, SnippetType.PACKAGE);
   }
 
-  async updatePackage(id: string, updates: Partial<Omit<ISnippetEntityInsert, 'id' | 'type'>>): Promise<void> {
-    await this._db
-      .update(snippetEntity)
-      .set({ ...updates, updatedAt: new Date().toISOString() })
-      .where(eq(snippetEntity.id, id));
-    const entity = await this.getItemById(id);
-    this._changed$.next({ type: 'package', action: 'update', id, pid: entity?.pid ?? DEFAULT_SNIPPET_ROOT });
+  updatePackage(id: string, updates: Partial<Omit<ISnippetEntityInsert, 'id' | 'type'>>): Promise<void> {
+    return this._updateItem(id, updates, SnippetType.PACKAGE);
   }
 
   async delete(id: string): Promise<void> {
@@ -194,31 +140,6 @@ export class SnippetRepository extends Disposable {
     await this._deletePackageCascade(id, entity);
   }
 
-  async upsertSnippet(record: ISnippetEntityInsert): Promise<string> {
-    const existing = await this.getSnippetById(record.id);
-    await this._db
-      .insert(snippetEntity)
-      .values(record)
-      .onConflictDoUpdate({
-        target: snippetEntity.id,
-        set: {
-          label: record.label,
-          content: record.content,
-          description: record.description,
-          pid: record.pid,
-          tree: record.tree,
-          targetHostIds: record.targetHostIds,
-          sort: record.sort,
-          favorite: record.favorite,
-          expanded: record.expanded,
-          updatedAt: record.updatedAt,
-        },
-      });
-    const eventType = record.type === SnippetType.PACKAGE ? 'package' : 'snippet';
-    this._changed$.next({ type: eventType, action: existing ? 'update' : 'add', id: record.id, pid: record.pid ?? DEFAULT_SNIPPET_ROOT });
-    return record.id;
-  }
-
   async move(id: string, targetPid: string, targetSort: number): Promise<void> {
     const entity = await this.getSnippetById(id);
     if (!entity) {
@@ -240,8 +161,7 @@ export class SnippetRepository extends Disposable {
       await this._moveWithinSameParent(id, sourcePid, sourceSort, finalTargetSort);
     }
 
-    const eventType = entity.type === SnippetType.PACKAGE ? 'package' : 'snippet';
-    this._changed$.next({ type: eventType, action: 'move', id, pid: finalTargetPid, oldPid: sourcePid });
+    this._changed$.next({ type: toEventType(entity.type), action: 'move', id, pid: finalTargetPid, oldPid: sourcePid });
   }
 
   async getExpandedPackageIds(): Promise<string[]> {
@@ -273,6 +193,33 @@ export class SnippetRepository extends Disposable {
   override dispose(): void {
     super.dispose();
     this._changed$.complete();
+  }
+
+  private async _createItem(record: Omit<ISnippetEntityInsert, 'id' | 'type' | 'tree'> & { id?: string }, type: SnippetType): Promise<string> {
+    const id = record.id || generateId();
+    const pid = record.pid || DEFAULT_SNIPPET_ROOT;
+    const tree = await this._buildTreePath(id, pid);
+    const maxSort = await this._getMaxSortByPid(pid);
+
+    await this._db.insert(snippetEntity).values({
+      ...record,
+      id,
+      pid,
+      tree,
+      type,
+      sort: record.sort ?? maxSort + 1,
+    });
+    this._changed$.next({ type: toEventType(type), action: 'add', id, pid });
+    return id;
+  }
+
+  private async _updateItem(id: string, updates: Partial<Omit<ISnippetEntityInsert, 'id' | 'type'>>, type: SnippetType): Promise<void> {
+    await this._db
+      .update(snippetEntity)
+      .set({ ...updates, updatedAt: new Date().toISOString() })
+      .where(eq(snippetEntity.id, id));
+    const entity = await this.getItemById(id);
+    this._changed$.next({ type: toEventType(type), action: 'update', id, pid: entity?.pid ?? DEFAULT_SNIPPET_ROOT });
   }
 
   private _buildTree(rows: ISnippetEntity[], root: string): SnippetTree[] {
@@ -308,11 +255,7 @@ export class SnippetRepository extends Disposable {
   }
 
   private async _buildTreePath(id: string, pid: string): Promise<string> {
-    if (pid === DEFAULT_SNIPPET_ROOT) {
-      return `${DEFAULT_SNIPPET_ROOT}_${id}`;
-    }
-    const parentTree = await this._getTreeById(pid);
-    return `${parentTree}_${id}`;
+    return `${await this._getTreeById(pid)}_${id}`;
   }
 
   private async _getTreeById(id: string): Promise<string> {
@@ -355,8 +298,7 @@ export class SnippetRepository extends Disposable {
 
     this._changed$.next({ type: 'package', action: 'delete', id, pid: entity.pid });
     for (const d of descendants) {
-      const eventType = d.type === SnippetType.PACKAGE ? 'package' as const : 'snippet' as const;
-      this._changed$.next({ type: eventType, action: 'delete', id: d.id, pid: d.pid });
+      this._changed$.next({ type: toEventType(d.type), action: 'delete', id: d.id, pid: d.pid });
     }
   }
 
@@ -381,11 +323,7 @@ export class SnippetRepository extends Disposable {
     const targetMaxSort = await this._getMaxSortByPid(targetPid);
     const clampedTargetSort = Math.max(0, Math.min(targetSort, targetMaxSort + 1));
 
-    let newTree = `${DEFAULT_SNIPPET_ROOT}_${id}`;
-    if (targetPid !== DEFAULT_SNIPPET_ROOT) {
-      const targetTree = await this._getTreeById(targetPid);
-      newTree = `${targetTree}_${id}`;
-    }
+    const newTree = await this._buildTreePath(id, targetPid);
     const oldTree = entity.tree;
 
     this._db.transaction((tx) => {
@@ -458,13 +396,13 @@ export class SnippetRepository extends Disposable {
       )
     ).all();
 
-    if (descendants.length === 0) {
-      return;
-    }
-
     for (const descendant of descendants) {
       const newTree = newParentTree + descendant.tree.substring(oldParentTree.length);
       tx.update(snippetEntity).set({ tree: newTree, updatedAt: new Date().toISOString() }).where(eq(snippetEntity.id, descendant.id)).run();
     }
   }
+}
+
+function toEventType(type: SnippetType): ISnippetChangeEvent['type'] {
+  return type === SnippetType.PACKAGE ? 'package' : 'snippet';
 }

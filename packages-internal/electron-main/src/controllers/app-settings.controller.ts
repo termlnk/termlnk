@@ -49,8 +49,7 @@ export class AppSettingsController extends Disposable {
   private async _onReady(): Promise<void> {
     await this._lifecycleService.onStage(LifecycleStages.Ready);
 
-    const stored = await this._configRepository.getField<IAppSettings>(ELECTRON_PLUGIN_CONFIG_KEY, 'appSettings');
-    this._settings = normalizeAppSettings(stored);
+    this._settings = await this._loadSettings();
     this._applyTray(this._settings.trayEnabled);
     this._applyAutoLaunch(this._settings.autoLaunchEnabled);
 
@@ -69,18 +68,21 @@ export class AppSettingsController extends Disposable {
   }
 
   private async _onConfigChanged(): Promise<void> {
-    const stored = await this._configRepository.getField<IAppSettings>(ELECTRON_PLUGIN_CONFIG_KEY, 'appSettings');
-    const next = normalizeAppSettings(stored);
+    const next = await this._loadSettings();
     const prev = this._settings;
     this._settings = next;
 
     if (prev.trayEnabled !== next.trayEnabled) {
       this._applyTray(next.trayEnabled);
     }
-
     if (prev.autoLaunchEnabled !== next.autoLaunchEnabled) {
       this._applyAutoLaunch(next.autoLaunchEnabled);
     }
+  }
+
+  private async _loadSettings(): Promise<IAppSettings> {
+    const stored = await this._configRepository.getField<IAppSettings>(ELECTRON_PLUGIN_CONFIG_KEY, 'appSettings');
+    return normalizeAppSettings(stored);
   }
 
   private _applyTray(enabled: boolean): void {
@@ -110,11 +112,7 @@ export class AppSettingsController extends Disposable {
     }
   }
 
-  /**
-   * Windows: Squirrel.Windows installs the app under a versioned directory
-   * (`app-x.y.z/`); `Update.exe` is the only stable launcher across versions.
-   * Registering `process.execPath` directly would break on the next update.
-   */
+  // Squirrel.Windows installs under a versioned `app-x.y.z/`; only Update.exe survives updates.
   private _applyAutoLaunchWindows(enabled: boolean): void {
     const updateExe = resolve(dirname(process.execPath), '..', 'Update.exe');
 
@@ -129,11 +127,7 @@ export class AppSettingsController extends Disposable {
     }
   }
 
-  /**
-   * Linux: Electron's `setLoginItemSettings` does not support DEB or
-   * AppImage. We follow the XDG Autostart spec and manage `.desktop` files
-   * under `~/.config/autostart/`.
-   */
+  // setLoginItemSettings does not support Linux; use an XDG autostart entry instead.
   private _applyAutoLaunchLinux(enabled: boolean): void {
     const autostartDir = join(app.getPath('home'), '.config', 'autostart');
     const desktopFilePath = join(autostartDir, 'termlnk.desktop');
@@ -151,10 +145,8 @@ export class AppSettingsController extends Disposable {
         '',
       ].join('\n');
       writeFileSync(desktopFilePath, desktopEntry, 'utf-8');
-    } else {
-      if (existsSync(desktopFilePath)) {
-        unlinkSync(desktopFilePath);
-      }
+    } else if (existsSync(desktopFilePath)) {
+      unlinkSync(desktopFilePath);
     }
   }
 

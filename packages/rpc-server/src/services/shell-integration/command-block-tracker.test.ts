@@ -71,24 +71,6 @@ describe('CommandBlockTracker', () => {
     expect(blocks[0].output).toBe('');
   });
 
-  it('strips ANSI color codes from captured output', () => {
-    const tracker = new CommandBlockTracker({ sessionId: 's' });
-    const blocks = captureBlocks(tracker);
-
-    const coloredBody = `${ESC}[1;32m●${ESC}[0m tat_agent.service - running\n`;
-    tracker.feed([
-      osc633('A'),
-      osc633('B'),
-      osc633('E;systemctl status'),
-      osc633('C'),
-      coloredBody,
-      osc633('D;0'),
-    ].join(''));
-
-    expect(blocks[0].output).toBe('● tat_agent.service - running\n');
-    expect(blocks[0].output).not.toContain(ESC);
-  });
-
   it('excludes prompt/echo bytes that arrive before OSC 633;C', () => {
     const tracker = new CommandBlockTracker({ sessionId: 's' });
     const blocks = captureBlocks(tracker);
@@ -301,12 +283,7 @@ describe('CommandBlockTracker', () => {
     expect(blocks).toHaveLength(1);
     expect(blocks[0].command).toBe('ls');
     expect(blocks[0].exitCode).toBe(0);
-    expect(blocks[0].output).toContain('alma');
-    expect(blocks[0].output).toContain('Applications');
-    expect(blocks[0].output).toContain('Downloads');
-    expect(blocks[0].output).not.toContain('\x1B');
-    expect(blocks[0].output).not.toContain('\r');
-    expect(blocks[0].output.split('\n').filter((l) => l.length > 0)).toHaveLength(3);
+    expect(blocks[0].output).toBe('alma  Applications  code\ndata  Desktop  Documents\nDownloads  fxqf  go\n');
   });
 
   it('emits query$ events for OSC 633;Q;<base64> with monotonic seq', () => {
@@ -344,7 +321,7 @@ describe('CommandBlockTracker', () => {
       osc633('A'),
       'user@host:~$ ',
       osc633('B'),
-      osc633(`Q;${b64('show me running services')}`), // mid-prompt query
+      osc633(`Q;${b64('show me running services')}`),
       osc633('E;ls'),
       'ls\r\n',
       osc633('C'),

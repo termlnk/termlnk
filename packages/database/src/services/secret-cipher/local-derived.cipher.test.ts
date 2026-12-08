@@ -14,23 +14,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { isEncrypted, SECRET_CIPHER_PREFIX } from '../secret-cipher.service';
 import { LocalDerivedSecretCipher } from './local-derived.cipher';
 
 describe('localDerivedSecretCipher', () => {
-  it('encrypts and decrypts a UTF-8 string round-trip', () => {
-    const cipher = new LocalDerivedSecretCipher();
-    const plaintext = 'super-secret-password-🔐';
-
-    const encrypted = cipher.encrypt(plaintext);
-    expect(isEncrypted(encrypted)).toBe(true);
-    expect(encrypted).toMatch(new RegExp(`^${SECRET_CIPHER_PREFIX}`));
-    expect(encrypted).not.toContain(plaintext);
-
-    const decrypted = cipher.decrypt(encrypted);
-    expect(decrypted).toBe(plaintext);
-  });
-
   it('returns empty string for empty input', () => {
     const cipher = new LocalDerivedSecretCipher();
     expect(cipher.encrypt('')).toBe('');

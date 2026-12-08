@@ -41,8 +41,7 @@ export function RuleDialog() {
   const state = useObservable(ruleDialog.state$, ruleDialog.getState());
 
   const editingRule = useRule(state.mode === 'edit' ? state.ruleId ?? null : null);
-  // Each PortForwardingType keeps its own working copy so switching tabs
-  // doesn't bleed Remote-shaped data into a Local/Dynamic form.
+  // One working copy per type so switching tabs doesn't bleed fields across forms.
   const [forms, setForms] = useState<FormsByType>(EMPTY_FORMS);
   const [activeType, setActiveType] = useState<PortForwardingType>(PortForwardingType.LOCAL);
   const [busy, setBusy] = useState(false);

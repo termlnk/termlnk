@@ -162,7 +162,7 @@ const authorSchema = z.union([
   }),
 ]);
 
-export const extensionManifestSchema = z.object({
+const extensionManifestSchema = z.object({
   id: z.string().regex(/^[\w-]+\.[\w-]+$/, 'Extension ID must be in format "publisher.name"'),
   name: z.string().min(1),
   version: z.string(),

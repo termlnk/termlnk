@@ -58,7 +58,7 @@ export function useSFTPPageConnection(hostId: string | null) {
         } else if (status === 'closed') {
           setState({ phase: 'closed' });
         } else if (status === 'auth_failed' || status === 'error') {
-          // Handled by event$
+          // event$ reports these with details.
         } else {
           setState({ phase: 'connecting', status });
         }
@@ -70,9 +70,7 @@ export function useSFTPPageConnection(hostId: string | null) {
         }
         if (event.type === 'keyboard_interactive') {
           setState({ phase: 'password', prompts: event.prompts });
-        } else if (event.type === 'auth_failed') {
-          setState({ phase: 'error', message: event.message });
-        } else if (event.type === 'error') {
+        } else if (event.type === 'auth_failed' || event.type === 'error') {
           setState({ phase: 'error', message: event.message });
         } else if (event.type === 'change_password') {
           setState({ phase: 'password', prompts: [{ prompt: event.message, echo: false }] });

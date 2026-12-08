@@ -41,12 +41,7 @@ export class ExtensionUIPlugin extends Plugin {
   ) {
     super();
 
-    const config = merge(
-      {},
-      defaultPluginConfig,
-      this._config
-    );
-    this._configService.setConfig(EXTENSION_UI_PLUGIN_CONFIG_KEY, config);
+    this._configService.setConfig(EXTENSION_UI_PLUGIN_CONFIG_KEY, merge({}, defaultPluginConfig, this._config));
   }
 
   override onStarting(): void {
@@ -59,7 +54,7 @@ export class ExtensionUIPlugin extends Plugin {
       [IToolRegistryService, { useClass: ToolRegistryService }],
       [ExtensionUIController],
     ];
-    registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config?.override));
+    registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config.override));
 
     touchDependencies(this._injector, [
       [ExtensionUIController],
@@ -67,12 +62,10 @@ export class ExtensionUIPlugin extends Plugin {
   }
 
   override onReady(): void {
-    const extensionService = this._injector.get(IExtensionService);
-    void extensionService.initialize();
+    void this._injector.get(IExtensionService).initialize();
   }
 
   override onSteady(): void {
-    const extensionService = this._injector.get(IExtensionService);
-    void extensionService.activateByEvent('onStartupFinished');
+    void this._injector.get(IExtensionService).activateByEvent('onStartupFinished');
   }
 }

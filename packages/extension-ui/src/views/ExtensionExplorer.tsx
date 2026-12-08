@@ -14,7 +14,7 @@
  */
 
 import type { IExtensionDescription } from '@termlnk/extension';
-import { LocaleService } from '@termlnk/core';
+import { ILogService, LocaleService } from '@termlnk/core';
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger, useDependency } from '@termlnk/design';
 import { IExtensionService } from '@termlnk/extension';
 import { IExtensionManagementService } from '@termlnk/rpc-client';
@@ -30,8 +30,9 @@ export function ExtensionExplorer() {
   const extensionService = useDependency(IExtensionService);
   const extensionManagementService = useDependency(IExtensionManagementService);
   const localeService = useDependency(LocaleService);
+  const logService = useDependency(ILogService);
 
-  const [extensions, setExtensions] = useState<IExtensionDescription[]>([]);
+  const [extensions, setExtensions] = useState<IExtensionDescription[]>(() => extensionService.getExtensions());
   const [activeTab, setActiveTab] = useState<ExtensionTab>('installed');
   const [installDialogOpen, setInstallDialogOpen] = useState(false);
 
@@ -40,10 +41,7 @@ export function ExtensionExplorer() {
   }, [extensionService]);
 
   useEffect(() => {
-    refreshList();
-    const sub = extensionService.onChange$.subscribe(() => {
-      refreshList();
-    });
+    const sub = extensionService.onChange$.subscribe(() => refreshList());
     return () => sub.unsubscribe();
   }, [extensionService, refreshList]);
 
@@ -59,18 +57,9 @@ export function ExtensionExplorer() {
 
       await extensionService.loadLocalExtension(result.path);
     } catch (err) {
-      console.error('[ExtensionExplorer] Failed to load local extension:', err);
+      logService.error('[ExtensionExplorer]', 'Failed to load local extension:', err);
     }
-  }, [extensionManagementService, extensionService, localeService]);
-
-  const handleRefresh = useCallback(async () => {
-    try {
-      await extensionService.reloadExtension('');
-    } catch {
-      // ignore, just refresh list
-    }
-    refreshList();
-  }, [extensionService, refreshList]);
+  }, [extensionManagementService, extensionService, localeService, logService]);
 
   const handleEnable = useCallback(async (id: string) => {
     await extensionService.enableExtension(id);
@@ -124,7 +113,7 @@ export function ExtensionExplorer() {
           <Button
             variant="ghost"
             size="icon-xs"
-            onClick={handleRefresh}
+            onClick={refreshList}
             title={localeService.t('extension-ui.action.refresh')}
           >
             <RefreshCw strokeWidth={1.5} />

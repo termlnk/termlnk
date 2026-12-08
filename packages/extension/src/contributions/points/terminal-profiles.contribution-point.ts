@@ -13,7 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionPointDescriptor } from '../../registry/extension-point';
 import { z } from 'zod';
 
 export interface IContributedTerminalProfile {
@@ -29,11 +28,6 @@ export const contributedTerminalProfileSchema: z.ZodType<IContributedTerminalPro
 });
 
 export const contributedTerminalProfilesSchema = z.array(contributedTerminalProfileSchema);
-
-export const TerminalProfilesContributionPoint: IExtensionPointDescriptor<IContributedTerminalProfile[]> = {
-  name: 'terminal.profiles',
-  schema: contributedTerminalProfilesSchema,
-};
 
 declare module '../../manifest/contribution-points' {
   interface IExtensionContributesMap {

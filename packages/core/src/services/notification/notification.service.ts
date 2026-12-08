@@ -19,7 +19,6 @@ import { BehaviorSubject, Subject } from 'rxjs';
 import { createIdentifier } from '../../common/di';
 import { Disposable, toDisposable } from '../../common/lifecycle';
 import { generateRandomId } from '../../common/nanoid';
-import { ILogService } from '../log/log.service';
 
 const MAX_NOTIFICATIONS = 100;
 
@@ -43,9 +42,7 @@ export interface INotificationService {
   clearAll(): void;
   clearRead(): void;
   getNotifications(filter?: INotificationFilter): INotification[];
-  getNotification(notificationId: string): INotification | undefined;
   getStats(): INotificationStats;
-  getUnreadCountForGroup(groupId: string): number;
   openPanel(): void;
   closePanel(): void;
   togglePanel(): void;
@@ -65,9 +62,7 @@ export class NotificationService extends Disposable implements INotificationServ
   private readonly _notificationEvent$ = new Subject<INotificationEvent>();
   readonly notificationEvent$: Observable<INotificationEvent> = this._notificationEvent$.asObservable();
 
-  constructor(
-    @ILogService private readonly _logService: ILogService
-  ) {
+  constructor() {
     super();
 
     this.disposeWithMe(toDisposable(() => {
@@ -190,10 +185,6 @@ export class NotificationService extends Disposable implements INotificationServ
     });
   }
 
-  getNotification(notificationId: string): INotification | undefined {
-    return this._notifications$.value.find((n) => n.id === notificationId);
-  }
-
   getStats(): INotificationStats {
     const notifications = this._notifications$.value;
 
@@ -212,10 +203,6 @@ export class NotificationService extends Disposable implements INotificationServ
       bySource: countBy('source'),
       byType: countBy('type'),
     };
-  }
-
-  getUnreadCountForGroup(groupId: string): number {
-    return this._notifications$.value.filter((n) => n.groupId === groupId && !n.read).length;
   }
 
   openPanel(): void {
@@ -243,15 +230,7 @@ export class NotificationService extends Disposable implements INotificationServ
   }
 
   private _shouldShowDesktop(notification: INotification): boolean {
-    if (notification.priority === 'low') {
-      return false;
-    }
-
-    if (this._isPanelOpen$.value) {
-      return false;
-    }
-
-    return true;
+    return notification.priority !== 'low' && !this._isPanelOpen$.value;
   }
 
   private _showDesktopNotification(notification: INotification): void {

@@ -27,10 +27,6 @@ export interface IHostEnvironmentService {
 
 export const IHostEnvironmentService = createIdentifier<IHostEnvironmentService>('ui.host-environment-service');
 
-export class ElectronHostEnvironmentService implements IHostEnvironmentService {
-  readonly host: HostEnvironment = 'electron';
-}
-
 export class WebHostEnvironmentService implements IHostEnvironmentService {
   readonly host: HostEnvironment = 'web';
 }

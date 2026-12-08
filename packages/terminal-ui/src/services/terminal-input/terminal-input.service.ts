@@ -14,13 +14,13 @@
  */
 
 import type { IDisposable } from '@termlnk/core';
+import type { ITerminalInputConfig } from '@termlnk/terminal';
 import type { IIMEState } from '@termlnk/ui';
 import type { Terminal } from '@xterm/xterm';
 import type { Observable } from 'rxjs';
-import type { IKeyEncodingPolicy } from './key-encoding-policy';
 import { createIdentifier, EventSubject, IConfigService, toDisposable } from '@termlnk/core';
+import { DEFAULT_TERMINAL_INPUT_CONFIG, TERMINAL_INPUT_CONFIG_KEY } from '@termlnk/terminal';
 import { DOMEventObserver, fromEvent } from '@termlnk/ui';
-import { ConfigurableKeyEncodingPolicy } from './key-encoding-policy';
 import { isAsciiPunctuationKey, isShiftEnterKey } from './key-utils';
 
 export enum TerminalKeyIntent {
@@ -30,7 +30,6 @@ export enum TerminalKeyIntent {
   SendControlSequence = 'SendControlSequence',
   /** Bypass xterm so the browser / IME can emit the actual character. */
   BypassToIME = 'BypassToIME',
-  Ignore = 'Ignore',
 }
 
 export interface ITerminalInputEvent {
@@ -59,13 +58,11 @@ export const ITerminalInputService = createIdentifier<ITerminalInputService>('te
 
 export class TerminalInputService extends DOMEventObserver implements ITerminalInputService {
   readonly onInput$ = new EventSubject<ITerminalInputEvent>();
-  private readonly _encodingPolicy: IKeyEncodingPolicy;
 
   constructor(
     @IConfigService private readonly _configService: IConfigService
   ) {
     super();
-    this._encodingPolicy = new ConfigurableKeyEncodingPolicy(this._configService);
   }
 
   resolveKeyIntent(event: KeyboardEvent): TerminalKeyIntent {
@@ -77,7 +74,6 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
       return TerminalKeyIntent.SendControlSequence;
     }
 
-    // ASCII punctuation → bypass to browser/IME so full-width chars work
     if (isAsciiPunctuationKey(event.key)) {
       return TerminalKeyIntent.BypassToIME;
     }
@@ -98,19 +94,10 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
         originalEvent: event,
       };
 
-      const encoded = this._encodingPolicy.encode(intent, event);
-      if (encoded !== null) {
+      if (intent === TerminalKeyIntent.SendText && isShiftEnterKey(event)) {
+        const encoded = this._encodeShiftEnter();
         inputEvent.data = encoded;
         onData(encoded);
-        event.preventDefault();
-        this.onInput$.emitEvent(inputEvent);
-        return false;
-      }
-
-      // Shift+Enter fallback (when policy returns null for 'protocol' mode)
-      if (intent === TerminalKeyIntent.SendText && isShiftEnterKey(event)) {
-        inputEvent.data = '\n';
-        onData('\n');
         event.preventDefault();
         this.onInput$.emitEvent(inputEvent);
         return false;
@@ -121,7 +108,6 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
         return true;
       }
 
-      // Bypass to IME → prevent xterm from intercepting
       if (intent === TerminalKeyIntent.BypassToIME) {
         this.onInput$.emitEvent(inputEvent);
         return false;
@@ -139,6 +125,11 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
     return toDisposable(() => {
       compositionDisposable.dispose();
     });
+  }
+
+  private _encodeShiftEnter(): string {
+    const config = this._configService.getConfig<ITerminalInputConfig>(TERMINAL_INPUT_CONFIG_KEY, DEFAULT_TERMINAL_INPUT_CONFIG);
+    return config?.shiftEnterBehavior === 'send-crlf' ? '\r\n' : '\n';
   }
 
   override dispose(): void {

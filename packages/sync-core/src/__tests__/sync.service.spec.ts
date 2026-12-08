@@ -18,8 +18,7 @@ import type { IResourceAdapter } from '../adapters/resource-adapter';
 import type { SyncResourceId } from '../common/constants';
 import type { IRemoteSyncFile, IWebDAVConnection, IWebDAVTransportService, WritePrecondition, WriteResult } from '../services/webdav-transport.service';
 import { SyncStatus } from '@termlnk/sync';
-import { firstValueFrom, Subject } from 'rxjs';
-import { filter } from 'rxjs/operators';
+import { filter, firstValueFrom, Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SyncService } from '../services/sync.service';
 

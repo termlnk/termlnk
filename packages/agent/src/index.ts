@@ -48,7 +48,6 @@ export { IMcpRegistryService } from './services/mcp-registry.service';
 export { IMyMcpService } from './services/mcp-server.service';
 export type { IMyMcpServer } from './services/mcp-server.service';
 export { IMcpService } from './services/mcp.service';
-export type { IShadowedRule } from './services/permission-rule.service';
 export { IPermissionRuleService } from './services/permission-rule.service';
 export { IPlatformContextService } from './services/platform-context.service';
 export type { IActiveSessionContext, IPlatformContext, IRemoteSessionEnv, PlatformType, ShellType } from './services/platform-context.service';

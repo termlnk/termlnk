@@ -20,8 +20,7 @@ import { z } from 'zod';
 
 export const updaterRouter = router({
   getCurrentVersion: publicProcedure.query(async ({ ctx }) => {
-    const updaterService = ctx.injector.get(IUpdaterService);
-    return updaterService.getCurrentVersion();
+    return ctx.injector.get(IUpdaterService).getCurrentVersion();
   }),
 
   getStatus: publicProcedure.query(({ ctx }) => {
@@ -61,5 +60,3 @@ export const updaterRouter = router({
     yield* observableToAsyncGenerator(ctx.injector.get(IUpdaterService).error$);
   }),
 });
-
-export type UpdaterRouter = typeof updaterRouter;

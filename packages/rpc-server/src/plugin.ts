@@ -29,7 +29,6 @@ import { FileTransferService } from './services/file-transfer/file-transfer.serv
 import { ISshKeygenService, SshKeygenService } from './services/keychain/ssh-keygen.service';
 import { NotifyService } from './services/notify/notify.service';
 import { PortForwardingService } from './services/port-forwarding/port-forwarding.service';
-import { IProxySocketService, ProxySocketService } from './services/proxy/proxy-socket.service';
 import { PTYSessionService } from './services/pty/pty-session.service';
 import { ISFTPSessionService, SFTPSessionService } from './services/sftp/sftp-session.service';
 import { CommandBlockService, ICommandBlockService } from './services/shell-integration/command-block.service';
@@ -73,7 +72,6 @@ export class RPCServerPlugin extends Plugin {
       [IFileDialogService, { useClass: NoopFileDialogService }],
       [IFileTransferService, { useClass: FileTransferService }],
       [INotifyService, { useClass: NotifyService }],
-      [IProxySocketService, { useClass: ProxySocketService }],
       [ISSHSocketService, { useClass: SSHSocketService }],
       [ISSHHostChainService, { useClass: SSHHostChainService }],
       [ISSHSessionService, { useClass: SSHSessionService }],

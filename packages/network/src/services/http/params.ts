@@ -16,9 +16,7 @@
 type ValidParamType = string | number | boolean;
 
 export class HTTPParams {
-  constructor(readonly params?: { [key: string]: ValidParamType | ValidParamType[] }) {
-    // empty
-  }
+  constructor(readonly params?: { [key: string]: ValidParamType | ValidParamType[] }) {}
 
   toString(): string {
     if (!this.params) {

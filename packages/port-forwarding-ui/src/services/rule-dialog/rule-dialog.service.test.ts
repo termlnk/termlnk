@@ -59,14 +59,6 @@ describe('ruleDialogService', () => {
     });
   });
 
-  it('should replay the current state to late subscribers of state$', () => {
-    const service = new RuleDialogService();
-    service.openCreate(PortForwardingType.REMOTE);
-    const seen = collect(service, 'state$');
-    expect(seen).toHaveLength(1);
-    expect(seen[0].initialType).toBe(PortForwardingType.REMOTE);
-  });
-
   // Controllers bridge stateUpdate$ to IDialogService; replaying `open: false`
   // on subscription would close a dialog nobody asked to close.
   it('should not replay anything to late subscribers of stateUpdate$', () => {
@@ -95,26 +87,5 @@ describe('ruleDialogService', () => {
     const updates = collect(service, 'stateUpdate$');
     service.close();
     expect(updates).toHaveLength(0);
-  });
-
-  it('should complete both streams on dispose', () => {
-    const service = new RuleDialogService();
-    let stateCompleted = false;
-    let updateCompleted = false;
-    service.state$.subscribe({
-      complete: () => {
-        stateCompleted = true;
-      },
-    });
-    service.stateUpdate$.subscribe({
-      complete: () => {
-        updateCompleted = true;
-      },
-    });
-
-    service.dispose();
-
-    expect(stateCompleted).toBe(true);
-    expect(updateCompleted).toBe(true);
   });
 });

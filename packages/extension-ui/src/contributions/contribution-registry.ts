@@ -22,10 +22,7 @@ import type {
 } from '@termlnk/extension';
 import type { Ctor } from '@wendellhu/redi';
 import { Disposable, ILogService, Inject, Injector, toDisposable } from '@termlnk/core';
-import {
-  ContributionPointRegistry,
-  IContributionPointRegistry as IContributionPointRegistryId,
-} from '@termlnk/extension';
+import { IContributionPointRegistry as IContributionPointRegistryId } from '@termlnk/extension';
 import {
   CommandsPoint,
   ConfigurationPoint,
@@ -71,7 +68,7 @@ export class ContributionRegistry extends Disposable implements IContributionReg
           `Contribution point "${pointName}" is not yet registered; contribution from ${description.id} is queued for replay`
         );
       }
-      this._applyContribution(pointName, description, rawValue, bindings);
+      this._pointRegistry.applyContribution(pointName, description, rawValue, (disposable) => bindings.push(disposable));
     }
 
     if (bindings.length) {
@@ -103,9 +100,7 @@ export class ContributionRegistry extends Disposable implements IContributionReg
       this._perExtension.delete(extensionId);
     }
 
-    if (this._pointRegistry instanceof ContributionPointRegistry) {
-      this._pointRegistry.dropPendingFor(extensionId);
-    }
+    this._pointRegistry.dropPendingFor(extensionId);
   }
 
   override dispose(): void {
@@ -120,37 +115,6 @@ export class ContributionRegistry extends Disposable implements IContributionReg
       }
     }
     this._perExtension.clear();
-  }
-
-  private _applyContribution(
-    pointName: string,
-    description: IExtensionDescription,
-    rawValue: unknown,
-    bindings: IDisposable[]
-  ): void {
-    if (this._pointRegistry instanceof ContributionPointRegistry) {
-      this._pointRegistry.applyContribution(pointName, description, rawValue, (disposable) => {
-        bindings.push(disposable);
-      });
-      return;
-    }
-
-    // Fallback path for alternate registry implementations: apply synchronously
-    // when the point is already registered; drop otherwise (no replay support).
-    const point = this._pointRegistry.getPoint(pointName);
-    if (!point) {
-      return;
-    }
-    const parsed = point.schema.safeParse(rawValue);
-    if (!parsed.success) {
-      this._logService.warn(
-        '[ContributionRegistry]',
-        `Invalid "${pointName}" contribution from ${description.id}`,
-        parsed.error.issues
-      );
-      return;
-    }
-    bindings.push(point.apply(description, parsed.data));
   }
 
   private _ensureInitialized(): void {

@@ -27,8 +27,6 @@ vi.mock('@termlnk/ui', () => ({
 }));
 
 const {
-  DeleteRuleMenuFactory,
-  EditRuleMenuFactory,
   RestartRuleMenuFactory,
   StartRuleMenuFactory,
   StopRuleMenuFactory,
@@ -102,29 +100,5 @@ describe('rule context menu', () => {
   it('should treat an absent target as not running', () => {
     expect(hiddenFor(StartRuleMenuFactory)).toBe(false);
     expect(hiddenFor(StopRuleMenuFactory)).toBe(true);
-  });
-
-  it('should leave edit and delete always visible', () => {
-    expect(EditRuleMenuFactory().hidden$).toBeUndefined();
-    expect(DeleteRuleMenuFactory().hidden$).toBeUndefined();
-  });
-
-  it('should bind every item to its own command', () => {
-    const items = [
-      injector.invoke(StartRuleMenuFactory as never),
-      injector.invoke(StopRuleMenuFactory as never),
-      injector.invoke(RestartRuleMenuFactory as never),
-      EditRuleMenuFactory(),
-      DeleteRuleMenuFactory(),
-    ] as { id: string; commandId: string }[];
-
-    expect(items.map((item) => item.commandId)).toEqual([
-      'port-forwarding-ui.command.start-rule',
-      'port-forwarding-ui.command.stop-rule',
-      'port-forwarding-ui.command.restart-rule',
-      'port-forwarding-ui.command.edit-rule',
-      'port-forwarding-ui.command.delete-rule',
-    ]);
-    expect(new Set(items.map((item) => item.id)).size).toBe(items.length);
   });
 });

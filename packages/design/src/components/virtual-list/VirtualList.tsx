@@ -21,10 +21,7 @@ export interface IVirtualListProps<T> {
   items: readonly T[];
   /** Fixed row height in px. */
   itemHeight: number;
-  /**
-   * Viewport height. Number = fixed px. String (e.g. '100%') fills the parent
-   * and tracks size via ResizeObserver.
-   */
+  /** Number = fixed px; a string (e.g. '100%') fills the parent and tracks it via ResizeObserver. */
   height: number | string;
   /** Extra rows rendered above/below the viewport. */
   overscan?: number;

@@ -44,11 +44,7 @@ export class AgentUIPlugin extends Plugin {
   ) {
     super();
 
-    const config = merge(
-      {},
-      defaultPluginConfig,
-      this._config
-    );
+    const config = merge({}, defaultPluginConfig, this._config);
     this._configService.setConfig(AGENT_UI_PLUGIN_CONFIG_KEY, config);
   }
 
@@ -100,7 +96,7 @@ export class AgentUIPlugin extends Plugin {
     const dependencies: Dependency[] = [
       [IProviderRegistryService, { useClass: ProviderRegistryService }],
       [IGenerativeUIRegistryService, { useClass: GenerativeUIRegistryService }],
-      [ApprovalMenuService, { useClass: ApprovalMenuService }],
+      [ApprovalMenuService],
       [AIAgentController],
       [ChatPanelController],
     ];

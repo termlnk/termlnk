@@ -112,7 +112,6 @@ export interface IStatusBarItemHandle extends IDisposable {
 
 // Kept in sync with `BuiltInUIPart` in `@termlnk/ui`; duplicated so the extension
 // contract remains framework-agnostic.
-
 export type ExtensionUIPart =
   | 'global'
   | 'floating'
@@ -168,10 +167,6 @@ export interface IPluginUIAPI {
   /** Disposed automatically on extension deactivation via `ExtensionDisposableScope`. */
   registerComponent(options: IComponentRegistration): IDisposable;
 }
-
-// ---------------------------------------------------------------------------
-// Events API (VSCode-style Event<T> + interceptor hooks)
-// ---------------------------------------------------------------------------
 
 export type EventListener<TPayload> = (payload: TPayload) => void | Promise<void>;
 

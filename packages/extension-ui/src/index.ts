@@ -15,8 +15,4 @@
 
 import './global.css';
 
-export { ToggleExtensionsPanelCommand } from './commands/toggle-extensions-panel.command';
-export { ExtensionUIController } from './controllers/extension-ui.controller';
 export { EXTENSION_UI_PLUGIN_NAME, ExtensionUIPlugin } from './plugin';
-export { HookService, IHookService } from './services/hook.service';
-export { IToolRegistryService, ToolRegistryService } from './services/tool-registry.service';

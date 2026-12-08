@@ -249,7 +249,6 @@ export class McpService extends Disposable implements IMcpService {
   private async _reloadServers(): Promise<void> {
     const entities = await this._mcpServerRepository.getAll();
     const servers: IMcpInstalledServer[] = entities.map((e) => {
-      // Normalize legacy transport types: 'sse' and 'streamable-http' → 'http'
       const transport = this._normalizeTransport(e.transport as string);
       const config = this._normalizeConfig(e.config);
       return {
