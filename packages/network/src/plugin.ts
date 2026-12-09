@@ -14,20 +14,18 @@
  */
 
 import type { INetworkConfig } from './controllers/config.schema';
-import { IConfigService, ILogService, Inject, Injector, LookUp, merge, mergeOverrideWithDependencies, Plugin, Quantity, registerDependencies } from '@termlnk/core';
+import { IConfigService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies } from '@termlnk/core';
 import { defaultPluginConfig, NETWORK_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { DefaultFetchProvider, IFetchProvider } from './services/http/fetch-provider/fetch-provider.service';
 import { HTTPService } from './services/http/http.service';
 import { FetchHTTPImplementation } from './services/http/implementations/fetch';
 import { IHTTPImplementation } from './services/http/implementations/implementation';
-import { XHRHTTPImplementation } from './services/http/implementations/xhr';
 
 export class NetworkPlugin extends Plugin {
   static override pluginName = 'NETWORK_PLUGIN';
 
   constructor(
     private readonly _config: Partial<INetworkConfig> = defaultPluginConfig,
-    @ILogService private readonly _logger: ILogService,
     @Inject(Injector) protected readonly _injector: Injector,
     @IConfigService private readonly _configService: IConfigService
   ) {
@@ -37,24 +35,9 @@ export class NetworkPlugin extends Plugin {
   }
 
   override onStarting(): void {
-    const parent = this._injector.get(HTTPService, Quantity.OPTIONAL, LookUp.SKIP_SELF);
-    if (parent && !this._config.forceUseNewInstance) {
-      this._logger.warn(
-        '[NetworkPlugin]',
-        'HTTPService is already registered in an ancestor interceptor. Skipping registration. If you want to force a new instance, set "forceUseNewInstance" to true in the plugin configuration.'
-      );
-      return;
-    }
-
-    const impl = this._config.useFetchImpl
-      ? FetchHTTPImplementation
-      : typeof window !== 'undefined'
-        ? XHRHTTPImplementation
-        : FetchHTTPImplementation;
-
     registerDependencies(this._injector, mergeOverrideWithDependencies([
       [HTTPService],
-      [IHTTPImplementation, { useClass: impl }],
+      [IHTTPImplementation, { useClass: FetchHTTPImplementation }],
       [IFetchProvider, { useClass: DefaultFetchProvider }],
     ], this._config.override));
   }

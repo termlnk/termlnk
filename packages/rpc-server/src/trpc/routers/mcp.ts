@@ -13,8 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { McpRegistryCategory } from '@termlnk/agent';
-import { IMcpRegistryService, IMcpService } from '@termlnk/agent';
+import { IMcpService } from '@termlnk/agent';
 import { observableToAsyncGenerator } from '@termlnk/rpc';
 import { z } from 'zod';
 import { publicProcedure, router } from '../trpc';
@@ -120,43 +119,11 @@ export const mcpRouter = router({
     return mcpService.callTool(input.id, input.toolName, input.args);
   }),
   installFromRegistry: publicProcedure.input(z.string()).mutation(async ({ input, ctx }) => {
-    const registry = ctx.injector.get(IMcpRegistryService);
-    const item = await registry.getById(input);
-    if (!item) {
-      throw new Error('Registry item not found');
-    }
-    if (item.installOptions.length !== 1 || item.installInputs.length > 0) {
-      throw new Error('Registry item requires selecting an installation method and parameters');
-    }
     const mcpService = ctx.injector.get(IMcpService);
-    return mcpService.add({
-      registryId: item.registryId,
-      name: item.name,
-      description: item.description,
-      transport: item.transport,
-      config: item.defaultConfig,
-      enabled: true,
-    });
+    return mcpService.installFromRegistry(input);
   }),
   onChanged$: publicProcedure.subscription(async function* ({ ctx }) {
     const mcpService = ctx.injector.get(IMcpService);
     yield* observableToAsyncGenerator(mcpService.onChanged$());
-  }),
-
-  getRegistryAll: publicProcedure.query(async ({ ctx }) => {
-    const registry = ctx.injector.get(IMcpRegistryService);
-    return registry.getAll();
-  }),
-  searchRegistry: publicProcedure.input(z.string()).query(async ({ input, ctx }) => {
-    const registry = ctx.injector.get(IMcpRegistryService);
-    return registry.search(input);
-  }),
-  getRegistryByCategory: publicProcedure.input(z.string()).query(async ({ input, ctx }) => {
-    const registry = ctx.injector.get(IMcpRegistryService);
-    return registry.getByCategory(input as McpRegistryCategory);
-  }),
-  getRegistryFeatured: publicProcedure.query(async ({ ctx }) => {
-    const registry = ctx.injector.get(IMcpRegistryService);
-    return registry.getFeatured();
   }),
 });

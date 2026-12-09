@@ -16,9 +16,8 @@
 import type { IMcpRegistryInstallInput, IMcpRegistryInstallOption, IMcpRegistryItem, IMcpRegistryService, McpRegistryCategory, McpServerConfig } from '@termlnk/agent';
 import type { IProxy } from '@termlnk/terminal';
 import type { FetchLike } from './proxy-fetch';
-import { Disposable, ILogService, Inject } from '@termlnk/core';
-import { ConfigRepository } from '@termlnk/database';
-import { NETWORK_PLUGIN_CONFIG_KEY } from '@termlnk/network';
+import { Disposable, ILogService } from '@termlnk/core';
+import { INetworkConfigService } from '@termlnk/network';
 import { createProxyFetch } from './proxy-fetch';
 
 const COMMUNITY_REGISTRY_URL = 'https://ravitemer.github.io/mcp-registry/registry.json';
@@ -77,7 +76,7 @@ export class McpRegistryService extends Disposable implements IMcpRegistryServic
   private _pendingFetch: Promise<IMcpRegistryItem[]> | null = null;
 
   constructor(
-    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
+    @INetworkConfigService private readonly _networkConfigService: INetworkConfigService,
     @ILogService private readonly _logService: ILogService
   ) {
     super();
@@ -349,8 +348,8 @@ export class McpRegistryService extends Disposable implements IMcpRegistryServic
   }
 
   private async _getEnabledProxy(): Promise<IProxy | undefined> {
-    const proxy = await this._configRepository.getField<IProxy>(NETWORK_PLUGIN_CONFIG_KEY, 'proxy');
-    if (!proxy?.enabled) {
+    const proxy = await this._networkConfigService.get('proxy');
+    if (!proxy.enabled) {
       return undefined;
     }
     return proxy;

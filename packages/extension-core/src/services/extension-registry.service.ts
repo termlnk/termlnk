@@ -15,6 +15,7 @@
 
 import type { IExtensionRegistryService, IRegistryExtensionMetadata } from '@termlnk/extension';
 import { Disposable, ILogService } from '@termlnk/core';
+import { IFetchProvider } from '@termlnk/network';
 
 const REGISTRY_URL = 'https://raw.githubusercontent.com/termlnk/termlnk-extensions/main/registry.json';
 const REGISTRY_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -47,6 +48,7 @@ export class ExtensionRegistryService extends Disposable implements IExtensionRe
   private _cache: { data: IRegistryFile; expiresAt: number } | null = null;
 
   constructor(
+    @IFetchProvider private readonly _fetchProvider: IFetchProvider,
     @ILogService private readonly _logService: ILogService
   ) {
     super();
@@ -112,7 +114,7 @@ export class ExtensionRegistryService extends Disposable implements IExtensionRe
     }
 
     try {
-      const response = await fetch(REGISTRY_URL);
+      const response = await this._fetchProvider.fetch(REGISTRY_URL);
       if (!response.ok) {
         this._logService.warn('[ExtensionRegistryService]', `Registry fetch failed: ${response.status} ${response.statusText}`);
         return this._cache?.data ?? { version: '0', extensions: [] };

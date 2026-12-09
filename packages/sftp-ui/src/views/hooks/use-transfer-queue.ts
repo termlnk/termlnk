@@ -18,6 +18,7 @@ import { ILogService } from '@termlnk/core';
 import { useDependency } from '@termlnk/design';
 import { IRPCClientService, ISFTPService } from '@termlnk/rpc-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LOCAL_PATH, REMOTE_PATH } from '../../common/path';
 import { ITransferHistoryService } from '../../services/transfer/transfer-history.service';
 
 interface ILocalFsClient {
@@ -69,20 +70,6 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
     return () => sub.unsubscribe();
   }, [sessionId, sftpService, historyService]);
 
-  const upload = useCallback(async (localPath: string, remotePath: string) => {
-    if (!sessionId) {
-      return;
-    }
-    await sftpService.upload(sessionId, localPath, remotePath);
-  }, [sessionId, sftpService]);
-
-  const download = useCallback(async (remotePath: string, localPath: string) => {
-    if (!sessionId) {
-      return;
-    }
-    await sftpService.download(sessionId, remotePath, localPath);
-  }, [sessionId, sftpService]);
-
   const cancel = useCallback(async (transferId: string) => {
     await sftpService.cancelTransfer(transferId);
   }, [sftpService]);
@@ -92,7 +79,7 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
     historyService.clearCompleted();
   }, [historyService]);
 
-  const uploadNativeFiles = useCallback(async (localPaths: string[], remoteTargetPath: string) => {
+  const uploadFiles = useCallback(async (localPaths: string[], remoteDir: string) => {
     if (!sessionId) {
       return;
     }
@@ -101,26 +88,22 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
 
     for (const localPath of localPaths) {
       try {
+        const remotePath = REMOTE_PATH.join(remoteDir, LOCAL_PATH.basename(localPath));
         const stat = await localFs.stat.query(localPath);
         if (stat.isDirectory) {
-          const dirName = localPath.split('/').pop() || localPath.split('\\').pop() || 'folder';
-          const remoteBasePath = `${remoteTargetPath}/${dirName}`;
-
           try {
-            await sftpService.mkdir(sessionId, remoteBasePath);
+            await sftpService.mkdir(sessionId, remotePath);
           } catch {
             // Ignore if already exists
           }
 
           const entries = await localFs.walkDir.query(localPath);
-          await sftpService.uploadDirectory(sessionId, localPath, remoteBasePath, entries);
+          await sftpService.uploadDirectory(sessionId, localPath, remotePath, entries);
         } else {
-          const filename = localPath.split('/').pop() || localPath.split('\\').pop() || 'file';
-          const remotePath = `${remoteTargetPath}/${filename}`;
           await sftpService.upload(sessionId, localPath, remotePath);
         }
       } catch (err) {
-        logService.error('[useTransferQueue]', 'Native file upload failed', err);
+        logService.error('[useTransferQueue]', 'Upload failed', err);
       }
     }
   }, [sessionId, rpcClient, sftpService, logService]);
@@ -134,22 +117,23 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
       return;
     }
 
-    await localFs.mkdir.mutate(localDir);
-
-    const entries = await sftpService.list(sessionId, remoteDir);
-    for (const entry of entries) {
-      const remoteChild = `${remoteDir}/${entry.filename}`;
-      const localChild = `${localDir}/${entry.filename}`;
-
-      if (entry.isDirectory) {
-        await downloadDirectory(remoteChild, localChild, localFs);
-      } else {
-        await sftpService.download(sessionId, remoteChild, localChild);
+    const download = async (remote: string, local: string): Promise<void> => {
+      await localFs.mkdir.mutate(local);
+      const entries = await sftpService.list(sessionId, remote);
+      for (const entry of entries) {
+        const remoteChild = REMOTE_PATH.join(remote, entry.filename);
+        const localChild = LOCAL_PATH.join(local, entry.filename);
+        if (entry.isDirectory) {
+          await download(remoteChild, localChild);
+        } else {
+          await sftpService.download(sessionId, remoteChild, localChild);
+        }
       }
-    }
+    };
+    await download(remoteDir, localDir);
   }, [sessionId, sftpService]);
 
-  const downloadFiles = useCallback(async (remotePaths: string[], localTargetDir: string) => {
+  const downloadFiles = useCallback(async (remotePaths: string[], localDir: string) => {
     if (!sessionId) {
       return;
     }
@@ -158,8 +142,7 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
 
     for (const remotePath of remotePaths) {
       try {
-        const filename = remotePath.split('/').pop() || 'file';
-        const localPath = `${localTargetDir}/${filename}`;
+        const localPath = LOCAL_PATH.join(localDir, REMOTE_PATH.basename(remotePath));
         const stat = await sftpService.stat(sessionId, remotePath);
         const isDir = (stat.mode & 0o40000) !== 0;
 
@@ -176,11 +159,9 @@ export function useTransferQueue(sessionId: string | null, options?: IUseTransfe
 
   return {
     transfers,
-    upload,
-    download,
     cancel,
     clearCompleted,
-    uploadNativeFiles,
+    uploadFiles,
     downloadFiles,
   };
 }

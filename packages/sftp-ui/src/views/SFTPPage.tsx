@@ -14,13 +14,13 @@
  */
 
 import type { ISFTPTransferTask } from '@termlnk/rpc';
-import type { DragSourceType } from './hooks/use-panel-drop';
 import { Quantity } from '@termlnk/core';
 import { Button, useDependency } from '@termlnk/design';
 import { FolderSync, Unplug } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { IBrowserFileTransferService } from '../services/transfer/browser-file-transfer.service';
 import { DualPaneLayout } from './dual-pane/DualPaneLayout';
+import { RemoteFilePane } from './dual-pane/RemoteFilePane';
 import { useSFTPPageConnection } from './hooks/use-sftp-page-connection';
 import { useTransferQueue } from './hooks/use-transfer-queue';
 import { HostSelector } from './host-selector/HostSelector';
@@ -42,11 +42,9 @@ export function SFTPPage() {
   const [selectedHost, setSelectedHost] = useState<ISelectedHost | null>(null);
   const connection = useSFTPPageConnection(selectedHost?.id ?? null);
 
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [completedTransfers, setCompletedTransfers] = useState({ upload: 0, download: 0 });
   const handleTransferComplete = useCallback((task: ISFTPTransferTask) => {
-    if (task.direction === 'upload') {
-      setRefreshTrigger((prev) => prev + 1);
-    }
+    setCompletedTransfers((prev) => ({ ...prev, [task.direction]: prev[task.direction] + 1 }));
   }, []);
 
   const transfers = useTransferQueue(connection.backendSessionId, {
@@ -70,14 +68,7 @@ export function SFTPPage() {
     connection.retry(password);
   }, [connection]);
 
-  const handleUploadDrop = useCallback((localPaths: string[], remoteTargetPath: string, _sourceType: DragSourceType) => {
-    // Native and cross-panel drops both carry absolute local paths.
-    transfers.uploadNativeFiles(localPaths, remoteTargetPath);
-  }, [transfers]);
-
-  const handleDownloadDrop = useCallback((remotePaths: string[], localTargetPath: string) => {
-    transfers.downloadFiles(remotePaths, localTargetPath);
-  }, [transfers]);
+  const { uploadFiles, downloadFiles } = transfers;
 
   const isConnected = connection.state.phase === 'ready';
   const isConnecting = connection.state.phase !== 'idle' && connection.state.phase !== 'ready';
@@ -142,13 +133,23 @@ export function SFTPPage() {
 
         {isConnected && (
           <div className="tm:h-full tm:overflow-hidden">
-            <DualPaneLayout
-              sessionId={connection.backendSessionId}
-              onUploadDrop={handleUploadDrop}
-              onDownloadDrop={handleDownloadDrop}
-              refreshTrigger={refreshTrigger}
-              singlePane={isWebShell}
-            />
+            {isWebShell
+              ? (
+                <RemoteFilePane
+                  sessionId={connection.backendSessionId}
+                  onUpload={uploadFiles}
+                  refreshTrigger={completedTransfers.upload}
+                />
+              )
+              : (
+                <DualPaneLayout
+                  sessionId={connection.backendSessionId}
+                  onUpload={uploadFiles}
+                  onDownload={downloadFiles}
+                  remoteRefreshTrigger={completedTransfers.upload}
+                  localRefreshTrigger={completedTransfers.download}
+                />
+              )}
           </div>
         )}
       </div>

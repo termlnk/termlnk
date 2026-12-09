@@ -13,13 +13,15 @@
  * governing permissions and limitations under the License.
  */
 
-export { AGENT_COMPACT_CONFIG_SUB_KEY, AGENT_CORE_PLUGIN_CONFIG_KEY, AI_PLUGIN_NAME, AI_STORAGE_PROVIDERS_KEY, DEFAULT_THINKING_LEVEL } from './common/constants';
+export { AI_PLUGIN_NAME, DEFAULT_THINKING_LEVEL } from './common/constants';
 export { PROMPT_DYNAMIC_BOUNDARY, PROMPT_PRIORITY, PROMPT_SECTION } from './common/prompt-constants';
 export { PLATFORM_SSH_SECTION } from './common/prompt-sections';
 export { compareProviders, DEFAULT_PROVIDER_BASE_URL, DEFAULT_PROVIDER_SORT, formatProviderDisplayName, getDefaultProviderBaseUrl, getDefaultProviderSort, PROVIDER_DISPLAY_NAME, UNSUPPORTED_MODEL_SYNC_PROVIDERS } from './common/provider-metadata';
 export { SKILL_BUNDLED_DIR, SKILL_CONFIG_KEY, SKILL_PLUGIN_NAME, SKILL_PROJECT_DIR, SKILL_REPOSITORY_CLONE_DIR, SKILL_USER_DIR } from './common/skill-constants';
+export { DEFAULT_AGENT_SETTINGS, normalizeAgentSettingsField } from './config/agent-settings';
+export type { AgentSettingsField, IAgentSettingsFields } from './config/agent-settings';
 export { DEFAULT_MCP_CONFIG } from './config/config';
-export { AGENT_PLUGIN_CONFIG_KEY, AGENT_TERMINAL_SUGGEST_CONFIG_SUB_KEY } from './controllers/config.schema';
+export { AGENT_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IAgentPluginConfig } from './controllers/config.schema';
 export type { AgentStatus, ChatRole, IAgentConfig, IChatMessage, IChatUsage, IErrorPart, IImageAttachment, IImagePart, IMessagePart, ISendMessageOptions, ITextPart, IThinkingPart, IToolOutput, IToolPart, MessageDeliveryMode, ThinkingLevel, ToolPartState } from './models/agent';
 export type { IAgentToolPermissionRequest, IAgentToolPermissionResponse, IPermissionDecisionReason, IPermissionRule, IPermissionRuleInput, ISuggestedRule, IToolInputHighlight, ToolPermissionDecision, ToolPermissionMode, ToolPermissionScope, ToolRiskLevel } from './models/agent-tool-permission';
@@ -35,10 +37,11 @@ export type { ICustomModelDefinition, ILLMProvider, IModelOption, IModelOverride
 export type { IDiscoveredSkill, ISkill, ISkillChangeEvent, ISkillFrontmatter, ISkillState, SkillSource } from './models/skill';
 export type { IAddSkillRepositoryInput, ISkillRepository, ISkillRepositoryMarketplaceItem, IUpdateSkillRepositoryInput, SkillRepositoryProvider } from './models/skill-repository';
 export type { IAIAgentState } from './models/state';
-export { DEFAULT_NL_PREFIX_CHAR, DEFAULT_TERMINAL_SUGGEST_CONFIG } from './models/terminal-suggest';
+export { DEFAULT_NL_PREFIX_CHAR } from './models/terminal-suggest';
 export type { ITerminalSuggestConfig, ITerminalSuggestion, ITerminalSuggestionPhaseEvent, TerminalSuggestionKind, TerminalSuggestionPhase } from './models/terminal-suggest';
 export type { AgentToolCategory, IAgentTool, IAgentToolCallContext, IAgentToolContent, IAgentToolInputSchema, IAgentToolResult } from './models/tool';
 export { AGENT_PLUGIN_NAME, AgentPlugin } from './plugin';
+export { IAgentSettingsService } from './services/agent-settings.service';
 export type { IGuardInput, IGuardMetadata, IGuardResult } from './services/agent-tool-permission.service';
 export { IAgentToolPermissionService } from './services/agent-tool-permission.service';
 export { IAgentToolRegistryService } from './services/agent-tool-registry.service';
@@ -51,8 +54,6 @@ export { IMcpService } from './services/mcp.service';
 export { IPermissionRuleService } from './services/permission-rule.service';
 export { IPlatformContextService } from './services/platform-context.service';
 export type { IActiveSessionContext, IPlatformContext, IRemoteSessionEnv, PlatformType, ShellType } from './services/platform-context.service';
-export type { IProviderChatRequest, IProviderDefinition, IProviderModelInfo, IRegisteredProvider, ProviderSdkType } from './services/provider-registry.service';
-export { IProviderRegistryService } from './services/provider-registry.service';
 export type { IRiskAssessment } from './services/risk-assessment.service';
 export { IRiskAssessmentService } from './services/risk-assessment.service';
 export { ISkillDiscoveryService } from './services/skill-discovery.service';
@@ -65,4 +66,4 @@ export type { IPromptSectionRegistration } from './services/system-prompt.servic
 export { ITerminalSessionEnvService } from './services/terminal-session-env.service';
 export type { IRemoteSessionEnvChange } from './services/terminal-session-env.service';
 export { ITerminalSuggestService } from './services/terminal-suggest.service';
-export { defaultFieldFor, matchPattern, matchRule } from './utils/permission-matcher';
+export { defaultFieldFor, findShadowedRules, matchPattern, matchRule, rulePrecedence } from './utils/permission-matcher';

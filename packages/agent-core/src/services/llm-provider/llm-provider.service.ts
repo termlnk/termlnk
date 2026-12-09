@@ -16,6 +16,7 @@
 import type { Api, AssistantMessage, AssistantMessageEventStream, Context, Model, ProviderStreams, SimpleStreamOptions } from '@earendil-works/pi-ai';
 import type { ICustomModelDefinition, ILLMProvider, ILLMProviderService, IModelOption, IModelOverrides, IModelUserConfig, IProviderGroup, IProviderUserConfig } from '@termlnk/agent';
 import type { IAICustomModelEntity, IAIProviderEntity, IAIProviderModelEntity } from '@termlnk/database';
+import type { IExtensionProviderContribution } from '@termlnk/extension';
 import type { Observable } from 'rxjs';
 import { normalizeContext } from '@earendil-works/pi-ai';
 import { anthropicMessagesApi } from '@earendil-works/pi-ai/api/anthropic-messages.lazy';
@@ -28,10 +29,12 @@ import { openAICodexResponsesApi } from '@earendil-works/pi-ai/api/openai-codex-
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy';
 import { openAIResponsesApi } from '@earendil-works/pi-ai/api/openai-responses.lazy';
 import { getBuiltinModels, getBuiltinProviders } from '@earendil-works/pi-ai/providers/all';
-import { AGENT_PLUGIN_CONFIG_KEY, AI_STORAGE_PROVIDERS_KEY, formatProviderDisplayName, getDefaultProviderBaseUrl, getDefaultProviderSort, UNSUPPORTED_MODEL_SYNC_PROVIDERS } from '@termlnk/agent';
-import { Disposable, ILogService, Inject } from '@termlnk/core';
+import { AGENT_PLUGIN_CONFIG_KEY, formatProviderDisplayName, getDefaultProviderBaseUrl, getDefaultProviderSort, UNSUPPORTED_MODEL_SYNC_PROVIDERS } from '@termlnk/agent';
+import { Disposable, ILogService, Inject, Optional } from '@termlnk/core';
 import { ConfigRepository, ProviderRepository } from '@termlnk/database';
-import { BehaviorSubject, combineLatest, map } from 'rxjs';
+import { IExtensionRuntimeService } from '@termlnk/extension';
+import { BehaviorSubject, combineLatest, distinctUntilChanged, map } from 'rxjs';
+import { buildExtensionModels, EXTENSION_PROVIDER_API, isExtensionProviderId, streamExtensionProvider, toExtensionProviderId } from './extension-provider';
 import { applyModelOverride, buildModelFromCustomDef, toModelOption } from './utils';
 
 const MODEL_SYNC_TIMEOUT_MS = 12000;
@@ -59,15 +62,6 @@ interface IGoogleModelListResponse {
   nextPageToken?: string;
 }
 
-// Legacy type for migration
-interface ILegacyProviderConfig {
-  provider: string;
-  enabled?: boolean;
-  apiKey?: string;
-  baseUrl?: string;
-  models?: string[];
-}
-
 function findModelOption(providers: IProviderGroup[], modelId: string | null): IModelOption | null {
   if (!modelId) {
     return null;
@@ -87,6 +81,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
   private _providerUpdateQueue = new Map<string, Promise<void>>();
   private _modelConfigs = new Map<string, IModelUserConfig>();
   private _customModels: IAICustomModelEntity[] = [];
+  private _extensionProviders: ReadonlyArray<IExtensionProviderContribution> = [];
   private _initialized = false;
 
   private readonly _providers$ = new BehaviorSubject<IProviderGroup[]>([]);
@@ -117,7 +112,8 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
   constructor(
     @Inject(ProviderRepository) private readonly _providerRepository: ProviderRepository,
     @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
-    @ILogService private readonly _logService: ILogService
+    @ILogService private readonly _logService: ILogService,
+    @Optional(IExtensionRuntimeService) private readonly _extensionRuntimeService: IExtensionRuntimeService | null
   ) {
     super();
 
@@ -129,18 +125,24 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       })
     );
 
+    if (this._extensionRuntimeService) {
+      this.disposeWithMe(
+        this._extensionRuntimeService.contributions$.pipe(
+          map((contributions) => contributions.filter((c): c is IExtensionProviderContribution => c.kind === 'provider')),
+          distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b))
+        ).subscribe((providers) => {
+          this._extensionProviders = providers;
+          this._rebuildAndPublish();
+        })
+      );
+    }
+
     this.initialize();
   }
 
   async initialize(): Promise<void> {
     if (this._initialized) {
       return;
-    }
-
-    try {
-      await this._migrateFromLegacy();
-    } catch (error) {
-      this._logService.error('[LLMProviderService] Legacy migration failed:', error);
     }
 
     try {
@@ -264,6 +266,10 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
   async refreshProviderModels(providerId: string): Promise<string[]> {
     this.ensureNotDisposed();
 
+    if (isExtensionProviderId(providerId)) {
+      throw new Error(`Models of "${providerId}" are provided by its extension.`);
+    }
+
     const config = this._providerConfigs.get(providerId);
     const resolvedBaseUrl = config?.baseUrl ?? this._getDefaultBaseUrl(providerId);
 
@@ -312,7 +318,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
     }
 
     const config = this._providerConfigs.get(providerId);
-    const apiKey = this._requireApiKey(providerId, config?.apiKey);
+    const apiKey = isExtensionProviderId(providerId) ? undefined : this._requireApiKey(providerId, config?.apiKey);
 
     // Provider SDKs default to multi-minute HTTP timeouts; cap the test ourselves.
     const timeoutSignal = AbortSignal.timeout(MODEL_TEST_TIMEOUT_MS);
@@ -424,6 +430,14 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
   }
 
   streamSimple(model: Model<Api>, context: Context, options?: SimpleStreamOptions): AssistantMessageEventStream {
+    if (model.api === EXTENSION_PROVIDER_API) {
+      const contribution = this._extensionProviders.find((c) => toExtensionProviderId(c) === model.provider);
+      if (!contribution || !this._extensionRuntimeService) {
+        throw new Error(`Extension provider "${model.provider}" is not available`);
+      }
+      return streamExtensionProvider(this._extensionRuntimeService, contribution, model, context, options);
+    }
+
     const factory = API_STREAMS[model.api];
     if (!factory) {
       throw new Error(`Unsupported API type: "${model.api}"`);
@@ -502,8 +516,24 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       // pi-ai unavailable, skip built-in providers
     }
 
+    for (const contribution of this._extensionProviders) {
+      const providerId = toExtensionProviderId(contribution);
+      const userConfig = providerConfigs.get(providerId);
+      providers.push({
+        id: providerId,
+        name: contribution.descriptor.name,
+        enabled: userConfig?.enabled ?? true,
+        builtin: false,
+        extensionId: contribution.extensionId,
+        api: EXTENSION_PROVIDER_API,
+        sort: userConfig?.sort ?? 1000,
+        models: buildExtensionModels(contribution),
+      });
+    }
+
     for (const [providerId, config] of providerConfigs) {
-      if (processedProviderIds.has(providerId)) {
+      // Settings of an extension provider outlive the extension but must not resurrect it as a custom provider.
+      if (processedProviderIds.has(providerId) || isExtensionProviderId(providerId)) {
         continue;
       }
 
@@ -538,11 +568,12 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       name: provider.name,
       enabled: provider.enabled,
       builtin: provider.builtin,
+      extensionId: provider.extensionId,
       api: provider.api,
       models: provider.models.map((model) => {
         const compositeId = `${provider.id}/${model.id}`;
         const modelConfig = this._modelConfigs.get(compositeId);
-        const enabled = modelConfig?.enabled ?? false;
+        const enabled = modelConfig?.enabled ?? provider.extensionId !== undefined;
         return toModelOption(provider.id, model, enabled);
       }),
     }));
@@ -611,48 +642,6 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       headers: entity.headers as Record<string, string> | undefined,
       compat: entity.compat as Model<Api>['compat'],
     };
-  }
-
-  private async _migrateFromLegacy(): Promise<void> {
-    try {
-      const legacyProviders = await this._configRepository.get<ILegacyProviderConfig[]>(AI_STORAGE_PROVIDERS_KEY);
-      if (!legacyProviders || !Array.isArray(legacyProviders) || legacyProviders.length === 0) {
-        return;
-      }
-
-      const builtinProviders = new Set<string>(getBuiltinProviders());
-
-      for (const legacy of legacyProviders) {
-        const isBuiltin = builtinProviders.has(legacy.provider);
-
-        await this._providerRepository.upsertProvider({
-          id: legacy.provider,
-          name: formatProviderDisplayName(legacy.provider),
-          enabled: legacy.enabled ?? false,
-          builtin: isBuiltin,
-          api: null,
-          apiKey: legacy.apiKey,
-          baseUrl: legacy.baseUrl,
-          headers: null,
-          sort: isBuiltin ? getDefaultProviderSort(legacy.provider) : 999,
-        });
-
-        if (legacy.models && legacy.models.length > 0 && !isBuiltin) {
-          for (const modelId of legacy.models) {
-            await this._providerRepository.upsertCustomModel({
-              id: `${legacy.provider}/${modelId}`,
-              providerId: legacy.provider,
-              modelId,
-              name: modelId,
-            });
-          }
-        }
-      }
-
-      await this._configRepository.delete(AI_STORAGE_PROVIDERS_KEY).catch(() => {});
-    } catch {
-      // Migration is best-effort
-    }
   }
 
   private async _fetchProviderModelIds(providerId: string, config: { apiKey?: string; baseUrl?: string }): Promise<string[]> {

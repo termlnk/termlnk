@@ -17,10 +17,9 @@ import type { DependencyOverride } from '@termlnk/core';
 
 export const TERMINAL_UI_PLUGIN_CONFIG_KEY = 'terminal-ui.config';
 
-export const configSymbol = Symbol(TERMINAL_UI_PLUGIN_CONFIG_KEY);
-
 export interface ITerminalUIConfig {
   override?: DependencyOverride;
+  lastLocalCwd?: string;
 }
 
 export const defaultPluginConfig: ITerminalUIConfig = {};

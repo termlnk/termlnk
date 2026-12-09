@@ -14,91 +14,22 @@
  */
 
 import type { IProviderGroup, ITerminalSuggestConfig } from '@termlnk/agent';
-import type { CursorStyle, ILocalTerminalConfig, ILocalTerminalShellOption, IShellIntegrationConfig, ITerminalAppearanceConfig, ITerminalIdentityConfig, LocalTerminalShell, TerminalIdentity, TerminalRendererEngine } from '@termlnk/terminal';
+import type { CursorStyle, ILocalTerminalConfig, ILocalTerminalShellOption, IShellIntegrationConfig, ITerminalAppearanceConfig, LocalTerminalShell, ShiftEnterBehavior, TerminalIdentity, TerminalRendererEngine } from '@termlnk/terminal';
 import type { ReactElement } from 'react';
-import { AGENT_PLUGIN_CONFIG_KEY, AGENT_TERMINAL_SUGGEST_CONFIG_SUB_KEY, DEFAULT_TERMINAL_SUGGEST_CONFIG } from '@termlnk/agent';
-import { LocaleService, platform } from '@termlnk/core';
+import { DEFAULT_AGENT_SETTINGS, IAgentSettingsService } from '@termlnk/agent';
+import { LocaleService } from '@termlnk/core';
 import { Card, CardContent, CardHeader, cn, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, useDependency, useObservable } from '@termlnk/design';
-import { IConfigManagerService, IProviderConfigService } from '@termlnk/rpc-client';
-import { createMissingShellOption, DEFAULT_CTRL_OR_META_OPEN_TERMINAL_LINK, DEFAULT_CURSOR_BLINK, DEFAULT_CURSOR_STYLE, DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, DEFAULT_LETTER_SPACING, DEFAULT_PERSISTENCE_SCROLLBACK, DEFAULT_TERMINAL_RENDERER_ENGINE, getDefaultLocalTerminalConfig, IPTYService, normalizeLocalTerminalConfig, normalizeShellIntegrationConfig, normalizeTerminalIdentityConfig, resolveLegacyShellValue, TERMINAL_IDENTITIES, TERMINAL_PLUGIN_CONFIG_KEY } from '@termlnk/terminal';
+import { IProviderConfigService } from '@termlnk/rpc-client';
+import { createMissingShellOption, DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, DEFAULT_LETTER_SPACING, DEFAULT_PERSISTENCE_SCROLLBACK, DEFAULT_TERMINAL_CONFIG, IPTYService, ITerminalConfigService, PERSISTENCE_SCROLLBACK_MAX, PERSISTENCE_SCROLLBACK_MIN, TERMINAL_FONT_SIZE_MAX, TERMINAL_FONT_SIZE_MIN, TERMINAL_IDENTITIES, TERMINAL_LETTER_SPACING_MAX, TERMINAL_LETTER_SPACING_MIN } from '@termlnk/terminal';
+import { useConfigField } from '@termlnk/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_TERMINAL_FONT_FAMILIES, PERSISTENCE_SCROLLBACK_MAX, PERSISTENCE_SCROLLBACK_MIN, TERMINAL_FONT_SIZE_MAX, TERMINAL_FONT_SIZE_MIN, TERMINAL_LETTER_SPACING_MAX, TERMINAL_LETTER_SPACING_MIN } from '../../../config/config';
+import { DEFAULT_TERMINAL_FONT_FAMILIES } from '../../../config/config';
 
 interface IFontMetadata {
   family?: string;
 }
 
 type LocalFontQuery = () => Promise<IFontMetadata[]>;
-
-function createDefaultTerminalSettings(): ITerminalAppearanceConfig {
-  return {
-    fontFamily: DEFAULT_FONT_FAMILY,
-    fontSize: DEFAULT_FONT_SIZE,
-    letterSpacing: DEFAULT_LETTER_SPACING,
-    cursorStyle: DEFAULT_CURSOR_STYLE,
-    cursorBlink: DEFAULT_CURSOR_BLINK,
-    rendererEngine: DEFAULT_TERMINAL_RENDERER_ENGINE,
-    persistentSession: true,
-    persistentSessionScrollback: DEFAULT_PERSISTENCE_SCROLLBACK,
-    ctrlOrMetaOpenTerminalLink: DEFAULT_CTRL_OR_META_OPEN_TERMINAL_LINK,
-  };
-}
-
-function createDefaultLocalTerminalSettings(): ILocalTerminalConfig {
-  return getDefaultLocalTerminalConfig(platform);
-}
-
-function normalizeFontSize(value: number): number {
-  if (!Number.isFinite(value)) {
-    return createDefaultTerminalSettings().fontSize;
-  }
-  return Math.min(TERMINAL_FONT_SIZE_MAX, Math.max(TERMINAL_FONT_SIZE_MIN, Math.round(value)));
-}
-
-function normalizeLetterSpacing(value: number): number {
-  if (!Number.isFinite(value)) {
-    return DEFAULT_LETTER_SPACING;
-  }
-  return Math.min(TERMINAL_LETTER_SPACING_MAX, Math.max(TERMINAL_LETTER_SPACING_MIN, Math.round(value)));
-}
-
-function normalizePersistenceScrollback(value: number): number {
-  if (!Number.isFinite(value)) {
-    return DEFAULT_PERSISTENCE_SCROLLBACK;
-  }
-  return Math.min(PERSISTENCE_SCROLLBACK_MAX, Math.max(PERSISTENCE_SCROLLBACK_MIN, Math.round(value)));
-}
-
-function normalizeTerminalSettings(value: Partial<ITerminalAppearanceConfig> | null): ITerminalAppearanceConfig {
-  const defaults = createDefaultTerminalSettings();
-  if (!value) {
-    return defaults;
-  }
-
-  return {
-    fontFamily: typeof value.fontFamily === 'string' && value.fontFamily.length > 0
-      ? value.fontFamily
-      : defaults.fontFamily,
-    fontSize: normalizeFontSize(Number(value.fontSize)),
-    letterSpacing: normalizeLetterSpacing(Number(value.letterSpacing ?? defaults.letterSpacing)),
-    cursorStyle: value.cursorStyle === 'bar' || value.cursorStyle === 'block' || value.cursorStyle === 'underline'
-      ? value.cursorStyle
-      : defaults.cursorStyle,
-    cursorBlink: typeof value.cursorBlink === 'boolean'
-      ? value.cursorBlink
-      : defaults.cursorBlink,
-    rendererEngine: value.rendererEngine === 'dom' || value.rendererEngine === 'webgl'
-      ? value.rendererEngine
-      : defaults.rendererEngine,
-    persistentSession: typeof value.persistentSession === 'boolean'
-      ? value.persistentSession
-      : defaults.persistentSession,
-    persistentSessionScrollback: normalizePersistenceScrollback(Number(value.persistentSessionScrollback)),
-    ctrlOrMetaOpenTerminalLink: typeof value.ctrlOrMetaOpenTerminalLink === 'boolean'
-      ? value.ctrlOrMetaOpenTerminalLink
-      : defaults.ctrlOrMetaOpenTerminalLink,
-  };
-}
 
 const DEFAULT_INLINE_SUGGEST_MODEL_SENTINEL = '__termlnk_inline_suggest_default__';
 
@@ -198,26 +129,18 @@ function InlineSuggestModelCombobox(props: IInlineSuggestModelComboboxProps): Re
 
 export function TerminalTab(): ReactElement {
   const localeService = useDependency(LocaleService);
-  const configManagerService = useDependency(IConfigManagerService);
+  const terminalConfigService = useDependency(ITerminalConfigService);
+  const agentSettingsService = useDependency(IAgentSettingsService);
   const ptyService = useDependency(IPTYService);
 
   const [fontFamilies, setFontFamilies] = useState<string[]>(DEFAULT_TERMINAL_FONT_FAMILIES);
   const [availableLocalTerminalShellOptions, setAvailableLocalTerminalShellOptions] = useState<ILocalTerminalShellOption[]>([]);
-  const [localTerminalSettings, setLocalTerminalSettings] = useState<ILocalTerminalConfig>(
-    createDefaultLocalTerminalSettings
-  );
-  const [terminalSettings, setTerminalSettings] = useState<ITerminalAppearanceConfig>(
-    createDefaultTerminalSettings
-  );
-  const [shellIntegrationConfig, setShellIntegrationConfig] = useState<IShellIntegrationConfig>(
-    () => normalizeShellIntegrationConfig(null)
-  );
-  const [identityConfig, setIdentityConfig] = useState<ITerminalIdentityConfig>(
-    () => normalizeTerminalIdentityConfig(null)
-  );
-  const [suggestConfig, setSuggestConfig] = useState<ITerminalSuggestConfig>(
-    () => ({ ...DEFAULT_TERMINAL_SUGGEST_CONFIG })
-  );
+  const [localTerminalSettings, setLocalTerminalSettings] = useConfigField(terminalConfigService, 'localTerminal', DEFAULT_TERMINAL_CONFIG.localTerminal);
+  const [terminalSettings, setTerminalSettings] = useConfigField(terminalConfigService, 'appearance', DEFAULT_TERMINAL_CONFIG.appearance);
+  const [shellIntegrationConfig, setShellIntegrationConfig] = useConfigField(terminalConfigService, 'shellIntegration', DEFAULT_TERMINAL_CONFIG.shellIntegration);
+  const [identityConfig, setIdentityConfig] = useConfigField(terminalConfigService, 'identity', DEFAULT_TERMINAL_CONFIG.identity);
+  const [inputConfig, setInputConfig] = useConfigField(terminalConfigService, 'input', DEFAULT_TERMINAL_CONFIG.input);
+  const [suggestConfig, setSuggestConfig] = useConfigField(agentSettingsService, 'terminalSuggest', DEFAULT_AGENT_SETTINGS.terminalSuggest);
   const fontComboboxAnchorRef = useRef<HTMLDivElement | null>(null);
 
   const resolvedFontFamilies = useMemo(() => {
@@ -253,88 +176,37 @@ export function TerminalTab(): ReactElement {
   }, [availableLocalTerminalShellOptions, localTerminalSettings.defaultShell, localeService]);
 
   const updateLocalTerminalSettings = useCallback(
-    (updates: Partial<ILocalTerminalConfig>) => {
-      setLocalTerminalSettings((prev) => {
-        const next = normalizeLocalTerminalConfig({ ...prev, ...updates }, platform);
-        void configManagerService.setField(TERMINAL_PLUGIN_CONFIG_KEY, 'localTerminal', next).catch(() => { });
-        return next;
-      });
-    },
-    [configManagerService]
+    (updates: Partial<ILocalTerminalConfig>) => setLocalTerminalSettings({ ...localTerminalSettings, ...updates }),
+    [localTerminalSettings, setLocalTerminalSettings]
   );
 
   const updateTerminalSettings = useCallback(
-    (updates: Partial<ITerminalAppearanceConfig>) => {
-      setTerminalSettings((prev) => {
-        const next = normalizeTerminalSettings({ ...prev, ...updates });
-        void configManagerService.setField(TERMINAL_PLUGIN_CONFIG_KEY, 'appearance', next).catch(() => { });
-        return next;
-      });
-    },
-    [configManagerService]
+    (updates: Partial<ITerminalAppearanceConfig>) => setTerminalSettings({ ...terminalSettings, ...updates }),
+    [terminalSettings, setTerminalSettings]
   );
 
   const updateShellIntegrationSsh = useCallback(
-    (patch: Partial<IShellIntegrationConfig['ssh']>) => {
-      setShellIntegrationConfig((prev) => {
-        const next = normalizeShellIntegrationConfig({
-          ...prev,
-          ssh: { ...prev.ssh, ...patch },
-        });
-        void configManagerService.setField(TERMINAL_PLUGIN_CONFIG_KEY, 'shellIntegration', next).catch(() => { });
-        return next;
-      });
-    },
-    [configManagerService]
+    (patch: Partial<IShellIntegrationConfig['ssh']>) => setShellIntegrationConfig({
+      ...shellIntegrationConfig,
+      ssh: { ...shellIntegrationConfig.ssh, ...patch },
+    }),
+    [shellIntegrationConfig, setShellIntegrationConfig]
+  );
+
+  const updateShiftEnter = useCallback(
+    (shiftEnter: ShiftEnterBehavior) => setInputConfig({ ...inputConfig, shiftEnter }),
+    [inputConfig, setInputConfig]
   );
 
   const updateIdentity = useCallback(
-    (identity: TerminalIdentity) => {
-      setIdentityConfig(() => {
-        const next = normalizeTerminalIdentityConfig({ identity });
-        void configManagerService.setField(TERMINAL_PLUGIN_CONFIG_KEY, 'identity', next).catch(() => { });
-        return next;
-      });
-    },
-    [configManagerService]
+    (identity: TerminalIdentity) => setIdentityConfig({ ...identityConfig, identity }),
+    [identityConfig, setIdentityConfig]
   );
 
   const updateSuggestConfig = useCallback(
-    (patch: Partial<ITerminalSuggestConfig>) => {
-      setSuggestConfig((prev) => {
-        const next: ITerminalSuggestConfig = { ...prev, ...patch };
-        void configManagerService
-          .setField(AGENT_PLUGIN_CONFIG_KEY, AGENT_TERMINAL_SUGGEST_CONFIG_SUB_KEY, next)
-          .catch(() => { });
-        return next;
-      });
-    },
-    [configManagerService]
+    (patch: Partial<ITerminalSuggestConfig>) => setSuggestConfig({ ...suggestConfig, ...patch }),
+    [suggestConfig, setSuggestConfig]
   );
-
-  useEffect(() => {
-    let active = true;
-
-    const loadLocalTerminalSettings = async () => {
-      try {
-        const stored = await configManagerService.getField<ILocalTerminalConfig>(TERMINAL_PLUGIN_CONFIG_KEY, 'localTerminal');
-        if (!active) {
-          return;
-        }
-        setLocalTerminalSettings(normalizeLocalTerminalConfig(stored, platform));
-      } catch {
-        if (active) {
-          setLocalTerminalSettings(createDefaultLocalTerminalSettings());
-        }
-      }
-    };
-
-    loadLocalTerminalSettings();
-
-    return () => {
-      active = false;
-    };
-  }, [configManagerService]);
 
   useEffect(() => {
     let active = true;
@@ -359,128 +231,6 @@ export function TerminalTab(): ReactElement {
       active = false;
     };
   }, [ptyService]);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadShellIntegration = async () => {
-      try {
-        const stored = await configManagerService.getField<Partial<IShellIntegrationConfig>>(TERMINAL_PLUGIN_CONFIG_KEY, 'shellIntegration');
-        if (!active) {
-          return;
-        }
-        setShellIntegrationConfig(normalizeShellIntegrationConfig(stored));
-      } catch {
-        if (active) {
-          setShellIntegrationConfig(normalizeShellIntegrationConfig(null));
-        }
-      }
-    };
-
-    loadShellIntegration();
-
-    return () => {
-      active = false;
-    };
-  }, [configManagerService]);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadIdentity = async () => {
-      try {
-        const stored = await configManagerService.getField<Partial<ITerminalIdentityConfig>>(TERMINAL_PLUGIN_CONFIG_KEY, 'identity');
-        if (!active) {
-          return;
-        }
-        setIdentityConfig(normalizeTerminalIdentityConfig(stored));
-      } catch {
-        if (active) {
-          setIdentityConfig(normalizeTerminalIdentityConfig(null));
-        }
-      }
-    };
-
-    loadIdentity();
-
-    return () => {
-      active = false;
-    };
-  }, [configManagerService]);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadSuggestConfig = async () => {
-      try {
-        const stored = await configManagerService.getField<Partial<ITerminalSuggestConfig>>(
-          AGENT_PLUGIN_CONFIG_KEY,
-          AGENT_TERMINAL_SUGGEST_CONFIG_SUB_KEY
-        );
-        if (!active) {
-          return;
-        }
-        setSuggestConfig({
-          ...DEFAULT_TERMINAL_SUGGEST_CONFIG,
-          ...(stored ?? {}),
-        });
-      } catch {
-        if (active) {
-          setSuggestConfig({ ...DEFAULT_TERMINAL_SUGGEST_CONFIG });
-        }
-      }
-    };
-
-    loadSuggestConfig();
-
-    return () => {
-      active = false;
-    };
-  }, [configManagerService]);
-
-  const legacyMigrationDoneRef = useRef(false);
-
-  useEffect(() => {
-    if (legacyMigrationDoneRef.current || availableLocalTerminalShellOptions.length === 0) {
-      return;
-    }
-
-    const migratedShellValue = resolveLegacyShellValue(
-      localTerminalSettings.defaultShell,
-      availableLocalTerminalShellOptions
-    );
-
-    if (!migratedShellValue || migratedShellValue === localTerminalSettings.defaultShell) {
-      legacyMigrationDoneRef.current = true;
-      return;
-    }
-
-    legacyMigrationDoneRef.current = true;
-    updateLocalTerminalSettings({ defaultShell: migratedShellValue });
-  }, [availableLocalTerminalShellOptions, localTerminalSettings.defaultShell, updateLocalTerminalSettings]);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadSettings = async () => {
-      try {
-        const stored = await configManagerService.getField<ITerminalAppearanceConfig>(TERMINAL_PLUGIN_CONFIG_KEY, 'appearance');
-        if (!active) {
-          return;
-        }
-        setTerminalSettings(normalizeTerminalSettings(stored));
-      } catch {
-        if (active) {
-          setTerminalSettings(createDefaultTerminalSettings());
-        }
-      }
-    };
-
-    loadSettings();
-    return () => {
-      active = false;
-    };
-  }, [configManagerService]);
 
   useEffect(() => {
     let active = true;
@@ -649,7 +399,7 @@ export function TerminalTab(): ReactElement {
                   onChange={(e) => {
                     const next = Number.parseInt(e.target.value, 10);
                     updateTerminalSettings({
-                      fontSize: Number.isNaN(next) ? createDefaultTerminalSettings().fontSize : next,
+                      fontSize: Number.isNaN(next) ? DEFAULT_FONT_SIZE : next,
                     });
                   }}
                 />
@@ -861,6 +611,52 @@ export function TerminalTab(): ReactElement {
                         {localeService.t(`settings-ui.terminal.identity-option-${value}`)}
                       </SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+              </FieldContent>
+            </Field>
+          </FieldGroup>
+        </CardContent>
+      </Card>
+
+      <Card className="tm:gap-0 tm:py-0">
+        <CardHeader className="tm:border-b tm:border-border tm:py-3">
+          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
+            {localeService.t('settings-ui.terminal.keyboard-title')}
+          </h3>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup className="tm:my-4 tm:gap-4">
+            <Field orientation="horizontal" className="tm:items-start">
+              <FieldLabel
+                htmlFor="terminal-shift-enter"
+                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
+              >
+                <span className="tm:text-body tm:font-normal">
+                  {localeService.t('settings-ui.terminal.shift-enter')}
+                </span>
+                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
+                  {localeService.t('settings-ui.terminal.shift-enter-description')}
+                </span>
+              </FieldLabel>
+              <FieldContent className="tm:flex-none tm:items-end">
+                <Select
+                  value={inputConfig.shiftEnter}
+                  onValueChange={(value: string) => updateShiftEnter(value as ShiftEnterBehavior)}
+                >
+                  <SelectTrigger id="terminal-shift-enter" className={cn('tm:w-36')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="lf">
+                      {localeService.t('settings-ui.terminal.shift-enter-lf')}
+                    </SelectItem>
+                    <SelectItem value="crlf">
+                      {localeService.t('settings-ui.terminal.shift-enter-crlf')}
+                    </SelectItem>
+                    <SelectItem value="protocol">
+                      {localeService.t('settings-ui.terminal.shift-enter-protocol')}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </FieldContent>

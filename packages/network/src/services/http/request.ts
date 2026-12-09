@@ -28,18 +28,10 @@ export interface IHTTPRequestParams {
   withCredentials: boolean;
 }
 
-let HTTPRequestUID = 0;
-
-export function __TEST_ONLY_RESET_REQUEST_UID_DO_NOT_USE_IN_PRODUCTION() {
-  HTTPRequestUID = 0;
-}
-
 export class HTTPRequest {
   get headers(): HTTPHeaders { return this.requestParams!.headers; }
   get withCredentials(): boolean { return this.requestParams!.withCredentials; }
   get responseType(): HTTPResponseType { return this.requestParams!.responseType; }
-
-  readonly uid = HTTPRequestUID++;
 
   constructor(
     readonly method: HTTPRequestMethod,

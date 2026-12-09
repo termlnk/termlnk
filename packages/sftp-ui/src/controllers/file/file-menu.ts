@@ -23,13 +23,15 @@ import { FileContextService } from '../../services/file-context/file-context.ser
 /** Right-click menu on a remote file entry. */
 export const SFTP_FILE_MENU = 'sftp-ui.context-menu.file';
 
-function downloadFactory(): IMenuButtonItem {
+function downloadFactory(accessor: IAccessor): IMenuButtonItem {
+  const service = accessor.get(FileContextService);
   return {
     id: 'sftp-ui.file-menu.download',
     commandId: FileActionCommand.id,
     params: { action: 'download' },
     type: MenuItemType.BUTTON,
     title: 'sftp-ui.action.download',
+    hidden$: service.target$.pipe(map((t) => !t?.actions.download)),
   };
 }
 
@@ -41,7 +43,6 @@ function downloadToBrowserFactory(accessor: IAccessor): IMenuButtonItem {
     params: { action: 'downloadToBrowser' },
     type: MenuItemType.BUTTON,
     title: 'sftp-ui.action.downloadToBrowser',
-    // Hidden unless the pane provided this capability (web shell only).
     hidden$: service.target$.pipe(map((t) => !t?.actions.downloadToBrowser)),
     disabled$: service.target$.pipe(map((t) => t?.entry.isDirectory ?? false)),
   };

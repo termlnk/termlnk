@@ -13,17 +13,15 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Dependency, LocaleType } from '@termlnk/core';
-import type { IUIConfig } from '@termlnk/ui';
+import type { Dependency } from '@termlnk/core';
 import type { ISettingsUIConfig } from './controllers/config.schema';
-import { DependentOn, IConfigService, Inject, Injector, LocaleService, merge, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
-import { IConfigManagerService, RPCClientPlugin } from '@termlnk/rpc-client';
-import { DEFAULT_UI_FONT_SIZE, injectUIFontToDOM, IThemeModeService, UI_PLUGIN_CONFIG_KEY, UIPlugin } from '@termlnk/ui';
+import { DependentOn, IConfigService, Inject, Injector, IUIConfigService, LocaleService, merge, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
+import { RPCClientPlugin } from '@termlnk/rpc-client';
+import { injectUIFontToDOM, UIPlugin } from '@termlnk/ui';
 import { defaultPluginConfig, SETTINGS_UI_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { SettingsController } from './controllers/settings/settings.controller';
 import { ISettingsTabRegistryService, SettingsTabRegistryService } from './services/settings-tab-registry/settings-tab-registry.service';
 import { SettingsService } from './services/settings/settings.service';
-import { ThemeModeService } from './services/theme-mode/theme-mode.service';
 
 export const SETTINGS_UI_PLUGIN_NAME = 'SETTINGS_UI_PLUGIN';
 
@@ -50,7 +48,6 @@ export class SettingsUIPlugin extends Plugin {
     this._initDependencies();
 
     touchDependencies(this._injector, [
-      [IThemeModeService],
       [SettingsController],
     ]);
   }
@@ -64,32 +61,21 @@ export class SettingsUIPlugin extends Plugin {
     const dependencies: Dependency[] = [
       [ISettingsTabRegistryService, { useClass: SettingsTabRegistryService }],
       [SettingsService, { useClass: SettingsService }],
-      [IThemeModeService, { useClass: ThemeModeService }],
       [SettingsController],
     ];
     registerDependencies(this._injector, dependencies);
   }
 
   private async _loadPersistedLocale(): Promise<void> {
-    try {
-      const configManager = this._injector.get(IConfigManagerService);
-      const savedLocale = await configManager.getField<string>(UI_PLUGIN_CONFIG_KEY, 'locale');
-      if (savedLocale) {
-        const localeService = this._injector.get(LocaleService);
-        localeService.setLocale(savedLocale as LocaleType);
-      }
-    } catch {
-      // ignore - use default locale
+    const locale = await this._injector.get(IUIConfigService).get('locale');
+    if (locale) {
+      this._injector.get(LocaleService).setLocale(locale);
     }
   }
 
   private async _loadPersistedUIFont(): Promise<void> {
-    try {
-      const configManager = this._injector.get(IConfigManagerService);
-      const saved = await configManager.get<IUIConfig>(UI_PLUGIN_CONFIG_KEY);
-      injectUIFontToDOM(saved?.fontFamily ?? '', saved?.fontSize ?? DEFAULT_UI_FONT_SIZE);
-    } catch {
-      // ignore - defaults already applied by UIPlugin
-    }
+    const uiConfigService = this._injector.get(IUIConfigService);
+    const [fontFamily, fontSize] = await Promise.all([uiConfigService.get('fontFamily'), uiConfigService.get('fontSize')]);
+    injectUIFontToDOM(fontFamily, fontSize);
   }
 }

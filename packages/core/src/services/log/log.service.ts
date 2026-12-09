@@ -34,7 +34,6 @@ export interface ILogService {
   log(...args: ArgsType): void;
   warn(...args: ArgsType): void;
   error(...args: ArgsType): void;
-  deprecate(...args: ArgsType): void;
 
   setLogLevel(enabled: LogLevel): void;
 }
@@ -42,13 +41,11 @@ export const ILogService = createIdentifier<ILogService>('core.log-service');
 
 export class DesktopLogService extends Disposable implements ILogService {
   private _logLevel: LogLevel = LogLevel.INFO;
-  private _deduction = new Set<string>();
 
   override dispose(): void {
     super.dispose();
 
     this._logLevel = LogLevel.INFO;
-    this._deduction.clear();
   }
 
   debug(...args: ArgsType): void {
@@ -75,12 +72,6 @@ export class DesktopLogService extends Disposable implements ILogService {
     }
   }
 
-  deprecate(...args: ArgsType): void {
-    if (this._logLevel >= LogLevel.WARN) {
-      this._logWithDeduplication(console.error, ...args);
-    }
-  }
-
   setLogLevel(logLevel: LogLevel): void {
     this._logLevel = logLevel;
   }
@@ -97,21 +88,4 @@ export class DesktopLogService extends Disposable implements ILogService {
       method(...args);
     }
   }
-
-  private _logWithDeduplication(
-    method: ConsoleType,
-    ...args: ArgsType
-  ): void {
-    const hashed = hashLogContent(...args);
-    if (this._deduction.has(hashed)) {
-      return;
-    }
-
-    this._deduction.add(hashed);
-    this._log(method, ...args);
-  }
-}
-
-function hashLogContent(...args: ArgsType): string {
-  return args.map((a) => JSON.stringify(a)).join('');
 }

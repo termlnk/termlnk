@@ -24,7 +24,6 @@ export class NoopLogService implements ILogService {
   log(): void {}
   warn(): void {}
   error(): void {}
-  deprecate(): void {}
   setLogLevel(_level: LogLevel): void {}
 }
 

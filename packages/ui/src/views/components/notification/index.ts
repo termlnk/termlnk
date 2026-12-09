@@ -18,4 +18,5 @@ export { getNotificationIcon, getSourceLabel } from './notification-utils';
 export { NotificationIcon } from './NotificationIcon';
 export { NotificationItem } from './NotificationItem';
 export { NotificationPanel } from './NotificationPanel';
+export { NotificationPopover } from './NotificationPopover';
 export { formatRelativeTime } from './time-formatter';

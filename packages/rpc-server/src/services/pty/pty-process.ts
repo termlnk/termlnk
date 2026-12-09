@@ -22,7 +22,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as process from 'node:process';
 import { DisposableCollection, Platform, platform, toDisposable } from '@termlnk/core';
-import { resolveTerminalIdentityEnv, TERMINAL_IDENTITY_ENV_KEYS } from '@termlnk/terminal';
+import { TERMINAL_IDENTITY_ENV_KEYS } from '@termlnk/terminal';
 import { spawn } from 'node-pty';
 import { share, Subject } from 'rxjs';
 import { applyEnvOverrides, BASH_INJECTION_DELAY_MS, prepareShellIntegration, restoreEnvOverrides } from './shell-integration';
@@ -35,8 +35,7 @@ export interface IPTYSpawnOptions {
   /** Exported as TERMLNK_SESSION_ID. */
   sessionId?: string;
   configPath?: string;
-  /** Defaults to the 'termlnk' identity. */
-  identityEnv?: Record<string, string>;
+  identityEnv: Record<string, string>;
   /** When true on Windows, spawn ConPTY with PSEUDOCONSOLE_INHERIT_CURSOR so the initial output does not clear the pre-written scrollback. */
   restored?: boolean;
 }
@@ -129,7 +128,7 @@ export interface IPTYProcessResult {
   shellPath: string;
 }
 
-export function createPTYProcess(options: IPTYSpawnOptions = {}): IPTYProcessResult {
+export function createPTYProcess(options: IPTYSpawnOptions): IPTYProcessResult {
   const disposables = new DisposableCollection();
 
   const shell = options.shell || getDefaultShell();
@@ -148,8 +147,7 @@ export function createPTYProcess(options: IPTYSpawnOptions = {}): IPTYProcessRes
   for (const key of TERMINAL_IDENTITY_ENV_KEYS) {
     delete process.env[key];
   }
-  const identityEnv = options.identityEnv ?? resolveTerminalIdentityEnv('termlnk');
-  for (const [key, value] of Object.entries(identityEnv)) {
+  for (const [key, value] of Object.entries(options.identityEnv)) {
     process.env[key] = value;
   }
 

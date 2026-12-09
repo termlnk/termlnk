@@ -14,14 +14,15 @@
  */
 
 import type { IDisposable } from '@termlnk/core';
-import type { ITerminalInputConfig } from '@termlnk/terminal';
+import type { ShiftEnterBehavior } from '@termlnk/terminal';
 import type { IIMEState } from '@termlnk/ui';
 import type { Terminal } from '@xterm/xterm';
 import type { Observable } from 'rxjs';
-import { createIdentifier, EventSubject, IConfigService, toDisposable } from '@termlnk/core';
-import { DEFAULT_TERMINAL_INPUT_CONFIG, TERMINAL_INPUT_CONFIG_KEY } from '@termlnk/terminal';
+import { createIdentifier, EventSubject, toDisposable } from '@termlnk/core';
+import { DEFAULT_TERMINAL_CONFIG, ITerminalConfigService } from '@termlnk/terminal';
 import { DOMEventObserver, fromEvent } from '@termlnk/ui';
-import { isAsciiPunctuationKey, isShiftEnterKey } from './key-utils';
+import { encodeShiftEnter, isAsciiPunctuationKey, isShiftEnterKey } from './key-utils';
+import { KeyboardProtocolState } from './keyboard-protocol-state';
 
 export enum TerminalKeyIntent {
   /** Normal text input — let xterm handle encoding. */
@@ -59,10 +60,15 @@ export const ITerminalInputService = createIdentifier<ITerminalInputService>('te
 export class TerminalInputService extends DOMEventObserver implements ITerminalInputService {
   readonly onInput$ = new EventSubject<ITerminalInputEvent>();
 
+  private _shiftEnter: ShiftEnterBehavior = DEFAULT_TERMINAL_CONFIG.input.shiftEnter;
+
   constructor(
-    @IConfigService private readonly _configService: IConfigService
+    @ITerminalConfigService private readonly _terminalConfigService: ITerminalConfigService
   ) {
     super();
+    this.disposeWithMe(this._terminalConfigService.watch('input').subscribe((config) => {
+      this._shiftEnter = config.shiftEnter;
+    }));
   }
 
   resolveKeyIntent(event: KeyboardEvent): TerminalKeyIntent {
@@ -82,6 +88,9 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
   }
 
   createTerminalBinding(terminal: Terminal, onData: (data: string) => void): IDisposable {
+    const shiftEnter = this._shiftEnter;
+    const protocolState = shiftEnter === 'protocol' ? this._enableKeyboardProtocol(terminal) : null;
+
     terminal.attachCustomKeyEventHandler((event: KeyboardEvent): boolean => {
       if (event.type !== 'keydown') {
         return true;
@@ -95,7 +104,11 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
       };
 
       if (intent === TerminalKeyIntent.SendText && isShiftEnterKey(event)) {
-        const encoded = this._encodeShiftEnter();
+        const encoded = encodeShiftEnter(shiftEnter, protocolState);
+        if (encoded === null) {
+          this.onInput$.emitEvent(inputEvent);
+          return true;
+        }
         inputEvent.data = encoded;
         onData(encoded);
         event.preventDefault();
@@ -124,12 +137,14 @@ export class TerminalInputService extends DOMEventObserver implements ITerminalI
 
     return toDisposable(() => {
       compositionDisposable.dispose();
+      protocolState?.dispose();
     });
   }
 
-  private _encodeShiftEnter(): string {
-    const config = this._configService.getConfig<ITerminalInputConfig>(TERMINAL_INPUT_CONFIG_KEY, DEFAULT_TERMINAL_INPUT_CONFIG);
-    return config?.shiftEnterBehavior === 'send-crlf' ? '\r\n' : '\n';
+  private _enableKeyboardProtocol(terminal: Terminal): KeyboardProtocolState {
+    // xterm only answers kitty queries and encodes CSI u once this is on.
+    terminal.options.vtExtensions = { ...terminal.options.vtExtensions, kittyKeyboard: true };
+    return new KeyboardProtocolState(terminal);
   }
 
   override dispose(): void {

@@ -87,7 +87,6 @@ export interface IConfirmDialogOptions {
 
 export interface IProgressOptions {
   title: string;
-  cancellable?: boolean;
 }
 
 export interface IProgress {
@@ -203,27 +202,28 @@ export interface IPluginEventsAPI {
   emit<TPayload>(eventId: string, payload: TPayload): void;
 }
 
-export interface IToolDefinition<TParams = unknown, TResult = unknown> {
+export interface IToolExecutionOptions {
+  /** Aborted when the agent cancels the call or the host times it out. */
+  readonly signal: AbortSignal;
+}
+
+/**
+ * `schema` is the JSON Schema of the arguments object. The handler may return a string,
+ * `{ content: [{ type: 'text', text }], isError? }`, or any JSON value (sent as text).
+ */
+export interface IToolDefinition<TParams = Record<string, unknown>, TResult = unknown> {
   id: string;
   displayName?: string;
   description?: string;
-  schema?: unknown;
-  handler: (params: TParams) => TResult | Promise<TResult>;
+  schema?: Record<string, unknown>;
+  handler: (params: TParams, options: IToolExecutionOptions) => TResult | Promise<TResult>;
 }
 
 export interface IPluginToolsAPI {
-  register<TParams = unknown, TResult = unknown>(
+  register<TParams = Record<string, unknown>, TResult = unknown>(
     definition: IToolDefinition<TParams, TResult>,
   ): IDisposable;
 }
-
-export type PluginProviderSdkType =
-  | 'openai'
-  | 'openai-compatible'
-  | 'anthropic'
-  | 'anthropic-messages'
-  | 'google'
-  | 'custom';
 
 export interface IPluginProviderModelInfo {
   readonly id: string;
@@ -232,27 +232,31 @@ export interface IPluginProviderModelInfo {
   readonly maxTokens?: number;
 }
 
-export interface IPluginProviderChatRequest {
-  readonly model: string;
-  readonly messages: ReadonlyArray<{ role: 'user' | 'assistant' | 'system'; content: unknown }>;
-  readonly stream?: boolean;
-  readonly signal?: AbortSignal;
+export interface IPluginProviderChatMessage {
+  readonly role: 'user' | 'assistant' | 'system';
+  readonly content: string;
 }
 
-/**
- * The `agent-ui` registry adapts this shape into `@termlnk/agent`'s internal
- * `IProviderDefinition` (same shape, different package).
- */
+export interface IPluginProviderChatRequest {
+  readonly model: string;
+  readonly messages: ReadonlyArray<IPluginProviderChatMessage>;
+  readonly maxTokens?: number;
+  readonly temperature?: number;
+  readonly signal: AbortSignal;
+}
+
+/** Return `{ content }` for a complete answer, or a stream of text deltas. */
+export type PluginProviderChatResponse = { content: string } | AsyncIterable<string> | ReadableStream<string>;
+
+/** `getModels` runs once after `initialize`; register the provider again to publish a new model list. */
 export interface IPluginProviderDefinition {
   readonly id: string;
   readonly name: string;
   readonly icon?: string;
-  readonly sdkType?: PluginProviderSdkType;
 
   getModels: () => Promise<ReadonlyArray<IPluginProviderModelInfo>>;
-  createChatCompletion: (request: IPluginProviderChatRequest) => Promise<ReadableStream | { content: string }>;
+  createChatCompletion: (request: IPluginProviderChatRequest) => Promise<PluginProviderChatResponse>;
   initialize?: () => void | Promise<void>;
-  isAuthenticated?: () => Promise<boolean>;
 }
 
 export interface IPluginProvidersAPI {

@@ -13,12 +13,16 @@
  * governing permissions and limitations under the License.
  */
 
-import type { AgentTool, AgentToolResult } from '@earendil-works/pi-agent-core';
+import type { AgentTool } from '@earendil-works/pi-agent-core';
 import type { AgentToolCategory, IAgentTool, IGuardMetadata, IMcpRemoteTool } from '@termlnk/agent';
-import { IAgentToolPermissionService, IAgentToolRegistryService, IAIAgentService, IMcpService } from '@termlnk/agent';
-import { Disposable, ILogService, Inject } from '@termlnk/core';
+import type { ToolRunner } from '../common/tool-hooks';
+import { IAgentToolPermissionService, IAgentToolRegistryService, IAIAgentService } from '@termlnk/agent';
+import { Disposable, ILogService, Inject, Optional } from '@termlnk/core';
 import { ChatRepository } from '@termlnk/database';
+import { IExtensionHookService } from '@termlnk/extension';
 import { sanitizeName } from '../common/sanitize-name';
+import { createHookedExecute } from '../common/tool-hooks';
+import { McpService } from '../services/mcp/mcp.service';
 import { wrapToolWithPermission } from '../services/permission/permission-guarded-tool';
 import { WIDGET_TOOL_NAMES } from '../tools/widget-tools';
 
@@ -31,12 +35,13 @@ export class McpController extends Disposable {
   private _syncVersion = 0;
 
   constructor(
-    @IMcpService private readonly _mcpService: IMcpService,
+    @Inject(McpService) private readonly _mcpService: McpService,
     @IAgentToolRegistryService private readonly _mcpToolRegistryService: IAgentToolRegistryService,
     @IAIAgentService private readonly _aiAgentService: IAIAgentService,
     @IAgentToolPermissionService private readonly _permissionService: IAgentToolPermissionService,
     @Inject(ChatRepository) private readonly _chatRepository: ChatRepository,
-    @ILogService private readonly _logService: ILogService
+    @ILogService private readonly _logService: ILogService,
+    @Optional(IExtensionHookService) private readonly _extensionHookService: IExtensionHookService | null = null
   ) {
     super();
 
@@ -134,26 +139,18 @@ export class McpController extends Disposable {
       label: tool.label ?? tool.name,
       description: tool.description,
       parameters: tool.inputSchema || EMPTY_OBJECT_SCHEMA,
-      execute: async (_toolCallId: string, params: unknown, signal?: AbortSignal): Promise<AgentToolResult<any>> => {
-        try {
-          const result = await tool.handler(params as Record<string, unknown>, { signal });
-          return {
-            content: result.content.map((c) => {
-              if (c.type === 'image') {
-                return { type: 'text' as const, text: c.data ? `[image:${c.mimeType ?? 'unknown'}]` : '' };
-              }
-              return { type: 'text' as const, text: c.text ?? '' };
-            }),
-            details: result,
-          };
-        } catch (err) {
-          this._logService.error(`[McpController] Builtin tool ${tool.name} failed: ${err}`);
-          return {
-            content: [{ type: 'text', text: `Error: ${err}` }],
-            details: { error: String(err) },
-          };
-        }
-      },
+      execute: this._hooked(tool.name, async (args, signal) => {
+        const result = await tool.handler(args, { signal });
+        return {
+          content: result.content.map((c) => {
+            if (c.type === 'image') {
+              return { type: 'text' as const, text: c.data ? `[image:${c.mimeType ?? 'unknown'}]` : '' };
+            }
+            return { type: 'text' as const, text: c.text ?? '' };
+          }),
+          details: result,
+        };
+      }),
     };
 
     return wrapToolWithPermission(raw, {
@@ -178,22 +175,14 @@ export class McpController extends Disposable {
       label: `[${remoteTool.serverName}] ${remoteTool.name}`,
       description: remoteTool.description || remoteTool.name,
       parameters: remoteTool.inputSchema || EMPTY_OBJECT_SCHEMA,
-      execute: async (_toolCallId: string, params: unknown): Promise<AgentToolResult<any>> => {
-        try {
-          const result = await this._mcpService.callTool(remoteTool.serverId, remoteTool.name, params as Record<string, unknown>);
-          const text = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
-          return {
-            content: [{ type: 'text', text }],
-            details: result,
-          };
-        } catch (err) {
-          this._logService.error(`[McpController] Tool ${toolName} failed: ${err}`);
-          return {
-            content: [{ type: 'text', text: `Error: ${err}` }],
-            details: { error: String(err) },
-          };
-        }
-      },
+      execute: this._hooked(toolName, async (args) => {
+        const result = await this._mcpService.callTool(remoteTool.serverId, remoteTool.name, args);
+        const text = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
+        return {
+          content: [{ type: 'text', text }],
+          details: result,
+        };
+      }),
     };
 
     return wrapToolWithPermission(raw, {
@@ -204,6 +193,14 @@ export class McpController extends Disposable {
         toolDisplayName: `[${remoteTool.serverName}] ${remoteTool.name}`,
         readOnlyHint: remoteTool.readOnlyHint,
       },
+    });
+  }
+
+  private _hooked(toolName: string, run: ToolRunner): AgentTool<any>['execute'] {
+    return createHookedExecute(toolName, run, {
+      hookService: this._extensionHookService,
+      logService: this._logService,
+      getThreadId: () => this._aiAgentService.getCurrentSessionId(),
     });
   }
 

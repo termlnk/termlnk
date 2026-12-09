@@ -13,6 +13,37 @@
  * governing permissions and limitations under the License.
  */
 
+import type { ShiftEnterBehavior } from '@termlnk/terminal';
+
+export interface IKeyboardProtocolFlags {
+  readonly kittyFlags: number;
+  readonly modifyOtherKeys: number;
+}
+
+/**
+ * Returns the bytes for Shift+Enter, or null when xterm must encode the key
+ * itself because the program enabled the kitty keyboard protocol.
+ */
+export function encodeShiftEnter(
+  behavior: ShiftEnterBehavior,
+  protocol: IKeyboardProtocolFlags | null
+): string | null {
+  switch (behavior) {
+    case 'crlf':
+      return '\r\n';
+    case 'protocol':
+      if (protocol && protocol.kittyFlags > 0) {
+        return null;
+      }
+      if (protocol && protocol.modifyOtherKeys >= 2) {
+        return '\x1B[27;2;13~';
+      }
+      return '\n';
+    case 'lf':
+      return '\n';
+  }
+}
+
 export function isShiftEnterKey(event: KeyboardEvent): boolean {
   return event.key === 'Enter'
     && event.shiftKey

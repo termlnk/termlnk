@@ -15,5 +15,5 @@
 
 import { z } from 'zod';
 
-/** Opaque here; the shape (`IPersistedTerminalStateV2`) is enforced in `@termlnk/terminal-ui`. */
+/** Opaque here; the shape (`IPersistedTerminalState`) is enforced in `@termlnk/terminal-ui`. */
 export const terminalSessionBackupDataSchema = z.unknown();

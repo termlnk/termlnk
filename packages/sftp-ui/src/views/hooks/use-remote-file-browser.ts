@@ -17,6 +17,7 @@ import type { ISFTPFileEntry } from '@termlnk/rpc';
 import { useDependency } from '@termlnk/design';
 import { ISFTPService } from '@termlnk/rpc-client';
 import { useCallback, useEffect, useState } from 'react';
+import { REMOTE_PATH } from '../../common/path';
 
 export type SortField = 'filename' | 'size' | 'mtime';
 export type SortDirection = 'asc' | 'desc';
@@ -74,8 +75,7 @@ export function useRemoteFileBrowser(sessionId: string | null) {
   }, [navigate, state.currentPath]);
 
   const goUp = useCallback(() => {
-    const parent = state.currentPath.replace(/\/[^/]+\/?$/, '') || '/';
-    navigate(parent);
+    navigate(REMOTE_PATH.dirname(state.currentPath));
   }, [navigate, state.currentPath]);
 
   const goHome = useCallback(() => {

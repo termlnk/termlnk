@@ -20,7 +20,7 @@ import type {
   ToolPermissionScope,
 } from '@termlnk/agent';
 import type { Observable } from 'rxjs';
-import { AGENT_PLUGIN_CONFIG_KEY, matchRule } from '@termlnk/agent';
+import { AGENT_PLUGIN_CONFIG_KEY, matchRule, rulePrecedence } from '@termlnk/agent';
 import { Disposable, generateRandomId, ILogService, Inject } from '@termlnk/core';
 import { ConfigRepository } from '@termlnk/database';
 import { BehaviorSubject, combineLatest, map, shareReplay, Subject } from 'rxjs';
@@ -53,14 +53,14 @@ export class PermissionRuleService extends Disposable implements IPermissionRule
   }
 
   match(toolName: string, input: unknown, sessionId: string): IPermissionRule | null {
-    const userRules = this._userRules$.getValue();
-    const sessionRules = this._sessionRules.get(sessionId) ?? [];
-
-    // Priority: user-deny > session-deny > user-allow > session-allow.
-    return this._findMatch(userRules, 'deny', toolName, input)
-      ?? this._findMatch(sessionRules, 'deny', toolName, input)
-      ?? this._findMatch(userRules, 'allow', toolName, input)
-      ?? this._findMatch(sessionRules, 'allow', toolName, input);
+    const candidates = [...this._userRules$.getValue(), ...(this._sessionRules.get(sessionId) ?? [])];
+    let best: IPermissionRule | null = null;
+    for (const rule of candidates) {
+      if (matchRule(rule, toolName, input) && (!best || rulePrecedence(rule) < rulePrecedence(best))) {
+        best = rule;
+      }
+    }
+    return best;
   }
 
   async addUserRule(input: Omit<IPermissionRuleInput, 'scope'>): Promise<IPermissionRule> {
@@ -121,15 +121,6 @@ export class PermissionRuleService extends Disposable implements IPermissionRule
     if (this._sessionRules.delete(sessionId)) {
       this._sessionRulesChanged$.next();
     }
-  }
-
-  private _findMatch(
-    rules: IPermissionRule[],
-    decision: 'allow' | 'deny',
-    toolName: string,
-    input: unknown
-  ): IPermissionRule | null {
-    return rules.find((r) => r.decision === decision && matchRule(r, toolName, input)) ?? null;
   }
 
   private _allSessionRules(): IPermissionRule[] {

@@ -26,7 +26,6 @@ const noopLog = {
   log: () => {},
   warn: () => {},
   error: () => {},
-  deprecate: () => {},
   setLogLevel: () => {},
 };
 

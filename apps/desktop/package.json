@@ -12,6 +12,7 @@
   },
   "main": "./dist/main/index.js",
   "scripts": {
+    "typecheck": "tsgo --noEmit -p tsconfig.node.json",
     "postinstall": "node scripts/postinstall.mjs",
     "dev": "electron-vite dev --watch",
     "build": "electron-vite build",

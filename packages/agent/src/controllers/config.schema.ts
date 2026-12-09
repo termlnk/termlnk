@@ -15,13 +15,12 @@
 
 import type { DependencyOverride } from '@termlnk/core';
 import type { IPermissionRule, ToolPermissionMode } from '../models/agent-tool-permission';
+import type { ICompactConfig } from '../models/compact';
 import type { IMcpConfig } from '../models/mcp';
 import type { ISkillRepository } from '../models/skill-repository';
 import type { ITerminalSuggestConfig } from '../models/terminal-suggest';
 
 export const AGENT_PLUGIN_CONFIG_KEY = 'agent.config';
-
-export const AGENT_TERMINAL_SUGGEST_CONFIG_SUB_KEY = 'terminalSuggest';
 
 export interface IAgentPluginConfig {
   override?: DependencyOverride;
@@ -33,6 +32,7 @@ export interface IAgentPluginConfig {
   /** Last selected permission mode. Falls back to 'default' if absent. */
   permissionMode?: ToolPermissionMode;
   terminalSuggest?: ITerminalSuggestConfig;
+  compact?: ICompactConfig;
 }
 
 export const defaultPluginConfig: IAgentPluginConfig = {};

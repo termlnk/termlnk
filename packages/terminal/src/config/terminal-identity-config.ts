@@ -37,9 +37,8 @@ export const DEFAULT_TERMINAL_IDENTITY_CONFIG: ITerminalIdentityConfig = {
   identity: 'termlnk',
 };
 
-/** Only needs to parse as a plausible version; no consumer compares it against real releases. */
-const IDENTITY_VERSIONS: Record<TerminalIdentity, string> = {
-  termlnk: '0.0.0',
+/** Impersonated versions only need to parse as plausible; no consumer compares them against real releases. */
+const IMPERSONATED_VERSIONS: Record<Exclude<TerminalIdentity, 'termlnk'>, string> = {
   ghostty: '1.2.0',
   kitty: '0.42.0',
   iterm2: '3.5.0',
@@ -68,19 +67,35 @@ export function normalizeTerminalIdentityConfig(
  * whose terminfo lacks that entry. Values are restricted to [A-Za-z0-9._:-] so
  * they stay safe in the single-quoted `export` lines of the SSH bootstrap script.
  */
-export function resolveTerminalIdentityEnv(identity: TerminalIdentity): Record<string, string> {
-  const version = IDENTITY_VERSIONS[identity] ?? IDENTITY_VERSIONS.termlnk;
-
+export function resolveTerminalIdentityEnv(identity: TerminalIdentity, appVersion: string): Record<string, string> {
   switch (identity) {
     case 'ghostty':
-      return { TERM_PROGRAM: 'ghostty', TERM_PROGRAM_VERSION: version };
+      return { TERM_PROGRAM: 'ghostty', TERM_PROGRAM_VERSION: IMPERSONATED_VERSIONS.ghostty };
     case 'kitty':
-      return { TERM_PROGRAM: 'kitty', TERM_PROGRAM_VERSION: version, KITTY_WINDOW_ID: '1' };
+      return { TERM_PROGRAM: 'kitty', TERM_PROGRAM_VERSION: IMPERSONATED_VERSIONS.kitty, KITTY_WINDOW_ID: '1' };
     case 'iterm2':
-      return { TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: version, ITERM_SESSION_ID };
+      return { TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: IMPERSONATED_VERSIONS.iterm2, ITERM_SESSION_ID };
     case 'termlnk':
     default:
-      return { TERM_PROGRAM: 'termlnk', TERM_PROGRAM_VERSION: IDENTITY_VERSIONS.termlnk };
+      return { TERM_PROGRAM: 'termlnk', TERM_PROGRAM_VERSION: appVersion };
+  }
+}
+
+/**
+ * XTVERSION text, in the format each real terminal answers with, so in-band detection
+ * (which also works over SSH where env vars are dropped) agrees with the announced identity.
+ */
+export function resolveXtVersionText(identity: TerminalIdentity, appVersion: string): string {
+  switch (identity) {
+    case 'ghostty':
+      return `ghostty ${IMPERSONATED_VERSIONS.ghostty}`;
+    case 'kitty':
+      return `kitty(${IMPERSONATED_VERSIONS.kitty})`;
+    case 'iterm2':
+      return `iTerm2 ${IMPERSONATED_VERSIONS.iterm2}`;
+    case 'termlnk':
+    default:
+      return `Termlnk(${appVersion})`;
   }
 }
 

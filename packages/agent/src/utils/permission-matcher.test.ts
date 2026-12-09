@@ -15,7 +15,7 @@
 
 import type { IPermissionRule } from '../models/agent-tool-permission';
 import { describe, expect, it } from 'vitest';
-import { defaultFieldFor, matchPattern, matchRule } from './permission-matcher';
+import { defaultFieldFor, findShadowedRules, matchPattern, matchRule } from './permission-matcher';
 
 describe('matchPattern', () => {
   it('matches exact string', () => {
@@ -120,5 +120,45 @@ describe('defaultFieldFor', () => {
   it('returns command as fallback for unknown tools', () => {
     expect(defaultFieldFor('mcp_xyz_tool')).toBe('command');
     expect(defaultFieldFor('skill_foo')).toBe('command');
+  });
+});
+
+describe('findShadowedRules', () => {
+  const TOOL = 'termlnk_terminal_run';
+
+  function rule(id: string, overrides: Partial<IPermissionRule>): IPermissionRule {
+    return { id, toolName: TOOL, decision: 'allow', scope: 'user', createdAt: 0, ...overrides };
+  }
+
+  it('flags pattern rules pre-empted by a user tool-wide deny', () => {
+    const toolDeny = rule('wide', { decision: 'deny' });
+    const patternAllow = rule('npm', { pattern: 'npm:*' });
+    const sessionPatternDeny = rule('rm', { pattern: 'rm:*', decision: 'deny', scope: 'session' });
+
+    const shadowed = findShadowedRules([patternAllow, toolDeny, sessionPatternDeny]);
+
+    expect(shadowed.get('npm')).toBe(toolDeny);
+    expect(shadowed.get('rm')).toBe(toolDeny);
+  });
+
+  it('keeps pattern denies under a tool-wide allow, since denies are evaluated first', () => {
+    const shadowed = findShadowedRules([
+      rule('wide', {}),
+      rule('rm', { pattern: 'rm:*', decision: 'deny' }),
+      rule('npm', { pattern: 'npm:*' }),
+    ]);
+
+    expect(shadowed.has('rm')).toBe(false);
+    expect(shadowed.has('npm')).toBe(true);
+  });
+
+  it('ignores session tool-wide rules and other tools', () => {
+    const shadowed = findShadowedRules([
+      rule('session-wide', { decision: 'deny', scope: 'session' }),
+      rule('other-wide', { toolName: 'termlnk_file_read', decision: 'deny' }),
+      rule('npm', { pattern: 'npm:*' }),
+    ]);
+
+    expect(shadowed.size).toBe(0);
   });
 });

@@ -13,7 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
-export type { INetworkConfig, INetworkProxyConfig } from './controllers/config.schema';
+export { DEFAULT_NETWORK_CONFIG, normalizeNetworkConfigField } from './config/network-config';
+export type { INetworkConfigFields, INetworkProxyConfig, NetworkConfigField } from './config/network-config';
+export type { INetworkConfig } from './controllers/config.schema';
 export { NETWORK_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export { NetworkPlugin } from './plugin';
 export { DefaultFetchProvider, IFetchProvider } from './services/http/fetch-provider/fetch-provider.service';
@@ -22,3 +24,4 @@ export type { IPostRequestParams, IRequestParams } from './services/http/http.se
 export { FetchHTTPImplementation } from './services/http/implementations/fetch';
 export { IHTTPImplementation } from './services/http/implementations/implementation';
 export { HTTPResponse, HTTPResponseError } from './services/http/response';
+export { INetworkConfigService } from './services/network-config.service';

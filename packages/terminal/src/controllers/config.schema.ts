@@ -13,18 +13,10 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ILocalTerminalConfig, ITerminalAppearanceConfig, IWindowTransparencyConfig } from '../config/config';
-import type { IShellIntegrationConfig } from '../config/shell-integration-config';
-import type { ITerminalIdentityConfig } from '../config/terminal-identity-config';
+import type { ITerminalConfigFields } from '../config/terminal-config';
 
 export const TERMINAL_PLUGIN_CONFIG_KEY = 'terminal.config';
 
-export interface ITerminalConfig {
-  appearance?: ITerminalAppearanceConfig;
-  localTerminal?: ILocalTerminalConfig;
-  transparency?: IWindowTransparencyConfig;
-  shellIntegration?: IShellIntegrationConfig;
-  identity?: ITerminalIdentityConfig;
-}
+export type ITerminalConfig = Partial<ITerminalConfigFields>;
 
 export const defaultPluginConfig: ITerminalConfig = {};

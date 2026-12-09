@@ -2,7 +2,7 @@
   "name": "@termlnk/extension-core",
   "version": "0.5.1",
   "private": false,
-  "description": "Extension core services for termlnk - extension storage, install, state persistence, and registry",
+  "description": "Extension core services for termlnk - storage, install, state, registry, per-extension data and the renderer bridge",
   "author": "telan <telanflow@gmail.com>",
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
@@ -52,12 +52,14 @@
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/extension": "workspace:*",
+    "@termlnk/network": "workspace:*",
     "@termlnk/rpc": "workspace:*"
   },
   "dependencies": {
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/extension": "workspace:*",
+    "@termlnk/network": "workspace:*",
     "@termlnk/rpc": "workspace:*"
   },
   "devDependencies": {

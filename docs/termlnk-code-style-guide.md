@@ -348,14 +348,22 @@ this.disposeWithMe(
 #### 切换数据源（switchMap）
 
 ```typescript
-// ✅ switchMap：当外层 Observable 发射时，自动取消订阅前一个内层
-this.selectionChanged$ = this._currentWorkbook$.pipe(
-  switchMap((workbook) =>
-    !workbook ? of([]) : this._getWorkbookSelection(workbook.id).selectionChanged$
-  ),
-  distinctUntilChanged((prev, curr) => isEqual(prev, curr)),
-  skip(1),
-).pipe(takeUntil(this.dispose$));
+// ✅ switchMap：注册表变化时丢弃上一组 visible$ 订阅，按新的描述符集合重新聚合
+// packages/settings-ui/src/services/settings-tab-registry/settings-tab-registry.service.ts
+readonly tabs$: Observable<ISettingsTabDescriptor[]> = this._descriptors$.pipe(
+  switchMap((descriptors) => {
+    const arr = Array.from(descriptors.values());
+    if (arr.length === 0) {
+      return of([] as ISettingsTabDescriptor[]);
+    }
+    return combineLatest(arr.map((d) => d.visible$ ?? of(true))).pipe(
+      map((flags) => arr.filter((_, i) => flags[i]).sort((a, b) => a.order - b.order))
+    );
+  }),
+  distinctUntilChanged((prev, next) =>
+    prev.length === next.length && prev.every((d, i) => d.id === next[i].id)
+  )
+);
 ```
 
 #### 合并事件流
@@ -434,59 +442,49 @@ export function bufferDebounceTime<T>(time: number) {
 
 #### shareReplay — 多播并缓存最新值
 
-当一个 Observable 被多处订阅时，使用 `shareReplay(1)` 避免重复计算并共享最新值：
+当一个 Observable 被多处订阅时，使用 `shareReplay(1)` 避免重复计算并共享最新值。例如 `AIAgentMessagingService`（`@termlnk/rpc-client`）只开一条 tRPC 订阅，再派生出多个投影流：
 
 ```typescript
-// ✅ 正确：多处订阅同一个数据源
-const currentWorkbook$ = this._instanceService
-  .getCurrentTypeOfUnit$(UnitType.TERMINAL)
-  .pipe(shareReplay(1), takeUntil(this.dispose$));
+// ✅ 正确：一条上游订阅，多个下游投影共享
+this._state$ = trpcSubscriptionToObservable<IAIAgentState>((opts) =>
+  this.client.state$.subscribe(undefined, opts)
+).pipe(
+  shareReplay(1)
+);
 
-// 多个下游可以安全订阅，不会重复执行上游逻辑
-this.selectionMoveStart$ = currentWorkbook$.pipe(
-  switchMap((wb) => !wb ? of(null) : this._getSelection(wb.id).moveStart$)
-);
-this.selectionMoveEnd$ = currentWorkbook$.pipe(
-  switchMap((wb) => !wb ? of(null) : this._getSelection(wb.id).moveEnd$)
-);
+// 多个下游可以安全订阅，不会重复建立 IPC 订阅
+this.messages$ = this._state$.pipe(map((s) => s.messages));
+this.isStreaming$ = this._state$.pipe(map((s) => s.isStreaming));
+this.status$ = this._state$.pipe(map((s) => s.status));
 ```
 
 `share()` vs `shareReplay(1)` 的选择：
 - `shareReplay(1)`：新订阅者**立刻收到**最后一个值（适合状态流）
-- `share()`：新订阅者**不会收到**历史值（适合事件流，如 WebSocket 消息）
+- `share()`：新订阅者**不会收到**历史值（适合事件流，如配置变更通知；见 `ConfigFieldService`（`@termlnk/core`）对 `changed$` 的共享）
 
 #### 复杂 switchMap 组合 — 动态数据源切换
 
-当需要根据外层上下文切换内层数据源时，使用嵌套的 switchMap + merge：
+当内层数据源集合本身会变化时，用 `switchMap` 在集合变化时整体切换到新的组合流（`combineLatest` 聚合状态、`merge` 聚合事件）。`SettingsTabRegistryService`（`@termlnk/settings-ui`）的可见标签页列表就是这样派生的：
 
 ```typescript
-// ✅ 聚合所有 workbook 的事件流
-protected _init(): void {
-  const allWorkbooks$ = this._getAliveWorkbooks$().pipe(takeUntil(this.dispose$));
+// ✅ 注册表变化 → 重新组合所有标签页的 visible$
+private readonly _descriptors$ = new BehaviorSubject<ReadonlyMap<string, ISettingsTabDescriptor>>(new Map());
 
-  // 合并所有 workbook 的同类事件流
-  this.selectionMoveStart$ = allWorkbooks$.pipe(
-    switchMap((workbooks) => merge(...workbooks.map((wb) => wb.selectionMoveStart$)))
-  );
-}
-
-// 动态跟踪 workbook 的增删
-private _getAliveWorkbooks$(): Observable<WorkbookSelectionModel[]> {
-  const workbooks$ = new BehaviorSubject(this._getInitialWorkbooks());
-
-  this.disposeWithMe(
-    this._instanceService.getTypeOfUnitAdded$(UnitType.TERMINAL)
-      .subscribe((wb) => workbooks$.next([...workbooks$.getValue(), wb]))
-  );
-  this.disposeWithMe(
-    this._instanceService.getTypeOfUnitDisposed$(UnitType.TERMINAL)
-      .subscribe((wb) => workbooks$.next(workbooks$.getValue().filter((w) => w !== wb)))
-  );
-
-  return workbooks$.pipe(
-    map((wbs) => wbs.map((wb) => this._ensureSelection(wb.getUnitId())))
-  );
-}
+readonly tabs$: Observable<ISettingsTabDescriptor[]> = this._descriptors$.pipe(
+  switchMap((descriptors) => {
+    const arr = Array.from(descriptors.values());
+    if (arr.length === 0) {
+      return of([] as ISettingsTabDescriptor[]);
+    }
+    const visibles = arr.map((d) => d.visible$ ?? of(true));
+    return combineLatest(visibles).pipe(
+      map((flags) => arr.filter((_, i) => flags[i]).sort((a, b) => a.order - b.order))
+    );
+  }),
+  distinctUntilChanged((prev, next) =>
+    prev.length === next.length && prev.every((d, i) => d.id === next[i].id)
+  )
+);
 ```
 
 #### distinctUntilChanged 深度比较
@@ -583,7 +581,7 @@ export class EventSubject<T> extends Subject<[T, EventState]> {
 
 | 场景 | 操作符 | 说明 |
 |------|--------|------|
-| 切换数据源（取消前一个） | `switchMap` | 最常用：用户切换 tab/workbook |
+| 切换数据源（取消前一个） | `switchMap` | 最常用：注册表/活动会话变化后重新订阅 |
 | 顺序执行（排队） | `concatMap` | HTTP 请求需要保序 |
 | 忽略新值直到前一个完成 | `exhaustMap` | 防止重复提交 |
 | 合并多个状态源 | `combineLatest` | 所有源都必须发射后才开始 |
@@ -1046,104 +1044,102 @@ export class StatusBarController extends Disposable {
 | 拦截/验证 | `beforeCommandExecuted` | 在命令执行前进行校验 |
 | 响应状态流变化 | Observable 订阅 | 监听服务暴露的 Observable |
 
-### 6.4 派生状态模式（deriveStateFromActiveUnit$）
+### 6.4 派生状态模式（上下文 Service + `target$`）
 
-从当前活动的上下文派生 Observable 状态，这是 UI 状态管理的**关键模式**：
+菜单工厂运行在 DI 层，拿不到 React 组件里的局部状态。需要「当前上下文」（右键目标、激活的侧栏标签）时，由一个上下文 Service 持有 `BehaviorSubject`，菜单项从它的 Observable 派生状态。以端口转发规则的右键菜单为例（`@termlnk/port-forwarding-ui`）：
 
 ```typescript
-// ✅ 工具函数：从活动 unit 派生 Observable 状态
-function deriveStateFromActiveUnit$<T>(
-  instanceService: IInstanceService,
-  defaultValue: T,
-  callback: (active: { unit: UnitModel }) => Observable<T>
-): Observable<T> {
-  return instanceService.getCurrentTypeOfUnit$(UnitType.TERMINAL).pipe(
-    switchMap((unit) =>
-      unit
-        ? callback({ unit })
-        : of(defaultValue)
-    ),
-  );
+// ✅ 上下文 Service：右键时由视图写入目标，菜单工厂和命令都从这里读
+export interface IRuleContextService {
+  readonly target$: Observable<IRuleContextTarget | null>;
+  readonly target: IRuleContextTarget | null;
+  setTarget(target: IRuleContextTarget): void;
+  clear(): void;
 }
 
-// ✅ 使用：菜单项的 activated$ 状态
-function BoldMenuItemFactory(accessor: IAccessor): IMenuButtonItem {
-  const commandService = accessor.get(ICommandService);
-  const instanceService = accessor.get(IInstanceService);
+export class RuleContextService extends Disposable implements IRuleContextService {
+  private readonly _target$ = new BehaviorSubject<IRuleContextTarget | null>(null);
+  readonly target$: Observable<IRuleContextTarget | null> = this._target$.asObservable();
 
+  get target(): IRuleContextTarget | null {
+    return this._target$.getValue();
+  }
+
+  setTarget(target: IRuleContextTarget): void {
+    this._target$.next(target);
+  }
+
+  clear(): void {
+    this._target$.next(null);
+  }
+
+  override dispose(): void {
+    super.dispose();
+    this._target$.complete();
+  }
+}
+
+// ✅ 菜单项：hidden$ 随右键目标的运行状态自动更新
+export function StartRuleMenuFactory(accessor: IAccessor): IMenuButtonItem {
+  const ctx = accessor.get(IRuleContextService);
   return {
-    id: SetBoldCommand.id,
+    id: StartRuleCommand.id,
+    commandId: StartRuleCommand.id,
     type: MenuItemType.BUTTON,
-    icon: 'BoldIcon',
-    // activated$ 会根据当前上下文自动更新
-    activated$: deriveStateFromActiveUnit$(
-      instanceService,
-      false,
-      ({ unit }) => new Observable<boolean>((subscriber) => {
-        const update = () => {
-          // 根据当前 unit 状态计算激活状态
-          subscriber.next(/* ... */);
-        };
-
-        // 监听命令执行触发更新
-        const disposable = commandService.onCommandExecuted((c) => {
-          if (RELEVANT_COMMANDS.includes(c.id)) {
-            update();
-          }
-        });
-
-        update(); // 初始值
-        return () => disposable.dispose();
-      })
-    ),
+    title: 'port-forwarding-ui.action.start',
+    hidden$: ctx.target$.pipe(map((t) => isRunning(t?.status))),
   };
 }
 ```
 
+同样的方式适用于任何「当前激活项」：侧栏按钮的 `activated$` 从 `SideTabBarService.active$` 派生（见 §6.5）。
+
 ### 6.5 菜单项 Observable 状态模式
 
-菜单项通过 Observable 暴露动态状态（`disabled$`、`hidden$`、`activated$`、`value$`），UI 层自动订阅：
+菜单项通过 Observable 暴露动态状态（`disabled$`、`hidden$`、`activated$`、`value$`），菜单渲染层自动订阅。接口定义在 `@termlnk/ui` 的 `services/menu/menu.ts`：
 
 ```typescript
-export interface IMenuButtonItem {
+interface IMenuItemBase {
   id: string;
+  commandId?: string;
+  params?: object;
   type: MenuItemType;
-  disabled$?: Observable<boolean>;   // 禁用状态
-  hidden$?: Observable<boolean>;     // 隐藏状态
-  activated$?: Observable<boolean>;  // 激活状态（如粗体按钮高亮）
+  title?: string;
+  tooltip?: string;
   icon?: string | Observable<string>;
-}
+  componentId?: string;
 
-export interface IMenuSelectorItem<V = string> {
-  id: string;
-  type: MenuItemType;
-  disabled$?: Observable<boolean>;
   hidden$?: Observable<boolean>;
-  value$?: Observable<V>;            // 当前选中值（如字体名称）
-  selections?: Array<IValueOption> | Observable<Array<IValueOption>>;
+  disabled$?: Observable<boolean>;
+  activated$?: Observable<boolean>;
 }
 
-// ✅ 隐藏状态工具函数
-export function getMenuHiddenObservable(
-  accessor: IAccessor,
-  targetType: UnitType
-): Observable<boolean> {
-  const instanceService = accessor.get(IInstanceService);
-
-  return new Observable((subscriber) => {
-    const sub = instanceService.focused$.subscribe((unitId) => {
-      if (!unitId) return subscriber.next(true);
-      const type = instanceService.getUnitType(unitId);
-      subscriber.next(type !== targetType);
-    });
-
-    // 发射初始值
-    const focused = instanceService.getFocusedUnit();
-    subscriber.next(!focused || instanceService.getUnitType(focused.getUnitId()) !== targetType);
-
-    return () => sub.unsubscribe();
-  });
+export interface IMenuSelectorItem extends IMenuItemBase {
+  type: MenuItemType.SELECTOR;
+  selections?: IValueOption[] | Observable<IValueOption[]>;
+  selectionsCommandId?: string;
+  value$?: Observable<string | number>; // 当前选中值，匹配的选项高亮
 }
+
+// ✅ activated$：侧栏按钮在对应面板激活时高亮（@termlnk/extension-ui）
+export function extensionsMenuFactory(accessor: IAccessor): IMenuItem {
+  const sideTabBarService = accessor.get(SideTabBarService);
+  return {
+    id: ToggleExtensionsPanelCommand.id,
+    type: MenuItemType.BUTTON,
+    componentId: EXTENSIONS_EXPLORER_NAME,
+    title: 'extension-ui.menu.extensions',
+    icon: EXTENSIONS_ICON_NAME,
+    hidden$: of(false),
+    activated$: sideTabBarService.active$.pipe(
+      map((id) => id === ToggleExtensionsPanelCommand.id)
+    ),
+  };
+}
+
+// ✅ disabled$ / hidden$：从右键目标派生（@termlnk/sftp-ui file-menu.ts）
+hidden$: service.target$.pipe(map((t) => !t?.actions.downloadToBrowser)),
+disabled$: service.target$.pipe(map((t) => t?.entry.isDirectory ?? false)),
 ```
 
 ### 6.6 菜单 Schema 模式 — `mergeMenu(menuSchema)`
@@ -1388,15 +1384,15 @@ this.disposeWithMe(
 |-----|------|
 | ❌ 为单个持久化字段单独开顶级 key（如 `electron-main.main-window-state`） | 破坏"一插件一键"的聚合原则，导致配置分散、迁移困难 |
 | ❌ 写入未在 `IXxxPluginConfig` 中声明的字段 | 丢失类型安全、上下游无法感知字段存在 |
-| ❌ 跨插件直接读写他人的 config key | 越过服务边界；跨插件交互必须经 Service API |
+| ❌ 跨插件直接读写他人的 config key | 越过服务边界；跨插件交互必须经 owner 的 config-field 服务（7.4.8） |
 | ❌ 在持久化字段的存取路径里使用 `set(KEY, ...)` 覆盖整键 | 会清掉其他 subKey；持久化字段必须用 `setField` |
 
 #### 7.4.6 新增持久化字段流程
 
 1. 在 `IXxxPluginConfig` 接口中加一个可选字段（类型须独立定义）
 2. 提供 `normalizeXxx(value): IXxx` 帮助函数处理 null / 非法值回退到默认
-3. 消费方（Controller/Service）通过 `ConfigRepository.getField / setField` 读写
-4. 如有跨进程/跨控制器响应需求，订阅 `ConfigRepository.changed$` 并 `filter` 对应 subKey
+3. 插件自身（owner）通过 `ConfigRepository` / `IConfigManagerService` 的 `getField / setField` 读写
+4. 字段需要被其他包读写时，走 7.4.8 的 config-field 服务，不要让消费方直接拿 key
 
 #### 7.4.7 已落地示例
 
@@ -1404,6 +1400,23 @@ this.disposeWithMe(
 |-----|-----------|-----------|-----------|
 | `@termlnk/electron` | `electron.config` | `override` | `appSettings: IAppSettings` |
 | `@termlnk/electron-main` | `electron-main.config` | `url`, `preload`, `override` | `mainWindowState: IMainWindowState` |
+
+#### 7.4.8 跨包访问：config-field 服务
+
+其他包访问某插件的持久化字段，只能经由 owner 提供的 `IConfigFieldService<TFields>`（`@termlnk/core`）：
+
+- 契约包声明 `IXxxConfigFields`（字段 → 规范化后的类型）、`normalizeXxxConfigField(field, value)` 和 `IXxxConfigService = IConfigFieldService<IXxxConfigFields>` 标识符
+- 主进程（`rpc-server` / `*-core`）继承 `ConfigFieldService`，存储用 `ConfigRepository`；渲染端（`rpc-client`）继承同一基类，存储用 `IConfigManagerService`
+- 消费方只用 `get(field)`（不 reject，失败回退默认值）、`set(field, value)`（先规范化再写）、`watch(field)`（当前值 + 后续变更）；React 里用 `useConfigField(service, field, initial)`（`@termlnk/ui`）
+- 契约必须放在所有消费方都能依赖的层：`ui.config` 的契约在 `@termlnk/core`（主进程不能依赖 `@termlnk/ui`），`network.config` 在 `@termlnk/network`
+
+| Owner key | 契约 | 主进程实现 | 渲染端实现 |
+|-----|-----|-----|-----|
+| `ui.config` | `IUIConfigService`（`@termlnk/core`） | `rpc-server` | `rpc-client` |
+| `network.config` | `INetworkConfigService`（`@termlnk/network`） | `rpc-server` | `rpc-client` |
+| `terminal.config` | `ITerminalConfigService`（`@termlnk/terminal`） | `rpc-server` | `rpc-client` |
+| `agent.config`（用户设置） | `IAgentSettingsService`（`@termlnk/agent`） | `agent-core` | `rpc-client` |
+| `electron.config` | `IAppSettingsService`（`@termlnk/electron`） | `electron-main` | `electron-renderer`（rpc-client 不依赖 electron 契约） |
 
 ---
 

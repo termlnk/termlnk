@@ -42,6 +42,14 @@ const locale: typeof enUS = {
       emptyHint: '點擊標題的下載按鈕可直接從 npm 安裝。',
       installs: '{0} 次安裝',
     },
+    permissions: {
+      title: '權限',
+    },
+    prompt: {
+      ok: '確定',
+      cancel: '取消',
+      noMatches: '沒有符合的項目',
+    },
     dialog: {
       installFromNpm: {
         title: '從 npm 安裝擴充功能',

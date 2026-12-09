@@ -17,12 +17,6 @@ import type { DependencyOverride } from '@termlnk/core';
 
 export const WEB_RENDERER_PLUGIN_CONFIG_KEY = 'web-renderer.config';
 
-/** Mirrors @termlnk/web-server's TRPC_HTTP_PATH_PREFIX. */
-export const TRPC_HTTP_PATH = '/trpc';
-
-/** Mirrors @termlnk/web-server's TRPC_WS_PATH. */
-export const TRPC_WS_PATH = '/trpc-ws';
-
 export interface IWebUpdaterConfig {
   /** `<owner>/<repo>` slug. */
   repo?: string;

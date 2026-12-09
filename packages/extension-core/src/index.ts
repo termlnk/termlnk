@@ -16,6 +16,9 @@
 export { EXTENSION_CORE_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IExtensionCorePluginConfig } from './controllers/config.schema';
 export { EXTENSION_CORE_PLUGIN_NAME, ExtensionCorePlugin } from './plugin';
+export { ExtensionBridgeService } from './services/extension-bridge.service';
+export { ExtensionCatalogService } from './services/extension-catalog.service';
+export { ExtensionDataService } from './services/extension-data.service';
 export { ExtensionInstallService, IExtensionInstallService } from './services/extension-install.service';
 export { ExtensionRegistryService } from './services/extension-registry.service';
 export { ExtensionStateService } from './services/extension-state.service';

@@ -15,8 +15,8 @@
 
 import type { IActivatedExtension, IExtensionDescription, IExtensionHostService, IPluginActivation } from '@termlnk/extension';
 import { Disposable, ILogService, Inject, Injector } from '@termlnk/core';
-import { ExtensionActivationError } from '@termlnk/extension';
-import { createExtensionLogger, InMemoryMemento, PluginContext, StubSecretStorage } from '../api/plugin-context';
+import { ExtensionActivationError, IExtensionDataService } from '@termlnk/extension';
+import { createExtensionLogger, ExtensionSecretStorage, PersistentMemento, PluginContext } from '../api/plugin-context';
 import { resolveExtensionModuleUrl } from '../common/extension-module-url';
 
 interface IActivatedRecord extends IActivatedExtension {
@@ -29,7 +29,8 @@ export class ExtensionHostService extends Disposable implements IExtensionHostSe
 
   constructor(
     @Inject(Injector) private readonly _injector: Injector,
-    @ILogService private readonly _logService: ILogService
+    @ILogService private readonly _logService: ILogService,
+    @IExtensionDataService private readonly _dataService: IExtensionDataService
   ) {
     super();
   }
@@ -59,7 +60,7 @@ export class ExtensionHostService extends Disposable implements IExtensionHostSe
       );
     }
 
-    const context = this._createPluginContext(desc);
+    const context = await this._createPluginContext(desc);
     this._contexts.set(desc.id, context);
 
     let activation: IPluginActivation | void;
@@ -137,16 +138,16 @@ export class ExtensionHostService extends Disposable implements IExtensionHostSe
     super.dispose();
   }
 
-  private _createPluginContext(desc: IExtensionDescription): PluginContext {
-    const logger = createExtensionLogger(desc.id, this._logService);
+  private async _createPluginContext(desc: IExtensionDescription): Promise<PluginContext> {
+    const globalState = await this._dataService.getGlobalState(desc.id);
     return new PluginContext({
       extensionId: desc.id,
       extensionPath: desc.extensionPath,
       storagePath: `${desc.extensionPath}/.storage`,
       injector: this._injector,
-      logger,
-      globalState: new InMemoryMemento(),
-      secrets: new StubSecretStorage(),
+      logger: createExtensionLogger(desc.id, this._logService),
+      globalState: new PersistentMemento(desc.id, globalState, this._dataService),
+      secrets: new ExtensionSecretStorage(desc.id, this._dataService),
     });
   }
 }

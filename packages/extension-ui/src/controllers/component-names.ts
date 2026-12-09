@@ -15,3 +15,4 @@
 
 export const EXTENSIONS_EXPLORER_NAME = 'extension-ui.EXTENSIONS_EXPLORER';
 export const EXTENSIONS_ICON_NAME = 'extension-ui.EXTENSIONS_ICON';
+export const EXTENSION_PROMPT_DIALOG_NAME = 'extension-ui.EXTENSION_PROMPT_DIALOG';

@@ -47,6 +47,7 @@ const locale: typeof enUS = {
       'add-model': '新增模型',
       'search-provider': '搜尋供應商...',
       'search-model': '搜尋模型...',
+      'extension-badge': '擴充功能',
       'provider-count': '供應商數量',
       'model-count': '模型數量',
       unsaved: '未儲存',

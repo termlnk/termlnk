@@ -14,7 +14,8 @@
  */
 
 import type { ITheme } from '@termlnk/themes';
-import { cn } from '@termlnk/design';
+import { LocaleService } from '@termlnk/core';
+import { cn, useDependency } from '@termlnk/design';
 import { ThemeCard } from './theme-card';
 
 export interface IThemePickerProps {
@@ -31,6 +32,7 @@ export function ThemePicker(props: IThemePickerProps) {
     onThemeChange,
     className = '',
   } = props;
+  const localeService = useDependency(LocaleService);
 
   return (
     <div className={cn('tm:flex tm:flex-col tm:gap-4', className)}>
@@ -47,7 +49,7 @@ export function ThemePicker(props: IThemePickerProps) {
 
       {themes.length === 0 && (
         <div className="tm:py-8 tm:text-center tm:text-fg-subtle">
-          没有找到匹配的主题
+          {localeService.t('themes-ui.themePicker.noResults')}
         </div>
       )}
     </div>

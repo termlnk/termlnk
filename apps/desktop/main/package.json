@@ -9,6 +9,9 @@
     "url": "https://github.com/termlnk/termlnk",
     "type": "git"
   },
+  "scripts": {
+    "typecheck": "tsgo --noEmit"
+  },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
@@ -29,10 +32,12 @@
     "@termlnk/sync-core": "workspace:*",
     "@termlnk/terminal": "workspace:*",
     "@termlnk/themes": "workspace:*",
+    "mime-types": "^3.0.2",
     "node-pty": "^1.1.0"
   },
   "devDependencies": {
     "@termlnk/shared": "workspace:*",
+    "@types/mime-types": "^3.0.1",
     "electron": "45.6.1"
   }
 }

@@ -25,7 +25,6 @@ function createTestBed() {
     log: () => {},
     warn: () => {},
     error: () => {},
-    deprecate: () => {},
     setLogLevel: () => {},
   };
   const workspaceService = new WorkspaceService(terminalUIService, logService);

@@ -13,14 +13,21 @@
  * governing permissions and limitations under the License.
  */
 
-export const TERMINAL_INPUT_CONFIG_KEY = 'terminal.input';
+export type ShiftEnterBehavior = 'lf' | 'crlf' | 'protocol';
 
 export interface ITerminalInputConfig {
-  shiftEnterBehavior: 'inherit' | 'send-lf' | 'send-crlf' | 'protocol';
-  imeMode: 'safe' | 'strict';
+  shiftEnter: ShiftEnterBehavior;
 }
 
 export const DEFAULT_TERMINAL_INPUT_CONFIG: ITerminalInputConfig = {
-  shiftEnterBehavior: 'inherit',
-  imeMode: 'safe',
+  shiftEnter: 'lf',
 };
+
+const SHIFT_ENTER_BEHAVIORS: ReadonlySet<ShiftEnterBehavior> = new Set(['lf', 'crlf', 'protocol']);
+
+export function normalizeTerminalInputConfig(value: Partial<ITerminalInputConfig> | null | undefined): ITerminalInputConfig {
+  const shiftEnter = value?.shiftEnter;
+  return {
+    shiftEnter: shiftEnter && SHIFT_ENTER_BEHAVIORS.has(shiftEnter) ? shiftEnter : DEFAULT_TERMINAL_INPUT_CONFIG.shiftEnter,
+  };
+}

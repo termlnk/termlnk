@@ -15,13 +15,12 @@
 
 import type { IAddSkillRepositoryInput, ISkillInstallerService, ISkillRepository, IUpdateSkillRepositoryInput } from '@termlnk/agent';
 import type { IAgentCorePluginConfig } from '../../controllers/config.schema';
-import type { IProxyConfig } from './skill-repository.utils';
 import { cpSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { AGENT_PLUGIN_CONFIG_KEY, SKILL_CONFIG_KEY, SKILL_USER_DIR } from '@termlnk/agent';
 import { Disposable, IConfigService, ILogService, Inject } from '@termlnk/core';
 import { ConfigRepository, SkillRepository } from '@termlnk/database';
-import { NETWORK_PLUGIN_CONFIG_KEY } from '@termlnk/network';
+import { INetworkConfigService } from '@termlnk/network';
 import { resolveConfigPath } from '@termlnk/rpc';
 import { resolveSkillAbsolutePath } from './skill-path.utils';
 import { buildProxyEnvVars, buildSkillRepositoryLocalPath, cloneGitHubRepository, getSkillRepositoryScanRoot, normalizeGitHubRepositoryInput } from './skill-repository.utils';
@@ -31,7 +30,8 @@ export class SkillInstallerService extends Disposable implements ISkillInstaller
     @ILogService private readonly _logService: ILogService,
     @IConfigService private readonly _configService: IConfigService,
     @Inject(SkillRepository) private readonly _skillRepository: SkillRepository,
-    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository
+    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
+    @INetworkConfigService private readonly _networkConfigService: INetworkConfigService
   ) {
     super();
   }
@@ -164,8 +164,8 @@ export class SkillInstallerService extends Disposable implements ISkillInstaller
   }
 
   private async _getProxyEnvVars(): Promise<Record<string, string> | undefined> {
-    const proxy = await this._configRepository.getField<IProxyConfig>(NETWORK_PLUGIN_CONFIG_KEY, 'proxy');
-    if (!proxy?.enabled) {
+    const proxy = await this._networkConfigService.get('proxy');
+    if (!proxy.enabled) {
       return;
     }
     return buildProxyEnvVars(proxy);

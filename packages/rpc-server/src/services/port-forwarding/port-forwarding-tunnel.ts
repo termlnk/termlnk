@@ -14,14 +14,15 @@
  */
 
 import type { ILogService, Nullable } from '@termlnk/core';
-import type { ConfigRepository, HostRepository } from '@termlnk/database';
+import type { HostRepository } from '@termlnk/database';
+import type { INetworkConfigService } from '@termlnk/network';
 import type { HostKeyVerifyAction, IPortForwardingRule, IPortForwardingRuntimeState, PortForwardingAuthEvent, PortForwardingHostKeyAction } from '@termlnk/rpc';
 import type { IHost } from '@termlnk/terminal';
 import type { Observable } from 'rxjs';
 import type { ChangePasswordCallback, KeyboardInteractiveCallback } from 'ssh2';
-import type { IHostChainHandle, ISSHHostChainService } from '../ssh/ssh-host-chain.service';
+import type { IHostChainHandle, IHostSocketHandle, ISSHHostChainService } from '../ssh/ssh-host-chain.service';
 import type { ISSHSocket } from '../ssh/ssh-socket';
-import type { IHostKeyPromptInfo, ISSHSocketService } from '../ssh/ssh-socket.service';
+import type { IHostKeyPromptInfo } from '../ssh/ssh-socket.service';
 import { DisposableCollection, RxDisposable, toDisposable } from '@termlnk/core';
 import { PortForwardingTunnelStatus, SSHSocketStatus } from '@termlnk/rpc';
 import { BehaviorSubject, Subject, timer } from 'rxjs';
@@ -32,8 +33,7 @@ import { TrafficMeter } from './traffic-meter';
 export interface IPortForwardingTunnelDeps {
   rule: IPortForwardingRule;
   hostRepository: HostRepository;
-  configRepository: ConfigRepository;
-  sshSocketService: ISSHSocketService;
+  networkConfigService: INetworkConfigService;
   sshHostChainService: ISSHHostChainService;
   logService: ILogService;
 }
@@ -72,8 +72,7 @@ export abstract class BasePortForwardingTunnel extends RxDisposable implements I
   readonly authEvent$: Observable<PortForwardingAuthEvent> = this._authEvent$.asObservable();
 
   protected _socket: Nullable<ISSHSocket> = null;
-  protected _socketKey: Nullable<string> = null;
-  protected _chainHandle: Nullable<IHostChainHandle> = null;
+  protected _hostSocket: Nullable<IHostSocketHandle> = null;
   protected _resolvedHost: Nullable<IHost> = null;
   protected _password: Nullable<string> = null;
   protected _effectiveBindPort: Nullable<number> = null;
@@ -87,8 +86,7 @@ export abstract class BasePortForwardingTunnel extends RxDisposable implements I
 
   protected readonly _rule: IPortForwardingRule;
   protected readonly _hostRepository: HostRepository;
-  protected readonly _configRepository: ConfigRepository;
-  protected readonly _sshSocketService: ISSHSocketService;
+  protected readonly _networkConfigService: INetworkConfigService;
   protected readonly _sshHostChainService: ISSHHostChainService;
   protected readonly _logService: ILogService;
 
@@ -96,8 +94,7 @@ export abstract class BasePortForwardingTunnel extends RxDisposable implements I
     super();
     this._rule = deps.rule;
     this._hostRepository = deps.hostRepository;
-    this._configRepository = deps.configRepository;
-    this._sshSocketService = deps.sshSocketService;
+    this._networkConfigService = deps.networkConfigService;
     this._sshHostChainService = deps.sshHostChainService;
     this._logService = deps.logService;
     this._state$.next({ ...this._state$.getValue(), ruleId: this._rule.id });
@@ -137,41 +134,27 @@ export abstract class BasePortForwardingTunnel extends RxDisposable implements I
       if (host.type !== 'host') {
         throw new Error(`Host ${this._rule.hostId} is not a connectable host`);
       }
-      const resolved = await resolveHostWithProxy(host as IHost, this._configRepository);
+      const resolved = await resolveHostWithProxy(host as IHost, this._networkConfigService);
       this._resolvedHost = resolved;
 
-      const chainHandle = await this._sshHostChainService.startTunnel(resolved);
-      this._chainHandle = chainHandle;
-      if (chainHandle) {
-        this._wireChainEvents(chainHandle);
+      const hostSocket = await this._sshHostChainService.acquireSocket(resolved);
+      this._hostSocket = hostSocket;
+      if (hostSocket.chain) {
+        this._wireChainEvents(hostSocket.chain);
       }
 
-      const key = this._sshSocketService.getMultiplexerKey(resolved);
-      this._socketKey = key;
-      const socket = this._sshSocketService.createSocket(key);
+      const socket = hostSocket.socket;
       this._socket = socket;
 
       this._wireSocketEvents(socket);
 
       this._updateState({ status: PortForwardingTunnelStatus.AUTHENTICATING });
 
-      if (chainHandle) {
-        const finalSock = await chainHandle.ready;
-        if (socket.status === SSHSocketStatus.IDLE) {
-          const config = await this._sshSocketService.createConnectConfig(resolved, {
-            password: this._password ?? undefined,
-            chainTunnel: finalSock,
-            onHostKeyPrompt: (info) => this._handleHostKeyPrompt(info),
-          });
-          socket.connect(config);
-        }
-      } else if (socket.status === SSHSocketStatus.IDLE) {
-        const config = await this._sshSocketService.createConnectConfig(resolved, {
-          password: this._password ?? undefined,
-          onHostKeyPrompt: (info) => this._handleHostKeyPrompt(info),
-        });
-        socket.connect(config);
-      }
+      await hostSocket.connect({
+        password: this._password ?? undefined,
+        onHostKeyPrompt: (info) => this._handleHostKeyPrompt(info),
+        isCancelled: () => this._hostSocket !== hostSocket,
+      });
 
       await this._waitForReady(socket);
 
@@ -198,7 +181,7 @@ export abstract class BasePortForwardingTunnel extends RxDisposable implements I
     if (this.getState().status === PortForwardingTunnelStatus.CLOSED) {
       return;
     }
-    if (!this._socket && !this._chainHandle && !this._socketKey) {
+    if (!this._socket && !this._hostSocket) {
       this._updateState({ status: PortForwardingTunnelStatus.CLOSED });
       return;
     }
@@ -410,13 +393,9 @@ export abstract class BasePortForwardingTunnel extends RxDisposable implements I
     }
     this._socketSubscriptions.dispose();
     this._socketSubscriptions = new DisposableCollection();
-    this._chainHandle?.dispose();
-    this._chainHandle = null;
-    if (this._socketKey) {
-      this._sshSocketService.releaseSocket(this._socketKey);
-    }
+    this._hostSocket?.release();
+    this._hostSocket = null;
     this._socket = null;
-    this._socketKey = null;
     this._activeConnections = 0;
     this._publishCounters();
   }

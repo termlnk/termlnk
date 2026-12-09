@@ -15,11 +15,12 @@
 
 import type { IWebServerConfig } from './config.schema';
 import { Disposable, IConfigService, ILogService, Inject } from '@termlnk/core';
+import { WEB_AUTH_PATH_PREFIX } from '@termlnk/rpc';
 import { IMasterKeyHolderService } from '../services/master-key-holder.service';
 import { IWebServerService } from '../services/web-server.service';
 import { IWebSessionService } from '../services/web-session.service';
 import { createAuthRouteHandler } from '../trpc/auth-routes';
-import { TERMLNK_WEB_AUTH_PATH_PREFIX, WEB_SERVER_PLUGIN_CONFIG_KEY } from './config.schema';
+import { WEB_SERVER_PLUGIN_CONFIG_KEY } from './config.schema';
 
 export class AuthController extends Disposable {
   constructor(
@@ -42,7 +43,7 @@ export class AuthController extends Disposable {
       logService: this._logService,
       demo,
     });
-    this._webServerService.mountRouteHandler(TERMLNK_WEB_AUTH_PATH_PREFIX, handler);
+    this._webServerService.mountRouteHandler(WEB_AUTH_PATH_PREFIX, handler);
 
     // Not awaited: onReady must not block on Argon2id; holder.state$ reports the result.
     void this._masterKeyHolder.initialize().catch((err) => {

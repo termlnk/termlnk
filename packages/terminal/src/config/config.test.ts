@@ -15,7 +15,7 @@
 
 import { Platform } from '@termlnk/core';
 import { describe, expect, it } from 'vitest';
-import { normalizeLocalTerminalConfig, resolveLegacyShellValue } from './config';
+import { normalizeLocalTerminalConfig } from './config';
 
 describe('local terminal config', () => {
   it('should normalize empty values to the platform default', () => {
@@ -32,32 +32,5 @@ describe('local terminal config', () => {
     }, Platform.Mac)).toEqual({
       defaultShell: '/opt/homebrew/bin/fish',
     });
-  });
-
-  it('should migrate PowerShell executable paths to the unified PowerShell option', () => {
-    expect(resolveLegacyShellValue(
-      'C:\\Program Files\\PowerShell\\7\\pwsh.exe',
-      [
-        { value: 'powershell', label: 'PowerShell' },
-        { value: 'command-prompt', label: 'Command Prompt' },
-      ]
-    )).toBe('powershell');
-
-    expect(resolveLegacyShellValue(
-      'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
-      [
-        { value: 'powershell', label: 'PowerShell' },
-      ]
-    )).toBe('powershell');
-  });
-
-  it('should migrate Command Prompt executable paths to the built-in option', () => {
-    expect(resolveLegacyShellValue(
-      'C:\\Windows\\System32\\cmd.exe',
-      [
-        { value: 'powershell', label: 'PowerShell' },
-        { value: 'command-prompt', label: 'Command Prompt' },
-      ]
-    )).toBe('command-prompt');
   });
 });

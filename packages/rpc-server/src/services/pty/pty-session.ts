@@ -28,7 +28,7 @@ export interface IPTYSessionOptions {
   cwd?: string;
   shell?: string;
   restored?: boolean;
-  identityEnv?: Record<string, string>;
+  identityEnv: Record<string, string>;
 }
 
 const PTY_OUTPUT_CHUNK_MAX_BYTES = 64 * 1024;

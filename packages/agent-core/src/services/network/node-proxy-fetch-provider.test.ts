@@ -13,9 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IProxy } from '@termlnk/terminal';
-import { NETWORK_PLUGIN_CONFIG_KEY } from '@termlnk/network';
-import { Subject } from 'rxjs';
+import type { INetworkConfigService, INetworkProxyConfig } from '@termlnk/network';
+import { DEFAULT_NETWORK_CONFIG } from '@termlnk/network';
+import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NodeProxyFetchProvider } from './node-proxy-fetch-provider';
 
@@ -39,12 +39,12 @@ const noopLog = {
   log: () => {},
   warn: () => {},
   error: () => {},
-  deprecate: () => {},
   setLogLevel: () => {},
 };
 
-function makeProxy(overrides: Partial<IProxy> = {}): IProxy {
+function makeProxy(overrides: Partial<INetworkProxyConfig> = {}): INetworkProxyConfig {
   return {
+    ...DEFAULT_NETWORK_CONFIG.proxy,
     enabled: true,
     type: 'http',
     host: '127.0.0.1',
@@ -53,11 +53,10 @@ function makeProxy(overrides: Partial<IProxy> = {}): IProxy {
   };
 }
 
-function makeRepoStub(initialProxy: IProxy | null): any {
-  return {
-    changed$: new Subject<{ key: string; subKey?: string }>(),
-    getField: vi.fn(async () => initialProxy),
-  };
+function makeConfigStub(initialProxy: INetworkProxyConfig) {
+  const proxy$ = new BehaviorSubject(initialProxy);
+  const service = { watch: () => proxy$.asObservable() } as unknown as INetworkConfigService;
+  return { proxy$, service };
 }
 
 describe('NodeProxyFetchProvider dispatcher lifecycle', () => {
@@ -72,13 +71,12 @@ describe('NodeProxyFetchProvider dispatcher lifecycle', () => {
   });
 
   it('closes the previous dispatcher when the proxy config changes', async () => {
-    const repo = makeRepoStub(makeProxy());
-    const provider = new NodeProxyFetchProvider(repo, noopLog as never);
+    const { proxy$, service } = makeConfigStub(makeProxy());
+    const provider = new NodeProxyFetchProvider(service, noopLog as never);
     await vi.advanceTimersByTimeAsync(0);
     expect(mocks.handles.length).toBe(1);
 
-    repo.getField = vi.fn(async () => makeProxy({ port: 9090 }));
-    repo.changed$.next({ key: NETWORK_PLUGIN_CONFIG_KEY, subKey: 'proxy' });
+    proxy$.next(makeProxy({ port: 9090 }));
     await vi.advanceTimersByTimeAsync(250);
 
     expect(mocks.handles.length).toBe(2);
@@ -89,11 +87,11 @@ describe('NodeProxyFetchProvider dispatcher lifecycle', () => {
   });
 
   it('reuses the dispatcher when the proxy config is unchanged', async () => {
-    const repo = makeRepoStub(makeProxy());
-    const provider = new NodeProxyFetchProvider(repo, noopLog as never);
+    const { proxy$, service } = makeConfigStub(makeProxy());
+    const provider = new NodeProxyFetchProvider(service, noopLog as never);
     await vi.advanceTimersByTimeAsync(0);
 
-    repo.changed$.next({ key: NETWORK_PLUGIN_CONFIG_KEY, subKey: 'proxy' });
+    proxy$.next(makeProxy());
     await vi.advanceTimersByTimeAsync(250);
 
     expect(mocks.handles.length).toBe(1);
@@ -103,12 +101,11 @@ describe('NodeProxyFetchProvider dispatcher lifecycle', () => {
   });
 
   it('closes the dispatcher when the proxy is disabled', async () => {
-    const repo = makeRepoStub(makeProxy());
-    const provider = new NodeProxyFetchProvider(repo, noopLog as never);
+    const { proxy$, service } = makeConfigStub(makeProxy());
+    const provider = new NodeProxyFetchProvider(service, noopLog as never);
     await vi.advanceTimersByTimeAsync(0);
 
-    repo.getField = vi.fn(async () => makeProxy({ enabled: false }));
-    repo.changed$.next({ key: NETWORK_PLUGIN_CONFIG_KEY, subKey: 'proxy' });
+    proxy$.next(makeProxy({ enabled: false }));
     await vi.advanceTimersByTimeAsync(250);
 
     expect(mocks.handles.length).toBe(1);
@@ -118,8 +115,8 @@ describe('NodeProxyFetchProvider dispatcher lifecycle', () => {
   });
 
   it('closes the last dispatcher on dispose', async () => {
-    const repo = makeRepoStub(makeProxy());
-    const provider = new NodeProxyFetchProvider(repo, noopLog as never);
+    const { service } = makeConfigStub(makeProxy());
+    const provider = new NodeProxyFetchProvider(service, noopLog as never);
     await vi.advanceTimersByTimeAsync(0);
     expect(mocks.handles.length).toBe(1);
 

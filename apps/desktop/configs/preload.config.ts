@@ -40,7 +40,6 @@ export default mergeConfig(baseConfig, {
         '@termlnk/ui',
         '@termlnk/terminal',
         '@termlnk/terminal-ui',
-        'dayjs',
         'lodash-es',
       ],
       include: [

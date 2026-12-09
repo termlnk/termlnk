@@ -48,7 +48,8 @@ export class ConfigAdapter implements IResourceAdapter {
   constructor(@Inject(ConfigRepository) private readonly _repo: ConfigRepository) {
     this.changed$ = this._repo.changed$.pipe(
       filter((e) => !NON_SYNCABLE_CONFIG_KEYS.has(e.key)),
-      map((e) => toEntityId(e.key, e.subKey ?? ''))
+      map((e) => toEntityId(e.key, e.subKey ?? '')),
+      filter((entityId) => !NON_SYNCABLE_CONFIG_FIELDS.has(entityId))
     );
   }
 

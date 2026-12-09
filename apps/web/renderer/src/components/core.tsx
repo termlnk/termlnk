@@ -13,7 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ICoreConfig } from '@termlnk/core';
+import type { IBootThemeConfig, ICoreConfig } from '@termlnk/core';
 import type { ITerminalUIConfig } from '@termlnk/terminal-ui';
 import { AgentUIPlugin } from '@termlnk/agent-ui';
 import { Core, LocaleType, LogLevel, merge } from '@termlnk/core';
@@ -21,15 +21,14 @@ import { ExtensionPlugin } from '@termlnk/extension';
 import { ExtensionUIPlugin } from '@termlnk/extension-ui';
 import { NetworkPlugin } from '@termlnk/network';
 import { PortForwardingUIPlugin } from '@termlnk/port-forwarding-ui';
-import { RPCPlugin } from '@termlnk/rpc';
+import { RPCPlugin, WEB_BOOT_UI_CONFIG_PATH } from '@termlnk/rpc';
 import { RPCClientPlugin } from '@termlnk/rpc-client';
 import { SettingsUIPlugin } from '@termlnk/settings-ui';
 import { SFTPUIPlugin } from '@termlnk/sftp-ui';
 import { SnippetUIPlugin } from '@termlnk/snippet-ui';
 import { TerminalPlugin } from '@termlnk/terminal';
 import { TerminalUIPlugin } from '@termlnk/terminal-ui';
-import { ALL_THEMES, termlnkDark, termlnkLight } from '@termlnk/themes';
-import { DEFAULT_DARK_THEME_NAME, DEFAULT_LIGHT_THEME_NAME, resolveEffectiveThemeName, UIPlugin } from '@termlnk/ui';
+import { resolveBootTheme, UIPlugin } from '@termlnk/ui';
 import { WebRendererPlugin } from '@termlnk/web-renderer';
 import { enUS, jaJP, koKR, zhCN, zhTW } from './locales';
 import '@termlnk/design/global.css';
@@ -49,29 +48,10 @@ export interface ICreateTermlnkConfig extends ICoreConfig {
   terminalUIConfig?: ITerminalUIConfig;
 }
 
-interface IBootUIConfig {
-  readonly themeMode?: 'auto' | 'dark' | 'light';
-  readonly darkThemeName?: string;
-  readonly lightThemeName?: string;
-  readonly theme?: string;
-}
-
-// Web counterpart of the Electron boot IPC; falls back to matchMedia + built-in defaults.
-async function seedInitialTheme() {
-  const bootConfig = await fetchBootConfig();
-  const osScheme = readOSColorScheme();
-
-  const mode = bootConfig?.themeMode ?? inferModeFromLegacy(bootConfig?.theme) ?? 'auto';
-  const darkName = bootConfig?.darkThemeName ?? DEFAULT_DARK_THEME_NAME;
-  const lightName = bootConfig?.lightThemeName ?? DEFAULT_LIGHT_THEME_NAME;
-  const effectiveName = resolveEffectiveThemeName(mode, osScheme, darkName, lightName);
-
-  return findBuiltinTheme(effectiveName) ?? (osScheme === 'dark' ? termlnkDark : termlnkLight);
-}
-
-async function fetchBootConfig(): Promise<IBootUIConfig | null> {
+// Web counterpart of the Electron boot IPC.
+async function fetchBootConfig(): Promise<IBootThemeConfig | null> {
   try {
-    const resp = await fetch('/boot/ui-config', {
+    const resp = await fetch(WEB_BOOT_UI_CONFIG_PATH, {
       method: 'GET',
       credentials: 'same-origin',
       headers: { accept: 'application/json' },
@@ -79,29 +59,10 @@ async function fetchBootConfig(): Promise<IBootUIConfig | null> {
     if (!resp.ok) {
       return null;
     }
-    return await resp.json() as IBootUIConfig | null;
+    return await resp.json() as IBootThemeConfig | null;
   } catch {
     return null;
   }
-}
-
-function readOSColorScheme(): 'dark' | 'light' {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return 'dark';
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
-function inferModeFromLegacy(legacyTheme: string | undefined): 'auto' | 'dark' | 'light' | null {
-  if (!legacyTheme) {
-    return null;
-  }
-  const theme = findBuiltinTheme(legacyTheme);
-  return theme ? theme.type : null;
-}
-
-function findBuiltinTheme(name: string) {
-  return ALL_THEMES.find((t) => t.name === name);
 }
 
 export async function createCore(ref: string | HTMLElement, options?: Partial<ICreateTermlnkConfig>): Promise<Core> {
@@ -110,7 +71,7 @@ export async function createCore(ref: string | HTMLElement, options?: Partial<IC
     ...restOptions
   } = options || {};
 
-  const initialTheme = await seedInitialTheme();
+  const initialTheme = resolveBootTheme(await fetchBootConfig());
 
   const defaultOptions: Partial<ICoreConfig> = merge(
     {
@@ -127,7 +88,7 @@ export async function createCore(ref: string | HTMLElement, options?: Partial<IC
   core.registerPlugin(UIPlugin, {
     container: ref,
   });
-  core.registerPlugin(NetworkPlugin, { useFetchImpl: true });
+  core.registerPlugin(NetworkPlugin);
   core.registerPlugin(WebRendererPlugin);
   core.registerPlugin(TerminalPlugin);
   core.registerPlugin(TerminalUIPlugin, terminalUIConfig);

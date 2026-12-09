@@ -15,12 +15,10 @@
 
 import type { AgentStatus } from '@termlnk/agent';
 import type { IDisposable } from '@termlnk/core';
-import type { IAppSettings } from '@termlnk/electron';
 import { IAIAgentService } from '@termlnk/agent';
-import { ILifecycleService, ILogService, Inject, LifecycleStages, RxDisposable } from '@termlnk/core';
-import { ConfigRepository } from '@termlnk/database';
-import { ELECTRON_PLUGIN_CONFIG_KEY, IKeepAwakeService, normalizeAppSettings } from '@termlnk/electron';
-import { BehaviorSubject, combineLatest, distinctUntilChanged, filter, map, takeUntil } from 'rxjs';
+import { ILifecycleService, ILogService, LifecycleStages, RxDisposable } from '@termlnk/core';
+import { IAppSettingsService, IKeepAwakeService } from '@termlnk/electron';
+import { combineLatest, distinctUntilChanged, map, takeUntil } from 'rxjs';
 
 const ACTIVE_STATUSES: ReadonlySet<AgentStatus> = new Set([
   'thinking',
@@ -32,11 +30,10 @@ const ACTIVE_STATUSES: ReadonlySet<AgentStatus> = new Set([
 const ACQUIRE_REASON = 'agent-active';
 
 export class AgentKeepAwakeController extends RxDisposable {
-  private readonly _enabled$ = new BehaviorSubject<boolean>(false);
   private _currentHandle: IDisposable | null = null;
 
   constructor(
-    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
+    @IAppSettingsService private readonly _appSettingsService: IAppSettingsService,
     @IAIAgentService private readonly _aiAgentService: IAIAgentService,
     @ILifecycleService private readonly _lifecycleService: ILifecycleService,
     @ILogService private readonly _logService: ILogService,
@@ -52,7 +49,6 @@ export class AgentKeepAwakeController extends RxDisposable {
       this._currentHandle.dispose();
       this._currentHandle = null;
     }
-    this._enabled$.complete();
     super.dispose();
   }
 
@@ -64,40 +60,20 @@ export class AgentKeepAwakeController extends RxDisposable {
 
   private async _onReady(): Promise<void> {
     await this._lifecycleService.onStage(LifecycleStages.Ready);
-    await this._loadSetting();
-    this._listenSettingChanges();
     this._reactToCondition();
   }
 
-  private async _loadSetting(): Promise<void> {
-    const stored = await this._configRepository.getField<IAppSettings>(
-      ELECTRON_PLUGIN_CONFIG_KEY,
-      'appSettings'
-    );
-    this._enabled$.next(normalizeAppSettings(stored).keepAwakeWhileAgentActive);
-  }
-
-  private _listenSettingChanges(): void {
-    this._configRepository.changed$.pipe(
-      filter((event) =>
-        event.key === ELECTRON_PLUGIN_CONFIG_KEY
-        && (event.subKey === 'appSettings' || event.subKey === undefined)
-      ),
-      takeUntil(this.dispose$)
-    ).subscribe(() => {
-      void this._loadSetting().catch((err: any) => {
-        this._logService.error(`[AgentKeepAwakeController] Failed to reload settings: ${err.message}`);
-      });
-    });
-  }
-
   private _reactToCondition(): void {
+    const enabled$ = this._appSettingsService.watch('appSettings').pipe(
+      map((settings) => settings.keepAwakeWhileAgentActive),
+      distinctUntilChanged()
+    );
     const agentActive$ = this._aiAgentService.status$.pipe(
       map((status) => ACTIVE_STATUSES.has(status)),
       distinctUntilChanged()
     );
 
-    combineLatest([this._enabled$, agentActive$]).pipe(
+    combineLatest([enabled$, agentActive$]).pipe(
       map(([enabled, active]) => enabled && active),
       distinctUntilChanged(),
       takeUntil(this.dispose$)

@@ -13,13 +13,23 @@
  * governing permissions and limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+
+const rootPkg = JSON.parse(
+  readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../package.json'), 'utf-8')
+) as { version: string };
 
 export default defineConfig({
   plugins: [
     react(),
   ],
+  define: {
+    __APP_VERSION__: JSON.stringify(rootPkg.version),
+  },
   build: {
     ssr: 'src/main.ts',
     outDir: 'dist',

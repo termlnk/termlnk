@@ -14,11 +14,24 @@
  */
 
 import type { DependencyOverride } from '@termlnk/core';
+import type { ExtensionPermission } from '../manifest/extension-manifest';
+import type { PermissionGrant } from '../security/permission.service';
 
 export const EXTENSION_PLUGIN_CONFIG_KEY = 'extension.config';
 
+export interface IExtensionStateData {
+  disabled: string[];
+}
+
 export interface IExtensionConfig {
   override?: DependencyOverride;
+  extensionState?: IExtensionStateData;
+  /** Local filesystem paths of unpacked dev extensions; device-specific, so the field never syncs. */
+  devPaths?: string[];
+  globalState?: Record<string, Record<string, unknown>>;
+  /** Values are `ISecretCipherService` ciphertext bound to this device, so the field never syncs. */
+  secrets?: Record<string, Record<string, string>>;
+  permissionDecisions?: Record<string, Partial<Record<ExtensionPermission, PermissionGrant>>>;
 }
 
 export const defaultPluginConfig: IExtensionConfig = {};

@@ -14,6 +14,7 @@
  */
 
 import type { IAddSkillRepositoryInput, ISkillRepository } from '@termlnk/agent';
+import type { INetworkProxyConfig } from '@termlnk/network';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -205,16 +206,7 @@ export function createRepositoryDiscoveryKey(repository: ISkillRepository, skill
   return `${repository.id}:${relativeDirectory || repository.repo}`;
 }
 
-export interface IProxyConfig {
-  enabled: boolean;
-  type: 'socks5' | 'http';
-  host: string;
-  port: number;
-  username?: string;
-  password?: string;
-}
-
-export function buildProxyEnvVars(proxy: IProxyConfig): Record<string, string> {
+export function buildProxyEnvVars(proxy: INetworkProxyConfig): Record<string, string> {
   const auth = proxy.username
     ? `${encodeURIComponent(proxy.username)}:${encodeURIComponent(proxy.password ?? '')}@`
     : '';

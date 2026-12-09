@@ -18,8 +18,6 @@ import type { IMainWindowState } from '../services/window-state/type';
 
 export const ELECTRON_MAIN_PLUGIN_CONFIG_KEY = 'electron-main.config';
 
-export const configSymbol = Symbol(ELECTRON_MAIN_PLUGIN_CONFIG_KEY);
-
 export interface IElectronMainConfig {
   override?: DependencyOverride;
   url?: string;

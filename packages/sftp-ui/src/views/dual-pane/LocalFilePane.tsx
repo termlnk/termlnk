@@ -14,51 +14,36 @@
  */
 
 import type { IFileListEntry } from '../file-browser/FileList';
-import type { DragSourceType } from '../hooks/use-panel-drop';
+import type { LocalFileBrowser } from '../hooks/use-local-file-browser';
 import { Button } from '@termlnk/design';
 import { ArrowUp, Download, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
+import { LOCAL_PATH } from '../../common/path';
 import { BreadcrumbNav } from '../file-browser/BreadcrumbNav';
 import { FileList } from '../file-browser/FileList';
-import { useLocalFileBrowser } from '../hooks/use-local-file-browser';
 import { setPanelDragData, usePanelDrop } from '../hooks/use-panel-drop';
 
 interface ILocalFilePaneProps {
-  onDownloadDrop?: (remotePaths: string[], localTargetPath: string) => void;
+  browser: LocalFileBrowser;
+  onDownload: (remotePaths: string[]) => void;
 }
 
-export function LocalFilePane({ onDownloadDrop }: ILocalFilePaneProps) {
-  const browser = useLocalFileBrowser();
+export function LocalFilePane({ browser, onDownload }: ILocalFilePaneProps) {
   const [showHiddenFiles, setShowHiddenFiles] = useState(false);
-
-  const handleDrop = useCallback((paths: string[], sourceType: DragSourceType) => {
-    if (sourceType === 'remote' && browser.currentPath) {
-      onDownloadDrop?.(paths, browser.currentPath);
-    }
-  }, [browser.currentPath, onDownloadDrop]);
 
   const { isDragOver, dropHandlers } = usePanelDrop({
     acceptRemote: true,
-    onDrop: handleDrop,
+    onDrop: onDownload,
   });
 
   const handleDoubleClick = useCallback((entry: IFileListEntry) => {
     if (entry.isDirectory) {
-      const sep = browser.currentPath.includes('\\') ? '\\' : '/';
-      const path = browser.currentPath.endsWith(sep)
-        ? `${browser.currentPath}${entry.filename}`
-        : `${browser.currentPath}${sep}${entry.filename}`;
-      browser.navigate(path);
+      browser.navigate(LOCAL_PATH.join(browser.currentPath, entry.filename));
     }
   }, [browser]);
 
   const handleDragStart = useCallback((e: React.DragEvent, draggedEntries: IFileListEntry[]) => {
-    const sep = browser.currentPath.includes('\\') ? '\\' : '/';
-    const paths = draggedEntries.map((entry) => {
-      return browser.currentPath.endsWith(sep)
-        ? `${browser.currentPath}${entry.filename}`
-        : `${browser.currentPath}${sep}${entry.filename}`;
-    });
+    const paths = draggedEntries.map((entry) => LOCAL_PATH.join(browser.currentPath, entry.filename));
     setPanelDragData(e, 'local', paths);
   }, [browser.currentPath]);
 
@@ -80,8 +65,6 @@ export function LocalFilePane({ onDownloadDrop }: ILocalFilePaneProps) {
       return count + Number(browser.selectedFiles.has(entry.filename));
     }, 0);
   }, [entries, browser.selectedFiles]);
-
-  const separator = browser.currentPath.includes('\\') ? '\\' : '/';
 
   return (
     <div className="tm:relative tm:flex tm:h-full tm:flex-col tm:overflow-hidden" {...dropHandlers}>
@@ -106,7 +89,7 @@ export function LocalFilePane({ onDownloadDrop }: ILocalFilePaneProps) {
         <div className="tm:flex-1 tm:overflow-hidden">
           <BreadcrumbNav
             path={browser.currentPath}
-            separator={separator}
+            pathApi={LOCAL_PATH}
             onNavigate={browser.navigate}
           />
         </div>

@@ -13,15 +13,13 @@
  * governing permissions and limitations under the License.
  */
 
-import { LocaleService, LocaleType } from '@termlnk/core';
+import { IUIConfigService, LocaleService, LocaleType } from '@termlnk/core';
 import { Card, CardContent, CardHeader, cn, Field, FieldContent, FieldGroup, FieldLabel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, useDependency } from '@termlnk/design';
-import { IConfigManagerService } from '@termlnk/rpc-client';
-import { UI_PLUGIN_CONFIG_KEY } from '@termlnk/ui';
 import { useCallback, useState } from 'react';
 
 export function AppearanceTab() {
   const localeService = useDependency(LocaleService);
-  const configManagerService = useDependency(IConfigManagerService);
+  const uiConfigService = useDependency(IUIConfigService);
 
   const [currentLocale, setCurrentLocale] = useState<string>(localeService.getCurrentLocale());
 
@@ -29,9 +27,9 @@ export function AppearanceTab() {
     (value: string) => {
       setCurrentLocale(value);
       localeService.setLocale(value as LocaleType);
-      void configManagerService.setField(UI_PLUGIN_CONFIG_KEY, 'locale', value);
+      void uiConfigService.set('locale', value as LocaleType);
     },
-    [localeService, configManagerService]
+    [localeService, uiConfigService]
   );
 
   return (

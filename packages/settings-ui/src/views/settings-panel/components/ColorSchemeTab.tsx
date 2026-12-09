@@ -13,11 +13,10 @@
  * governing permissions and limitations under the License.
  */
 
+import type { ThemeMode } from '@termlnk/core';
 import type { ITheme } from '@termlnk/themes';
-import type { ThemeMode } from '@termlnk/ui';
 import { LocaleService } from '@termlnk/core';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, ToggleGroup, ToggleGroupItem, useDependency, useObservable } from '@termlnk/design';
-import { ALL_THEMES } from '@termlnk/themes';
 import { ThemePicker } from '@termlnk/themes-ui';
 import { IThemeModeService, IThemeRegistryService } from '@termlnk/ui';
 import { Monitor, Moon, Sun } from 'lucide-react';
@@ -38,16 +37,18 @@ export function ColorSchemeTab() {
   const darkThemeName = useObservable<string>(themeModeService.darkThemeName$, themeModeService.darkThemeName);
   const lightThemeName = useObservable<string>(themeModeService.lightThemeName$, themeModeService.lightThemeName);
 
-  const darkThemes = useMemo(() => ALL_THEMES.filter((t) => t.type === 'dark'), []);
-  const lightThemes = useMemo(() => ALL_THEMES.filter((t) => t.type === 'light'), []);
+  const themes = useObservable(themeRegistry.themes$, themeRegistry.getAllThemes());
+
+  const darkThemes = useMemo(() => themes.filter((t) => t.type === 'dark'), [themes]);
+  const lightThemes = useMemo(() => themes.filter((t) => t.type === 'light'), [themes]);
 
   const darkTheme = useMemo<ITheme | null>(
-    () => (darkThemeName ? themeRegistry.resolveTheme(darkThemeName) : null),
-    [darkThemeName, themeRegistry]
+    () => darkThemes.find((t) => t.name === darkThemeName) ?? null,
+    [darkThemes, darkThemeName]
   );
   const lightTheme = useMemo<ITheme | null>(
-    () => (lightThemeName ? themeRegistry.resolveTheme(lightThemeName) : null),
-    [lightThemeName, themeRegistry]
+    () => lightThemes.find((t) => t.name === lightThemeName) ?? null,
+    [lightThemes, lightThemeName]
   );
 
   const handleModeChange = useCallback(

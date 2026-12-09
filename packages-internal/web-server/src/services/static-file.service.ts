@@ -19,6 +19,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { createIdentifier, IConfigService, ILogService } from '@termlnk/core';
+import { contentType } from 'mime-types';
 import { WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
 
 /** Returns `true` once the response has been written; `false` falls through. */
@@ -30,25 +31,6 @@ export interface IStaticFileService {
 }
 
 export const IStaticFileService = createIdentifier<IStaticFileService>('web-server.static-file.service');
-
-// Keep aligned with apps/desktop/main/bootstrap.ts.
-const MIME_TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.wasm': 'application/wasm',
-  '.map': 'application/json',
-};
 
 // GET/HEAD only so tRPC and custom handlers can claim other verbs. Compression is
 // left to the reverse proxy.
@@ -139,10 +121,8 @@ export class StaticFileService implements IStaticFileService {
 
   private _serveFile(req: IncomingMessage, res: ServerResponse, filePath: string): Promise<boolean> {
     return new Promise((resolveFn) => {
-      const ext = extname(filePath).toLowerCase();
-      const mime = MIME_TYPES[ext] ?? 'application/octet-stream';
       res.statusCode = 200;
-      res.setHeader('Content-Type', mime);
+      res.setHeader('Content-Type', contentType(extname(filePath)) || 'application/octet-stream');
 
       if (req.method === 'HEAD') {
         res.end();

@@ -13,18 +13,11 @@
  * governing permissions and limitations under the License.
  */
 
+import type { IWindowTransparencyConfig } from '@termlnk/terminal';
 import { Disposable, Platform, platform } from '@termlnk/core';
 import { IWindowManagerService } from '@termlnk/electron';
-import { IConfigManagerService } from '@termlnk/rpc-client';
-import { filter } from 'rxjs';
-
-// Duplicated from @termlnk/terminal to avoid a cross-package dependency.
-const TERMINAL_CONFIG_KEY = 'terminal.config';
-
-interface IWindowTransparencyConfig {
-  enabled: boolean;
-  opacity: number;
-}
+import { ITerminalConfigService } from '@termlnk/terminal';
+import { concatMap } from 'rxjs';
 
 // Windows uses native window opacity; macOS must drop vibrancy while transparent so CSS
 // transparent backgrounds reach the desktop.
@@ -33,7 +26,7 @@ export class TransparencyController extends Disposable {
 
   constructor(
     @IWindowManagerService private readonly _windowManagerService: IWindowManagerService,
-    @IConfigManagerService private readonly _configManagerService: IConfigManagerService
+    @ITerminalConfigService private readonly _terminalConfigService: ITerminalConfigService
   ) {
     super();
 
@@ -45,22 +38,19 @@ export class TransparencyController extends Disposable {
       return;
     }
 
-    this._applyNativeTransparency();
-
     this.disposeWithMe(
-      this._configManagerService.onChanged$().pipe(
-        filter((event) => event.key === TERMINAL_CONFIG_KEY && (event.subKey === 'transparency' || event.subKey === undefined))
-      ).subscribe(() => this._applyNativeTransparency())
+      this._terminalConfigService.watch('transparency')
+        .pipe(concatMap((config) => this._applyNativeTransparency(config)))
+        .subscribe()
     );
   }
 
-  private async _applyNativeTransparency(): Promise<void> {
+  private async _applyNativeTransparency(config: IWindowTransparencyConfig): Promise<void> {
     try {
       const windowId = this._windowId ?? await this._windowManagerService.getCurrentWindowId();
       this._windowId = windowId;
 
-      const config = await this._configManagerService.getField<IWindowTransparencyConfig>(TERMINAL_CONFIG_KEY, 'transparency');
-      const isTransparent = config?.enabled === true && typeof config.opacity === 'number' && config.opacity < 1;
+      const isTransparent = config.enabled && config.opacity < 1;
 
       if (platform === Platform.Windows) {
         await this._windowManagerService.setOpacity(windowId, isTransparent ? config.opacity : 1);

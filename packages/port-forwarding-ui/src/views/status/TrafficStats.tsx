@@ -13,6 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
+import { LocaleService } from '@termlnk/core';
+import { useDependency } from '@termlnk/design';
+
 export interface ITrafficStatsProps {
   bytesIn: number;
   bytesOut: number;
@@ -33,6 +36,8 @@ function fmtBytes(n: number): string {
 }
 
 export function TrafficStats({ bytesIn, bytesOut, activeConnections }: ITrafficStatsProps) {
+  const localeService = useDependency(LocaleService);
+
   return (
     <span
       className={`
@@ -42,7 +47,7 @@ export function TrafficStats({ bytesIn, bytesOut, activeConnections }: ITrafficS
     >
       <span>{`↑ ${fmtBytes(bytesOut)}`}</span>
       <span>{`↓ ${fmtBytes(bytesIn)}`}</span>
-      <span>{`${activeConnections} conns`}</span>
+      <span>{localeService.t('port-forwarding-ui.status.connections', String(activeConnections))}</span>
     </span>
   );
 }

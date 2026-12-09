@@ -15,11 +15,10 @@
 
 import type { IUIConfig } from '../../controllers/config.schema';
 import type { IWorkbenchOptions } from '../../controllers/ui/ui.controller';
-import { IThemeService, LocaleService } from '@termlnk/core';
+import { IThemeService, LocaleService, UI_PLUGIN_CONFIG_KEY } from '@termlnk/core';
 import { cn, ConfigContext, ConfigProvider, TooltipProvider, useDependency } from '@termlnk/design';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { UI_PLUGIN_CONFIG_KEY } from '../../controllers/config.schema';
 import { useConfigValue } from '../../hooks/layout';
 import { BuiltInUIPart } from '../../services/parts/parts.service';
 import { ThemeSwitcherService } from '../../services/theme-switcher/theme-switcher.service';
@@ -57,7 +56,7 @@ export function DesktopWorkbenchContent(props: ITermlnkWorkbenchProps) {
     return () => {
       sub.unsubscribe();
     };
-  }, []);
+  }, [themeService, themeSwitcherService]);
 
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
   useLayoutEffect(() => {
@@ -75,7 +74,7 @@ export function DesktopWorkbenchContent(props: ITermlnkWorkbenchProps) {
     return () => {
       sub.unsubscribe();
     };
-  }, []);
+  }, [themeService]);
 
   useEffect(() => {
     if (contentRef.current) {

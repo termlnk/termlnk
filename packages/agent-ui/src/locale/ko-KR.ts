@@ -47,6 +47,7 @@ const locale: typeof enUS = {
       'add-model': '모델 추가',
       'search-provider': '프로바이더 검색...',
       'search-model': '모델 검색...',
+      'extension-badge': '확장',
       'provider-count': '프로바이더 수',
       'model-count': '모델 수',
       unsaved: '저장 안 됨',

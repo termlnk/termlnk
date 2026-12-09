@@ -14,6 +14,7 @@
  */
 
 import type { IPermissionRule, ToolPermissionMode } from '@termlnk/agent';
+import { findShadowedRules } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
 import { Button, Card, CardContent, CardHeader, cn, Input, useDependency, useObservable } from '@termlnk/design';
 import { IAgentToolPermissionService } from '@termlnk/rpc-client';
@@ -26,23 +27,6 @@ const MODE_OPTIONS: ReadonlyArray<{ value: ToolPermissionMode; labelKey: string;
   { value: 'strict', labelKey: 'mode-strict', descKey: 'mode-strict-desc' },
   { value: 'plan', labelKey: 'mode-plan', descKey: 'mode-plan-desc' },
 ];
-
-function detectShadowed(rules: IPermissionRule[]): Map<string, IPermissionRule> {
-  const out = new Map<string, IPermissionRule>();
-  for (const r of rules) {
-    if (!r.pattern) {
-      continue;
-    }
-    const broader = rules.find((other) => other !== r
-      && other.toolName === r.toolName
-      && !other.pattern
-      && other.scope === r.scope);
-    if (broader) {
-      out.set(r.id, broader);
-    }
-  }
-  return out;
-}
 
 function formatPattern(rule: IPermissionRule, toolWideLabel: string): string {
   if (!rule.pattern) {
@@ -66,7 +50,7 @@ export function PermissionSection() {
   const [search, setSearch] = useState('');
   const [savingMode, setSavingMode] = useState<ToolPermissionMode | null>(null);
 
-  const shadowedMap = useMemo(() => detectShadowed(rules), [rules]);
+  const shadowedMap = useMemo(() => findShadowedRules(rules), [rules]);
 
   const filteredRules = useMemo(() => {
     if (!search.trim()) {

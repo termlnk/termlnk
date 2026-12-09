@@ -14,11 +14,13 @@
  */
 
 import type { DependencyOverride } from '@termlnk/core';
+import type { ISFTPTransferTask } from '@termlnk/rpc';
 
 export const SFTP_UI_PLUGIN_CONFIG_KEY = 'sftp-ui.config';
 
 export interface ISFTPUIConfig {
   override?: DependencyOverride;
+  transferHistory?: ISFTPTransferTask[];
 }
 
 export const defaultPluginConfig: ISFTPUIConfig = {};

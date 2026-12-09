@@ -15,24 +15,26 @@
 
 import type { Dependency } from '@termlnk/core';
 import type { IExtensionUIConfig } from './controllers/config.schema';
-import { DependentOn, IConfigService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
-import { ExtensionPlugin, IContributionRegistry, IExtensionHostService, IExtensionService } from '@termlnk/extension';
+import { DependentOn, IConfigService, ILogService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
+import { ExtensionHookService, ExtensionPlugin, IContributionRegistry, IExtensionHookService, IExtensionHostService, IExtensionRuntimeService, IExtensionService } from '@termlnk/extension';
 import { RPCClientPlugin } from '@termlnk/rpc-client';
 import { UIPlugin } from '@termlnk/ui';
 import { ContributionRegistry } from './contributions/contribution-registry';
-import { ExtensionThemeRegistry, IExtensionThemeRegistry } from './contributions/points';
 import { defaultPluginConfig, EXTENSION_UI_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
+import { ExtensionBridgeController } from './controllers/extension-bridge.controller';
 import { ExtensionUIController } from './controllers/extension-ui.controller';
 import { ExtensionHostService } from './services/extension-host.service';
+import { ExtensionPromptService } from './services/extension-prompt.service';
+import { ExtensionRuntimeService } from './services/extension-runtime.service';
 import { ExtensionService } from './services/extension.service';
-import { HookService, IHookService } from './services/hook.service';
-import { IToolRegistryService, ToolRegistryService } from './services/tool-registry.service';
 
 export const EXTENSION_UI_PLUGIN_NAME = 'EXTENSION_UI_PLUGIN';
 
 @DependentOn(UIPlugin, RPCClientPlugin, ExtensionPlugin)
 export class ExtensionUIPlugin extends Plugin {
   static override pluginName = EXTENSION_UI_PLUGIN_NAME;
+
+  private _initialization: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly _config: IExtensionUIConfig = defaultPluginConfig,
@@ -49,10 +51,12 @@ export class ExtensionUIPlugin extends Plugin {
       [IExtensionService, { useClass: ExtensionService }],
       [IExtensionHostService, { useClass: ExtensionHostService }],
       [IContributionRegistry, { useClass: ContributionRegistry }],
-      [IExtensionThemeRegistry, { useClass: ExtensionThemeRegistry }],
-      [IHookService, { useClass: HookService }],
-      [IToolRegistryService, { useClass: ToolRegistryService }],
+      [ExtensionRuntimeService],
+      [IExtensionRuntimeService, { useExisting: ExtensionRuntimeService }],
+      [IExtensionHookService, { useClass: ExtensionHookService }],
+      [ExtensionPromptService],
       [ExtensionUIController],
+      [ExtensionBridgeController],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config.override));
 
@@ -62,10 +66,23 @@ export class ExtensionUIPlugin extends Plugin {
   }
 
   override onReady(): void {
-    void this._injector.get(IExtensionService).initialize();
+    touchDependencies(this._injector, [
+      [ExtensionBridgeController],
+    ]);
+    this._initialization = this._injector.get(IExtensionService).initialize();
   }
 
   override onSteady(): void {
-    void this._injector.get(IExtensionService).activateByEvent('onStartupFinished');
+    void this._startup();
+  }
+
+  private async _startup(): Promise<void> {
+    try {
+      await this._initialization;
+      await this._injector.get(IExtensionService).activateByEvent('onStartupFinished');
+    } catch (err) {
+      this._injector.get(ILogService).error('[ExtensionUIPlugin]', 'Extension startup failed', err);
+    }
+    this._injector.get(IExtensionHookService).notify('app.ready', {});
   }
 }

@@ -40,7 +40,6 @@ export function NotificationIcon() {
         variant="ghost"
         size="icon-sm"
         onClick={handleClick}
-        data-notification-trigger="true"
         className="tm:relative"
       >
         {hasUnread

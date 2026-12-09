@@ -1,6 +1,7 @@
 {
   "extends": "@termlnk/shared/tsconfig/node",
   "include": [
+    "electron.vite.config.ts",
     "electron-builder.ts",
     "scripts/**/*",
     "configs/**/*"

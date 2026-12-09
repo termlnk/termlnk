@@ -33,7 +33,6 @@ const logService = {
   log: vi.fn(),
   warn: vi.fn(),
   error: vi.fn(),
-  deprecate: vi.fn(),
   setLogLevel: vi.fn(),
 } as unknown as ILogService;
 

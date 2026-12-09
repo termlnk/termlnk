@@ -15,6 +15,7 @@
 
 export { resolveConfigPath } from './common/resolve-config-path';
 export { observableToAsyncGenerator, trpcSubscriptionToObservable } from './common/subscribe';
+export { TRPC_HTTP_PATH, TRPC_WS_PATH, WEB_AUTH_LOGIN_PATH, WEB_AUTH_LOGOUT_PATH, WEB_AUTH_PATH_PREFIX, WEB_AUTH_STATUS_PATH, WEB_BOOT_UI_CONFIG_PATH } from './common/web-endpoints';
 export { RPC_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IRPCConfig } from './controllers/config.schema';
 export { FileTransferEventType } from './models/file-transfer';

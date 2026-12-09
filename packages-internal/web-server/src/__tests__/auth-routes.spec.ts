@@ -16,10 +16,11 @@
 import type { IWebServerConfig } from '../controllers/config.schema';
 import process from 'node:process';
 import { ConfigService, IConfigService, ILogService as ILogServiceId, Injector } from '@termlnk/core';
+import { WEB_AUTH_LOGIN_PATH, WEB_AUTH_LOGOUT_PATH, WEB_AUTH_PATH_PREFIX, WEB_AUTH_STATUS_PATH } from '@termlnk/rpc';
 import { ITerminalOutputStreamService } from '@termlnk/rpc-server';
 import { initTRPC } from '@trpc/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TERMLNK_WEB_AUTH_PATH_PREFIX, WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
+import { WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
 import { IMasterKeyHolderService, MasterKeyHolderService } from '../services/master-key-holder.service';
 import { IStaticFileService, StaticFileService } from '../services/static-file.service';
 import { IWebServerService, WebServerService } from '../services/web-server.service';
@@ -67,7 +68,7 @@ async function setupBed(opts: { masterPassword?: string; sessionIdleTimeoutMs?: 
 
   webServerService.setRouter(createMinimalRouter() as any);
   webServerService.mountRouteHandler(
-    TERMLNK_WEB_AUTH_PATH_PREFIX,
+    WEB_AUTH_PATH_PREFIX,
     createAuthRouteHandler({
       masterKeyHolder: holder,
       sessionService,
@@ -96,13 +97,13 @@ describe('auth routes', () => {
 
   it('reports holder error before initialize when no source is configured', { timeout: 15000 }, async () => {
     bed = await setupBed();
-    const status1 = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`).then((r) => r.json()) as any;
+    const status1 = await fetch(`${bed.origin}${WEB_AUTH_STATUS_PATH}`).then((r) => r.json()) as any;
     expect(status1.holderStatus).toBe('pending');
     expect(status1.authenticated).toBe(false);
 
     await expect(bed.holder.initialize()).rejects.toThrow(/no master password source/);
 
-    const status2 = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`).then((r) => r.json()) as any;
+    const status2 = await fetch(`${bed.origin}${WEB_AUTH_STATUS_PATH}`).then((r) => r.json()) as any;
     expect(status2.holderStatus).toBe('error');
     expect(status2.holderError).toMatch(/no master password source/);
   });
@@ -111,7 +112,7 @@ describe('auth routes', () => {
     bed = await setupBed({ masterPassword: 'correct-horse-battery-staple' });
     await bed.holder.initialize();
 
-    const resp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/login`, {
+    const resp = await fetch(`${bed.origin}${WEB_AUTH_LOGIN_PATH}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: 'wrong' }),
@@ -126,7 +127,7 @@ describe('auth routes', () => {
     bed = await setupBed({ masterPassword: 'correct-horse-battery-staple' });
     await bed.holder.initialize();
 
-    const resp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/login`, {
+    const resp = await fetch(`${bed.origin}${WEB_AUTH_LOGIN_PATH}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: 'correct-horse-battery-staple' }),
@@ -145,7 +146,7 @@ describe('auth routes', () => {
     bed = await setupBed({ masterPassword: 'correct-horse-battery-staple' });
     await bed.holder.initialize();
 
-    const loginResp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/login`, {
+    const loginResp = await fetch(`${bed.origin}${WEB_AUTH_LOGIN_PATH}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: 'correct-horse-battery-staple' }),
@@ -153,7 +154,7 @@ describe('auth routes', () => {
     const cookie = extractSessionCookie(loginResp.headers.get('set-cookie')!);
     expect(cookie).not.toBe('');
 
-    const statusResp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`, {
+    const statusResp = await fetch(`${bed.origin}${WEB_AUTH_STATUS_PATH}`, {
       headers: { Cookie: `${SESSION_COOKIE_NAME}=${cookie}` },
     });
     const status: any = await statusResp.json();
@@ -165,20 +166,20 @@ describe('auth routes', () => {
     bed = await setupBed({ masterPassword: 'correct-horse-battery-staple' });
     await bed.holder.initialize();
 
-    const loginResp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/login`, {
+    const loginResp = await fetch(`${bed.origin}${WEB_AUTH_LOGIN_PATH}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: 'correct-horse-battery-staple' }),
     });
     const cookie = extractSessionCookie(loginResp.headers.get('set-cookie')!);
 
-    const logoutResp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/logout`, {
+    const logoutResp = await fetch(`${bed.origin}${WEB_AUTH_LOGOUT_PATH}`, {
       method: 'POST',
       headers: { Cookie: `${SESSION_COOKIE_NAME}=${cookie}` },
     });
     expect(logoutResp.status).toBe(200);
 
-    const statusResp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`, {
+    const statusResp = await fetch(`${bed.origin}${WEB_AUTH_STATUS_PATH}`, {
       headers: { Cookie: `${SESSION_COOKIE_NAME}=${cookie}` },
     });
     const status: any = await statusResp.json();
@@ -192,7 +193,7 @@ describe('auth routes', () => {
     });
     await bed.holder.initialize();
 
-    const loginResp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/login`, {
+    const loginResp = await fetch(`${bed.origin}${WEB_AUTH_LOGIN_PATH}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: 'correct-horse-battery-staple' }),
@@ -201,7 +202,7 @@ describe('auth routes', () => {
 
     await new Promise((r) => setTimeout(r, 150));
 
-    const statusResp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`, {
+    const statusResp = await fetch(`${bed.origin}${WEB_AUTH_STATUS_PATH}`, {
       headers: { Cookie: `${SESSION_COOKIE_NAME}=${cookie}` },
     });
     const status: any = await statusResp.json();
@@ -217,7 +218,7 @@ describe('auth routes', () => {
     let socketClosed = false;
     let responseStatus: number | null = null;
     try {
-      const resp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/login`, {
+      const resp = await fetch(`${bed.origin}${WEB_AUTH_LOGIN_PATH}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: huge }),
@@ -237,9 +238,9 @@ describe('auth routes', () => {
     bed = await setupBed({ masterPassword: 'correct-horse-battery-staple' });
     await bed.holder.initialize();
 
-    const getLogin = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/login`);
+    const getLogin = await fetch(`${bed.origin}${WEB_AUTH_LOGIN_PATH}`);
     expect(getLogin.status).toBe(405);
-    const getLogout = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/logout`);
+    const getLogout = await fetch(`${bed.origin}${WEB_AUTH_LOGOUT_PATH}`);
     expect(getLogout.status).toBe(405);
   });
 
@@ -260,10 +261,10 @@ describe('auth routes', () => {
       bed = await setupBed();
       await bed.holder.initialize();
 
-      const status = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`).then((r) => r.json()) as any;
+      const status = await fetch(`${bed.origin}${WEB_AUTH_STATUS_PATH}`).then((r) => r.json()) as any;
       expect(status.holderStatus).toBe('unlocked');
 
-      const resp = await fetch(`${bed.origin}${TERMLNK_WEB_AUTH_PATH_PREFIX}/login`, {
+      const resp = await fetch(`${bed.origin}${WEB_AUTH_LOGIN_PATH}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: 'file-sourced-passphrase' }),

@@ -13,24 +13,24 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IFetchProvider } from '@termlnk/network';
-import type { IProxy } from '@termlnk/terminal';
+import type { IFetchProvider, INetworkProxyConfig } from '@termlnk/network';
 import type { IProxyFetchHandle } from '../mcp/proxy-fetch';
-import { Disposable, ILogService, Inject } from '@termlnk/core';
-import { ConfigRepository } from '@termlnk/database';
-import { NETWORK_PLUGIN_CONFIG_KEY } from '@termlnk/network';
-import { debounceTime, filter, from, switchMap } from 'rxjs';
+import { Disposable, ILogService } from '@termlnk/core';
+import { INetworkConfigService } from '@termlnk/network';
+import { debounce, map, timer } from 'rxjs';
 import { fetch as undiciFetch } from 'undici';
 import { createProxyFetch, proxyConfigEqual } from '../mcp/proxy-fetch';
+
+const PROXY_RELOAD_DEBOUNCE_MS = 200;
 
 /**
  * Routes node-side fetches through the user's HTTP / SOCKS5 proxy. Lives in agent-core so undici / socks
  * never leak into the browser-isomorphic @termlnk/network package.
  *
- * Fetches before the initial config load resolves go out direct; acceptable because the proxy is opt-in.
+ * Fetches before the stored proxy is first applied go out direct; acceptable because the proxy is opt-in.
  */
 export class NodeProxyFetchProvider extends Disposable implements IFetchProvider {
-  private _cachedProxy: IProxy | null = null;
+  private _cachedProxy: INetworkProxyConfig | null = null;
   private _cachedHandle: IProxyFetchHandle | null = null;
 
   // The cast is safe: undici tracks the WHATWG spec and only stream init types differ.
@@ -43,32 +43,22 @@ export class NodeProxyFetchProvider extends Disposable implements IFetchProvider
   };
 
   constructor(
-    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
+    @INetworkConfigService networkConfigService: INetworkConfigService,
     @ILogService private readonly _logService: ILogService
   ) {
     super();
 
-    void this._refreshFromConfig().catch((err) => {
-      this._logService.warn('[NodeProxyFetchProvider] Initial proxy load failed:', err);
-    });
-
+    // Apply the stored proxy immediately, then coalesce edits (each settings keystroke persists).
     this.disposeWithMe(
-      this._configRepository.changed$.pipe(
-        filter((event) =>
-          event.key === NETWORK_PLUGIN_CONFIG_KEY
-          && (event.subKey === 'proxy' || event.subKey === undefined)
-        ),
-        debounceTime(200),
-        switchMap(() => from(this._refreshFromConfig().catch((err) => {
-          this._logService.warn('[NodeProxyFetchProvider] proxy reload failed:', err);
-        })))
-      ).subscribe()
+      networkConfigService.watch('proxy').pipe(
+        map((proxy, index) => ({ proxy, index })),
+        debounce(({ index }) => timer(index === 0 ? 0 : PROXY_RELOAD_DEBOUNCE_MS))
+      ).subscribe(({ proxy }) => this._applyProxy(proxy))
     );
   }
 
-  private async _refreshFromConfig(): Promise<void> {
-    const proxy = await this._configRepository.getField<IProxy>(NETWORK_PLUGIN_CONFIG_KEY, 'proxy');
-    if (!proxy?.enabled) {
+  private _applyProxy(proxy: INetworkProxyConfig): void {
+    if (!proxy.enabled) {
       this._cachedProxy = null;
       this._closeCachedHandle();
       return;

@@ -15,20 +15,23 @@
 
 import type { Injector } from '@termlnk/core';
 import type { ISSHSessionService } from '@termlnk/rpc';
-import type { IHost, IShellIntegrationConfig, ITerminalIdentityConfig } from '@termlnk/terminal';
-import type { IHostChainHandle } from '../ssh/ssh-host-chain.service';
-import type { ISSHSocket } from '../ssh/ssh-socket';
-import { Disposable, ILogService, Inject, InjectSelf, Optional } from '@termlnk/core';
-import { ConfigRepository, HostRepository, SnippetRepository } from '@termlnk/database';
-import { IFileTransferService, ITerminalSessionNotifyService, SSHSessionStatus, SSHSocketStatus } from '@termlnk/rpc';
-import { getCredentialUsername, normalizeShellIntegrationConfig, normalizeTerminalIdentityConfig, resolveTerminalIdentityEnv, TERMINAL_PLUGIN_CONFIG_KEY } from '@termlnk/terminal';
+import type { IHost, IShellIntegrationConfig } from '@termlnk/terminal';
+import type { IHostSocketHandle } from '../ssh/ssh-host-chain.service';
+import { Disposable, IConfigService, ILogService, Inject, InjectSelf, Optional } from '@termlnk/core';
+import { HostRepository, SnippetRepository } from '@termlnk/database';
+import { IExtensionHookService } from '@termlnk/extension';
+import { INetworkConfigService } from '@termlnk/network';
+import { IFileTransferService, ITerminalSessionNotifyService, SSHSessionStatus } from '@termlnk/rpc';
+import { SnippetType } from '@termlnk/snippet';
+import { getCredentialUsername, ITerminalConfigService } from '@termlnk/terminal';
 import { filter, take } from 'rxjs';
 import { v4 } from 'uuid';
 import { resolveHostWithProxy } from '../proxy/resolve-effective-proxy';
 import { ICommandBlockService } from '../shell-integration/command-block.service';
 import { buildSshBootstrapCommand } from '../shell-integration/scripts';
 import { ISSHHostChainService } from '../ssh/ssh-host-chain.service';
-import { ISSHSocketService } from '../ssh/ssh-socket.service';
+import { resolveSessionIdentityEnv } from '../terminal-identity-env';
+import { confirmTerminalSessionOpen } from '../terminal-session-open-hook';
 import { SSHSession } from './ssh-session';
 
 export class SSHSessionService extends Disposable implements ISSHSessionService {
@@ -37,13 +40,15 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
   constructor(
     @InjectSelf() private readonly _injector: Injector,
     @Inject(HostRepository) private readonly _hostRepository: HostRepository,
-    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
-    @ISSHSocketService private readonly _sshSocketService: ISSHSocketService,
+    @INetworkConfigService private readonly _networkConfigService: INetworkConfigService,
     @ISSHHostChainService private readonly _sshHostChainService: ISSHHostChainService,
     @ITerminalSessionNotifyService private readonly _notifyService: ITerminalSessionNotifyService,
     @ICommandBlockService private readonly _commandBlockService: ICommandBlockService,
+    @ITerminalConfigService private readonly _terminalConfigService: ITerminalConfigService,
+    @IConfigService private readonly _configService: IConfigService,
     @ILogService private readonly _logService: ILogService,
-    @Optional(SnippetRepository) private readonly _snippetRepository?: SnippetRepository
+    @Optional(SnippetRepository) private readonly _snippetRepository?: SnippetRepository,
+    @Optional(IExtensionHookService) private readonly _extensionHookService?: IExtensionHookService
   ) {
     super();
   }
@@ -73,26 +78,22 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
       throw new Error(`Host ${hostId} is not a valid host type`);
     }
 
-    const resolvedHost = await resolveHostWithProxy(host as IHost, this._configRepository);
+    const resolvedHost = await resolveHostWithProxy(host as IHost, this._networkConfigService);
+    await confirmTerminalSessionOpen(this._extensionHookService, { type: 'ssh', hostId, title: resolvedHost.label ?? hostId });
 
     // startupSnippetId, when set, supersedes inline runScript; the host record is not mutated.
     const runScriptOverride = await this._resolveStartupSnippet(resolvedHost);
 
-    // Chain handle is synchronously subscribable; the build runs asynchronously
-    // so sessionId returns immediately. Hop events fired before the renderer
-    // subscribes are buffered by session._event$ (ReplaySubject).
-    const chainHandle = await this._sshHostChainService.startTunnel(resolvedHost);
-
-    const multiplexerKey = this._sshSocketService.getMultiplexerKey(resolvedHost);
-
-    // Increments the socket refCount.
-    const socket = this._sshSocketService.createSocket(multiplexerKey);
-
-    const shellIntegrationConfig = await this._readShellIntegrationConfig();
+    const shellIntegrationConfig = await this._terminalConfigService.get('shellIntegration');
     const bootstrapCommand = this._resolveBootstrapCommand(
       shellIntegrationConfig,
-      await this._resolveIdentityEnv()
+      await resolveSessionIdentityEnv(this._terminalConfigService, this._configService)
     );
+
+    // The chain handle is synchronously subscribable while the build runs asynchronously, so
+    // sessionId returns immediately. Hop events fired before the renderer subscribes are
+    // buffered by session._event$ (ReplaySubject).
+    const hostSocket = await this._sshHostChainService.acquireSocket(resolvedHost);
 
     let session: SSHSession;
     const initialPassword = password ?? (host.credential?.type === 'password' ? host.credential.password : undefined);
@@ -100,7 +101,7 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
       session = this._injector.createInstance(
         SSHSession,
         sessionId,
-        socket,
+        hostSocket.socket,
         resolvedHost,
         cols,
         rows,
@@ -108,12 +109,11 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
         bootstrapCommand,
         runScriptOverride
       );
-      if (chainHandle) {
-        session.attachHostChain(chainHandle);
+      if (hostSocket.chain) {
+        session.attachHostChain(hostSocket.chain);
       }
     } catch (error) {
-      this._sshSocketService.releaseSocket(multiplexerKey);
-      chainHandle?.dispose();
+      hostSocket.release();
       this._logService.error('[SSHSessionService] Failed to create session', error);
       throw error instanceof Error ? error : new Error(String(error));
     }
@@ -168,23 +168,14 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     const fileTransferService = this._injector.get(IFileTransferService);
     fileTransferService?.initSession(sessionId);
 
-    if (chainHandle) {
-      this._connectViaChain(session, socket, resolvedHost, password, chainHandle, true);
-    } else if (socket.status === SSHSocketStatus.IDLE) {
-      try {
-        const connectConfig = await this._sshSocketService.createConnectConfig(resolvedHost, {
-          password,
-          onHostKeyPrompt: (info) => session.promptHostKey(info),
-        });
-        session.log(`Socket connect requested (timeout=${connectConfig.readyTimeout}ms).`);
-        socket.connect(connectConfig);
-      } catch (error) {
-        // The session is already registered — roll back map entry and socket
-        // refcount through the normal close path before rethrowing.
-        this._logService.error('[SSHSessionService] Failed to create connect config', error);
-        await session.close();
-        throw error instanceof Error ? error : new Error(String(error));
-      }
+    try {
+      await this._connect(session, hostSocket, password);
+    } catch (error) {
+      // The session is already registered: roll back the map entry and socket refcount through
+      // the normal close path before rethrowing.
+      this._logService.error('[SSHSessionService] Failed to create connect config', error);
+      await session.close();
+      throw error instanceof Error ? error : new Error(String(error));
     }
 
     return sessionId;
@@ -201,7 +192,7 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
       throw new Error('Host not found');
     }
 
-    const resolvedHost = await resolveHostWithProxy(host as IHost, this._configRepository);
+    const resolvedHost = await resolveHostWithProxy(host as IHost, this._networkConfigService);
 
     // Idempotent per binding: a chain failure may have already released this reference.
     session.releaseSocketRef();
@@ -210,21 +201,12 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
       session.setPassword(password);
     }
 
-    const chainHandle = await this._sshHostChainService.startTunnel(resolvedHost);
-
-    const multiplexerKey = this._sshSocketService.getMultiplexerKey(resolvedHost);
-    const newSocket = this._sshSocketService.createSocket(multiplexerKey);
-    session.rebindSocket(newSocket);
-    if (chainHandle) {
-      session.attachHostChain(chainHandle);
-      this._connectViaChain(session, newSocket, resolvedHost, password, chainHandle, false);
-    } else {
-      const connectConfig = await this._sshSocketService.createConnectConfig(resolvedHost, {
-        password,
-        onHostKeyPrompt: (info) => session.promptHostKey(info),
-      });
-      newSocket.connect(connectConfig);
+    const hostSocket = await this._sshHostChainService.acquireSocket(resolvedHost);
+    session.rebindSocket(hostSocket.socket);
+    if (hostSocket.chain) {
+      session.attachHostChain(hostSocket.chain);
     }
+    await this._connect(session, hostSocket, password);
   }
 
   async closeSession(sessionId: string): Promise<void> {
@@ -288,40 +270,30 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     }
   }
 
-  /** Fire-and-forget; failures surface via `session.markChainFailed`. */
-  private _connectViaChain(
-    session: SSHSession,
-    socket: ISSHSocket,
-    host: IHost,
-    password: string | undefined,
-    chainHandle: IHostChainHandle,
-    log: boolean
-  ): void {
-    chainHandle.ready
-      .then(async (finalSock) => {
-        // The session may have been closed (socket ref released, socket
-        // destroyed) while the chain was still building.
-        if (session.status === SSHSessionStatus.CLOSED) {
-          return;
-        }
-        if (socket.status !== SSHSocketStatus.IDLE) {
-          return;
-        }
-        const connectConfig = await this._sshSocketService.createConnectConfig(host, {
-          password,
-          chainTunnel: finalSock,
-          onHostKeyPrompt: (info) => session.promptHostKey(info),
-        });
-        if (log) {
-          session.log(`Socket connect requested (timeout=${connectConfig.readyTimeout}ms).`);
-        }
-        socket.connect(connectConfig);
-      })
-      .catch((err) => {
-        const error = err instanceof Error ? err : new Error(String(err));
-        session.markChainFailed(error);
-        session.releaseSocketRef();
-      });
+  /**
+   * Chain builds are fire-and-forget and surface failures via `session.markChainFailed`; a direct
+   * connect rejects so the caller can roll back.
+   */
+  private async _connect(session: SSHSession, hostSocket: IHostSocketHandle, password: string | undefined): Promise<void> {
+    const connecting = hostSocket.connect({
+      password,
+      onHostKeyPrompt: (info) => session.promptHostKey(info),
+      isCancelled: () => session.status === SSHSessionStatus.CLOSED,
+    }).then((config) => {
+      if (config) {
+        session.log(`Socket connect requested (timeout=${config.readyTimeout}ms).`);
+      }
+    });
+
+    if (!hostSocket.chain) {
+      await connecting;
+      return;
+    }
+
+    connecting.catch((err) => {
+      session.markChainFailed(err instanceof Error ? err : new Error(String(err)));
+      session.releaseSocketRef();
+    });
   }
 
   /**
@@ -342,30 +314,6 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     return buildSshBootstrapCommand({ identityEnv });
   }
 
-  private async _readShellIntegrationConfig(): Promise<IShellIntegrationConfig> {
-    try {
-      const raw = await this._configRepository.getField<Partial<IShellIntegrationConfig>>(
-        TERMINAL_PLUGIN_CONFIG_KEY,
-        'shellIntegration'
-      );
-      return normalizeShellIntegrationConfig(raw);
-    } catch {
-      return normalizeShellIntegrationConfig(null);
-    }
-  }
-
-  private async _resolveIdentityEnv(): Promise<Record<string, string>> {
-    try {
-      const raw = await this._configRepository.getField<Partial<ITerminalIdentityConfig>>(
-        TERMINAL_PLUGIN_CONFIG_KEY,
-        'identity'
-      );
-      return resolveTerminalIdentityEnv(normalizeTerminalIdentityConfig(raw).identity);
-    } catch {
-      return resolveTerminalIdentityEnv('termlnk');
-    }
-  }
-
   private async _resolveStartupSnippet(host: IHost): Promise<string | null | undefined> {
     const snippetId = host.settings?.startupSnippetId;
     if (!snippetId) {
@@ -376,8 +324,8 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
       return null;
     }
     try {
-      const snippet = await this._snippetRepository.getSnippetById(snippetId);
-      if (!snippet) {
+      const snippet = await this._snippetRepository.getItemById(snippetId);
+      if (snippet?.type !== SnippetType.SNIPPET) {
         this._logService.warn(`[SSHSessionService] startup snippet ${snippetId} not found; skipping runScript`);
         return null;
       }

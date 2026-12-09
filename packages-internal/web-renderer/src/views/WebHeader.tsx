@@ -13,11 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
-import { INotificationService } from '@termlnk/core';
 import { Button, cn, Tooltip, TooltipContent, TooltipTrigger, useDependency, useObservable } from '@termlnk/design';
-import { BuiltInUIPart, ComponentContainer, NotificationIcon, NotificationPanel, ResizableService, SIDE_TAB_BAR_WIDTH_REM, SideTabBarService, useComponentsOfPart } from '@termlnk/ui';
+import { BuiltInUIPart, ComponentContainer, NotificationPopover, ResizableService, SIDE_TAB_BAR_WIDTH_REM, SideTabBarService, useComponentsOfPart } from '@termlnk/ui';
 import { LogOut, Maximize2, Minus, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 
 function isDemoMode(): boolean {
   return (window as unknown as { __TERMLNK_DEMO?: boolean }).__TERMLNK_DEMO === true;
@@ -76,66 +74,12 @@ function DecorativeTrafficLights() {
 export function WebHeader() {
   const resizableService = useDependency(ResizableService);
   const sideTabBarService = useDependency(SideTabBarService);
-  const notificationService = useDependency(INotificationService);
-  const headerRef = useRef<HTMLDivElement | null>(null);
-  const notificationPanelRef = useRef<HTMLDivElement | null>(null);
-  const notificationTriggerRef = useRef<HTMLDivElement | null>(null);
-  const [notificationPanelRight, setNotificationPanelRight] = useState(8);
 
   const layout = useObservable(resizableService.layout$, resizableService.layout);
-  const isPanelOpen = useObservable(notificationService.isPanelOpen$, false);
   const isSidebarVisible = useObservable(sideTabBarService.visible$, sideTabBarService.visible);
   const tabBarComponents = useComponentsOfPart(BuiltInUIPart.TAB_BAR);
   const headerActionComponents = useComponentsOfPart(BuiltInUIPart.HEADER_ACTION);
   const headerTrailingComponents = useComponentsOfPart(BuiltInUIPart.HEADER_TRAILING);
-
-  useEffect(() => {
-    if (!isPanelOpen) {
-      return;
-    }
-
-    const onMouseDown = (event: MouseEvent) => {
-      const target = event.target;
-      if (!target || !(target instanceof Node)) {
-        return;
-      }
-      if (notificationPanelRef.current?.contains(target)) {
-        return;
-      }
-      if (target instanceof Element && target.closest('[data-notification-trigger="true"]')) {
-        return;
-      }
-      notificationService.closePanel();
-    };
-
-    document.addEventListener('mousedown', onMouseDown);
-    return () => {
-      document.removeEventListener('mousedown', onMouseDown);
-    };
-  }, [isPanelOpen, notificationService]);
-
-  // The trailing slot grows as plugins register, so the panel offset is measured.
-  useEffect(() => {
-    if (!isPanelOpen) {
-      return;
-    }
-    const updatePosition = () => {
-      const headerEl = headerRef.current;
-      const triggerEl = notificationTriggerRef.current;
-      if (!headerEl || !triggerEl) {
-        return;
-      }
-      const headerRect = headerEl.getBoundingClientRect();
-      const triggerRect = triggerEl.getBoundingClientRect();
-      const rightOffset = Math.max(8, Math.round(headerRect.right - triggerRect.right));
-      setNotificationPanelRight(rightOffset);
-    };
-    updatePosition();
-    window.addEventListener('resize', updatePosition);
-    return () => {
-      window.removeEventListener('resize', updatePosition);
-    };
-  }, [isPanelOpen, headerTrailingComponents.length]);
 
   const leftPercent = layout.left;
   const hasHeaderActions = headerActionComponents.length > 0;
@@ -149,73 +93,55 @@ export function WebHeader() {
   const signOutLabel = 'Sign out';
 
   return (
-    <div ref={headerRef} className="tm:relative">
+    <div
+      className={`
+        tm:flex tm:h-8.75 tm:min-h-8.75 tm:w-full tm:border-b tm:border-divider tm:bg-darker-black tm:select-none
+      `}
+    >
       <div
-        className={`
-          tm:flex tm:h-8.75 tm:min-h-8.75 tm:w-full tm:border-b tm:border-divider tm:bg-darker-black tm:select-none
-        `}
+        className="tm:relative tm:flex tm:shrink-0 tm:items-stretch"
+        style={{
+          width: `calc(${sideTabBarWidth}rem + (100% - ${sideTabBarWidth}rem) * ${leftPercent / 100})`,
+          minWidth: 'max-content',
+        }}
       >
-        <div
-          className="tm:relative tm:flex tm:shrink-0 tm:items-stretch"
-          style={{
-            width: `calc(${sideTabBarWidth}rem + (100% - ${sideTabBarWidth}rem) * ${leftPercent / 100})`,
-            minWidth: 'max-content',
-          }}
-        >
-          {demo && <DecorativeTrafficLights />}
-          {hasHeaderActions && (
-            <div
-              className="tm:flex tm:h-full tm:items-center tm:justify-center tm:gap-0.5 tm:px-2"
-            >
-              <ComponentContainer components={headerActionComponents} />
-            </div>
-          )}
-          <div className="tm:absolute tm:top-[25%] tm:right-0 tm:h-[50%] tm:w-px tm:bg-divider" />
-        </div>
-
-        <div className="tm:flex tm:h-full tm:min-w-0 tm:flex-1 tm:overflow-hidden">
-          <div className="tm:min-w-0 tm:flex-1">
-            <ComponentContainer components={tabBarComponents} />
+        {demo && <DecorativeTrafficLights />}
+        {hasHeaderActions && (
+          <div
+            className="tm:flex tm:h-full tm:items-center tm:justify-center tm:gap-0.5 tm:px-2"
+          >
+            <ComponentContainer components={headerActionComponents} />
           </div>
-          <div className="tm:flex tm:shrink-0 tm:items-center tm:gap-0.5 tm:px-1.5">
-            <div ref={notificationTriggerRef} className="tm:flex tm:items-center">
-              <NotificationIcon />
-            </div>
-            {headerTrailingComponents.length > 0 && (
-              <ComponentContainer components={headerTrailingComponents} />
-            )}
-            {!demo && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={handleLogout}
-                    aria-label={signOutLabel}
-                  >
-                    <LogOut size={14} strokeWidth={1.5} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{signOutLabel}</TooltipContent>
-              </Tooltip>
-            )}
-          </div>
-        </div>
+        )}
+        <div className="tm:absolute tm:top-[25%] tm:right-0 tm:h-[50%] tm:w-px tm:bg-divider" />
       </div>
 
-      {isPanelOpen && (
-        <div
-          ref={notificationPanelRef}
-          className={`
-            tm:absolute tm:top-8.5 tm:z-50 tm:h-80 tm:w-70 tm:animate-in tm:overflow-hidden tm:rounded-xl tm:border
-            tm:border-border tm:bg-one-bg tm:shadow-2xl tm:shadow-black/50 tm:duration-200 tm:ease-out tm:fade-in-0
-            tm:zoom-in-95 tm:slide-in-from-top-2
-          `}
-          style={{ right: `${notificationPanelRight}px` }}
-        >
-          <NotificationPanel />
+      <div className="tm:flex tm:h-full tm:min-w-0 tm:flex-1 tm:overflow-hidden">
+        <div className="tm:min-w-0 tm:flex-1">
+          <ComponentContainer components={tabBarComponents} />
         </div>
-      )}
+        <div className="tm:flex tm:shrink-0 tm:items-center tm:gap-0.5 tm:px-1.5">
+          <NotificationPopover />
+          {headerTrailingComponents.length > 0 && (
+            <ComponentContainer components={headerTrailingComponents} />
+          )}
+          {!demo && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={handleLogout}
+                  aria-label={signOutLabel}
+                >
+                  <LogOut size={14} strokeWidth={1.5} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{signOutLabel}</TooltipContent>
+            </Tooltip>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

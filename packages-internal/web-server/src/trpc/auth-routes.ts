@@ -20,11 +20,7 @@ import type { IMasterKeyHolderService } from '../services/master-key-holder.serv
 import type { IRouteHandler } from '../services/static-file.service';
 import type { IWebSessionService } from '../services/web-session.service';
 import { Buffer } from 'node:buffer';
-import { TERMLNK_WEB_AUTH_PATH_PREFIX } from '../controllers/config.schema';
-
-const ROUTE_LOGIN = `${TERMLNK_WEB_AUTH_PATH_PREFIX}/login`;
-const ROUTE_LOGOUT = `${TERMLNK_WEB_AUTH_PATH_PREFIX}/logout`;
-const ROUTE_STATUS = `${TERMLNK_WEB_AUTH_PATH_PREFIX}/status`;
+import { WEB_AUTH_LOGIN_PATH, WEB_AUTH_LOGOUT_PATH, WEB_AUTH_STATUS_PATH } from '@termlnk/rpc';
 
 const MAX_BODY_BYTES = 4096;
 
@@ -45,15 +41,15 @@ export function createAuthRouteHandler(deps: IAuthRouteHandlerDeps): IRouteHandl
     const url = req.url ?? '/';
     const pathname = url.split('?')[0];
 
-    if (pathname === ROUTE_LOGIN) {
+    if (pathname === WEB_AUTH_LOGIN_PATH) {
       await handleLogin(req, res, deps);
       return true;
     }
-    if (pathname === ROUTE_LOGOUT) {
+    if (pathname === WEB_AUTH_LOGOUT_PATH) {
       await handleLogout(req, res, deps);
       return true;
     }
-    if (pathname === ROUTE_STATUS) {
+    if (pathname === WEB_AUTH_STATUS_PATH) {
       await handleStatus(req, res, deps);
       return true;
     }

@@ -14,14 +14,16 @@
  */
 
 import type { Injector } from '@termlnk/core';
-import type { ILocalTerminalConfig, ILocalTerminalShellOption, IPTYCreateSessionOptions, IPTYSessionService, ITerminalIdentityConfig } from '@termlnk/terminal';
-import { Disposable, ILogService, Inject, InjectSelf, Platform, platform } from '@termlnk/core';
-import { ConfigRepository } from '@termlnk/database';
+import type { ILocalTerminalShellOption, IPTYCreateSessionOptions, IPTYSessionService } from '@termlnk/terminal';
+import { Disposable, IConfigService, ILogService, InjectSelf, Optional, Platform, platform } from '@termlnk/core';
+import { IExtensionHookService } from '@termlnk/extension';
 import { ITerminalSessionNotifyService } from '@termlnk/rpc';
-import { normalizeTerminalIdentityConfig, PTYSessionStatus, resolveTerminalIdentityEnv, TERMINAL_PLUGIN_CONFIG_KEY } from '@termlnk/terminal';
+import { ITerminalConfigService, PTYSessionStatus } from '@termlnk/terminal';
 import { filter, take } from 'rxjs';
 import { v4 } from 'uuid';
 import { ICommandBlockService } from '../shell-integration/command-block.service';
+import { resolveSessionIdentityEnv } from '../terminal-identity-env';
+import { confirmTerminalSessionOpen } from '../terminal-session-open-hook';
 import { getAvailableLocalTerminalShellOptions, resolveConfiguredLocalTerminalShell } from './local-terminal-shell';
 import { PTYSession } from './pty-session';
 
@@ -31,10 +33,12 @@ export class PTYSessionService extends Disposable implements IPTYSessionService 
 
   constructor(
     @InjectSelf() private readonly _injector: Injector,
-    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
+    @ITerminalConfigService private readonly _terminalConfigService: ITerminalConfigService,
+    @IConfigService private readonly _configService: IConfigService,
     @ITerminalSessionNotifyService private readonly _notifyService: ITerminalSessionNotifyService,
     @ICommandBlockService private readonly _commandBlockService: ICommandBlockService,
-    @ILogService private readonly _logService: ILogService
+    @ILogService private readonly _logService: ILogService,
+    @Optional(IExtensionHookService) private readonly _extensionHookService: IExtensionHookService | null = null
   ) {
     super();
   }
@@ -54,9 +58,10 @@ export class PTYSessionService extends Disposable implements IPTYSessionService 
     if (this._sessions.has(sessionId)) {
       throw new Error(`PTY session ${sessionId} already exists`);
     }
-    const shell = options.shell ?? await this._resolveDefaultShell();
-    const identityEnv = await this._resolveIdentityEnv();
+    const shell = options.shell ?? resolveConfiguredLocalTerminalShell(await this._terminalConfigService.get('localTerminal'), platform);
+    const identityEnv = await resolveSessionIdentityEnv(this._terminalConfigService, this._configService);
     const sessionOptions = { ...options, identityEnv, ...(shell ? { shell } : {}) };
+    await confirmTerminalSessionOpen(this._extensionHookService, { type: 'local', title: 'Local' });
 
     const sessionInstance = this._injector.createInstance(PTYSession, sessionId, sessionOptions);
     this._sessions.set(sessionId, sessionInstance);
@@ -145,26 +150,5 @@ export class PTYSessionService extends Disposable implements IPTYSessionService 
       throw new Error(`PTY session ${sessionId} not found`);
     }
     return session;
-  }
-
-  private async _resolveDefaultShell(): Promise<string | undefined> {
-    try {
-      const config = await this._configRepository.getField<ILocalTerminalConfig>(TERMINAL_PLUGIN_CONFIG_KEY, 'localTerminal');
-      return resolveConfiguredLocalTerminalShell(config, platform);
-    } catch (error) {
-      this._logService.error('[PTYSessionService] Failed to resolve local terminal shell:', error);
-      return undefined;
-    }
-  }
-
-  /** Falls back to 'termlnk' so a config read failure never changes announced capabilities. */
-  private async _resolveIdentityEnv(): Promise<Record<string, string>> {
-    try {
-      const stored = await this._configRepository.getField<Partial<ITerminalIdentityConfig>>(TERMINAL_PLUGIN_CONFIG_KEY, 'identity');
-      return resolveTerminalIdentityEnv(normalizeTerminalIdentityConfig(stored).identity);
-    } catch (error) {
-      this._logService.error('[PTYSessionService] Failed to resolve terminal identity:', error);
-      return resolveTerminalIdentityEnv('termlnk');
-    }
   }
 }

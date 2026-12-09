@@ -20,6 +20,9 @@ export { AIAgentMessagingService, IAIAgentMessagingService } from './services/ai
 export { ChatSessionClientService, IChatSessionService } from './services/ai/chat-session-client.service';
 export { IProviderConfigService, ProviderConfigClientService } from './services/ai/provider-config-client.service';
 export { ConfigManagerService, IConfigManagerService } from './services/config/config-manager.service';
+export { ExtensionBridgeService } from './services/extension/extension-bridge.service';
+export { ExtensionCatalogService } from './services/extension/extension-catalog.service';
+export { ExtensionDataService } from './services/extension/extension-data.service';
 export { ExtensionManagementService, IExtensionManagementService } from './services/extension/extension-management.service';
 export { FileTransferService } from './services/file-transfer/file-transfer.service';
 export { HostManagerService, IHostManagerService } from './services/host/host-manager.service';

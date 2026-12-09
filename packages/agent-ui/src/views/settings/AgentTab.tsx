@@ -13,80 +13,47 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ICompactConfig } from '@termlnk/agent';
-import { AGENT_COMPACT_CONFIG_SUB_KEY, AGENT_CORE_PLUGIN_CONFIG_KEY, COMPACT_CONFIG_MAX_KEEP_RECENT, COMPACT_CONFIG_MAX_THRESHOLD_PERCENT, COMPACT_CONFIG_MIN_KEEP_RECENT, COMPACT_CONFIG_MIN_THRESHOLD_PERCENT, DEFAULT_COMPACT_CONFIG, normalizeCompactConfig } from '@termlnk/agent';
-import { ILogService, LocaleService } from '@termlnk/core';
+import { COMPACT_CONFIG_MAX_KEEP_RECENT, COMPACT_CONFIG_MAX_THRESHOLD_PERCENT, COMPACT_CONFIG_MIN_KEEP_RECENT, COMPACT_CONFIG_MIN_THRESHOLD_PERCENT, DEFAULT_AGENT_SETTINGS, IAgentSettingsService } from '@termlnk/agent';
+import { LocaleService } from '@termlnk/core';
 import { Card, CardContent, CardHeader, Checkbox, cn, Input, Slider, useDependency } from '@termlnk/design';
-import { IConfigManagerService } from '@termlnk/rpc-client';
+import { useConfigField } from '@termlnk/ui';
 import { Sparkles } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { PermissionSection } from './permission/PermissionSection';
 
 export function AgentTab() {
   const localeService = useDependency(LocaleService);
-  const logService = useDependency(ILogService);
-  const configManagerService = useDependency(IConfigManagerService);
+  const agentSettingsService = useDependency(IAgentSettingsService);
 
-  const [config, setConfig] = useState<ICompactConfig>(DEFAULT_COMPACT_CONFIG);
-  const [keepRecentInput, setKeepRecentInput] = useState<string>(String(DEFAULT_COMPACT_CONFIG.keepRecentMessages));
-
-  useEffect(() => {
-    let active = true;
-    configManagerService
-      .getField<ICompactConfig>(AGENT_CORE_PLUGIN_CONFIG_KEY, AGENT_COMPACT_CONFIG_SUB_KEY)
-      .then((stored) => {
-        if (!active) {
-          return;
-        }
-        const normalized = normalizeCompactConfig(stored);
-        setConfig(normalized);
-        setKeepRecentInput(String(normalized.keepRecentMessages));
-      })
-      .catch((err) => {
-        logService.error('[AgentTab] Failed to load compact config:', err);
-      });
-    return () => {
-      active = false;
-    };
-  }, [configManagerService]);
-
-  const persist = useCallback(
-    (next: ICompactConfig) => {
-      const normalized = normalizeCompactConfig(next);
-      setConfig(normalized);
-      setKeepRecentInput(String(normalized.keepRecentMessages));
-      void configManagerService.setField(AGENT_CORE_PLUGIN_CONFIG_KEY, AGENT_COMPACT_CONFIG_SUB_KEY, normalized);
-    },
-    [configManagerService]
-  );
+  const [config, setConfig] = useConfigField(agentSettingsService, 'compact', DEFAULT_AGENT_SETTINGS.compact);
+  const [keepRecentDraft, setKeepRecentDraft] = useState<string | null>(null);
+  const keepRecentInput = keepRecentDraft ?? String(config.keepRecentMessages);
 
   const handleEnabledChange = useCallback(
     (checked: boolean | 'indeterminate') => {
-      persist({ ...config, enabled: checked === true });
+      setConfig({ ...config, enabled: checked === true });
     },
-    [config, persist]
+    [config, setConfig]
   );
 
   const handleThresholdChange = useCallback(
     (values: number[]) => {
-      const next = values[0] ?? config.thresholdPercent;
-      persist({ ...config, thresholdPercent: next });
+      setConfig({ ...config, thresholdPercent: values[0] ?? config.thresholdPercent });
     },
-    [config, persist]
+    [config, setConfig]
   );
 
   const handleKeepRecentInputChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    setKeepRecentInput(event.target.value);
+    setKeepRecentDraft(event.target.value);
   }, []);
 
   const handleKeepRecentBlur = useCallback(() => {
     const parsed = Number.parseInt(keepRecentInput, 10);
     if (Number.isFinite(parsed)) {
-      persist({ ...config, keepRecentMessages: parsed });
-    } else {
-      setKeepRecentInput(String(config.keepRecentMessages));
+      setConfig({ ...config, keepRecentMessages: parsed });
     }
-  }, [config, keepRecentInput, persist]);
+    setKeepRecentDraft(null);
+  }, [config, keepRecentInput, setConfig]);
 
   return (
     <div className="tm:flex tm:flex-col tm:gap-5">

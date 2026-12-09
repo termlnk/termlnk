@@ -14,7 +14,9 @@
  */
 
 import type { Observable } from 'rxjs';
+import type { ExtensionPermission } from '../manifest/extension-manifest';
 import type { IExtensionDescription } from '../models/extension-description';
+import type { PermissionGrant } from '../security/permission.service';
 import { createIdentifier } from '@termlnk/core';
 
 export interface IExtensionChangeEvent {
@@ -45,6 +47,9 @@ export interface IExtensionService {
   removeLocalExtension(extensionId: string): Promise<void>;
 
   reloadExtension(extensionId: string): Promise<void>;
+
+  /** Persists the user's decision for a declared permission; takes effect immediately. */
+  setPermission(extensionId: string, permission: ExtensionPermission, decision: PermissionGrant): Promise<void>;
 
   readonly onChange$: Observable<IExtensionChangeEvent>;
 }

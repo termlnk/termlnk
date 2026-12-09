@@ -17,8 +17,6 @@ import type { DependencyOverride } from '@termlnk/core';
 
 export const ELECTRON_RENDERER_PLUGIN_CONFIG_KEY = 'electron-renderer.config';
 
-export const configSymbol = Symbol(ELECTRON_RENDERER_PLUGIN_CONFIG_KEY);
-
 export interface IElectronRendererConfig {
   override?: DependencyOverride;
 }

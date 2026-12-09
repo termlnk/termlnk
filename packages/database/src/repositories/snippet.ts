@@ -58,11 +58,6 @@ export class SnippetRepository extends Disposable {
     return this._db.select().from(snippetEntity).where(eq(snippetEntity.type, SnippetType.SNIPPET));
   }
 
-  async getSnippetById(id: string): Promise<ISnippetEntity | undefined> {
-    const result = await this._db.select().from(snippetEntity).where(eq(snippetEntity.id, id)).limit(1);
-    return result[0];
-  }
-
   async getByPid(pid: string): Promise<ISnippetEntity[]> {
     return this._db.select().from(snippetEntity).where(eq(snippetEntity.pid, pid)).orderBy(asc(snippetEntity.sort));
   }
@@ -120,7 +115,7 @@ export class SnippetRepository extends Disposable {
   }
 
   async delete(id: string): Promise<void> {
-    const entity = await this.getSnippetById(id);
+    const entity = await this.getItemById(id);
     if (!entity) {
       return;
     }
@@ -141,7 +136,7 @@ export class SnippetRepository extends Disposable {
   }
 
   async move(id: string, targetPid: string, targetSort: number): Promise<void> {
-    const entity = await this.getSnippetById(id);
+    const entity = await this.getItemById(id);
     if (!entity) {
       return;
     }

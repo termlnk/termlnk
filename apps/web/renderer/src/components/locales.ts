@@ -54,6 +54,11 @@ import terminaluijaJP from '@termlnk/terminal-ui/locale/ja-JP';
 import terminaluikoKR from '@termlnk/terminal-ui/locale/ko-KR';
 import terminaluizhCN from '@termlnk/terminal-ui/locale/zh-CN';
 import terminaluizhTW from '@termlnk/terminal-ui/locale/zh-TW';
+import themesuienUS from '@termlnk/themes-ui/locale/en-US';
+import themesuijaJP from '@termlnk/themes-ui/locale/ja-JP';
+import themesuikoKR from '@termlnk/themes-ui/locale/ko-KR';
+import themesuizhCN from '@termlnk/themes-ui/locale/zh-CN';
+import themesuizhTW from '@termlnk/themes-ui/locale/zh-TW';
 import uienUS from '@termlnk/ui/locale/en-US';
 import uijaJP from '@termlnk/ui/locale/ja-JP';
 import uikoKR from '@termlnk/ui/locale/ko-KR';
@@ -70,6 +75,7 @@ export const enUS = merge(
   sftpuienUS,
   snippetuienUS,
   terminaluienUS,
+  themesuienUS,
   uienUS
 );
 export const zhCN = merge(
@@ -82,6 +88,7 @@ export const zhCN = merge(
   sftpuizhCN,
   snippetuizhCN,
   terminaluizhCN,
+  themesuizhCN,
   uizhCN
 );
 export const jaJP = merge(
@@ -94,6 +101,7 @@ export const jaJP = merge(
   sftpuijaJP,
   snippetuijaJP,
   terminaluijaJP,
+  themesuijaJP,
   uijaJP
 );
 export const koKR = merge(
@@ -106,6 +114,7 @@ export const koKR = merge(
   sftpuikoKR,
   snippetuikoKR,
   terminaluikoKR,
+  themesuikoKR,
   uikoKR
 );
 export const zhTW = merge(
@@ -118,5 +127,6 @@ export const zhTW = merge(
   sftpuizhTW,
   snippetuizhTW,
   terminaluizhTW,
+  themesuizhTW,
   uizhTW
 );

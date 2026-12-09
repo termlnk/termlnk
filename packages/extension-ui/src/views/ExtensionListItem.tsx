@@ -13,10 +13,13 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionDescription } from '@termlnk/extension';
-import { cn } from '@termlnk/design';
-import { ExtensionStatus } from '@termlnk/extension';
-import { Power, PowerOff, RefreshCw, Trash2 } from 'lucide-react';
+import type { ExtensionPermission, IExtensionDescription } from '@termlnk/extension';
+import { ILogService, LocaleService } from '@termlnk/core';
+import { cn, Switch, useDependency, useObservable } from '@termlnk/design';
+import { ExtensionStatus, IExtensionService, IPermissionService } from '@termlnk/extension';
+import { Power, PowerOff, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { filter, map, startWith } from 'rxjs';
 
 interface IExtensionListItemProps {
   extension: IExtensionDescription;
@@ -31,112 +34,171 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
   const isActive = status === ExtensionStatus.Activated;
   const isDisabled = status === ExtensionStatus.Disabled;
   const isError = status === ExtensionStatus.Error;
+  const permissions = manifest.permissions ?? [];
+  const [showPermissions, setShowPermissions] = useState(false);
+  const localeService = useDependency(LocaleService);
 
   return (
-    <div
-      className={cn(
-        'tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:px-2 tm:py-1.5',
-        `
-          tm:transition-colors tm:duration-100
-          tm:hover:bg-one-bg2
-        `,
-        { 'tm:opacity-50': isDisabled }
-      )}
-    >
-      <div className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col">
-        <div className="tm:flex tm:items-center tm:gap-1.5">
-          <span className="tm:truncate tm:text-body tm:font-medium tm:text-fg">
-            {manifest.name}
-          </span>
-          <span className="tm:shrink-0 tm:text-small tm:text-fg-subtle">
-            v
-            {manifest.version}
-          </span>
-          {isDev && (
-            <span
-              className={`
-                tm:shrink-0 tm:rounded-sm tm:bg-yellow/15 tm:px-1 tm:py-0.5 tm:text-caption tm:leading-none
-                tm:font-medium tm:text-yellow
-              `}
-            >
-              DEV
+    <div>
+      <div
+        className={cn(
+          'tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:px-2 tm:py-1.5',
+          `
+            tm:transition-colors tm:duration-100
+            tm:hover:bg-one-bg2
+          `,
+          { 'tm:opacity-50': isDisabled }
+        )}
+      >
+        <div className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col">
+          <div className="tm:flex tm:items-center tm:gap-1.5">
+            <span className="tm:truncate tm:text-body tm:font-medium tm:text-fg">
+              {manifest.name}
+            </span>
+            <span className="tm:shrink-0 tm:text-small tm:text-fg-subtle">
+              v
+              {manifest.version}
+            </span>
+            {isDev && (
+              <span
+                className={`
+                  tm:shrink-0 tm:rounded-sm tm:bg-yellow/15 tm:px-1 tm:py-0.5 tm:text-caption tm:leading-none
+                  tm:font-medium tm:text-yellow
+                `}
+              >
+                DEV
+              </span>
+            )}
+            {isActive && (
+              <span className="tm:size-1.5 tm:shrink-0 tm:rounded-full tm:bg-green" />
+            )}
+            {isError && (
+              <span className="tm:size-1.5 tm:shrink-0 tm:rounded-full tm:bg-red" />
+            )}
+          </div>
+          {manifest.description && (
+            <span className="tm:truncate tm:text-small tm:text-fg-muted">
+              {manifest.description}
             </span>
           )}
-          {isActive && (
-            <span className="tm:size-1.5 tm:shrink-0 tm:rounded-full tm:bg-green" />
+          {isError && error && (
+            <span className="tm:truncate tm:text-small tm:text-red">
+              {error}
+            </span>
           )}
-          {isError && (
-            <span className="tm:size-1.5 tm:shrink-0 tm:rounded-full tm:bg-red" />
+          {manifest.author && (
+            <span className="tm:truncate tm:text-caption tm:text-fg-subtle">
+              {typeof manifest.author === 'string' ? manifest.author : manifest.author.name}
+            </span>
           )}
         </div>
-        {manifest.description && (
-          <span className="tm:truncate tm:text-small tm:text-fg-muted">
-            {manifest.description}
-          </span>
-        )}
-        {isError && error && (
-          <span className="tm:truncate tm:text-small tm:text-red">
-            {error}
-          </span>
-        )}
-        {manifest.author && (
-          <span className="tm:truncate tm:text-caption tm:text-fg-subtle">
-            {typeof manifest.author === 'string' ? manifest.author : manifest.author.name}
-          </span>
-        )}
-      </div>
 
-      <div className="tm:flex tm:shrink-0 tm:items-center tm:gap-0.5">
-        {isDev && (
+        <div className="tm:flex tm:shrink-0 tm:items-center tm:gap-0.5">
+          {permissions.length > 0 && (
+            <button
+              className={cn(
+                `
+                  tm:rounded-sm tm:p-1 tm:text-fg-subtle
+                  tm:hover:bg-one-bg3 tm:hover:text-fg-muted
+                `,
+                { 'tm:text-blue': showPermissions }
+              )}
+              onClick={() => setShowPermissions((v) => !v)}
+              title={localeService.t('extension-ui.permissions.title')}
+            >
+              <ShieldCheck size={14} />
+            </button>
+          )}
+          {isDev && (
+            <button
+              className="
+                tm:rounded-sm tm:p-1 tm:text-fg-subtle
+                tm:hover:bg-one-bg3 tm:hover:text-fg-muted
+              "
+              onClick={() => onReload(id)}
+              title="Reload"
+            >
+              <RefreshCw size={14} />
+            </button>
+          )}
+
+          {isDisabled
+            ? (
+              <button
+                className="
+                  tm:rounded-sm tm:p-1 tm:text-fg-subtle
+                  tm:hover:bg-one-bg3 tm:hover:text-green
+                "
+                onClick={() => onEnable(id)}
+                title="Enable"
+              >
+                <Power size={14} />
+              </button>
+            )
+            : (
+              <button
+                className="
+                  tm:rounded-sm tm:p-1 tm:text-fg-subtle
+                  tm:hover:bg-one-bg3 tm:hover:text-yellow
+                "
+                onClick={() => onDisable(id)}
+                title="Disable"
+              >
+                <PowerOff size={14} />
+              </button>
+            )}
+
           <button
             className="
               tm:rounded-sm tm:p-1 tm:text-fg-subtle
-              tm:hover:bg-one-bg3 tm:hover:text-fg-muted
+              tm:hover:bg-one-bg3 tm:hover:text-red
             "
-            onClick={() => onReload(id)}
-            title="Reload"
+            onClick={() => onUninstall(isDev ? id : id)}
+            title={isDev ? 'Remove' : 'Uninstall'}
           >
-            <RefreshCw size={14} />
+            <Trash2 size={14} />
           </button>
-        )}
-
-        {isDisabled
-          ? (
-            <button
-              className="
-                tm:rounded-sm tm:p-1 tm:text-fg-subtle
-                tm:hover:bg-one-bg3 tm:hover:text-green
-              "
-              onClick={() => onEnable(id)}
-              title="Enable"
-            >
-              <Power size={14} />
-            </button>
-          )
-          : (
-            <button
-              className="
-                tm:rounded-sm tm:p-1 tm:text-fg-subtle
-                tm:hover:bg-one-bg3 tm:hover:text-yellow
-              "
-              onClick={() => onDisable(id)}
-              title="Disable"
-            >
-              <PowerOff size={14} />
-            </button>
-          )}
-
-        <button
-          className="
-            tm:rounded-sm tm:p-1 tm:text-fg-subtle
-            tm:hover:bg-one-bg3 tm:hover:text-red
-          "
-          onClick={() => onUninstall(isDev ? id : id)}
-          title={isDev ? 'Remove' : 'Uninstall'}
-        >
-          <Trash2 size={14} />
-        </button>
+        </div>
       </div>
+      {showPermissions && <ExtensionPermissions extensionId={id} permissions={permissions} />}
+    </div>
+  );
+}
+
+function ExtensionPermissions({ extensionId, permissions }: { extensionId: string; permissions: ReadonlyArray<ExtensionPermission> }) {
+  const permissionService = useDependency(IPermissionService);
+  const extensionService = useDependency(IExtensionService);
+  const logService = useDependency(ILogService);
+  const localeService = useDependency(LocaleService);
+
+  const granted$ = useMemo(() => permissionService.changed$.pipe(
+    filter((changedId) => changedId === extensionId),
+    startWith(extensionId),
+    map(() => new Set(permissions.filter((p) => permissionService.check(extensionId, p) === 'granted')))
+  ), [permissionService, extensionId, permissions]);
+  const granted = useObservable(granted$, new Set<ExtensionPermission>());
+
+  const toggle = (permission: ExtensionPermission, checked: boolean): void => {
+    extensionService.setPermission(extensionId, permission, checked ? 'granted' : 'denied').catch((err) => {
+      logService.error('[ExtensionPermissions]', `Failed to update ${permission} for ${extensionId}`, err);
+    });
+  };
+
+  return (
+    <div className="tm:mx-2 tm:mb-1.5 tm:flex tm:flex-col tm:gap-1 tm:rounded-md tm:bg-one-bg tm:p-2">
+      <span className="tm:text-caption tm:text-fg-subtle">
+        {localeService.t('extension-ui.permissions.title')}
+      </span>
+      {permissions.map((permission) => (
+        <label key={permission} className="tm:flex tm:items-center tm:justify-between tm:gap-2">
+          <span className="tm:truncate tm:font-mono tm:text-small tm:text-fg-muted">{permission}</span>
+          <Switch
+            size="sm"
+            checked={granted.has(permission)}
+            onCheckedChange={(checked) => toggle(permission, checked)}
+          />
+        </label>
+      ))}
     </div>
   );
 }

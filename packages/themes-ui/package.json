@@ -52,6 +52,7 @@
     "lint:fix": "eslint . --fix"
   },
   "peerDependencies": {
+    "@termlnk/core": "workspace:*",
     "@termlnk/design": "workspace:*",
     "react": "^16.9.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc"
   },
@@ -59,6 +60,7 @@
     "@termlnk/design": "workspace:*"
   },
   "devDependencies": {
+    "@termlnk/core": "workspace:*",
     "@termlnk/shared": "workspace:*",
     "@termlnk/themes": "workspace:*",
     "rxjs": "^7.8.2",

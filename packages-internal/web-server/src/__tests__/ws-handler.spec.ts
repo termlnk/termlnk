@@ -15,11 +15,11 @@
 
 import type { Injector } from '@termlnk/core';
 import type { IWebServerTestBed } from './test-helpers';
+import { TRPC_WS_PATH } from '@termlnk/rpc';
 import { initTRPC } from '@trpc/server';
 import { observable } from '@trpc/server/observable';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { TRPC_WS_PATH } from '../controllers/config.schema';
 import { createWebServerTestBed } from './test-helpers';
 
 function createSubscriptionRouter() {

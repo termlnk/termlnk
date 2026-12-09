@@ -74,10 +74,6 @@ export const localFsRouter = router({
     return os.homedir();
   }),
 
-  getSeparator: publicProcedure.query(() => {
-    return path.sep;
-  }),
-
   exists: publicProcedure
     .input(z.string())
     .query(async ({ input }) => {

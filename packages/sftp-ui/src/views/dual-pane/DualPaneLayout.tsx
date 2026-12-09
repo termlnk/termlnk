@@ -13,24 +13,34 @@
  * governing permissions and limitations under the License.
  */
 
-import type { DragSourceType } from '../hooks/use-panel-drop';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocalFileBrowser } from '../hooks/use-local-file-browser';
+import { useRefreshOnTrigger } from '../hooks/use-refresh-on-trigger';
 import { LocalFilePane } from './LocalFilePane';
 import { RemoteFilePane } from './RemoteFilePane';
 
 interface IDualPaneLayoutProps {
   sessionId: string | null;
-  onUploadDrop?: (localPaths: string[], remoteTargetPath: string, sourceType: DragSourceType) => void;
-  onDownloadDrop?: (remotePaths: string[], localTargetPath: string) => void;
-  refreshTrigger?: number;
-  /** Hide the LocalFilePane; used by termlnk-web, where "local" means the user's browser. */
-  singlePane?: boolean;
+  onUpload: (localPaths: string[], remoteDir: string) => void;
+  onDownload: (remotePaths: string[], localDir: string) => void;
+  remoteRefreshTrigger: number;
+  localRefreshTrigger: number;
 }
 
-export function DualPaneLayout({ sessionId, onUploadDrop, onDownloadDrop, refreshTrigger, singlePane }: IDualPaneLayoutProps) {
+export function DualPaneLayout({ sessionId, onUpload, onDownload, remoteRefreshTrigger, localRefreshTrigger }: IDualPaneLayoutProps) {
   const [splitRatio, setSplitRatio] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const localBrowser = useLocalFileBrowser();
+  const localDir = localBrowser.currentPath;
+
+  useRefreshOnTrigger(localRefreshTrigger, localBrowser.refresh);
+
+  const handleDownload = useCallback((remotePaths: string[]) => {
+    if (localDir) {
+      onDownload(remotePaths, localDir);
+    }
+  }, [localDir, onDownload]);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -66,20 +76,10 @@ export function DualPaneLayout({ sessionId, onUploadDrop, onDownloadDrop, refres
     };
   }, [isDragging]);
 
-  if (singlePane) {
-    return (
-      <div ref={containerRef} className="tm:flex tm:size-full tm:overflow-hidden">
-        <div className="tm:size-full tm:overflow-hidden">
-          <RemoteFilePane sessionId={sessionId} onUploadDrop={onUploadDrop} refreshTrigger={refreshTrigger} />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div ref={containerRef} className="tm:flex tm:size-full tm:overflow-hidden">
       <div style={{ width: `${splitRatio}%` }} className="tm:h-full tm:overflow-hidden tm:border-r tm:border-divider">
-        <LocalFilePane onDownloadDrop={onDownloadDrop} />
+        <LocalFilePane browser={localBrowser} onDownload={handleDownload} />
       </div>
 
       <div
@@ -91,7 +91,12 @@ export function DualPaneLayout({ sessionId, onUploadDrop, onDownloadDrop, refres
       />
 
       <div style={{ width: `${100 - splitRatio}%` }} className="tm:h-full tm:overflow-hidden">
-        <RemoteFilePane sessionId={sessionId} onUploadDrop={onUploadDrop} refreshTrigger={refreshTrigger} />
+        <RemoteFilePane
+          sessionId={sessionId}
+          onUpload={onUpload}
+          onDownload={handleDownload}
+          refreshTrigger={remoteRefreshTrigger}
+        />
       </div>
     </div>
   );

@@ -21,9 +21,8 @@ import type { Subscription } from 'rxjs';
 import type { IXtermProgressState } from '../models/terminal-progress.model';
 import type { ITerminalInputService } from '../services/terminal-input/terminal-input.service';
 import { isMacintosh } from '@termlnk/core';
-import { useDependency } from '@termlnk/design';
-import { IConfigManagerService } from '@termlnk/rpc-client';
-import { DEFAULT_CTRL_OR_META_OPEN_TERMINAL_LINK, DEFAULT_CURSOR_BLINK, DEFAULT_CURSOR_STYLE, DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, DEFAULT_LETTER_SPACING, DEFAULT_TERMINAL_RENDERER_ENGINE, DEFAULT_TERMINAL_WORD_SEPARATOR, DEFAULT_WINDOW_TRANSPARENCY_OPACITY, TERMINAL_PLUGIN_CONFIG_KEY } from '@termlnk/terminal';
+import { useDependency, useObservable } from '@termlnk/design';
+import { DEFAULT_CURSOR_BLINK, DEFAULT_CURSOR_STYLE, DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, DEFAULT_LETTER_SPACING, DEFAULT_TERMINAL_CONFIG, DEFAULT_TERMINAL_RENDERER_ENGINE, DEFAULT_TERMINAL_WORD_SEPARATOR, ITerminalConfigService } from '@termlnk/terminal';
 import { fromFontFaceSetEvent, IExternalLinkService } from '@termlnk/ui';
 import { FitAddon } from '@xterm/addon-fit';
 import { ImageAddon } from '@xterm/addon-image';
@@ -160,6 +159,8 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
   const onTitleChangeRef = useRef(options.onTitleChange);
   const rendererEngineRef = useRef(options.rendererEngine);
   const ctrlOrMetaOpenTerminalLinkRef = useRef(options.ctrlOrMetaOpenTerminalLink);
+  // Read only when the terminal is (re)created; live option changes are applied by the effects below.
+  const creationOptionsRef = useRef(options);
   const [searchResult, setSearchResult] = useState<ISearchResultChangeEvent>(DEFAULT_SEARCH_RESULT);
   const { progressState, setProgressState, progressAddonRef, resetProgress } = useXtermProgress();
 
@@ -171,6 +172,10 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
   }, [options.onData, options.onResize, options.onTitleChange, options.ctrlOrMetaOpenTerminalLink]);
 
   useEffect(() => {
+    creationOptionsRef.current = options;
+  });
+
+  useEffect(() => {
     if (options.enabled === false) {
       return;
     }
@@ -178,8 +183,9 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
       return;
     }
 
+    const creationOptions = creationOptionsRef.current;
     const rendererEngine = rendererEngineRef.current ?? DEFAULT_TERMINAL_RENDERER_ENGINE;
-    const term = new Terminal(createTerminalOptions(options, ctrlOrMetaOpenTerminalLinkRef, externalLinkService));
+    const term = new Terminal(createTerminalOptions(creationOptions, ctrlOrMetaOpenTerminalLinkRef, externalLinkService));
 
     const fitAddon = new FitAddon();
     const searchAddon = new SearchAddon();
@@ -222,7 +228,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
 
     setupEventListeners(term, onDataRef, onResizeRef, onTitleChangeRef);
 
-    const inputBindingDisposable = options.terminalInputService.createTerminalBinding(term, (data) => onDataRef.current(data));
+    const inputBindingDisposable = creationOptions.terminalInputService.createTerminalBinding(term, (data) => onDataRef.current(data));
 
     xtermRef.current = term;
     fitAddonRef.current = fitAddon;
@@ -256,7 +262,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
       setSearchResult(DEFAULT_SEARCH_RESULT);
       setProgressState(DEFAULT_PROGRESS_STATE);
     };
-  }, [options.enabled]);
+  }, [options.enabled, externalLinkService, progressAddonRef, setProgressState]);
 
   useEffect(() => {
     if (options.enabled === false) {
@@ -513,150 +519,21 @@ function setupResizeObserver(container: HTMLDivElement, fitAddon: FitAddon): () 
   };
 }
 
-export interface IGlobalTerminalAppearance {
+export interface IGlobalTerminalAppearance extends ITerminalAppearanceConfig {
   isReady: boolean;
-  fontFamily: string | undefined;
-  fontSize: number | undefined;
-  letterSpacing: number | undefined;
-  cursorStyle: CursorStyle | undefined;
-  cursorBlink: boolean | undefined;
-  rendererEngine: TerminalRendererEngine | undefined;
-  ctrlOrMetaOpenTerminalLink: boolean;
 }
 
 export function useGlobalTerminalAppearance(): IGlobalTerminalAppearance {
-  const configManagerService = useDependency(IConfigManagerService);
-  const [isReady, setIsReady] = useState(false);
-  const [fontFamily, setFontFamily] = useState<string | undefined>(undefined);
-  const [fontSize, setFontSize] = useState<number | undefined>(undefined);
-  const [letterSpacing, setLetterSpacing] = useState<number | undefined>(undefined);
-  const [cursorStyle, setCursorStyle] = useState<CursorStyle | undefined>(undefined);
-  const [cursorBlink, setCursorBlink] = useState<boolean | undefined>(undefined);
-  const [rendererEngine, setRendererEngine] = useState<TerminalRendererEngine | undefined>(undefined);
-  const [ctrlOrMetaOpenTerminalLink, setCtrlOrMetaOpenTerminalLink] = useState(DEFAULT_CTRL_OR_META_OPEN_TERMINAL_LINK);
-
-  useEffect(() => {
-    let active = true;
-
-    const applyConfig = (config: ITerminalAppearanceConfig | null) => {
-      if (!active) {
-        return;
-      }
-      if (config) {
-        setFontFamily(config.fontFamily || undefined);
-        setFontSize(config.fontSize || undefined);
-        setLetterSpacing(typeof config.letterSpacing === 'number' ? config.letterSpacing : undefined);
-        setCursorStyle(config.cursorStyle || undefined);
-        setCursorBlink(typeof config.cursorBlink === 'boolean' ? config.cursorBlink : undefined);
-        setRendererEngine(config.rendererEngine === 'webgl' || config.rendererEngine === 'dom'
-          ? config.rendererEngine
-          : DEFAULT_TERMINAL_RENDERER_ENGINE);
-        setCtrlOrMetaOpenTerminalLink(
-          typeof config.ctrlOrMetaOpenTerminalLink === 'boolean'
-            ? config.ctrlOrMetaOpenTerminalLink
-            : DEFAULT_CTRL_OR_META_OPEN_TERMINAL_LINK
-        );
-      } else {
-        setFontFamily(undefined);
-        setFontSize(undefined);
-        setLetterSpacing(undefined);
-        setCursorStyle(undefined);
-        setCursorBlink(undefined);
-        setRendererEngine(undefined);
-        setCtrlOrMetaOpenTerminalLink(DEFAULT_CTRL_OR_META_OPEN_TERMINAL_LINK);
-      }
-      setIsReady(true);
-    };
-
-    configManagerService.getField<ITerminalAppearanceConfig>(TERMINAL_PLUGIN_CONFIG_KEY, 'appearance')
-      .then(applyConfig)
-      .catch(() => {
-        applyConfig(null);
-      });
-
-    const sub = configManagerService.onChanged$().subscribe((event) => {
-      if (event.key !== TERMINAL_PLUGIN_CONFIG_KEY) {
-        return;
-      }
-      if (event.subKey !== undefined && event.subKey !== 'appearance') {
-        return;
-      }
-      if (event.type === 'delete') {
-        applyConfig(null);
-        return;
-      }
-      configManagerService.getField<ITerminalAppearanceConfig>(TERMINAL_PLUGIN_CONFIG_KEY, 'appearance')
-        .then(applyConfig)
-        .catch(() => { });
-    });
-
-    return () => {
-      active = false;
-      sub.unsubscribe();
-    };
-  }, [configManagerService]);
-
-  return { isReady, fontFamily, fontSize, letterSpacing, cursorStyle, cursorBlink, rendererEngine, ctrlOrMetaOpenTerminalLink };
+  const terminalConfigService = useDependency(ITerminalConfigService);
+  const appearance$ = useMemo(() => terminalConfigService.watch('appearance'), [terminalConfigService]);
+  const appearance = useObservable(appearance$);
+  return appearance
+    ? { ...appearance, isReady: true }
+    : { ...DEFAULT_TERMINAL_CONFIG.appearance, isReady: false };
 }
 
-export interface IWindowTransparencyState {
-  isReady: boolean;
-  enabled: boolean;
-  opacity: number;
-}
-
-export function useWindowTransparency(): IWindowTransparencyState {
-  const configManagerService = useDependency(IConfigManagerService);
-  const [isReady, setIsReady] = useState(false);
-  const [enabled, setEnabled] = useState(false);
-  const [opacity, setOpacity] = useState(1);
-
-  useEffect(() => {
-    let active = true;
-
-    const applyConfig = (config: IWindowTransparencyConfig | null) => {
-      if (!active) {
-        return;
-      }
-      if (config && config.enabled) {
-        setEnabled(true);
-        setOpacity(typeof config.opacity === 'number' && config.opacity >= 0.3 && config.opacity <= 1
-          ? config.opacity
-          : DEFAULT_WINDOW_TRANSPARENCY_OPACITY);
-      } else {
-        setEnabled(false);
-        setOpacity(1);
-      }
-      setIsReady(true);
-    };
-
-    configManagerService.getField<IWindowTransparencyConfig>(TERMINAL_PLUGIN_CONFIG_KEY, 'transparency')
-      .then(applyConfig)
-      .catch(() => {
-        applyConfig(null);
-      });
-
-    const sub = configManagerService.onChanged$().subscribe((event) => {
-      if (event.key !== TERMINAL_PLUGIN_CONFIG_KEY) {
-        return;
-      }
-      if (event.subKey !== undefined && event.subKey !== 'transparency') {
-        return;
-      }
-      if (event.type === 'delete') {
-        applyConfig(null);
-        return;
-      }
-      configManagerService.getField<IWindowTransparencyConfig>(TERMINAL_PLUGIN_CONFIG_KEY, 'transparency')
-        .then(applyConfig)
-        .catch(() => { });
-    });
-
-    return () => {
-      active = false;
-      sub.unsubscribe();
-    };
-  }, [configManagerService]);
-
-  return { isReady, enabled, opacity };
+export function useWindowTransparency(): IWindowTransparencyConfig {
+  const terminalConfigService = useDependency(ITerminalConfigService);
+  const transparency$ = useMemo(() => terminalConfigService.watch('transparency'), [terminalConfigService]);
+  return useObservable(transparency$, DEFAULT_TERMINAL_CONFIG.transparency);
 }

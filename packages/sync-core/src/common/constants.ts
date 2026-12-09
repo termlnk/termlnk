@@ -36,9 +36,22 @@ export const NON_SYNCABLE_CONFIG_KEYS: ReadonlySet<string> = new Set([
   'web-server.config',
 ]);
 
-// Individual `<key>::<subKey>` config fields that are device-specific (e.g. local shell paths).
+// Individual `<key>::<subKey>` config fields that are device-specific (e.g. local paths).
 export const NON_SYNCABLE_CONFIG_FIELDS: ReadonlySet<string> = new Set([
   'terminal.config::localTerminal',
+  'terminal-ui.config::lastLocalCwd',
+  'sftp-ui.config::transferHistory',
+  // Sync itself goes through this proxy, so a proxy only reachable from another machine would cut this one off.
+  'network.config::proxy',
+  // The built-in MCP server binds a port on this machine.
+  'agent.config::mcp',
+  // Each entry points at a clone under this device's config directory.
+  'agent.config::skillRepositories',
+  // Records that this machine's agent CLI configs were already cleaned up.
+  'agent-core.config::legacyAgentHookCleanupDone',
+  // Ciphertext is bound to this device's key, so a synced copy would be undecryptable elsewhere.
+  'extension.config::secrets',
+  'extension.config::devPaths',
 ]);
 
 export const SYNC_FILE_NAME = 'termlnk-sync.json';

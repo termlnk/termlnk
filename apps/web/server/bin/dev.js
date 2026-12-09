@@ -33,52 +33,59 @@ for (const [key, value] of Object.entries(envFromFiles)) {
   }
 }
 
-const server = await createServer({
-  configFile: resolve(projectRoot, 'vite.config.ts'),
-  root: projectRoot,
-  // Vite only transforms modules here; main.ts owns the HTTP port.
-  server: { middlewareMode: true },
-  appType: 'custom',
-});
+async function main() {
+  const server = await createServer({
+    configFile: resolve(projectRoot, 'vite.config.ts'),
+    root: projectRoot,
+    // Vite only transforms modules here; main.ts owns the HTTP port.
+    server: { middlewareMode: true },
+    appType: 'custom',
+  });
 
-const runner = new ModuleRunner(
-  {
-    transport: {
-      async invoke(data) {
-        return server.environments.ssr.hot.handleInvoke(data);
+  const runner = new ModuleRunner(
+    {
+      transport: {
+        async invoke(data) {
+          return server.environments.ssr.hot.handleInvoke(data);
+        },
       },
+      createImportMeta: createNodeImportMeta,
+      // Re-evaluating modules would tear down the live tRPC listener; restart instead.
+      hmr: false,
     },
-    createImportMeta: createNodeImportMeta,
-    // Re-evaluating modules would tear down the live tRPC listener; restart instead.
-    hmr: false,
-  },
-  new ESModulesEvaluator()
-);
+    new ESModulesEvaluator()
+  );
 
-const shutdown = async () => {
+  const shutdown = async () => {
+    try {
+      await runner.close();
+    } catch {
+      // The entry's own dispose chain may already have closed the runner.
+    }
+    await server.close();
+  };
+
+  const exitAfterShutdown = (code) => {
+    void shutdown().then(() => process.exit(code));
+  };
+
+  process.on('SIGINT', () => exitAfterShutdown(0));
+  process.on('SIGTERM', () => exitAfterShutdown(0));
+  process.on('uncaughtException', (err) => {
+    console.error('[termlnk-web bootstrap] uncaught:', err);
+    exitAfterShutdown(1);
+  });
+
   try {
-    await runner.close();
-  } catch {
-    // The entry's own dispose chain may already have closed the runner.
+    await runner.import(entry);
+  } catch (err) {
+    console.error('[termlnk-web bootstrap] failed to load entry:', err);
+    await shutdown();
+    process.exit(1);
   }
-  await server.close();
-};
-
-const exitAfterShutdown = (code) => {
-  void shutdown().then(() => process.exit(code));
-};
-
-process.on('SIGINT', () => exitAfterShutdown(0));
-process.on('SIGTERM', () => exitAfterShutdown(0));
-process.on('uncaughtException', (err) => {
-  console.error('[termlnk-web bootstrap] uncaught:', err);
-  exitAfterShutdown(1);
-});
-
-try {
-  await runner.import(entry);
-} catch (err) {
-  console.error('[termlnk-web bootstrap] failed to load entry:', err);
-  await shutdown();
-  process.exit(1);
 }
+
+main().catch((err) => {
+  console.error('[termlnk-web bootstrap] failed to start:', err);
+  process.exit(1);
+});

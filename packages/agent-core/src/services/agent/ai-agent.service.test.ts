@@ -16,7 +16,8 @@
 import type { Agent, AgentTool } from '@earendil-works/pi-agent-core';
 import type { Model } from '@earendil-works/pi-ai';
 import { getInitialSystemMessage } from '@earendil-works/pi-ai';
-import { Subject } from 'rxjs';
+import { DEFAULT_AGENT_SETTINGS } from '@termlnk/agent';
+import { of, Subject } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { AIAgentService } from './ai-agent.service';
 
@@ -25,7 +26,6 @@ const noopLog = {
   log: () => {},
   warn: () => {},
   error: () => {},
-  deprecate: () => {},
   setLogLevel: () => {},
 };
 
@@ -63,7 +63,8 @@ function createService(): AIAgentService {
     createSession: async () => {},
   };
   const permission = { pendingRequests$: new Subject() };
-  return new AIAgentService(llmProvider as any, chatRepository as any, permission as any, noopLog as any);
+  const agentSettings = { watch: () => of(DEFAULT_AGENT_SETTINGS.compact) };
+  return new AIAgentService(llmProvider as any, chatRepository as any, permission as any, agentSettings as any, noopLog as any);
 }
 
 function ensureAgent(service: AIAgentService): Agent {

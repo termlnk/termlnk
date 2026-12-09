@@ -13,16 +13,21 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ILogService, Injector } from '@termlnk/core';
-import type { ConfigRepository, HostRepository, SnippetRepository } from '@termlnk/database';
+import type { IConfigService, ILogService, Injector } from '@termlnk/core';
+import type { HostRepository, SnippetRepository } from '@termlnk/database';
+import type { INetworkConfigService } from '@termlnk/network';
 import type { ITerminalSessionNotifyService } from '@termlnk/rpc';
+import type { ITerminalConfigService } from '@termlnk/terminal';
 import type { ICommandBlockService } from '../shell-integration/command-block.service';
-import type { IHostChainHandle, ISSHHostChainService } from '../ssh/ssh-host-chain.service';
+import type { IHostChainHandle } from '../ssh/ssh-host-chain.service';
 import type { ISSHSocket } from '../ssh/ssh-socket';
 import type { ISSHSocketService } from '../ssh/ssh-socket.service';
+import { DEFAULT_NETWORK_CONFIG } from '@termlnk/network';
 import { SSHSocketStatus } from '@termlnk/rpc';
+import { DEFAULT_TERMINAL_CONFIG } from '@termlnk/terminal';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { SSHHostChainService } from '../ssh/ssh-host-chain.service';
 import { SSHSessionService } from './ssh-session.service';
 
 const FAKE_HOST = {
@@ -118,15 +123,12 @@ function createTestBed(options: ITestBedOptions = {}) {
     getInfoById: vi.fn(async () => ({ ...FAKE_HOST })),
   } as unknown as HostRepository;
 
-  const configRepository = {
-    get: vi.fn(async () => null),
-    getField: vi.fn(async () => undefined),
-  } as unknown as ConfigRepository;
+  const networkConfigService = {
+    get: vi.fn(async () => DEFAULT_NETWORK_CONFIG.proxy),
+  } as unknown as INetworkConfigService;
 
-  const chainHandle = options.chainHandle ?? null;
-  const sshHostChainService = {
-    startTunnel: vi.fn(async () => chainHandle),
-  } as unknown as ISSHHostChainService;
+  const sshHostChainService = new SSHHostChainService(sshSocketService, hostRepository, logService);
+  const startTunnel = vi.spyOn(sshHostChainService, 'startTunnel').mockResolvedValue(options.chainHandle ?? null);
 
   const notifyService = {
     notifySessionCreated: vi.fn(),
@@ -139,19 +141,28 @@ function createTestBed(options: ITestBedOptions = {}) {
     detachSession: vi.fn(),
   } as unknown as ICommandBlockService;
 
+  const terminalConfigService = {
+    get: vi.fn(async (field: 'shellIntegration' | 'identity') => DEFAULT_TERMINAL_CONFIG[field]),
+  } as unknown as ITerminalConfigService;
+
+  const configService = {
+    getConfig: () => ({ appVersion: '1.4.2' }),
+  } as unknown as IConfigService;
+
   const service = new SSHSessionService(
     injector,
     hostRepository,
-    configRepository,
-    sshSocketService,
+    networkConfigService,
     sshHostChainService,
     notifyService,
     commandBlockService,
+    terminalConfigService,
+    configService,
     logService,
     undefined as unknown as SnippetRepository
   );
 
-  return { service, releaseSocket, sockets, sshHostChainService, sshSocketService };
+  return { service, releaseSocket, sockets, startTunnel };
 }
 
 async function flushMicrotasks(): Promise<void> {
@@ -196,7 +207,7 @@ describe('SSHSessionService session lifecycle', () => {
   it('does not double-release the socket when a chain failure is followed by a retry', async () => {
     const chainError = new Error('chain hop unreachable');
     const testBed = createTestBed({ chainHandle: createFailingChainHandle(chainError) });
-    const { service, releaseSocket, sshHostChainService, sockets } = testBed;
+    const { service, releaseSocket, startTunnel, sockets } = testBed;
 
     const sessionId = await service.createSession('host-1', { sessionId: 's-1' });
     await flushMicrotasks();
@@ -205,7 +216,7 @@ describe('SSHSessionService session lifecycle', () => {
 
     // Retry without a chain: the old binding was already released, so the
     // retry path must not release it a second time.
-    (sshHostChainService.startTunnel as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    startTunnel.mockResolvedValue(null);
     await service.retrySession(sessionId, 'new-password');
     await flushMicrotasks();
 

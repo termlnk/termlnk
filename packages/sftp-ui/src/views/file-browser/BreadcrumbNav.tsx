@@ -13,17 +13,20 @@
  * governing permissions and limitations under the License.
  */
 
+import type { IPath } from '@termlnk/core';
 import { cn } from '@termlnk/design';
 import { ChevronRight, Home } from 'lucide-react';
 
 interface IBreadcrumbNavProps {
   path: string;
-  separator?: string;
+  pathApi: IPath;
   onNavigate: (path: string) => void;
 }
 
-export function BreadcrumbNav({ path, separator = '/', onNavigate }: IBreadcrumbNavProps) {
-  const parts = path.split(separator).filter(Boolean);
+export function BreadcrumbNav({ path, pathApi, onNavigate }: IBreadcrumbNavProps) {
+  const { root: parsedRoot } = pathApi.parse(path);
+  const root = parsedRoot || pathApi.sep;
+  const parts = path.slice(parsedRoot.length).split(pathApi.sep).filter(Boolean);
 
   return (
     <div className="tm:flex tm:items-center tm:gap-0.5 tm:overflow-hidden tm:text-small tm:text-fg">
@@ -33,13 +36,13 @@ export function BreadcrumbNav({ path, separator = '/', onNavigate }: IBreadcrumb
           tm:flex tm:shrink-0 tm:items-center tm:rounded-sm tm:p-1
           tm:hover:bg-one-bg2
         "
-        onClick={() => onNavigate(separator)}
+        onClick={() => onNavigate(root)}
       >
         <Home size={14} />
       </button>
 
       {parts.map((part, index) => {
-        const fullPath = separator + parts.slice(0, index + 1).join(separator);
+        const fullPath = pathApi.join(root, ...parts.slice(0, index + 1));
         const isLast = index === parts.length - 1;
 
         return (

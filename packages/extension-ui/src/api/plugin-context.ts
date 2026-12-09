@@ -13,13 +13,17 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IDisposable, Injector } from '@termlnk/core';
+import type { IDisposable, ILogService, Injector } from '@termlnk/core';
 import type {
   IComponentRegistration,
   IConfirmDialogOptions,
   IExtensionContext,
+  IExtensionDataService,
+  IExtensionHookInvocation,
   IExtensionLogger,
   IExtensionMemento,
+  IExtensionProviderInvocation,
+  IExtensionToolInvocation,
   IInputBoxOptions,
   IPermissionService,
   IPluginCommandsAPI,
@@ -41,13 +45,15 @@ import type {
   IToolDefinition,
   MessageType,
   PermissionManifest,
+  PluginProviderChatResponse,
 } from '@termlnk/extension';
-import { IProviderRegistryService } from '@termlnk/agent';
-import { ICommandService, IConfigService, ILogService, INotificationService, toDisposable } from '@termlnk/core';
-import { createGatedAPI, ExtensionDisposableScope, IPermissionService as IPermissionServiceId } from '@termlnk/extension';
+import type { Observable } from 'rxjs';
+import { generateRandomId, ICommandService, IConfigService, IConfirmService, INotificationService, toDisposable } from '@termlnk/core';
+import { createGatedAPI, ExtensionDisposableScope, IExtensionHookService, IPermissionService as IPermissionServiceId, normalizeToolResult } from '@termlnk/extension';
 import { IStatusBarService, IUIPartsService } from '@termlnk/ui';
-import { IHookService } from '../services/hook.service';
-import { IToolRegistryService } from '../services/tool-registry.service';
+import { from, of, switchMap } from 'rxjs';
+import { ExtensionPromptService } from '../services/extension-prompt.service';
+import { ExtensionRuntimeService } from '../services/extension-runtime.service';
 
 export interface IPluginContextOptions {
   extensionId: string;
@@ -57,6 +63,19 @@ export interface IPluginContextOptions {
   logger: IExtensionLogger;
   globalState: IExtensionMemento;
   secrets: ISecretStorage;
+}
+
+type HookListenerFn = (input: unknown, output: Record<string, unknown>) => void | Promise<void>;
+
+interface IHookEntry {
+  readonly listener: HookListenerFn;
+  readonly priority: number;
+}
+
+interface IHookGroup {
+  readonly entries: IHookEntry[];
+  priority: number;
+  registration: IDisposable | null;
 }
 
 /**
@@ -83,6 +102,7 @@ export class PluginContext implements IExtensionContext {
   private readonly _storagePath: string;
   private readonly _scope: ExtensionDisposableScope;
   private readonly _permissionService: IPermissionService;
+  private readonly _hooks = new Map<string, IHookGroup>();
   private _disposed = false;
 
   constructor(options: IPluginContextOptions) {
@@ -142,15 +162,14 @@ export class PluginContext implements IExtensionContext {
     }
 
     this._scope.dispose();
-
-    // Sweep extensionId-sharded host registries in case anything slipped past the scope.
-    this._injector.get(IHookService).unregisterAllFor(this.extensionId);
-    this._injector.get(IToolRegistryService).unregisterAllFor(this.extensionId);
+    this._hooks.clear();
   }
 
   private _createCommandsAPI(): IPluginCommandsAPI {
     const injector = this._injector;
     const scope = this._scope;
+    const permissionService = this._permissionService;
+    const extensionId = this.extensionId;
     return {
       register: <TArgs extends unknown[] = unknown[], TResult = unknown>(
         commandId: string,
@@ -160,6 +179,8 @@ export class PluginContext implements IExtensionContext {
         return scope.track(commandService.registerCommand({
           id: commandId,
           handler: (_accessor, params) => {
+            // Re-checked per run so revoking the permission disables already registered commands.
+            permissionService.require(extensionId, 'commands');
             const args = params === undefined ? [] : [params];
             return handler(...(args as TArgs)) as ReturnType<typeof handler>;
           },
@@ -187,8 +208,7 @@ export class PluginContext implements IExtensionContext {
         message: string,
         options?: IShowMessageOptions
       ): Promise<string | undefined> {
-        const notificationService = injector.get(INotificationService);
-        notificationService.notify({
+        injector.get(INotificationService).notify({
           title: message,
           body: options?.detail,
           type: type === 'success' ? 'info' : type,
@@ -199,49 +219,63 @@ export class PluginContext implements IExtensionContext {
       },
 
       async showQuickPick<T>(
-        _items: ReadonlyArray<IQuickPickItem<T>>,
-        _options?: IQuickPickOptions
+        items: ReadonlyArray<IQuickPickItem<T>>,
+        options?: IQuickPickOptions
       ): Promise<IQuickPickItem<T> | ReadonlyArray<IQuickPickItem<T>> | undefined> {
-        const logger = injector.get(ILogService);
-        logger.warn('[PluginContext]', 'showQuickPick is not yet backed by a UI — returning undefined');
-        return undefined;
-      },
-
-      async showInputBox(_options?: IInputBoxOptions): Promise<string | undefined> {
-        const logger = injector.get(ILogService);
-        logger.warn('[PluginContext]', 'showInputBox is not yet backed by a UI — returning undefined');
-        return undefined;
-      },
-
-      async showConfirmDialog(options: IConfirmDialogOptions): Promise<boolean> {
-        const notificationService = injector.get(INotificationService);
-        notificationService.notify({
-          title: options.title,
-          body: options.message,
-          type: options.destructive ? 'warning' : 'info',
-          source: 'extension',
-          groupId: extensionId,
+        const canPickMany = options?.canPickMany === true;
+        const picked = await injector.get(ExtensionPromptService).pick({
+          kind: 'quickPick',
+          title: options?.title ?? extensionId,
+          placeholder: options?.placeholder,
+          canPickMany,
+          items: items.map(({ label, description, detail, picked }) => ({ label, description, detail, picked })),
         });
-        return false;
+        if (!picked) {
+          return undefined;
+        }
+        const selection = picked.map((index) => items[index]);
+        return canPickMany ? selection : selection[0];
+      },
+
+      showInputBox(options?: IInputBoxOptions): Promise<string | undefined> {
+        return injector.get(ExtensionPromptService).input({
+          kind: 'input',
+          title: options?.title ?? extensionId,
+          prompt: options?.prompt,
+          placeholder: options?.placeholder,
+          value: options?.value ?? '',
+          password: options?.password === true,
+          validate: options?.validate,
+        });
+      },
+
+      showConfirmDialog(options: IConfirmDialogOptions): Promise<boolean> {
+        return injector.get(IConfirmService).confirm({
+          id: `ext.${extensionId}.confirm.${generateRandomId(8)}`,
+          title: { title: options.title },
+          description: options.message ? { title: options.message } : undefined,
+          confirmText: options.confirmText,
+          cancelText: options.cancelText,
+          confirmVariant: options.destructive ? 'destructive' : undefined,
+        });
       },
 
       async withProgress<T>(options: IProgressOptions, task: (progress: IProgress) => Promise<T>): Promise<T> {
-        const notificationService = injector.get(INotificationService);
-        const handle = notificationService.notify({
-          title: options.title,
-          type: 'info',
-          source: 'extension',
-          groupId: extensionId,
-        });
+        const statusBarService = injector.get(IStatusBarService);
+        const id = `ext.${extensionId}.progress.${generateRandomId(8)}`;
+        let percent = 0;
+        const item = statusBarService.registerItem({ id, text: options.title, tooltip: extensionId, alignment: 'left' });
         const progress: IProgress = {
-          report: (_update) => {
-            // Notification payload is readonly; progress increments are dropped.
+          report: ({ message, increment }) => {
+            percent = Math.min(100, percent + (increment ?? 0));
+            const suffix = percent > 0 ? ` ${Math.round(percent)}%` : '';
+            statusBarService.updateItem(id, { text: `${options.title}${message ? `: ${message}` : ''}${suffix}` });
           },
         };
         try {
           return await task(progress);
         } finally {
-          notificationService.remove(handle.id);
+          item.dispose();
         }
       },
 
@@ -271,22 +305,64 @@ export class PluginContext implements IExtensionContext {
 
   private _createEventsAPI(): IPluginEventsAPI {
     const injector = this._injector;
-    const extensionId = this.extensionId;
-    const scope = this._scope;
 
     // TS cannot infer variance across the two `on` overloads, so implement untyped and assert.
-    const onImpl = (hookId: string, listener: (input: any, output: any) => void | Promise<void>, options?: { priority?: number }): IDisposable => {
-      const hookService = injector.get(IHookService);
-      return scope.track(hookService.on(hookId, listener as (input: unknown, output: unknown) => void | Promise<void>, { ...options, extensionId }));
+    const onImpl = (hookId: string, listener: HookListenerFn, options?: { priority?: number }): IDisposable => {
+      const group = this._hooks.get(hookId) ?? { entries: [], priority: 0, registration: null };
+      this._hooks.set(hookId, group);
+
+      const entry: IHookEntry = { listener, priority: options?.priority ?? 0 };
+      group.entries.push(entry);
+      group.entries.sort((a, b) => b.priority - a.priority);
+      this._syncHook(hookId, group);
+
+      return this._scope.track(toDisposable(() => {
+        const index = group.entries.indexOf(entry);
+        if (index !== -1) {
+          group.entries.splice(index, 1);
+          this._syncHook(hookId, group);
+        }
+      }));
     };
 
     return {
       on: onImpl as IPluginEventsAPI['on'],
       emit<TPayload>(eventId: string, payload: TPayload): void {
-        const hookService = injector.get(IHookService);
-        hookService.emit(eventId, payload);
+        injector.get(IExtensionHookService).notify(eventId, payload);
       },
     };
+  }
+
+  /** One runtime contribution per (extension, hook), ranked by this extension's highest listener priority. */
+  private _syncHook(hookId: string, group: IHookGroup): void {
+    if (group.entries.length === 0) {
+      group.registration?.dispose();
+      this._hooks.delete(hookId);
+      return;
+    }
+
+    const priority = group.entries[0].priority;
+    if (group.registration && group.priority === priority) {
+      return;
+    }
+
+    const previous = group.registration;
+    group.priority = priority;
+    group.registration = this._injector.get(ExtensionRuntimeService).register(
+      { kind: 'hook', extensionId: this.extensionId, id: hookId, descriptor: { priority } },
+      async (payload) => {
+        const { input, output } = payload as IExtensionHookInvocation;
+        const next = { ...output };
+        for (const entry of [...group.entries]) {
+          await entry.listener(input, next);
+          if (next.cancel === true) {
+            break;
+          }
+        }
+        return next;
+      }
+    );
+    previous?.dispose();
   }
 
   private _createToolsAPI(): IPluginToolsAPI {
@@ -295,11 +371,25 @@ export class PluginContext implements IExtensionContext {
     const scope = this._scope;
 
     return {
-      register: <TParams = unknown, TResult = unknown>(
+      register: <TParams = Record<string, unknown>, TResult = unknown>(
         definition: IToolDefinition<TParams, TResult>
       ): IDisposable => {
-        const registry = injector.get(IToolRegistryService);
-        return scope.track(registry.register(extensionId, definition as IToolDefinition));
+        return scope.track(injector.get(ExtensionRuntimeService).register(
+          {
+            kind: 'tool',
+            extensionId,
+            id: definition.id,
+            descriptor: {
+              displayName: definition.displayName,
+              description: definition.description ?? definition.displayName ?? definition.id,
+              inputSchema: definition.schema ?? { type: 'object', properties: {} },
+            },
+          },
+          async (payload, signal) => {
+            const { args } = payload as IExtensionToolInvocation;
+            return normalizeToolResult(await definition.handler(args as TParams, { signal }));
+          }
+        ));
       },
     };
   }
@@ -308,20 +398,46 @@ export class PluginContext implements IExtensionContext {
     const injector = this._injector;
     const extensionId = this.extensionId;
     const scope = this._scope;
+    const logger = this.logger;
 
     return {
       register: (definition: IPluginProviderDefinition): IDisposable => {
-        // Agent subsystem may be absent (headless/tests); return a no-op disposable.
-        if (!injector.has(IProviderRegistryService)) {
-          const logger = injector.get(ILogService);
-          logger.warn(
-            '[PluginContext]',
-            `providers.register("${definition.id}") from ${extensionId}: IProviderRegistryService is not available; ignoring`
-          );
-          return toDisposable(() => {});
+        // Model ids are addressed as `<providerId>/<modelId>`.
+        if (definition.id.includes('/')) {
+          throw new Error(`Provider id "${definition.id}" must not contain "/"`);
         }
-        const registry = injector.get(IProviderRegistryService);
-        return scope.track(registry.register(extensionId, definition));
+        let registration: IDisposable | null = null;
+        let disposed = false;
+
+        void (async () => {
+          try {
+            await definition.initialize?.();
+            const models = await definition.getModels();
+            if (disposed) {
+              return;
+            }
+            registration = injector.get(ExtensionRuntimeService).register(
+              {
+                kind: 'provider',
+                extensionId,
+                id: definition.id,
+                descriptor: {
+                  name: definition.name,
+                  icon: definition.icon,
+                  models: models.map(({ id, name, contextWindow, maxTokens }) => ({ id, name, contextWindow, maxTokens })),
+                },
+              },
+              (payload, signal) => streamChatCompletion(definition, payload as IExtensionProviderInvocation, signal)
+            );
+          } catch (err) {
+            logger.error(`Failed to register provider "${definition.id}"`, err);
+          }
+        })();
+
+        return scope.track(toDisposable(() => {
+          disposed = true;
+          registration?.dispose();
+        }));
       },
     };
   }
@@ -369,6 +485,20 @@ export class PluginContext implements IExtensionContext {
   }
 }
 
+function streamChatCompletion(definition: IPluginProviderDefinition, invocation: IExtensionProviderInvocation, signal: AbortSignal): Observable<string> {
+  return from(definition.createChatCompletion({ ...invocation, signal })).pipe(
+    switchMap((response: PluginProviderChatResponse): Observable<string> => {
+      if (response instanceof ReadableStream) {
+        return from(response as unknown as AsyncIterable<string>);
+      }
+      if (Symbol.asyncIterator in response) {
+        return from(response);
+      }
+      return of(response.content);
+    })
+  );
+}
+
 export function createExtensionLogger(extensionId: string, logService: ILogService): IExtensionLogger {
   const tag = `[ext:${extensionId}]`;
   return {
@@ -379,18 +509,29 @@ export function createExtensionLogger(extensionId: string, logService: ILogServi
   };
 }
 
-export class InMemoryMemento implements IExtensionMemento {
-  private readonly _data = new Map<string, unknown>();
+/** Reads from the snapshot loaded before activation; writes go through to the main process. */
+export class PersistentMemento implements IExtensionMemento {
+  private readonly _data: Map<string, unknown>;
+
+  constructor(
+    private readonly _extensionId: string,
+    initial: Record<string, unknown>,
+    private readonly _dataService: IExtensionDataService
+  ) {
+    this._data = new Map(Object.entries(initial));
+  }
 
   get<T>(key: string, defaultValue?: T): T | undefined {
-    if (this._data.has(key)) {
-      return this._data.get(key) as T;
-    }
-    return defaultValue;
+    return this._data.has(key) ? this._data.get(key) as T : defaultValue;
   }
 
   async set(key: string, value: unknown): Promise<void> {
-    this._data.set(key, value);
+    if (value === undefined) {
+      this._data.delete(key);
+    } else {
+      this._data.set(key, value);
+    }
+    await this._dataService.setGlobalState(this._extensionId, key, value);
   }
 
   keys(): readonly string[] {
@@ -398,18 +539,22 @@ export class InMemoryMemento implements IExtensionMemento {
   }
 }
 
-export class StubSecretStorage implements ISecretStorage {
-  private readonly _data = new Map<string, string>();
+/** Values are encrypted at rest by the main process and never synced. */
+export class ExtensionSecretStorage implements ISecretStorage {
+  constructor(
+    private readonly _extensionId: string,
+    private readonly _dataService: IExtensionDataService
+  ) {}
 
   async get(key: string): Promise<string | undefined> {
-    return this._data.get(key);
+    return (await this._dataService.getSecret(this._extensionId, key)) ?? undefined;
   }
 
-  async store(key: string, value: string): Promise<void> {
-    this._data.set(key, value);
+  store(key: string, value: string): Promise<void> {
+    return this._dataService.storeSecret(this._extensionId, key, value);
   }
 
-  async delete(key: string): Promise<void> {
-    this._data.delete(key);
+  delete(key: string): Promise<void> {
+    return this._dataService.deleteSecret(this._extensionId, key);
   }
 }

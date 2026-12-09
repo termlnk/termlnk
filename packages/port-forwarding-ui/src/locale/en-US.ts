@@ -55,6 +55,7 @@ const locale = {
       failed: 'Failed',
       stopping: 'Stopping',
       closed: 'Closed',
+      connections: '{0} conns',
     },
     action: {
       start: 'Start',

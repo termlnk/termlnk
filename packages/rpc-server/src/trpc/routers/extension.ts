@@ -13,8 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { IExtensionRegistryService, IExtensionStateService, IExtensionStorageService } from '@termlnk/extension';
-import { IExtensionInstallService } from '@termlnk/extension-core';
+import { IExtensionRegistryService, IExtensionStorageService } from '@termlnk/extension';
 import { z } from 'zod';
 import { IFileDialogService } from '../../services/file-transfer/file-dialog.service';
 import { publicProcedure, router } from '../trpc';
@@ -22,18 +21,6 @@ import { publicProcedure, router } from '../trpc';
 export type ExtensionRouter = typeof extensionRouter;
 
 export const extensionRouter = router({
-  scanExtensions: publicProcedure.query(async ({ ctx }) => {
-    const storageService = ctx.injector.get(IExtensionStorageService);
-    return storageService.scanExtensions();
-  }),
-
-  scanLocalExtension: publicProcedure
-    .input(z.string())
-    .query(async ({ ctx, input }) => {
-      const storageService = ctx.injector.get(IExtensionStorageService);
-      return storageService.scanLocalExtension(input);
-    }),
-
   readExtensionFile: publicProcedure
     .input(z.object({
       extensionId: z.string(),
@@ -42,25 +29,6 @@ export const extensionRouter = router({
     .query(async ({ ctx, input }) => {
       const storageService = ctx.injector.get(IExtensionStorageService);
       return storageService.readExtensionFile(input.extensionId, input.filePath);
-    }),
-
-  npmInstall: publicProcedure.input(z.object({
-    packageName: z.string(),
-    version: z.string(),
-    extensionId: z.string(),
-  }))
-    .mutation(async ({ ctx, input }) => {
-      const installService = ctx.injector.get(IExtensionInstallService);
-      const result = await installService.npmInstall(input.packageName, input.version, input.extensionId);
-      return { success: true, path: result.path };
-    }),
-
-  removeExtension: publicProcedure
-    .input(z.string())
-    .mutation(async ({ ctx, input }) => {
-      const installService = ctx.injector.get(IExtensionInstallService);
-      await installService.removeExtension(input);
-      return { success: true };
     }),
 
   showOpenDirectoryDialog: publicProcedure
@@ -79,54 +47,6 @@ export const extensionRouter = router({
       }
 
       return { canceled: false, path: paths[0] };
-    }),
-
-  isEnabled: publicProcedure
-    .input(z.string())
-    .query(async ({ ctx, input }) => {
-      const stateService = ctx.injector.get(IExtensionStateService);
-      await stateService.load();
-      return stateService.isEnabled(input);
-    }),
-
-  enable: publicProcedure
-    .input(z.string())
-    .mutation(async ({ ctx, input }) => {
-      const stateService = ctx.injector.get(IExtensionStateService);
-      stateService.enable(input);
-    }),
-
-  disable: publicProcedure
-    .input(z.string())
-    .mutation(async ({ ctx, input }) => {
-      const stateService = ctx.injector.get(IExtensionStateService);
-      stateService.disable(input);
-    }),
-
-  getDisabledExtensions: publicProcedure.query(async ({ ctx }) => {
-    const stateService = ctx.injector.get(IExtensionStateService);
-    await stateService.load();
-    return stateService.getDisabledExtensions();
-  }),
-
-  getDevPaths: publicProcedure.query(async ({ ctx }) => {
-    const stateService = ctx.injector.get(IExtensionStateService);
-    await stateService.load();
-    return stateService.getDevExtensionPaths();
-  }),
-
-  addDevPath: publicProcedure
-    .input(z.string())
-    .mutation(async ({ ctx, input }) => {
-      const stateService = ctx.injector.get(IExtensionStateService);
-      stateService.addDevExtensionPath(input);
-    }),
-
-  removeDevPath: publicProcedure
-    .input(z.string())
-    .mutation(async ({ ctx, input }) => {
-      const stateService = ctx.injector.get(IExtensionStateService);
-      stateService.removeDevExtensionPath(input);
     }),
 
   searchRegistry: publicProcedure

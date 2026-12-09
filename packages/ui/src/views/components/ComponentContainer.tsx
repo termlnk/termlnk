@@ -16,8 +16,8 @@
 import type { Injector } from '@termlnk/core';
 import type { ComponentType, ReactNode } from 'react';
 import type { ComponentRenderer } from '../../services/parts/parts.service';
-import { useDependency, useObservable } from '@termlnk/design';
-import { createElement, useMemo, useRef } from 'react';
+import { RediContext, useObservable } from '@termlnk/design';
+import { createElement, useContext, useMemo, useRef } from 'react';
 import { debounceTime, filter, map, startWith } from 'rxjs';
 import { IUIPartsService } from '../../services/parts/parts.service';
 
@@ -39,9 +39,14 @@ export function ComponentContainer(props: IComponentContainerProps): ReactNode {
   });
 }
 
-/** `injector` must not change for a given component. */
+/** `injector` takes precedence over the one in RediContext, so callers outside a provider can still resolve parts. */
 export function useComponentsOfPart(part: string, injector?: Injector): ComponentRenderer[] {
-  const uiPartsService = injector?.get(IUIPartsService) ?? useDependency(IUIPartsService);
+  const contextInjector = useContext(RediContext).injector;
+  const resolvedInjector = injector ?? contextInjector;
+  if (!resolvedInjector) {
+    throw new Error('[useComponentsOfPart] No injector: pass one or render inside a RediContext provider.');
+  }
+  const uiPartsService = useMemo(() => resolvedInjector.get(IUIPartsService), [resolvedInjector]);
   const uiVisibleChange$ = useMemo(() => uiPartsService.uiVisibleChange$.pipe(filter((ui) => ui.ui === part)), [part, uiPartsService]);
   const changeInfo = useObservable(uiVisibleChange$);
 
@@ -58,5 +63,5 @@ export function useComponentsOfPart(part: string, injector?: Injector): Componen
     [uiPartsService, part, changeInfo]
   );
 
-  return useMemo(() => uiPartsService.isUIVisible(part) ? uiPartsService.getComponents(part) : [], [componentPartUpdateCount]);
+  return useMemo(() => uiPartsService.isUIVisible(part) ? uiPartsService.getComponents(part) : [], [uiPartsService, part, componentPartUpdateCount]);
 }

@@ -17,12 +17,6 @@ import type { DependencyOverride } from '@termlnk/core';
 
 export const WEB_SERVER_PLUGIN_CONFIG_KEY = 'web-server.config';
 
-export const TRPC_HTTP_PATH_PREFIX = '/trpc';
-
-export const TRPC_WS_PATH = '/trpc-ws';
-
-export const TERMLNK_WEB_AUTH_PATH_PREFIX = '/__termlnk-web';
-
 export interface IWebServerConfig {
   port?: number;
 

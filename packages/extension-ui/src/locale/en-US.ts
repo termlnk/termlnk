@@ -50,6 +50,14 @@ const locale = {
       emptyHint: 'Use the download button in the header to install from npm directly.',
       installs: '{0} installs',
     },
+    permissions: {
+      title: 'Permissions',
+    },
+    prompt: {
+      ok: 'OK',
+      cancel: 'Cancel',
+      noMatches: 'No matching items',
+    },
     dialog: {
       installFromNpm: {
         title: 'Install Extension from npm',

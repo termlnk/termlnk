@@ -13,7 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-/** XTVERSION reply: DCS > | name(version) ST */
-export function formatXtVersionResponse(name: string, version: string): string {
-  return `\x1BP>|${name}(${version})\x1B\\`;
+/** XTVERSION reply: DCS > | text ST */
+export function formatXtVersionResponse(text: string): string {
+  return `\x1BP>|${text}\x1B\\`;
 }

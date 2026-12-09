@@ -17,12 +17,14 @@ import type { IDisposable, Nullable } from '@termlnk/core';
 import type { SSHHopProgressStatus, SSHSessionEvent } from '@termlnk/rpc';
 import type { IHost } from '@termlnk/terminal';
 import type { Duplex } from 'node:stream';
-import type { ChangePasswordCallback, KeyboardInteractiveCallback } from 'ssh2';
+import type { ChangePasswordCallback, ConnectConfig, KeyboardInteractiveCallback } from 'ssh2';
 import type { ISSHSocket } from './ssh-socket';
-import { createIdentifier, Disposable, DisposableCollection, ILogService, Inject, toDisposable } from '@termlnk/core';
+import type { ISSHConnectConfigOverrides } from './ssh-socket.service';
+import { createIdentifier, Disposable, DisposableCollection, ILogService, Inject, Optional, toDisposable } from '@termlnk/core';
 import { HostRepository } from '@termlnk/database';
+import { IExtensionHookService } from '@termlnk/extension';
 import { SSHSocketStatus } from '@termlnk/rpc';
-import { firstValueFrom, mergeMap, race, Subject, throwError, timer } from 'rxjs';
+import { firstValueFrom, mergeMap, race, Subject, take, takeUntil, throwError, timer } from 'rxjs';
 import { ISSHSocketService } from './ssh-socket.service';
 
 export interface IHostChainHopEvent {
@@ -55,9 +57,29 @@ export interface IHostChainHandle extends IDisposable {
   respondChangePassword(hopId: string, newPassword: string): void;
 }
 
+export interface IHostSocketConnectOptions extends Omit<ISSHConnectConfigOverrides, 'chainTunnel'> {
+  /** Checked once the chain is built; returning true skips the connect because the owner went away. */
+  isCancelled?: () => boolean;
+}
+
+/** A socket reference for a host plus the jump-host chain in front of it, both owned by the caller. */
+export interface IHostSocketHandle {
+  readonly socket: ISSHSocket;
+  readonly chain: IHostChainHandle | null;
+  /**
+   * Waits for the chain (if any), then connects the socket. Resolves with the issued config, or
+   * null when a multiplexed peer already connected the socket or the connect was cancelled.
+   */
+  connect(options?: IHostSocketConnectOptions): Promise<ConnectConfig | null>;
+  /** Releases the socket reference and disposes the chain. Idempotent. */
+  release(): void;
+}
+
 export interface ISSHHostChainService {
   /** Returns null when the host has no chain configured. */
   startTunnel(host: IHost): Promise<IHostChainHandle | null>;
+  /** Acquires the host's multiplexed socket, starting its jump-host chain first when configured. */
+  acquireSocket(host: IHost): Promise<IHostSocketHandle>;
 }
 
 export const ISSHHostChainService = createIdentifier<ISSHHostChainService>('rpc-server.ssh-host-chain-service');
@@ -78,7 +100,8 @@ export class SSHHostChainService extends Disposable implements ISSHHostChainServ
   constructor(
     @ISSHSocketService private readonly _sshSocketService: ISSHSocketService,
     @Inject(HostRepository) private readonly _hostRepository: HostRepository,
-    @ILogService private readonly _logService: ILogService
+    @ILogService private readonly _logService: ILogService,
+    @Optional(IExtensionHookService) private readonly _extensionHookService: IExtensionHookService | null = null
   ) {
     super();
   }
@@ -148,6 +171,62 @@ export class SSHHostChainService extends Disposable implements ISSHHostChainServ
       respondChangePassword,
       dispose,
     };
+  }
+
+  async acquireSocket(host: IHost): Promise<IHostSocketHandle> {
+    const chain = await this.startTunnel(host);
+    const socket = this._sshSocketService.createSocket(this._sshSocketService.getMultiplexerKey(host));
+    let released = false;
+
+    return {
+      socket,
+      chain,
+      connect: async ({ isCancelled, ...overrides } = {}) => {
+        const chainTunnel = chain ? await chain.ready : undefined;
+        if (isCancelled?.() || socket.status !== SSHSocketStatus.IDLE) {
+          return null;
+        }
+        const config = await this._sshSocketService.createConnectConfig(host, { ...overrides, chainTunnel });
+        await this._notifyConnecting(host, socket, config);
+        socket.connect(config);
+        return config;
+      },
+      release: () => {
+        if (released) {
+          return;
+        }
+        released = true;
+        this._sshSocketService.releaseSocket(socket.id);
+        chain?.dispose();
+      },
+    };
+  }
+
+  /** Throws when an extension cancels the connection; reports establish/disconnect for the target host. */
+  private async _notifyConnecting(host: IHost, socket: ISSHSocket, config: ConnectConfig): Promise<void> {
+    const hooks = this._extensionHookService;
+    if (!hooks) {
+      return;
+    }
+
+    const target = { hostId: host.id, host: host.addr, port: host.port, username: config.username ?? '' };
+    if (hooks.hasListeners('ssh.connection.willEstablish')) {
+      const output = await hooks.intercept('ssh.connection.willEstablish', target, {});
+      if (output.cancel === true) {
+        throw new Error(`Connection to ${host.label} was cancelled by an extension`);
+      }
+    }
+
+    socket.ready$.pipe(take(1), takeUntil(socket.close$)).subscribe(() => {
+      if (hooks.hasListeners('ssh.connection.didEstablish')) {
+        hooks.notify('ssh.connection.didEstablish', target);
+      }
+    });
+    socket.close$.pipe(take(1)).subscribe(() => {
+      if (hooks.hasListeners('ssh.connection.didDisconnect')) {
+        hooks.notify('ssh.connection.didDisconnect', { hostId: host.id });
+      }
+    });
   }
 
   private async _driveBuild(

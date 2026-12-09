@@ -21,6 +21,7 @@
     "@termlnk/agent-core": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
+    "@termlnk/extension": "workspace:*",
     "@termlnk/extension-core": "workspace:*",
     "@termlnk/network": "workspace:*",
     "@termlnk/rpc": "workspace:*",

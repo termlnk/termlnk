@@ -51,6 +51,8 @@
   "peerDependencies": {
     "@termlnk/agent": "workspace:*",
     "@termlnk/core": "workspace:*",
+    "@termlnk/extension": "workspace:*",
+    "@termlnk/network": "workspace:*",
     "@termlnk/rpc": "workspace:*",
     "@termlnk/snippet": "workspace:*",
     "@termlnk/sync": "workspace:*",
@@ -60,6 +62,8 @@
   "dependencies": {
     "@termlnk/agent": "workspace:*",
     "@termlnk/core": "workspace:*",
+    "@termlnk/extension": "workspace:*",
+    "@termlnk/network": "workspace:*",
     "@termlnk/rpc": "workspace:*",
     "@termlnk/snippet": "workspace:*",
     "@termlnk/sync": "workspace:*",
@@ -69,7 +73,6 @@
   "devDependencies": {
     "@termlnk/agent": "workspace:*",
     "@termlnk/database": "workspace:*",
-    "@termlnk/extension": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",
     "@termlnk/shared": "workspace:*",
     "@termlnk/terminal": "workspace:*",

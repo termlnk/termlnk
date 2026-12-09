@@ -18,9 +18,10 @@ import type { AppRouter } from '@termlnk/rpc-server';
 import type { TRPCClient, TRPCWebSocketClient } from '@trpc/client';
 import type { IWebRendererConfig } from '../../controllers/config.schema';
 import { Disposable, IConfigService } from '@termlnk/core';
+import { TRPC_HTTP_PATH, TRPC_WS_PATH } from '@termlnk/rpc';
 import { createTRPCClient, createWSClient, httpBatchLink, splitLink, wsLink } from '@trpc/client';
 import { resolveWebSocketUrl } from '../../common/websocket-url';
-import { TRPC_HTTP_PATH, TRPC_WS_PATH, WEB_RENDERER_PLUGIN_CONFIG_KEY } from '../../controllers/config.schema';
+import { WEB_RENDERER_PLUGIN_CONFIG_KEY } from '../../controllers/config.schema';
 
 // The HttpOnly session cookie is attached by the browser, so no credentials are
 // handled here. createWSClient requires an absolute URL, unlike httpBatchLink.

@@ -13,15 +13,11 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IMcpInstalledServer, IMcpRegistryItem, IMcpRegistryService, IMcpRemoteTool, McpRegistryCategory } from '@termlnk/agent';
-import type { Observable } from 'rxjs';
+import type { IMcpRegistryItem, IMcpRegistryService, McpRegistryCategory } from '@termlnk/agent';
 import { Disposable } from '@termlnk/core';
 import { IRPCClientService } from '../rpc-client.service';
 
 export class McpRegistryService extends Disposable implements IMcpRegistryService {
-  readonly installedServers$: Observable<IMcpInstalledServer[]>;
-  readonly remoteTools$: Observable<IMcpRemoteTool[]>;
-
   constructor(
     @IRPCClientService private readonly _rpcClientService: IRPCClientService
   ) {

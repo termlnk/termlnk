@@ -19,17 +19,15 @@ import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { Disposable, ILifecycleService, ILogService, Inject, LifecycleStages, platform, Platform } from '@termlnk/core';
-import { ConfigRepository } from '@termlnk/database';
-import { ELECTRON_PLUGIN_CONFIG_KEY, IWindowManagerService, normalizeAppSettings } from '@termlnk/electron';
+import { IAppSettingsService, IWindowManagerService } from '@termlnk/electron';
 import { app, BrowserWindow } from 'electron';
-import { filter } from 'rxjs';
 import { ITrayService } from '../services/tray/tray.service';
 
 export class AppSettingsController extends Disposable {
-  private _settings: IAppSettings = normalizeAppSettings(null);
+  private _settings: IAppSettings | null = null;
 
   constructor(
-    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
+    @IAppSettingsService private readonly _appSettingsService: IAppSettingsService,
     @IWindowManagerService private readonly _windowManagerService: WindowManagerService,
     @ILifecycleService private readonly _lifecycleService: ILifecycleService,
     @ILogService private readonly _logService: ILogService,
@@ -49,40 +47,24 @@ export class AppSettingsController extends Disposable {
   private async _onReady(): Promise<void> {
     await this._lifecycleService.onStage(LifecycleStages.Ready);
 
-    this._settings = await this._loadSettings();
-    this._applyTray(this._settings.trayEnabled);
-    this._applyAutoLaunch(this._settings.autoLaunchEnabled);
-
-    this._listenConfigChanges();
+    this.disposeWithMe(
+      this._appSettingsService.watch('appSettings').subscribe((settings) => {
+        this._applySettings(settings);
+      })
+    );
     this._setupCloseToTray();
   }
 
-  private _listenConfigChanges(): void {
-    this.disposeWithMe(
-      this._configRepository.changed$.pipe(
-        filter((event) => event.key === ELECTRON_PLUGIN_CONFIG_KEY && (event.subKey === 'appSettings' || event.subKey === undefined))
-      ).subscribe(() => {
-        void this._onConfigChanged();
-      })
-    );
-  }
-
-  private async _onConfigChanged(): Promise<void> {
-    const next = await this._loadSettings();
+  private _applySettings(next: IAppSettings): void {
     const prev = this._settings;
     this._settings = next;
 
-    if (prev.trayEnabled !== next.trayEnabled) {
+    if (prev?.trayEnabled !== next.trayEnabled) {
       this._applyTray(next.trayEnabled);
     }
-    if (prev.autoLaunchEnabled !== next.autoLaunchEnabled) {
+    if (prev?.autoLaunchEnabled !== next.autoLaunchEnabled) {
       this._applyAutoLaunch(next.autoLaunchEnabled);
     }
-  }
-
-  private async _loadSettings(): Promise<IAppSettings> {
-    const stored = await this._configRepository.getField<IAppSettings>(ELECTRON_PLUGIN_CONFIG_KEY, 'appSettings');
-    return normalizeAppSettings(stored);
   }
 
   private _applyTray(enabled: boolean): void {
@@ -156,7 +138,7 @@ export class AppSettingsController extends Disposable {
         if (this._windowManagerService.isQuitting) {
           return false;
         }
-        if (!this._settings.closeToTray || !this._trayService.isActive) {
+        if (!this._settings?.closeToTray || !this._trayService.isActive) {
           return false;
         }
 

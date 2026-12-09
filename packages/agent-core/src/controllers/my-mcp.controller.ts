@@ -19,7 +19,7 @@ import type { FetchLike, IProxyFetchHandle } from '../services/mcp/proxy-fetch';
 import { AGENT_PLUGIN_CONFIG_KEY, DEFAULT_MCP_CONFIG, IAgentToolRegistryService, IMyMcpService } from '@termlnk/agent';
 import { Disposable, IConfigService, ILogService, Inject } from '@termlnk/core';
 import { ConfigRepository } from '@termlnk/database';
-import { NETWORK_PLUGIN_CONFIG_KEY } from '@termlnk/network';
+import { INetworkConfigService } from '@termlnk/network';
 import { debounceTime, filter, from, switchMap } from 'rxjs';
 import { fetch as undiciFetch } from 'undici';
 import { createProxyFetch, proxyConfigEqual } from '../services/mcp/proxy-fetch';
@@ -35,6 +35,7 @@ export class MyMcpController extends Disposable {
 
   constructor(
     @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
+    @INetworkConfigService private readonly _networkConfigService: INetworkConfigService,
     @IAgentToolRegistryService private readonly _toolRegistryService: IAgentToolRegistryService,
     @IMyMcpService private readonly _myMcpService: IMyMcpService,
     @ILogService private readonly _logService: ILogService,
@@ -51,8 +52,8 @@ export class MyMcpController extends Disposable {
     try {
       const getFetch = async () => {
         try {
-          const proxy = await this._configRepository.getField<IProxy>(NETWORK_PLUGIN_CONFIG_KEY, 'proxy');
-          if (proxy?.enabled) {
+          const proxy = await this._networkConfigService.get('proxy');
+          if (proxy.enabled) {
             return this._acquireProxyFetch(proxy);
           }
           this._closeProxyFetch();

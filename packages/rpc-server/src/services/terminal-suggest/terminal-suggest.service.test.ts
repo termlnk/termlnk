@@ -14,11 +14,11 @@
  */
 
 import type { Api, AssistantMessage, Model } from '@earendil-works/pi-ai';
-import type { ITerminalSuggestion, ITerminalSuggestionPhaseEvent } from '@termlnk/agent';
+import type { ITerminalSuggestConfig, ITerminalSuggestion, ITerminalSuggestionPhaseEvent } from '@termlnk/agent';
 import type { ITerminalCommand } from '@termlnk/terminal';
 import type { ICommandBlockService } from '../shell-integration/command-block.service';
-import { AGENT_PLUGIN_CONFIG_KEY } from '@termlnk/agent';
-import { Subject } from 'rxjs';
+import { DEFAULT_AGENT_SETTINGS } from '@termlnk/agent';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TerminalSuggestService } from './terminal-suggest.service';
@@ -70,14 +70,11 @@ class FakeSessionNotifyService {
   sessionClosed$ = new Subject<{ sessionId: string }>();
 }
 
-class FakeConfigService {
-  private _store = new Map<string, unknown>();
-  setConfig(key: string, value: unknown): void {
-    this._store.set(key, value);
-  }
+class FakeAgentSettingsService {
+  readonly terminalSuggest$ = new BehaviorSubject<ITerminalSuggestConfig>(DEFAULT_AGENT_SETTINGS.terminalSuggest);
 
-  getConfig<T>(key: string): T {
-    return this._store.get(key) as T;
+  watch(): BehaviorSubject<ITerminalSuggestConfig> {
+    return this.terminalSuggest$;
   }
 }
 
@@ -117,7 +114,7 @@ interface ITestEnv {
   notify: FakeSessionNotifyService;
   ssh: FakeSessionWriter;
   pty: FakeSessionWriter;
-  config: FakeConfigService;
+  settings: FakeAgentSettingsService;
   suggestions: ITerminalSuggestion[];
   phases: ITerminalSuggestionPhaseEvent[];
 }
@@ -125,24 +122,16 @@ interface ITestEnv {
 function setup(): ITestEnv {
   const block = new FakeCommandBlockService();
   const llm = new FakeLLMProviderService();
-  const config = new FakeConfigService();
+  const settings = new FakeAgentSettingsService();
   const notify = new FakeSessionNotifyService();
   const ssh = new FakeSessionWriter();
   const pty = new FakeSessionWriter();
   const log = new FakeLogService();
 
-  config.setConfig(AGENT_PLUGIN_CONFIG_KEY, {
-    terminalSuggest: {
-      enabled: true,
-      naturalLanguageEnabled: true,
-      errorAutoSuggest: true,
-    },
-  });
-
   const service = new TerminalSuggestService(
     block as unknown as ICommandBlockService,
     llm as unknown as ConstructorParameters<typeof TerminalSuggestService>[1],
-    config as unknown as ConstructorParameters<typeof TerminalSuggestService>[2],
+    settings as unknown as ConstructorParameters<typeof TerminalSuggestService>[2],
     notify as unknown as ConstructorParameters<typeof TerminalSuggestService>[3],
     ssh as unknown as ConstructorParameters<typeof TerminalSuggestService>[4],
     pty as unknown as ConstructorParameters<typeof TerminalSuggestService>[5],
@@ -155,7 +144,7 @@ function setup(): ITestEnv {
   const phases: ITerminalSuggestionPhaseEvent[] = [];
   service.phase$.subscribe((p) => phases.push(p));
 
-  return { service, block, notify, ssh, pty, config, suggestions, phases };
+  return { service, block, notify, ssh, pty, settings, suggestions, phases };
 }
 
 describe('TerminalSuggestService', () => {
@@ -395,9 +384,7 @@ describe('TerminalSuggestService', () => {
 
   it('respects enabled=false (no calls, no writes)', async () => {
     const env = setup();
-    env.config.setConfig(AGENT_PLUGIN_CONFIG_KEY, {
-      terminalSuggest: { enabled: false, naturalLanguageEnabled: true, errorAutoSuggest: true },
-    });
+    env.settings.terminalSuggest$.next({ enabled: false, naturalLanguageEnabled: true, errorAutoSuggest: true });
     env.notify.sessionCreated$.next({ sessionId: 's8', type: 'local' });
 
     env.block.query$.next({ sessionId: 's8', query: 'anything', seq: 1, observedAt: Date.now() });

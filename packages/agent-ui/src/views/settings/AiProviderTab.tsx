@@ -434,7 +434,9 @@ export function AiProviderTab() {
                             tm:text-purple
                           `}
                         >
-                          Custom
+                          {selectedProvider.extensionId
+                            ? localeService.t('agent-ui.provider.extension-badge')
+                            : 'Custom'}
                         </span>
                       )}
                     </div>
@@ -542,54 +544,58 @@ export function AiProviderTab() {
 
               <div className="tm:flex-1 tm:overflow-y-auto tm:px-4 tm:pt-4 tm:pb-2">
                 <div className="tm:flex tm:min-h-full tm:flex-col tm:gap-4">
-                  <div className={sectionCls}>
-                    <label className={labelCls}>
-                      {localeService.t('agent-ui.provider.api-key')}
-                    </label>
-                    <Input
-                      type="password"
-                      className={cn(inputCls, 'tm:mt-2')}
-                      placeholder="sk-..."
-                      value={apiKeyInputs[selectedProvider.id] ?? ''}
-                      onChange={(e) => handleApiKeyChange(selectedProvider.id, e.target.value)}
-                      onBlur={() => void handleSaveProvider(selectedProvider.id)}
-                    />
-                  </div>
+                  {!selectedProvider.extensionId && (
+                    <>
+                      <div className={sectionCls}>
+                        <label className={labelCls}>
+                          {localeService.t('agent-ui.provider.api-key')}
+                        </label>
+                        <Input
+                          type="password"
+                          className={cn(inputCls, 'tm:mt-2')}
+                          placeholder="sk-..."
+                          value={apiKeyInputs[selectedProvider.id] ?? ''}
+                          onChange={(e) => handleApiKeyChange(selectedProvider.id, e.target.value)}
+                          onBlur={() => void handleSaveProvider(selectedProvider.id)}
+                        />
+                      </div>
 
-                  <div className={sectionCls}>
-                    <div className="tm:flex tm:items-center tm:justify-between tm:gap-2">
-                      <label className={labelCls}>
-                        {localeService.t('agent-ui.provider.base-url')}
-                      </label>
-                      {defaultBaseUrl && (
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="
-                            tm:h-6 tm:px-2 tm:text-caption tm:text-fg-muted
-                            tm:hover:text-fg
-                          "
-                          onClick={() => void handleApplyDefaultBaseUrl(selectedProvider.id)}
-                        >
-                          {localeService.t('agent-ui.provider.base-url-apply-default')}
-                        </Button>
-                      )}
-                    </div>
-                    <Input
-                      className={cn(inputCls, 'tm:mt-2')}
-                      placeholder={defaultBaseUrl ?? 'https://api.openai.com/v1'}
-                      value={baseUrlInputs[selectedProvider.id] ?? ''}
-                      onChange={(e) => handleBaseUrlChange(selectedProvider.id, e.target.value)}
-                      onBlur={() => void handleSaveProvider(selectedProvider.id)}
-                    />
-                    {defaultBaseUrl && (
-                      <p className="tm:mt-2 tm:text-caption tm:break-all tm:text-fg-muted">
-                        {localeService.t('agent-ui.provider.base-url-default')}
-                        {': '}
-                        {defaultBaseUrl}
-                      </p>
-                    )}
-                  </div>
+                      <div className={sectionCls}>
+                        <div className="tm:flex tm:items-center tm:justify-between tm:gap-2">
+                          <label className={labelCls}>
+                            {localeService.t('agent-ui.provider.base-url')}
+                          </label>
+                          {defaultBaseUrl && (
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              className="
+                                tm:h-6 tm:px-2 tm:text-caption tm:text-fg-muted
+                                tm:hover:text-fg
+                              "
+                              onClick={() => void handleApplyDefaultBaseUrl(selectedProvider.id)}
+                            >
+                              {localeService.t('agent-ui.provider.base-url-apply-default')}
+                            </Button>
+                          )}
+                        </div>
+                        <Input
+                          className={cn(inputCls, 'tm:mt-2')}
+                          placeholder={defaultBaseUrl ?? 'https://api.openai.com/v1'}
+                          value={baseUrlInputs[selectedProvider.id] ?? ''}
+                          onChange={(e) => handleBaseUrlChange(selectedProvider.id, e.target.value)}
+                          onBlur={() => void handleSaveProvider(selectedProvider.id)}
+                        />
+                        {defaultBaseUrl && (
+                          <p className="tm:mt-2 tm:text-caption tm:break-all tm:text-fg-muted">
+                            {localeService.t('agent-ui.provider.base-url-default')}
+                            {': '}
+                            {defaultBaseUrl}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  )}
 
                   <div className={cn(sectionCls, 'tm:flex-1')}>
                     <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-between tm:gap-2">
@@ -603,21 +609,23 @@ export function AiProviderTab() {
                           {selectedProvider.models.length}
                         </span>
                       </div>
-                      <div className="tm:flex tm:items-center tm:gap-1.5">
-                        {!selectedProvider.builtin && (
-                          <AddCustomModelDialog providerId={selectedProvider.id} />
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="tm:h-6 tm:gap-1 tm:text-fg"
-                          onClick={() => void handleRefreshModels(selectedProvider.id)}
-                          disabled={!!isProviderSyncing}
-                        >
-                          <RefreshCw size={11} className={cn({ 'tm:animate-spin': isProviderSyncing })} />
-                          fetch
-                        </Button>
-                      </div>
+                      {!selectedProvider.extensionId && (
+                        <div className="tm:flex tm:items-center tm:gap-1.5">
+                          {!selectedProvider.builtin && (
+                            <AddCustomModelDialog providerId={selectedProvider.id} />
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            className="tm:h-6 tm:gap-1 tm:text-fg"
+                            onClick={() => void handleRefreshModels(selectedProvider.id)}
+                            disabled={!!isProviderSyncing}
+                          >
+                            <RefreshCw size={11} className={cn({ 'tm:animate-spin': isProviderSyncing })} />
+                            fetch
+                          </Button>
+                        </div>
+                      )}
                     </div>
 
                     <div className="tm:relative tm:mt-3">

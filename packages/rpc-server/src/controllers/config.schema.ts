@@ -17,9 +17,9 @@ import type { DependencyOverride } from '@termlnk/core';
 
 export const RPC_SERVER_PLUGIN_CONFIG_KEY = 'rpc-server.config';
 
-export const configSymbol = Symbol(RPC_SERVER_PLUGIN_CONFIG_KEY);
-
 export interface IRPCServerConfig {
+  /** Announced as TERM_PROGRAM_VERSION; desktop passes `app.getVersion()`, the web server its build version. */
+  appVersion?: string;
   override?: DependencyOverride;
 }
 

@@ -65,7 +65,12 @@ export class WindowManagerService extends RxDisposable implements IWindowManager
   // Lets the close interceptor allow real closes instead of hiding to tray.
   private _isQuitting = false;
 
-  private readonly _onBeforeQuit = () => this.markWillQuit();
+  // A quit prevented by another listener (e.g. an extension's app.willQuit) is not a quit.
+  private readonly _onBeforeQuit = (event: Electron.Event) => {
+    if (!event.defaultPrevented) {
+      this.markWillQuit();
+    }
+  };
 
   constructor() {
     super();

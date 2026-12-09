@@ -16,7 +16,7 @@
 import type { Dependency } from '@termlnk/core';
 import type { IElectronRendererConfig } from './controllers/config.schema';
 import { DependentOn, IConfigService, Inject, Injector, IUpdaterService, merge, mergeOverrideWithDependencies, Plugin, Quantity, registerDependencies, touchDependencies } from '@termlnk/core';
-import { IWindowManagerService } from '@termlnk/electron';
+import { IAppSettingsService, IWindowManagerService } from '@termlnk/electron';
 import { IRPCClientService, RPCClientPlugin } from '@termlnk/rpc-client';
 import { ISettingsTabRegistryService } from '@termlnk/settings-ui';
 import { ITerminalOutputTransportService } from '@termlnk/terminal';
@@ -26,6 +26,7 @@ import { CompositorWarmupController } from './controllers/compositor-warmup.cont
 import { defaultPluginConfig, ELECTRON_RENDERER_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { HeaderController } from './controllers/header.controller';
 import { TransparencyController } from './controllers/transparency.controller';
+import { AppSettingsService } from './services/app-settings/app-settings.service';
 import { RPCClientService } from './services/rpc/rpc-client.service';
 import { ElectronTerminalOutputTransportService } from './services/terminal-output/terminal-output-transport.service';
 import { UpdaterService } from './services/updater/updater.service';
@@ -87,6 +88,7 @@ export class ElectronRendererPlugin extends Plugin {
       [ITerminalOutputTransportService, { useClass: ElectronTerminalOutputTransportService }],
       [IWindowManagerService, { useClass: WindowManagerService }],
       [IUpdaterService, { useClass: UpdaterService }],
+      [IAppSettingsService, { useClass: AppSettingsService }],
       [HeaderController],
       [TransparencyController],
       [CompositorWarmupController],

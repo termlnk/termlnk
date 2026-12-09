@@ -14,51 +14,20 @@
  */
 
 import type { IAppSettings } from '@termlnk/electron';
-import { ILogService, LocaleService } from '@termlnk/core';
+import { LocaleService } from '@termlnk/core';
 import { Card, CardContent, CardDescription, CardHeader, cn, Field, FieldContent, FieldGroup, FieldLabel, Switch, useDependency } from '@termlnk/design';
-import { ELECTRON_PLUGIN_CONFIG_KEY, normalizeAppSettings } from '@termlnk/electron';
-import { IConfigManagerService } from '@termlnk/rpc-client';
-import { useCallback, useEffect, useState } from 'react';
+import { DEFAULT_APP_SETTINGS, IAppSettingsService } from '@termlnk/electron';
+import { useConfigField } from '@termlnk/ui';
 
 const horizontalFieldLabelCls = 'tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg';
 
 /** Desktop-only: registered by ElectronRendererPlugin, which the web shell never mounts. */
 export function PlatformTab() {
   const localeService = useDependency(LocaleService);
-  const configManagerService = useDependency(IConfigManagerService);
-  const logService = useDependency(ILogService);
+  const appSettingsService = useDependency(IAppSettingsService);
 
-  const [appSettings, setAppSettings] = useState<IAppSettings>(() => normalizeAppSettings(null));
-
-  const updateAppSettings = useCallback(
-    (updates: Partial<IAppSettings>) => {
-      setAppSettings((prev) => {
-        const next = normalizeAppSettings({ ...prev, ...updates });
-        void configManagerService.setField(ELECTRON_PLUGIN_CONFIG_KEY, 'appSettings', next);
-        return next;
-      });
-    },
-    [configManagerService]
-  );
-
-  useEffect(() => {
-    let active = true;
-    configManagerService.getField<IAppSettings>(ELECTRON_PLUGIN_CONFIG_KEY, 'appSettings')
-      .then((stored) => {
-        if (active) {
-          setAppSettings(normalizeAppSettings(stored));
-        }
-      })
-      .catch((err) => {
-        logService.error('[PlatformTab]', 'Failed to load app settings', err);
-        if (active) {
-          setAppSettings(normalizeAppSettings(null));
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [configManagerService, logService]);
+  const [appSettings, setAppSettings] = useConfigField(appSettingsService, 'appSettings', DEFAULT_APP_SETTINGS.appSettings);
+  const updateAppSettings = (updates: Partial<IAppSettings>) => setAppSettings({ ...appSettings, ...updates });
 
   return (
     <FieldGroup className="tm:gap-5">

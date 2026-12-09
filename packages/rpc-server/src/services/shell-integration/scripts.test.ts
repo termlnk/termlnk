@@ -34,7 +34,7 @@ describe('buildSshBootstrapCommand', () => {
 
   it('should export the requested identity before any exec', () => {
     const script = decodeInnerScript(buildSshBootstrapCommand({
-      identityEnv: resolveTerminalIdentityEnv('ghostty'),
+      identityEnv: resolveTerminalIdentityEnv('ghostty', '1.4.2'),
     }));
 
     expect(script).toContain('export TERM_PROGRAM=\'ghostty\'');
@@ -45,7 +45,7 @@ describe('buildSshBootstrapCommand', () => {
   it('should never export TERM — remote terminfo may lack the entry', () => {
     for (const identity of ['termlnk', 'ghostty', 'kitty', 'iterm2'] as const) {
       const script = decodeInnerScript(buildSshBootstrapCommand({
-        identityEnv: resolveTerminalIdentityEnv(identity),
+        identityEnv: resolveTerminalIdentityEnv(identity, '1.4.2'),
       }));
       expect(script).not.toMatch(/^export TERM=/m);
     }

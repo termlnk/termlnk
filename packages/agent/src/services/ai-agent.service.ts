@@ -15,7 +15,7 @@
 
 import type { Observable } from 'rxjs';
 import type { AgentStatus, IChatMessage, ISendMessageOptions, ThinkingLevel } from '../models/agent';
-import type { ICompactConfig, ICompactOptions } from '../models/compact';
+import type { ICompactOptions } from '../models/compact';
 import type { IAIAgentState } from '../models/state';
 import { createIdentifier } from '@termlnk/core';
 
@@ -51,7 +51,6 @@ export interface IAIAgentService {
   restoreLastSession(): Promise<boolean>;
 
   compactConversation(options: ICompactOptions): Promise<void>;
-  setCompactConfig(config: ICompactConfig): void;
 
   cancelPending(messageId: string): Promise<void>;
   clearPendingQueue(): void;

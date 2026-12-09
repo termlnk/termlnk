@@ -14,91 +14,24 @@
  */
 
 import type { IMcpSettingsConfig } from '@termlnk/agent';
-import { AGENT_PLUGIN_CONFIG_KEY } from '@termlnk/agent';
+import { DEFAULT_AGENT_SETTINGS, IAgentSettingsService } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, cn, Field, FieldContent, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, useDependency } from '@termlnk/design';
-import { IConfigManagerService } from '@termlnk/rpc-client';
-import { useCallback, useEffect, useState } from 'react';
+import { useConfigField } from '@termlnk/ui';
+import { useCallback, useState } from 'react';
 import { McpClientTab } from './McpClientTab';
-
-function createDefaultMCPConfig(): IMcpSettingsConfig {
-  return {
-    enabled: false,
-    transport: 'http',
-    port: 23580,
-    host: '0.0.0.0',
-  };
-}
-
-function normalizeMCPConfig(value: Partial<IMcpSettingsConfig> | null): IMcpSettingsConfig {
-  const defaults = createDefaultMCPConfig();
-  if (!value) {
-    return defaults;
-  }
-
-  const port = Number.parseInt(String(value.port), 10);
-
-  return {
-    enabled: typeof value.enabled === 'boolean' ? value.enabled : defaults.enabled,
-    transport: value.transport === 'stdio' ? 'stdio' : defaults.transport,
-    port: Number.isNaN(port) ? 0 : Math.max(0, Math.min(65535, port)),
-    host: typeof value.host === 'string' ? value.host : defaults.host,
-  };
-}
 
 export function MCPTab() {
   const localeService = useDependency(LocaleService);
-  const configManagerService = useDependency(IConfigManagerService);
+  const agentSettingsService = useDependency(IAgentSettingsService);
 
-  const [config, setConfig] = useState<IMcpSettingsConfig>(createDefaultMCPConfig);
-  const [hostText, setHostText] = useState(() => createDefaultMCPConfig().host);
-  const [portText, setPortText] = useState(() => String(createDefaultMCPConfig().port));
+  const [config, setConfig] = useConfigField(agentSettingsService, 'mcp', DEFAULT_AGENT_SETTINGS.mcp);
+  const [portDraft, setPortDraft] = useState<string | null>(null);
 
-  const persistConfig = useCallback((next: IMcpSettingsConfig) => {
-    void (async () => {
-      try {
-        await configManagerService.setField(AGENT_PLUGIN_CONFIG_KEY, 'mcp', next);
-      } catch { }
-    })();
-  }, [configManagerService]);
-
-  const updateConfig = useCallback((updates: Partial<IMcpSettingsConfig>) => {
-    setConfig((prev) => {
-      const next = normalizeMCPConfig({ ...prev, ...updates });
-      persistConfig(next);
-      return next;
-    });
-  }, [persistConfig]);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadConfig = async () => {
-      try {
-        const stored = await configManagerService.getField<IMcpSettingsConfig>(AGENT_PLUGIN_CONFIG_KEY, 'mcp');
-        if (!active) {
-          return;
-        }
-        const normalized = normalizeMCPConfig(stored ?? null);
-        setConfig(normalized);
-        setHostText(normalized.host);
-        setPortText(String(normalized.port));
-      } catch {
-        if (active) {
-          const defaults = createDefaultMCPConfig();
-          setConfig(defaults);
-          setHostText(defaults.host);
-          setPortText(String(defaults.port));
-        }
-      }
-    };
-
-    loadConfig();
-
-    return () => {
-      active = false;
-    };
-  }, [configManagerService]);
+  const updateConfig = useCallback(
+    (updates: Partial<IMcpSettingsConfig>) => setConfig({ ...config, ...updates }),
+    [config, setConfig]
+  );
 
   return (
     <FieldGroup className="tm:gap-6">
@@ -172,11 +105,8 @@ export function MCPTab() {
                       <Input
                         id="settings-mcp-host"
                         className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                        value={hostText}
-                        onChange={(e) => {
-                          setHostText(e.target.value);
-                          updateConfig({ host: e.target.value });
-                        }}
+                        value={config.host}
+                        onChange={(e) => updateConfig({ host: e.target.value })}
                         placeholder="0.0.0.0"
                       />
                     </FieldContent>
@@ -191,17 +121,13 @@ export function MCPTab() {
                         id="settings-mcp-port"
                         className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
                         inputMode="numeric"
-                        value={portText}
+                        value={portDraft ?? String(config.port)}
                         onChange={(e) => {
                           const raw = e.target.value.replace(/[^\d]/g, '');
-                          setPortText(raw);
+                          setPortDraft(raw);
                           updateConfig({ port: raw ? Number.parseInt(raw, 10) : 0 });
                         }}
-                        onBlur={() => {
-                          const normalized = normalizeMCPConfig({ ...config, port: portText ? Number.parseInt(portText, 10) : 0 });
-                          setPortText(String(normalized.port));
-                          updateConfig({ port: normalized.port });
-                        }}
+                        onBlur={() => setPortDraft(null)}
                         placeholder="23580"
                       />
                     </FieldContent>

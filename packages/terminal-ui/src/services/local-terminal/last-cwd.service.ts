@@ -13,10 +13,12 @@
  * governing permissions and limitations under the License.
  */
 
+import type { ITerminalUIConfig } from '../../controllers/config.schema';
 import { createIdentifier } from '@termlnk/core';
 import { IConfigManagerService } from '@termlnk/rpc-client';
+import { TERMINAL_UI_PLUGIN_CONFIG_KEY } from '../../controllers/config.schema';
 
-const STORAGE_KEY = 'terminal-ui.last-local-cwd';
+const LAST_LOCAL_CWD_FIELD = 'lastLocalCwd' satisfies keyof ITerminalUIConfig;
 
 export interface ILastCwdService {
   getLastCwd(): Promise<string>;
@@ -32,8 +34,8 @@ export class LastCwdService implements ILastCwdService {
   constructor(
     @IConfigManagerService private readonly _configManager: IConfigManagerService
   ) {
-    this._initPromise = this._configManager.get<string>(STORAGE_KEY).then((value) => {
-      if (value) {
+    this._initPromise = this._configManager.getField<unknown>(TERMINAL_UI_PLUGIN_CONFIG_KEY, LAST_LOCAL_CWD_FIELD).then((value) => {
+      if (typeof value === 'string' && value) {
         this._lastCwd = value;
       }
     });
@@ -46,6 +48,6 @@ export class LastCwdService implements ILastCwdService {
 
   async setLastCwd(cwd: string): Promise<void> {
     this._lastCwd = cwd;
-    await this._configManager.set(STORAGE_KEY, cwd);
+    await this._configManager.setField(TERMINAL_UI_PLUGIN_CONFIG_KEY, LAST_LOCAL_CWD_FIELD, cwd);
   }
 }

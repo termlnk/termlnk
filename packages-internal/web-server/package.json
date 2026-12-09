@@ -26,6 +26,7 @@
   "peerDependencies": {
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
+    "@termlnk/rpc": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",
     "@termlnk/terminal": "workspace:*",
     "rxjs": ">=7.0.0"
@@ -33,15 +34,18 @@
   "dependencies": {
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
+    "@termlnk/rpc": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",
     "@termlnk/terminal": "workspace:*",
     "@trpc/server": "^11.36.6",
     "hash-wasm": "^4.13.0",
+    "mime-types": "^3.0.2",
     "ws": "^8.23.1"
   },
   "devDependencies": {
     "@termlnk/rpc": "workspace:*",
     "@termlnk/shared": "workspace:*",
+    "@types/mime-types": "^3.0.1",
     "@types/ws": "^8.18.2",
     "rxjs": "^7.8.2",
     "typescript": "^6.0.3",

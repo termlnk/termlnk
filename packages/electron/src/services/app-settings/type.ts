@@ -20,22 +20,44 @@ export interface IAppSettings {
   keepAwakeWhileAgentActive: boolean;
 }
 
-const DEFAULT_APP_SETTINGS: IAppSettings = {
+/** Persisted sub-keys of ELECTRON_PLUGIN_CONFIG_KEY. */
+export interface IAppSettingsFields {
+  appSettings: IAppSettings;
+}
+
+export type AppSettingsField = keyof IAppSettingsFields;
+
+const APP_SETTINGS_FALLBACK: IAppSettings = {
   trayEnabled: true,
   closeToTray: true,
   autoLaunchEnabled: false,
   keepAwakeWhileAgentActive: false,
 };
 
-export function normalizeAppSettings(value: Partial<IAppSettings> | null): IAppSettings {
-  const result = { ...DEFAULT_APP_SETTINGS };
+function normalizeAppSettings(value: Partial<IAppSettings> | null): IAppSettings {
+  const result = { ...APP_SETTINGS_FALLBACK };
   if (!value) {
     return result;
   }
-  for (const key of Object.keys(DEFAULT_APP_SETTINGS) as Array<keyof IAppSettings>) {
+  for (const key of Object.keys(APP_SETTINGS_FALLBACK) as Array<keyof IAppSettings>) {
     if (typeof value[key] === 'boolean') {
       result[key] = value[key];
     }
   }
   return result;
 }
+
+type FieldNormalizers = { [K in AppSettingsField]: (value: never) => IAppSettingsFields[K] };
+
+const APP_SETTINGS_NORMALIZERS: FieldNormalizers = {
+  appSettings: normalizeAppSettings,
+};
+
+export function normalizeAppSettingsField<K extends AppSettingsField>(field: K, value: unknown): IAppSettingsFields[K] {
+  const normalize = APP_SETTINGS_NORMALIZERS[field] as (value: unknown) => IAppSettingsFields[K];
+  return normalize(value && typeof value === 'object' ? value : null);
+}
+
+export const DEFAULT_APP_SETTINGS: Readonly<IAppSettingsFields> = {
+  appSettings: normalizeAppSettingsField('appSettings', null),
+};

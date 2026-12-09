@@ -18,10 +18,6 @@ import type { IMcpInstalledServer, IMcpRemoteTool, IMcpServer, IMcpServerChangeE
 import { createIdentifier } from '@termlnk/core';
 
 export interface IMcpService {
-  readonly installedServers$: Observable<IMcpInstalledServer[]>;
-  readonly remoteTools$: Observable<IMcpRemoteTool[]>;
-
-  initialize(): Promise<void>;
   servers(): Promise<IMcpServer[]>;
   add(config: Omit<IMcpInstalledServer, 'id' | 'status' | 'toolCount' | 'resourceCount'>): Promise<string>;
   remove(id: string): Promise<void>;

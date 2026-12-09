@@ -60,7 +60,6 @@ class RecordingLogService implements ILogService {
   log(): void {}
   warn(...args: unknown[]): void { this.warnings.push(args); }
   error(...args: unknown[]): void { this.errors.push(args); }
-  deprecate(): void {}
   setLogLevel(_level: LogLevel): void {}
 }
 

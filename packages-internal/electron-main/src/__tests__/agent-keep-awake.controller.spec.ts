@@ -21,6 +21,7 @@ import { ELECTRON_PLUGIN_CONFIG_KEY } from '@termlnk/electron';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgentKeepAwakeController } from '../controllers/agent-keep-awake.controller';
+import { AppSettingsService } from '../services/app-settings/app-settings.service';
 
 interface ITestBed {
   controller: AgentKeepAwakeController;
@@ -53,7 +54,7 @@ async function createTestBed(initialSetting: { keepAwakeWhileAgentActive: boolea
   const keepAwakeService = { acquire } as unknown as IKeepAwakeService;
 
   const controller = new AgentKeepAwakeController(
-    configRepository,
+    new AppSettingsService(configRepository, logService),
     aiAgentService,
     lifecycleService,
     logService,

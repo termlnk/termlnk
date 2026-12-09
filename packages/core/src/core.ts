@@ -25,7 +25,6 @@ import { DisposableCollection, toDisposable } from './common/lifecycle';
 import { CommandService, ICommandService } from './services/command/command.service';
 import { ConfigService, IConfigService } from './services/config/config.service';
 import { ContextService, IContextService } from './services/context/context.service';
-import { IInstanceService, InstanceService } from './services/instance/instance.service';
 import { LifecycleStages } from './services/lifecycle/lifecycle';
 import { ILifecycleService, LifecycleService } from './services/lifecycle/lifecycle.service';
 import { LocaleService } from './services/locale/locale.service';
@@ -138,7 +137,6 @@ function createCoreInjector(parentInjector?: Injector, override?: DependencyOver
 
     [ILifecycleService, { useClass: LifecycleService }],
     [IThemeService, { useClass: ThemeService }],
-    [IInstanceService, { useClass: InstanceService }],
     [ILogService, { useClass: DesktopLogService, lazy: true }],
     [ICommandService, { useClass: CommandService }],
     [IConfigService, { useClass: ConfigService }],

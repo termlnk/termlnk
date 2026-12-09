@@ -14,27 +14,12 @@
  */
 
 import type { DependencyOverride } from '@termlnk/core';
+import type { INetworkConfigFields } from '../config/network-config';
 
 export const NETWORK_PLUGIN_CONFIG_KEY = 'network.config';
 
-export interface INetworkProxyConfig {
-  enabled?: boolean;
-  type?: 'socks5' | 'http';
-  host?: string;
-  port?: number;
-  username?: string;
-  password?: string;
-}
-
-export interface INetworkConfig {
-  useFetchImpl?: boolean;
-
+export interface INetworkConfig extends Partial<INetworkConfigFields> {
   override?: DependencyOverride;
-
-  /** Register new instances even if an ancestor injector already has them. */
-  forceUseNewInstance?: boolean;
-
-  proxy?: INetworkProxyConfig;
 }
 
 export const defaultPluginConfig: INetworkConfig = {};

@@ -13,10 +13,10 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ICompactConfig, IMcpConfig } from '@termlnk/agent';
+import type { IMcpConfig } from '@termlnk/agent';
 import type { DependencyOverride } from '@termlnk/core';
 
-export { AGENT_CORE_PLUGIN_CONFIG_KEY } from '@termlnk/agent';
+export const AGENT_CORE_PLUGIN_CONFIG_KEY = 'agent-core.config';
 
 export interface IAgentCorePluginConfig {
   override?: DependencyOverride;
@@ -27,7 +27,6 @@ export interface IAgentCorePluginConfig {
   /** Shared Termlnk config root; only used to find leftover hook launcher files. */
   configPath?: string;
   mcp?: IMcpConfig;
-  compact?: ICompactConfig;
   /** Persisted: true once the one-time legacy agent-hook cleanup has finished. */
   legacyAgentHookCleanupDone?: boolean;
 }

@@ -15,11 +15,13 @@
 
 import type { ISFTPTransferTask } from '@termlnk/rpc';
 import type { Observable } from 'rxjs';
+import type { ISFTPUIConfig } from '../../controllers/config.schema';
 import { createIdentifier, Disposable } from '@termlnk/core';
 import { IConfigManagerService } from '@termlnk/rpc-client';
 import { BehaviorSubject } from 'rxjs';
+import { SFTP_UI_PLUGIN_CONFIG_KEY } from '../../controllers/config.schema';
 
-const STORAGE_KEY = 'sftp-ui.transfer-history';
+const TRANSFER_HISTORY_FIELD = 'transferHistory' satisfies keyof ISFTPUIConfig;
 const MAX_HISTORY = 100;
 
 export interface ITransferHistoryService {
@@ -117,8 +119,8 @@ export class TransferHistoryService extends Disposable implements ITransferHisto
   }
 
   private async _loadHistory(): Promise<void> {
-    const stored = await this._configManager.get<ISFTPTransferTask[]>(STORAGE_KEY);
-    if (stored && Array.isArray(stored)) {
+    const stored = await this._configManager.getField<ISFTPTransferTask[]>(SFTP_UI_PLUGIN_CONFIG_KEY, TRANSFER_HISTORY_FIELD);
+    if (Array.isArray(stored)) {
       const history = stored.filter((t) => isTerminal(t.status));
       this._transfers$.next(history);
     }
@@ -126,6 +128,6 @@ export class TransferHistoryService extends Disposable implements ITransferHisto
 
   private _persistHistory(tasks: ISFTPTransferTask[]): void {
     const toStore = tasks.filter((t) => isTerminal(t.status)).slice(-MAX_HISTORY);
-    this._configManager.set(STORAGE_KEY, toStore).catch(() => {});
+    this._configManager.setField(SFTP_UI_PLUGIN_CONFIG_KEY, TRANSFER_HISTORY_FIELD, toStore).catch(() => {});
   }
 }

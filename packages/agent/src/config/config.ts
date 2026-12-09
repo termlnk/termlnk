@@ -13,13 +13,28 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IMcpConfig } from '../models/mcp';
+import type { IMcpConfig, IMcpSettingsConfig } from '../models/mcp';
 
-export const DEFAULT_MCP_CONFIG: IMcpConfig = {
+export const DEFAULT_MCP_SETTINGS_CONFIG: IMcpSettingsConfig = {
   enabled: false,
   transport: 'http',
-  serverName: 'termlnk-terminal',
-  serverVersion: '0.1.0',
   port: 23580,
   host: '0.0.0.0',
 };
+
+export const DEFAULT_MCP_CONFIG: IMcpConfig = {
+  ...DEFAULT_MCP_SETTINGS_CONFIG,
+  serverName: 'termlnk-terminal',
+  serverVersion: '0.1.0',
+};
+
+export function normalizeMcpSettingsConfig(value: Partial<IMcpSettingsConfig> | null | undefined): IMcpSettingsConfig {
+  const defaults = DEFAULT_MCP_SETTINGS_CONFIG;
+  const port = Number(value?.port);
+  return {
+    enabled: typeof value?.enabled === 'boolean' ? value.enabled : defaults.enabled,
+    transport: value?.transport === 'stdio' ? 'stdio' : defaults.transport,
+    port: value?.port === undefined || !Number.isFinite(port) ? defaults.port : Math.max(0, Math.min(65535, Math.round(port))),
+    host: typeof value?.host === 'string' ? value.host : defaults.host,
+  };
+}

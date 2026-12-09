@@ -30,7 +30,7 @@ export function createDesktopAppRouter() {
 export type DesktopAppRouter = ReturnType<typeof createDesktopAppRouter>;
 
 export class RPCController extends Disposable {
-  private _ipcHandler: ReturnType<typeof createIPCHandler>;
+  private readonly _ipcHandler: ReturnType<typeof createIPCHandler>;
 
   constructor(
     @Inject(Injector) private readonly _injector: Injector,
@@ -38,10 +38,22 @@ export class RPCController extends Disposable {
   ) {
     super();
 
-    this._init();
+    this._ipcHandler = createIPCHandler({
+      router: createDesktopAppRouter(),
+      windows: BrowserWindow.getAllWindows(),
+      createContext: async ({ event }) => {
+        const window = BrowserWindow.fromWebContents(event.sender);
+        return {
+          injector: this._injector,
+          windowId: window?.id,
+        };
+      },
+    });
+
+    this._initWindowTracking();
   }
 
-  private _init() {
+  private _initWindowTracking() {
     this.disposeWithMe(
       this._windowManagerService.windowCreated$.subscribe((windowId) => {
         const window = BrowserWindow.fromId(windowId);
@@ -59,17 +71,5 @@ export class RPCController extends Disposable {
         }
       })
     );
-
-    this._ipcHandler = createIPCHandler({
-      router: createDesktopAppRouter(),
-      windows: BrowserWindow.getAllWindows(),
-      createContext: async ({ event }) => {
-        const window = BrowserWindow.fromWebContents(event.sender);
-        return {
-          injector: this._injector,
-          windowId: window?.id,
-        };
-      },
-    });
   }
 }

@@ -20,9 +20,10 @@ import type { Observable } from 'rxjs';
 import type { IPendingDeliveryMode } from '../../common/pending-message-queue';
 import { Agent } from '@earendil-works/pi-agent-core';
 import { getInitialSystemMessage } from '@earendil-works/pi-ai';
-import { DEFAULT_COMPACT_CONFIG, DEFAULT_THINKING_LEVEL, IAgentToolPermissionService, ILLMProviderService, normalizeCompactConfig } from '@termlnk/agent';
-import { Disposable, generateRandomId, ILogService, Inject } from '@termlnk/core';
+import { DEFAULT_AGENT_SETTINGS, DEFAULT_THINKING_LEVEL, IAgentSettingsService, IAgentToolPermissionService, ILLMProviderService } from '@termlnk/agent';
+import { Disposable, generateRandomId, ILogService, Inject, Optional } from '@termlnk/core';
 import { ChatRepository } from '@termlnk/database';
+import { IExtensionHookService } from '@termlnk/extension';
 import { BehaviorSubject, combineLatest, map, Subject } from 'rxjs';
 import { PendingMessageQueue } from '../../common/pending-message-queue';
 import { buildCompactUserPrompt, buildSummaryUserMessage, formatMessagesForCompaction, SUMMARIZATION_SYSTEM_PROMPT } from '../compact/compact-prompt';
@@ -149,7 +150,7 @@ export class AIAgentService extends Disposable implements IAIAgentService {
   readonly currentSessionId$: Observable<string | null> = this._currentSessionId$.asObservable();
   private _messageCounter = 0;
 
-  private _compactConfig: ICompactConfig = { ...DEFAULT_COMPACT_CONFIG };
+  private _compactConfig: ICompactConfig = DEFAULT_AGENT_SETTINGS.compact;
   private readonly _isCompacting$ = new BehaviorSubject<boolean>(false);
   readonly isCompacting$: Observable<boolean> = this._isCompacting$.asObservable();
 
@@ -160,9 +161,20 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     @ILLMProviderService private readonly _llmProviderService: ILLMProviderService,
     @Inject(ChatRepository) private readonly _chatRepository: ChatRepository,
     @IAgentToolPermissionService private readonly _permissionService: IAgentToolPermissionService,
-    @ILogService private readonly _logService: ILogService
+    @IAgentSettingsService private readonly _agentSettingsService: IAgentSettingsService,
+    @ILogService private readonly _logService: ILogService,
+    @Optional(IExtensionHookService) private readonly _extensionHookService: IExtensionHookService | null = null
   ) {
     super();
+
+    this.disposeWithMe(
+      this._agentSettingsService.watch('compact').subscribe({
+        next: (config) => {
+          this._compactConfig = config;
+        },
+        error: (err) => this._logService.error('[AIAgentService] Failed to watch compact config:', err),
+      })
+    );
 
     // Reset local state when the active session is deleted elsewhere — avoids
     // stale FK references in subsequent _persistMessage calls.
@@ -225,6 +237,17 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       await this.createNewSession();
     }
 
+    const threadId = this._currentSessionId$.getValue()!;
+    const model = this._model?.id ?? '';
+    const providerId = this._model?.provider ?? '';
+    if (this._extensionHookService?.hasListeners('chat.message.willSend')) {
+      const output = await this._extensionHookService.intercept('chat.message.willSend', { threadId, content, model, providerId }, {});
+      if (output.cancel === true) {
+        return;
+      }
+      content = output.content ?? content;
+    }
+
     const images = options?.images;
     const deliverAs = options?.deliverAs ?? 'auto';
 
@@ -236,6 +259,9 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     };
     this._appendMessage(userMessage);
     this._persistMessage(userMessage);
+    if (this._extensionHookService?.hasListeners('chat.message.didSend')) {
+      this._extensionHookService.notify('chat.message.didSend', { threadId, messageId: userMessage.id, content, model, providerId });
+    }
 
     // Gate on pi-agent-core's `agent.state.isStreaming`: our `_isStreaming$` flips false between
     // tool-call turns, so a second prompt would throw "Agent is already processing a prompt."
@@ -597,10 +623,6 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     }
     // User-initiated invocations bypass the permission guard via the raw-tool back-channel.
     return invokeWithUserIntent(tool, generateRandomId(), args);
-  }
-
-  setCompactConfig(config: ICompactConfig): void {
-    this._compactConfig = normalizeCompactConfig(config);
   }
 
   async compactConversation(options: ICompactOptions): Promise<void> {

@@ -13,20 +13,23 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Dependency, LocaleType } from '@termlnk/core';
+import type { Dependency } from '@termlnk/core';
 import type { IRPCServerConfig } from './controllers/config.schema';
 import { ITerminalSessionEnvService, ITerminalSuggestService } from '@termlnk/agent';
-import { DependentOn, IConfigService, Inject, Injector, LocaleService, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
-import { ConfigRepository, DatabasePlugin } from '@termlnk/database';
+import { DependentOn, IConfigService, Inject, Injector, IUIConfigService, LocaleService, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
+import { DatabasePlugin } from '@termlnk/database';
+import { INetworkConfigService } from '@termlnk/network';
 import { IFileTransferService, INotifyService, IPortForwardingService, ISSHSessionService, ISSHToolService, ITerminalSessionNotifyService } from '@termlnk/rpc';
 import { ISnippetService } from '@termlnk/snippet';
-import { IPTYSessionService } from '@termlnk/terminal';
+import { IPTYSessionService, ITerminalConfigService } from '@termlnk/terminal';
 import { defaultPluginConfig, RPC_SERVER_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { McpToolsController } from './controllers/mcp-tools.controller';
+import { TerminalSessionHookController } from './controllers/terminal-session-hook.controller';
 import { TerminalSessionPromptController } from './controllers/terminal-session-prompt.controller';
 import { IFileDialogService, NoopFileDialogService } from './services/file-transfer/file-dialog.service';
 import { FileTransferService } from './services/file-transfer/file-transfer.service';
 import { ISshKeygenService, SshKeygenService } from './services/keychain/ssh-keygen.service';
+import { NetworkConfigService } from './services/network-config/network-config.service';
 import { NotifyService } from './services/notify/notify.service';
 import { PortForwardingService } from './services/port-forwarding/port-forwarding.service';
 import { PTYSessionService } from './services/pty/pty-session.service';
@@ -38,9 +41,11 @@ import { SSHSessionService } from './services/ssh-session/ssh-session.service';
 import { SSHToolService } from './services/ssh-tool.service';
 import { ISSHHostChainService, SSHHostChainService } from './services/ssh/ssh-host-chain.service';
 import { ISSHSocketService, SSHSocketService } from './services/ssh/ssh-socket.service';
+import { TerminalConfigService } from './services/terminal-config/terminal-config.service';
 import { ITerminalOutputStreamService, TerminalOutputStreamService } from './services/terminal-output/terminal-output-stream.service';
 import { TerminalSessionNotifyService } from './services/terminal-session-notify.service';
 import { TerminalSuggestService } from './services/terminal-suggest/terminal-suggest.service';
+import { UIConfigService } from './services/ui-config/ui-config.service';
 
 export const RPC_SERVER_PLUGIN_NAME = 'RPC_SERVER_PLUGIN';
 
@@ -69,6 +74,8 @@ export class RPCServerPlugin extends Plugin {
 
   private _initDependencies() {
     const dependencies: Dependency[] = [
+      [IUIConfigService, { useClass: UIConfigService }],
+      [INetworkConfigService, { useClass: NetworkConfigService }],
       [IFileDialogService, { useClass: NoopFileDialogService }],
       [IFileTransferService, { useClass: FileTransferService }],
       [INotifyService, { useClass: NotifyService }],
@@ -82,12 +89,14 @@ export class RPCServerPlugin extends Plugin {
       [IPortForwardingService, { useClass: PortForwardingService }],
       [ICommandBlockService, { useClass: CommandBlockService }],
       [ITerminalSessionEnvService, { useClass: TerminalSessionEnvService }],
+      [ITerminalConfigService, { useClass: TerminalConfigService }],
       [IPTYSessionService, { useClass: PTYSessionService }],
       [ITerminalOutputStreamService, { useClass: TerminalOutputStreamService }],
       [ITerminalSuggestService, { useClass: TerminalSuggestService }],
       [ISnippetService, { useClass: SnippetService }],
       [McpToolsController],
       [TerminalSessionPromptController],
+      [TerminalSessionHookController],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config?.override));
   }
@@ -96,45 +105,23 @@ export class RPCServerPlugin extends Plugin {
     touchDependencies(this._injector, [
       [McpToolsController],
       [TerminalSessionPromptController],
+      [TerminalSessionHookController],
       // Touched eagerly so its constructor wires up the OSC 633;Q and
       // blockFinished$ subscriptions before any session is created.
       [ITerminalSuggestService],
     ]);
 
-    this._loadPersistedLocale();
-    this._watchLocaleChanges();
+    this._followPersistedLocale();
   }
 
-  private async _loadPersistedLocale(): Promise<void> {
-    try {
-      const configRepo = this._injector.get(ConfigRepository);
-      const savedLocale = await configRepo.getField<string>('ui.config', 'locale');
-      if (savedLocale) {
-        const localeService = this._injector.get(LocaleService);
-        localeService.setLocale(savedLocale as LocaleType);
-      }
-    } catch {
-      // ignore - use default locale
-    }
-  }
-
-  private _watchLocaleChanges(): void {
-    try {
-      const configRepo = this._injector.get(ConfigRepository);
-      const localeService = this._injector.get(LocaleService);
-      this.disposeWithMe(
-        configRepo.changed$.subscribe((event) => {
-          if (event.key === 'ui.config' && event.subKey === 'locale') {
-            configRepo.getField<string>('ui.config', 'locale').then((locale) => {
-              if (locale) {
-                localeService.setLocale(locale as LocaleType);
-              }
-            }).catch(() => {});
-          }
-        })
-      );
-    } catch {
-      // ignore
-    }
+  private _followPersistedLocale(): void {
+    const localeService = this._injector.get(LocaleService);
+    this.disposeWithMe(
+      this._injector.get(IUIConfigService).watch('locale').subscribe((locale) => {
+        if (locale) {
+          localeService.setLocale(locale);
+        }
+      })
+    );
   }
 }

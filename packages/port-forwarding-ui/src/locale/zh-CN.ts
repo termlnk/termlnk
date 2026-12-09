@@ -55,6 +55,7 @@ const locale = {
       failed: '失败',
       stopping: '停止中',
       closed: '已关闭',
+      connections: '{0} 个连接',
     },
     action: {
       start: '启动',

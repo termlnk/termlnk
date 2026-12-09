@@ -16,12 +16,13 @@
 import type { IAgentPluginConfig } from '@termlnk/agent';
 import type { Dependency } from '@termlnk/core';
 import type { IAgentCorePluginConfig } from './controllers/config.schema';
-import { AGENT_PLUGIN_CONFIG_KEY, DEFAULT_MCP_CONFIG, IAgentToolPermissionService, IAgentToolRegistryService, IAIAgentService, ILLMProviderService, IMcpRegistryService, IMcpService, IMyMcpService, IPermissionRuleService, IPlatformContextService, IRiskAssessmentService, ISkillDiscoveryService, ISkillInstallerService, ISkillPromptService, ISkillStateService, ISystemPromptService, SKILL_CONFIG_KEY } from '@termlnk/agent';
+import { AGENT_PLUGIN_CONFIG_KEY, DEFAULT_MCP_CONFIG, IAgentSettingsService, IAgentToolPermissionService, IAgentToolRegistryService, IAIAgentService, ILLMProviderService, IMcpRegistryService, IMcpService, IMyMcpService, IPermissionRuleService, IPlatformContextService, IRiskAssessmentService, ISkillDiscoveryService, ISkillInstallerService, ISkillPromptService, ISkillStateService, ISystemPromptService, SKILL_CONFIG_KEY } from '@termlnk/agent';
 import { DependentOn, IConfigService, ILogService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
 import { DatabasePlugin } from '@termlnk/database';
 import { AIKeySyncController } from './controllers/ai-key-sync.controller';
-import { CompactController } from './controllers/compact.controller';
 import { AGENT_CORE_PLUGIN_CONFIG_KEY, defaultPluginConfig } from './controllers/config.schema';
+import { ExtensionChatHookController } from './controllers/extension-chat-hook.controller';
+import { ExtensionToolController } from './controllers/extension-tool.controller';
 import { LegacyAgentHookCleanupController } from './controllers/legacy-agent-hook-cleanup.controller';
 import { McpController } from './controllers/mcp.controller';
 import { MyMcpController } from './controllers/my-mcp.controller';
@@ -39,6 +40,7 @@ import { PermissionRuleService } from './services/permission/permission-rule.ser
 import { RiskAssessmentService } from './services/permission/risk-assessment.service';
 import { PlatformContextService } from './services/platform/platform-context.service';
 import { SystemPromptService } from './services/prompt/system-prompt.service';
+import { AgentSettingsService } from './services/settings/agent-settings.service';
 import { SkillDiscoveryService } from './services/skill/skill-discovery.service';
 import { SkillInstallerService } from './services/skill/skill-installer.service';
 import { SkillPromptService } from './services/skill/skill-prompt.service';
@@ -76,6 +78,7 @@ export class AgentCorePlugin extends Plugin {
   override onStarting(): void {
     const dependencies: Dependency[] = [
       [IAIAgentService, { useClass: AIAgentService }],
+      [IAgentSettingsService, { useClass: AgentSettingsService }],
       [ILLMProviderService, { useClass: LLMProviderService }],
       [ISystemPromptService, { useClass: SystemPromptService }],
       [IPlatformContextService, { useClass: PlatformContextService }],
@@ -86,7 +89,8 @@ export class AgentCorePlugin extends Plugin {
 
       [IAgentToolRegistryService, { useClass: AgentToolRegistryService }],
       [IMyMcpService, { useClass: MyMcpService }],
-      [IMcpService, { useClass: McpService }],
+      [McpService],
+      [IMcpService, { useExisting: McpService }],
       [IMcpRegistryService, { useClass: McpRegistryService }],
 
       [ISkillDiscoveryService, { useClass: SkillDiscoveryService }],
@@ -98,10 +102,11 @@ export class AgentCorePlugin extends Plugin {
       [AIKeySyncController],
       [MyMcpController],
       [McpController],
+      [ExtensionToolController],
+      [ExtensionChatHookController],
       [SkillController],
       [SkillAgentController],
       [PlatformPromptController],
-      [CompactController],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config?.override));
   }
@@ -112,10 +117,11 @@ export class AgentCorePlugin extends Plugin {
       [AIKeySyncController],
       [MyMcpController],
       [McpController],
+      [ExtensionToolController],
+      [ExtensionChatHookController],
       [SkillController],
       [SkillAgentController],
       [PlatformPromptController],
-      [CompactController],
     ]);
 
     const aiAgentService = this._injector.get(IAIAgentService);

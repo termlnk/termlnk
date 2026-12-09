@@ -14,10 +14,8 @@
  */
 
 import type { MenuItemConstructorOptions } from 'electron';
-import type { WindowManagerService } from '../window-manager/window-manager.service';
 import process from 'node:process';
 import { createIdentifier, Disposable, ILogService, platform, Platform } from '@termlnk/core';
-import { IWindowManagerService } from '@termlnk/electron';
 import { app, BrowserWindow, Menu, nativeImage, Tray } from 'electron';
 import { join } from 'pathe';
 
@@ -47,8 +45,7 @@ export class TrayService extends Disposable implements ITrayService {
   private _tray: Tray | null = null;
 
   constructor(
-    @ILogService private readonly _logService: ILogService,
-    @IWindowManagerService private readonly _windowManagerService: WindowManagerService
+    @ILogService private readonly _logService: ILogService
   ) {
     super();
   }
@@ -127,10 +124,7 @@ export class TrayService extends Disposable implements ITrayService {
       { type: 'separator' },
       {
         label: 'Quit',
-        click: () => {
-          this._windowManagerService.markWillQuit();
-          app.quit();
-        },
+        click: () => app.quit(),
       },
     ];
 

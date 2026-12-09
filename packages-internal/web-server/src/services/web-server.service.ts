@@ -27,10 +27,11 @@ import { readFile } from 'node:fs/promises';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { createIdentifier, Disposable, IConfigService, ILogService, Inject, Injector } from '@termlnk/core';
+import { TRPC_HTTP_PATH, TRPC_WS_PATH } from '@termlnk/rpc';
 import { ITerminalOutputStreamService } from '@termlnk/rpc-server';
 import { TERMINAL_OUTPUT_WEB_SOCKET_PATH } from '@termlnk/terminal';
 import { BehaviorSubject } from 'rxjs';
-import { TRPC_HTTP_PATH_PREFIX, TRPC_WS_PATH, WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
+import { WEB_SERVER_PLUGIN_CONFIG_KEY } from '../controllers/config.schema';
 import { createTerminalOutputWSHandler } from '../terminal-output/terminal-output-ws-handler';
 import { createTRPCStandaloneHandler } from '../trpc/http-handler';
 import { createTRPCWSHandler } from '../trpc/ws-handler';
@@ -113,7 +114,7 @@ export class WebServerService extends Disposable implements IWebServerService {
     this._trpcHandler = createTRPCStandaloneHandler({
       router,
       injector: this._injector,
-      basePath: TRPC_HTTP_PATH_PREFIX,
+      basePath: TRPC_HTTP_PATH,
       authenticate: this._authenticate,
     });
   }
@@ -170,7 +171,7 @@ export class WebServerService extends Disposable implements IWebServerService {
       const protocol = config.tlsCert && config.tlsKey ? 'https' : 'http';
       const origin = `${protocol}://${config.host}:${config.port}`;
       this._state$.next({ status: 'running', origin, errorMessage: null });
-      this._logService.log(`[WebServerService] listening on ${origin} (HTTP /trpc, WS ${TRPC_WS_PATH})`);
+      this._logService.log(`[WebServerService] listening on ${origin} (HTTP ${TRPC_HTTP_PATH}, WS ${TRPC_WS_PATH})`);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this._state$.next({ status: 'error', origin: null, errorMessage: message });
@@ -239,7 +240,7 @@ export class WebServerService extends Disposable implements IWebServerService {
           }
         }
 
-        if (this._pathMatchesPrefix(pathname, TRPC_HTTP_PATH_PREFIX)) {
+        if (this._pathMatchesPrefix(pathname, TRPC_HTTP_PATH)) {
           await this._trpcHandler!(req, res);
           return;
         }

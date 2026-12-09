@@ -36,7 +36,7 @@ export class WebColorSchemeService extends Disposable implements IColorSchemeSer
   constructor() {
     super();
 
-    const initial = readInitialScheme();
+    const initial = readOSColorScheme();
     this._scheme$ = new BehaviorSubject<OSColorScheme>(initial);
     this.scheme$ = this._scheme$.asObservable();
 
@@ -53,7 +53,7 @@ export class WebColorSchemeService extends Disposable implements IColorSchemeSer
   }
 }
 
-function readInitialScheme(): OSColorScheme {
+export function readOSColorScheme(): OSColorScheme {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return 'dark';
   }

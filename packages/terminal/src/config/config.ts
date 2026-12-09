@@ -19,10 +19,26 @@ export const DEFAULT_HOST_ROOT = 'root';
 
 export interface IWindowTransparencyConfig {
   enabled: boolean;
-  opacity: number; // 0.3 - 1.0
+  opacity: number;
 }
 
+export const WINDOW_TRANSPARENCY_OPACITY_MIN = 0.3;
 export const DEFAULT_WINDOW_TRANSPARENCY_OPACITY = 0.85;
+
+export const DEFAULT_WINDOW_TRANSPARENCY_CONFIG: IWindowTransparencyConfig = {
+  enabled: false,
+  opacity: DEFAULT_WINDOW_TRANSPARENCY_OPACITY,
+};
+
+export function normalizeWindowTransparencyConfig(value: Partial<IWindowTransparencyConfig> | null | undefined): IWindowTransparencyConfig {
+  const opacity = value?.opacity;
+  return {
+    enabled: typeof value?.enabled === 'boolean' ? value.enabled : DEFAULT_WINDOW_TRANSPARENCY_CONFIG.enabled,
+    opacity: typeof opacity === 'number' && opacity >= WINDOW_TRANSPARENCY_OPACITY_MIN && opacity <= 1
+      ? opacity
+      : DEFAULT_WINDOW_TRANSPARENCY_CONFIG.opacity,
+  };
+}
 
 export interface IEncodingItem {
   value: string;
@@ -72,6 +88,61 @@ export interface ITerminalAppearanceConfig {
   ctrlOrMetaOpenTerminalLink: boolean;
 }
 
+export const TERMINAL_FONT_SIZE_MIN = 8;
+export const TERMINAL_FONT_SIZE_MAX = 24;
+export const TERMINAL_LETTER_SPACING_MIN = -5;
+export const TERMINAL_LETTER_SPACING_MAX = 10;
+export const PERSISTENCE_SCROLLBACK_MIN = 10;
+export const PERSISTENCE_SCROLLBACK_MAX = 10000;
+
+export const DEFAULT_TERMINAL_APPEARANCE_CONFIG: ITerminalAppearanceConfig = {
+  fontFamily: DEFAULT_FONT_FAMILY,
+  fontSize: DEFAULT_FONT_SIZE,
+  letterSpacing: DEFAULT_LETTER_SPACING,
+  cursorStyle: DEFAULT_CURSOR_STYLE,
+  cursorBlink: DEFAULT_CURSOR_BLINK,
+  rendererEngine: DEFAULT_TERMINAL_RENDERER_ENGINE,
+  persistentSession: true,
+  persistentSessionScrollback: DEFAULT_PERSISTENCE_SCROLLBACK,
+  ctrlOrMetaOpenTerminalLink: DEFAULT_CTRL_OR_META_OPEN_TERMINAL_LINK,
+};
+
+function clampInteger(value: unknown, min: number, max: number, fallback: number): number {
+  const number = Number(value);
+  if (value === null || value === undefined || !Number.isFinite(number)) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, Math.round(number)));
+}
+
+export function normalizeTerminalAppearanceConfig(value: Partial<ITerminalAppearanceConfig> | null | undefined): ITerminalAppearanceConfig {
+  const defaults = DEFAULT_TERMINAL_APPEARANCE_CONFIG;
+  if (!value) {
+    return { ...defaults };
+  }
+
+  return {
+    fontFamily: typeof value.fontFamily === 'string' && value.fontFamily.length > 0 ? value.fontFamily : defaults.fontFamily,
+    fontSize: clampInteger(value.fontSize, TERMINAL_FONT_SIZE_MIN, TERMINAL_FONT_SIZE_MAX, defaults.fontSize),
+    letterSpacing: clampInteger(value.letterSpacing, TERMINAL_LETTER_SPACING_MIN, TERMINAL_LETTER_SPACING_MAX, defaults.letterSpacing),
+    cursorStyle: value.cursorStyle === 'bar' || value.cursorStyle === 'block' || value.cursorStyle === 'underline'
+      ? value.cursorStyle
+      : defaults.cursorStyle,
+    cursorBlink: typeof value.cursorBlink === 'boolean' ? value.cursorBlink : defaults.cursorBlink,
+    rendererEngine: value.rendererEngine === 'dom' || value.rendererEngine === 'webgl' ? value.rendererEngine : defaults.rendererEngine,
+    persistentSession: typeof value.persistentSession === 'boolean' ? value.persistentSession : defaults.persistentSession,
+    persistentSessionScrollback: clampInteger(
+      value.persistentSessionScrollback,
+      PERSISTENCE_SCROLLBACK_MIN,
+      PERSISTENCE_SCROLLBACK_MAX,
+      defaults.persistentSessionScrollback
+    ),
+    ctrlOrMetaOpenTerminalLink: typeof value.ctrlOrMetaOpenTerminalLink === 'boolean'
+      ? value.ctrlOrMetaOpenTerminalLink
+      : defaults.ctrlOrMetaOpenTerminalLink,
+  };
+}
+
 export interface ILocalTerminalConfig {
   defaultShell: LocalTerminalShell;
 }
@@ -113,7 +184,7 @@ export function normalizeLocalTerminalConfig(
   };
 }
 
-export function getShellExecutableName(shellValue: string): string {
+function getShellExecutableName(shellValue: string): string {
   const lastSlash = Math.max(shellValue.lastIndexOf('/'), shellValue.lastIndexOf('\\'));
   return shellValue
     .slice(lastSlash + 1)
@@ -142,33 +213,6 @@ export function createMissingShellOption(
       };
     }
   }
-}
-
-export function resolveLegacyShellValue(
-  shellValue: LocalTerminalShell,
-  options: ILocalTerminalShellOption[]
-): LocalTerminalShell | null {
-  const executableName = getShellExecutableName(shellValue);
-
-  if (shellValue === 'powershell' || executableName === 'powershell' || executableName === 'pwsh') {
-    return options.find((option) => option.value === 'powershell')
-      ?.value
-      || options.find((option) => getShellExecutableName(option.value) === 'pwsh')
-        ?.value
-      || options.find((option) => getShellExecutableName(option.value) === 'powershell')
-        ?.value
-      || null;
-  }
-
-  if (shellValue === 'command-prompt' || executableName === 'cmd') {
-    return options.find((option) => option.value === 'command-prompt')
-      ?.value
-      || options.find((option) => getShellExecutableName(option.value) === 'cmd')
-        ?.value
-      || null;
-  }
-
-  return null;
 }
 
 export const ENCODING_GROUPS: IEncodingGroup[] = [

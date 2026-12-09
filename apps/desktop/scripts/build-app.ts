@@ -16,6 +16,7 @@
 import type { CliOptions, Configuration } from 'electron-builder';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import process from 'node:process';
 import { parseArgs } from 'node:util';
 import { Arch, build, DIR_TARGET, Platform } from 'electron-builder';
 import builderConfig from '../electron-builder';

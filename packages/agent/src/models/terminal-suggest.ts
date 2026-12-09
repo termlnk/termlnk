@@ -46,7 +46,6 @@ export interface ITerminalSuggestion {
   createdAt: number;
 }
 
-/** Stored as a sub-key of `AGENT_PLUGIN_CONFIG_KEY`. */
 export interface ITerminalSuggestConfig {
   enabled: boolean;
   /** Requires shell integration (zsh / fish only). */
@@ -62,3 +61,16 @@ export const DEFAULT_TERMINAL_SUGGEST_CONFIG: ITerminalSuggestConfig = {
   naturalLanguageEnabled: true,
   errorAutoSuggest: true,
 };
+
+export function normalizeTerminalSuggestConfig(value: Partial<ITerminalSuggestConfig> | null | undefined): ITerminalSuggestConfig {
+  const defaults = DEFAULT_TERMINAL_SUGGEST_CONFIG;
+  const config: ITerminalSuggestConfig = {
+    enabled: typeof value?.enabled === 'boolean' ? value.enabled : defaults.enabled,
+    naturalLanguageEnabled: typeof value?.naturalLanguageEnabled === 'boolean' ? value.naturalLanguageEnabled : defaults.naturalLanguageEnabled,
+    errorAutoSuggest: typeof value?.errorAutoSuggest === 'boolean' ? value.errorAutoSuggest : defaults.errorAutoSuggest,
+  };
+  if (typeof value?.suggestModelId === 'string' && value.suggestModelId.length > 0) {
+    config.suggestModelId = value.suggestModelId;
+  }
+  return config;
+}

@@ -14,16 +14,11 @@
  */
 
 import type { IWindowTransparencyConfig } from '@termlnk/terminal';
-import type { IUIConfig } from '@termlnk/ui';
-import { LocaleService } from '@termlnk/core';
+import { DEFAULT_UI_CONFIG, DEFAULT_UI_FONT_FAMILY, IUIConfigService, LocaleService, normalizeUIConfigField, UI_FONT_SIZE_MAX, UI_FONT_SIZE_MIN } from '@termlnk/core';
 import { Card, CardContent, CardDescription, CardHeader, cn, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, Field, FieldContent, FieldGroup, FieldLabel, Input, Slider, Switch, useDependency } from '@termlnk/design';
-import { IConfigManagerService } from '@termlnk/rpc-client';
-import { DEFAULT_WINDOW_TRANSPARENCY_OPACITY, TERMINAL_PLUGIN_CONFIG_KEY } from '@termlnk/terminal';
-import { DEFAULT_UI_FONT_FAMILY, DEFAULT_UI_FONT_SIZE, injectUIFontToDOM, UI_PLUGIN_CONFIG_KEY } from '@termlnk/ui';
+import { DEFAULT_TERMINAL_CONFIG, ITerminalConfigService, WINDOW_TRANSPARENCY_OPACITY_MIN } from '@termlnk/terminal';
+import { injectUIFontToDOM, useConfigField } from '@termlnk/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
-const UI_FONT_SIZE_MIN = 10;
-const UI_FONT_SIZE_MAX = 32;
 
 const DEFAULT_UI_FONT_FAMILIES = [
   'Inter',
@@ -45,129 +40,47 @@ interface IFontMetadata {
 
 type LocalFontQuery = () => Promise<IFontMetadata[]>;
 
-interface IInterfaceSettings {
-  fontFamily: string;
-  fontSize: number;
-}
-
-function createDefaultSettings(): IInterfaceSettings {
-  return {
-    fontFamily: DEFAULT_UI_FONT_FAMILY,
-    fontSize: DEFAULT_UI_FONT_SIZE,
-  };
-}
-
-function normalizeFontSize(value: number): number {
-  if (!Number.isFinite(value)) {
-    return DEFAULT_UI_FONT_SIZE;
-  }
-  return Math.min(UI_FONT_SIZE_MAX, Math.max(UI_FONT_SIZE_MIN, Math.round(value)));
-}
-
-function normalizeSettings(fontFamily?: string, fontSize?: number): IInterfaceSettings {
-  return {
-    fontFamily: typeof fontFamily === 'string' ? fontFamily : DEFAULT_UI_FONT_FAMILY,
-    fontSize: normalizeFontSize(Number(fontSize ?? DEFAULT_UI_FONT_SIZE)),
-  };
-}
-
 const inputCls = 'tm:h-10 tm:px-3 tm:text-body';
 const compactControlWidthCls = 'tm:w-[94px]';
 const fontFamilyControlWidthCls = 'tm:w-[22rem] tm:max-w-full';
 const horizontalFieldLabelCls = 'tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg';
 
-const OPACITY_MIN = 30;
+const OPACITY_MIN = WINDOW_TRANSPARENCY_OPACITY_MIN * 100;
 const OPACITY_MAX = 100;
-
-function normalizeTransparencyConfig(value: Partial<IWindowTransparencyConfig> | null): IWindowTransparencyConfig {
-  if (!value) {
-    return { enabled: false, opacity: DEFAULT_WINDOW_TRANSPARENCY_OPACITY };
-  }
-  return {
-    enabled: typeof value.enabled === 'boolean' ? value.enabled : false,
-    opacity: typeof value.opacity === 'number' && value.opacity >= 0.3 && value.opacity <= 1
-      ? value.opacity
-      : DEFAULT_WINDOW_TRANSPARENCY_OPACITY,
-  };
-}
 
 export function InterfaceTab() {
   const localeService = useDependency(LocaleService);
-  const configManagerService = useDependency(IConfigManagerService);
+  const uiConfigService = useDependency(IUIConfigService);
+  const terminalConfigService = useDependency(ITerminalConfigService);
 
   const [fontFamilies, setFontFamilies] = useState<string[]>(DEFAULT_UI_FONT_FAMILIES);
-  const [settings, setSettings] = useState<IInterfaceSettings>(createDefaultSettings);
-  const [transparencyConfig, setTransparencyConfig] = useState<IWindowTransparencyConfig>(
-    () => ({ enabled: false, opacity: DEFAULT_WINDOW_TRANSPARENCY_OPACITY })
-  );
+  const [fontFamily, setFontFamily] = useConfigField(uiConfigService, 'fontFamily', DEFAULT_UI_CONFIG.fontFamily);
+  const [fontSize, setFontSize] = useConfigField(uiConfigService, 'fontSize', DEFAULT_UI_CONFIG.fontSize);
+  const [transparencyConfig, setTransparencyConfig] = useConfigField(terminalConfigService, 'transparency', DEFAULT_TERMINAL_CONFIG.transparency);
   const fontComboboxAnchorRef = useRef<HTMLDivElement | null>(null);
 
   const resolvedFontFamilies = useMemo(() => {
-    const merged = [...DEFAULT_UI_FONT_FAMILIES, ...fontFamilies, settings.fontFamily];
+    const merged = [...DEFAULT_UI_FONT_FAMILIES, ...fontFamilies, fontFamily];
     const sorted = [...new Set(merged.filter((item) => item.length > 0 && item !== DEFAULT_UI_FONT_FAMILY))]
       .sort((a, b) => a.localeCompare(b));
     return [DEFAULT_UI_FONT_FAMILY, ...sorted];
-  }, [fontFamilies, settings.fontFamily]);
+  }, [fontFamilies, fontFamily]);
 
-  const updateSettings = useCallback(
-    (updates: Partial<IInterfaceSettings>) => {
-      setSettings((prev) => {
-        const next = normalizeSettings(
-          updates.fontFamily ?? prev.fontFamily,
-          updates.fontSize ?? prev.fontSize
-        );
-        injectUIFontToDOM(next.fontFamily, next.fontSize);
+  const updateFontFamily = useCallback((next: string) => {
+    setFontFamily(next);
+    injectUIFontToDOM(next, fontSize);
+  }, [fontSize, setFontFamily]);
 
-        void (async () => {
-          try {
-            const stored = await configManagerService.get<IUIConfig>(UI_PLUGIN_CONFIG_KEY);
-            await configManagerService.set(UI_PLUGIN_CONFIG_KEY, {
-              ...stored,
-              fontFamily: next.fontFamily,
-              fontSize: next.fontSize,
-            });
-          } catch {
-            // ignore persistence errors
-          }
-        })();
-
-        return next;
-      });
-    },
-    [configManagerService]
-  );
+  const updateFontSize = useCallback((value: number) => {
+    const next = normalizeUIConfigField('fontSize', value);
+    setFontSize(next);
+    injectUIFontToDOM(fontFamily, next);
+  }, [fontFamily, setFontSize]);
 
   const updateTransparencyConfig = useCallback(
-    (updates: Partial<IWindowTransparencyConfig>) => {
-      setTransparencyConfig((prev) => {
-        const next = normalizeTransparencyConfig({ ...prev, ...updates });
-        void configManagerService.setField(TERMINAL_PLUGIN_CONFIG_KEY, 'transparency', next).catch(() => { });
-        return next;
-      });
-    },
-    [configManagerService]
+    (updates: Partial<IWindowTransparencyConfig>) => setTransparencyConfig({ ...transparencyConfig, ...updates }),
+    [transparencyConfig, setTransparencyConfig]
   );
-
-  useEffect(() => {
-    let active = true;
-    const loadSettings = async () => {
-      try {
-        const stored = await configManagerService.get<IUIConfig>(UI_PLUGIN_CONFIG_KEY);
-        if (!active) {
-          return;
-        }
-        setSettings(normalizeSettings(stored?.fontFamily, stored?.fontSize));
-      } catch {
-        if (active) {
-          setSettings(createDefaultSettings());
-        }
-      }
-    };
-    loadSettings();
-    return () => {
-      active = false;
-    };
-  }, [configManagerService]);
 
   useEffect(() => {
     let active = true;
@@ -199,24 +112,6 @@ export function InterfaceTab() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    configManagerService.getField<IWindowTransparencyConfig>(TERMINAL_PLUGIN_CONFIG_KEY, 'transparency')
-      .then((stored) => {
-        if (active) {
-          setTransparencyConfig(normalizeTransparencyConfig(stored));
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setTransparencyConfig(normalizeTransparencyConfig(null));
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [configManagerService]);
-
   return (
     <FieldGroup className="tm:gap-5">
       <Card className="tm:gap-0 tm:py-0">
@@ -245,13 +140,13 @@ export function InterfaceTab() {
                   `}
                 >
                   <Combobox
-                    value={settings.fontFamily}
+                    value={fontFamily}
                     items={resolvedFontFamilies}
                     onValueChange={(value) => {
                       if (value == null) {
                         return;
                       }
-                      updateSettings({ fontFamily: value });
+                      updateFontFamily(value);
                     }}
                   >
                     <ComboboxInput
@@ -299,13 +194,8 @@ export function InterfaceTab() {
                   type="number"
                   min={UI_FONT_SIZE_MIN}
                   max={UI_FONT_SIZE_MAX}
-                  value={settings.fontSize}
-                  onChange={(e) => {
-                    const next = Number.parseInt(e.target.value, 10);
-                    updateSettings({
-                      fontSize: Number.isNaN(next) ? DEFAULT_UI_FONT_SIZE : next,
-                    });
-                  }}
+                  value={fontSize}
+                  onChange={(e) => updateFontSize(Number.parseInt(e.target.value, 10))}
                 />
               </FieldContent>
             </Field>

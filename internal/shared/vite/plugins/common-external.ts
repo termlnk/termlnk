@@ -99,11 +99,6 @@ export default {
     name: 'lucide-react',
     version: '^1.67.0',
   },
-  dayjs: {
-    global: 'dayjs',
-    name: 'dayjs',
-    version: '^1.11.23',
-  },
   nanoid: {
     global: 'nanoid',
     name: 'nanoid',

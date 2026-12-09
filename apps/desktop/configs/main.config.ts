@@ -15,7 +15,8 @@
 
 import type { MainViteConfig } from 'electron-vite';
 import type { Plugin } from 'vite';
-import { cp } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { copyFile, mkdir, readdir, rm } from 'node:fs/promises';
 import { mergeConfig } from 'electron-vite';
 import { resolve } from 'pathe';
 import { getGitHash } from '../scripts/git';
@@ -23,12 +24,23 @@ import { baseConfig, DESKTOP_ROOT } from './base.config';
 
 const MAIN_DIR = resolve(DESKTOP_ROOT, './main/src');
 const MIGRATIONS_SRC = resolve(DESKTOP_ROOT, '../../packages/database/src/migrations');
+const MIGRATION_SQL = 'migration.sql';
 
+// drizzle's migrator only reads `<migration>/migration.sql`; runtime migrations are bundled code.
 const copyMigrationAssets = (): Plugin => ({
   name: 'copy-migration-assets',
   async closeBundle() {
     const dest = resolve(DESKTOP_ROOT, './dist/main/migrations');
-    await cp(MIGRATIONS_SRC, dest, { recursive: true });
+    await rm(dest, { recursive: true, force: true });
+    const entries = await readdir(MIGRATIONS_SRC, { withFileTypes: true });
+    await Promise.all(entries.map(async (entry) => {
+      const sql = resolve(MIGRATIONS_SRC, entry.name, MIGRATION_SQL);
+      if (!entry.isDirectory() || !existsSync(sql)) {
+        return;
+      }
+      await mkdir(resolve(dest, entry.name), { recursive: true });
+      await copyFile(sql, resolve(dest, entry.name, MIGRATION_SQL));
+    }));
   },
 });
 
@@ -54,7 +66,6 @@ export default mergeConfig(baseConfig, {
         '@termlnk/agent-core',
         '@termlnk/terminal',
         '@termlnk/electron-renderer',
-        'dayjs',
         'lodash-es',
         '@modelcontextprotocol/sdk',
         '@earendil-works/pi-ai',

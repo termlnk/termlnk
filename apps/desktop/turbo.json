@@ -1,0 +1,17 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "typecheck": {
+      "inputs": [
+        "electron.vite.config.ts",
+        "electron-builder.ts",
+        "configs/**",
+        "scripts/**",
+        "tsconfig.json",
+        "tsconfig.*.json",
+        "package.json"
+      ]
+    }
+  }
+}

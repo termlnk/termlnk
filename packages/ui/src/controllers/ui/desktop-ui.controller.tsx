@@ -18,43 +18,45 @@ import type { ComponentType } from 'react';
 import type { ITermlnkWorkbenchProps } from '../../views/workbench/Workbench';
 import type { IUIConfig } from '../config.schema';
 import type { IWorkbenchOptions } from './ui.controller';
-import { IInstanceService, ILifecycleService, Inject, Injector, toDisposable } from '@termlnk/core';
+import { DEFAULT_UI_FONT_SIZE, Disposable, ILifecycleService, Inject, Injector, LifecycleStages, LifecycleUnreachableError, toDisposable } from '@termlnk/core';
 import { connectInjector, render as createRoot, unmount } from '@termlnk/design';
+import { injectUIFontToDOM } from '../../common/inject-ui-font';
 import { ComponentManagerService } from '../../services/component/component-manager.service';
 import { ILayoutService } from '../../services/layout/layout.service';
 import { BuiltInUIPart, IUIPartsService } from '../../services/parts/parts.service';
-import { IRenderManagerService } from '../../services/render/render-manager.service';
 import { DesktopContextMenu } from '../../views/components/context-menu/DesktopContextMenu';
 import { LeftSidebarToggle } from '../../views/components/left-sidebar/LeftSidebarToggle';
 import { ResizablePanel } from '../../views/components/resizable/ResizablePanel';
 import { RightSidebarToggle } from '../../views/components/right-sidebar/RightSidebarToggle';
 import { DesktopWorkbench } from '../../views/workbench/Workbench';
-import { BaseUIController } from './base-ui.controller';
 
-export class DesktopUIController extends BaseUIController {
+const STEADY_TIMEOUT = 1000;
+
+export class DesktopUIController extends Disposable {
+  private _steadyTimeout: number | undefined;
+  private _renderTimeout: number | undefined;
+
   constructor(
-    protected override readonly _config: IUIConfig,
-    @Inject(Injector) injector: Injector,
-    @ILifecycleService lifecycleService: ILifecycleService,
-    @ILayoutService layoutService: ILayoutService,
-    @IInstanceService instanceService: IInstanceService,
+    private readonly _config: IUIConfig,
+    @Inject(Injector) private readonly _injector: Injector,
+    @ILifecycleService private readonly _lifecycleService: ILifecycleService,
+    @ILayoutService private readonly _layoutService: ILayoutService,
     @IUIPartsService uiPartsService: IUIPartsService,
-    @IRenderManagerService renderManagerService: IRenderManagerService,
     @Inject(ComponentManagerService) private readonly _componentManagerService: ComponentManagerService
   ) {
-    super(_config, injector, instanceService, layoutService, lifecycleService, renderManagerService);
+    super();
 
+    injectUIFontToDOM(this._config.fontFamily ?? '', this._config.fontSize ?? DEFAULT_UI_FONT_SIZE);
     this._initBuiltinComponents(uiPartsService);
-    this._bootstrapWorkbench();
+    this.disposeWithMe(bootstrap(this._injector, this._config, this._onRendered));
   }
 
   override dispose(): void {
     super.dispose();
-    this._componentManagerService.dispose();
-  }
 
-  override bootstrap(callback: (contentElement: HTMLElement, containerElement: HTMLElement) => void): IDisposable {
-    return bootstrap(this._injector, this._config, callback);
+    clearTimeout(this._steadyTimeout);
+    clearTimeout(this._renderTimeout);
+    this._componentManagerService.dispose();
   }
 
   private _initBuiltinComponents(uiPartsService: IUIPartsService): void {
@@ -63,6 +65,27 @@ export class DesktopUIController extends BaseUIController {
     this.disposeWithMe(uiPartsService.registerComponent(BuiltInUIPart.HEADER_TRAILING, () => connectInjector(RightSidebarToggle, this._injector)));
     this.disposeWithMe(uiPartsService.registerComponent(BuiltInUIPart.FLOATING, () => connectInjector(DesktopContextMenu, this._injector)));
   }
+
+  private _onRendered = async (contentElement: HTMLElement, containerElement: HTMLElement): Promise<void> => {
+    this.disposeWithMe(this._layoutService.registerRootContainerElement(containerElement));
+    this.disposeWithMe(this._layoutService.registerContentElement(contentElement));
+
+    try {
+      await this._lifecycleService.onStage(LifecycleStages.Ready);
+      this._renderTimeout = window.setTimeout(() => {
+        this._lifecycleService.setStage(LifecycleStages.Rendered);
+        this._steadyTimeout = window.setTimeout(() => {
+          this._lifecycleService.setStage(LifecycleStages.Steady);
+        }, STEADY_TIMEOUT);
+      }, 300);
+    } catch (error) {
+      if (error instanceof LifecycleUnreachableError) {
+        return;
+      }
+
+      throw error;
+    }
+  };
 }
 
 function bootstrap(injector: Injector, options: IWorkbenchOptions, callback: (contentEl: HTMLElement, containerElement: HTMLElement) => void): IDisposable {

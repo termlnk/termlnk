@@ -16,8 +16,9 @@
 export { ELECTRON_PLUGIN_CONFIG_KEY } from './controller/config.schema';
 export type { IElectronConfig } from './controller/config.schema';
 export { ELECTRON_PLUGIN_NAME, ElectronPlugin } from './plugin';
-export type { IAppSettings } from './services/app-settings/type';
-export { normalizeAppSettings } from './services/app-settings/type';
+export { IAppSettingsService } from './services/app-settings/app-settings.service';
+export type { AppSettingsField, IAppSettings, IAppSettingsFields } from './services/app-settings/type';
+export { DEFAULT_APP_SETTINGS, normalizeAppSettingsField } from './services/app-settings/type';
 export { IKeepAwakeService } from './services/keep-awake/keep-awake.service';
 export type { ICreateWindowOptions, IWindowState } from './services/window-manager/type';
 export { WindowEvent } from './services/window-manager/type';

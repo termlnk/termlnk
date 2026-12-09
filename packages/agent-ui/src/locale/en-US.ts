@@ -45,6 +45,7 @@ const locale = {
       'add-model': 'Add Model',
       'search-provider': 'Search provider...',
       'search-model': 'Search model...',
+      'extension-badge': 'Extension',
       'provider-count': 'Providers',
       'model-count': 'Models',
       unsaved: 'Unsaved',

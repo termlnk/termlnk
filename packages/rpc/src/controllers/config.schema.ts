@@ -15,8 +15,6 @@
 
 export const RPC_PLUGIN_CONFIG_KEY = 'rpc.config';
 
-export const configSymbol = Symbol(RPC_PLUGIN_CONFIG_KEY);
-
 export interface IRPCConfig {
   configPath?: string;
 }

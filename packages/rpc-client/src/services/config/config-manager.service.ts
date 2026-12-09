@@ -29,15 +29,19 @@ export interface IConfigManagerService {
   getField<T = unknown>(key: string, field: string): Promise<T | null>;
   setField(key: string, field: string, value: unknown): Promise<void>;
   deleteField(key: string, field: string): Promise<void>;
-  onChanged$(): Observable<IConfigChangeEvent>;
+  readonly changed$: Observable<IConfigChangeEvent>;
 }
 export const IConfigManagerService = createIdentifier<IConfigManagerService>('rpc-client.config-manager-service');
 
 export class ConfigManagerService extends Disposable implements IConfigManagerService {
+  readonly changed$: Observable<IConfigChangeEvent>;
+
   constructor(
     @IRPCClientService private readonly _rpcClientService: IRPCClientService
   ) {
     super();
+
+    this.changed$ = trpcSubscriptionToObservable((opts) => this._client.onChanged$.subscribe(undefined, opts));
   }
 
   private get _client() {
@@ -79,9 +83,5 @@ export class ConfigManagerService extends Disposable implements IConfigManagerSe
 
   async deleteField(key: string, field: string): Promise<void> {
     await this._client.deleteField.mutate({ key, field });
-  }
-
-  onChanged$(): Observable<IConfigChangeEvent> {
-    return trpcSubscriptionToObservable((opts) => this._client.onChanged$.subscribe(undefined, opts));
   }
 }

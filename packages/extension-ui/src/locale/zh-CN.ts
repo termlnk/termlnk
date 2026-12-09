@@ -52,6 +52,14 @@ const locale: typeof enUS = {
       emptyHint: '点击头部的下载按钮可直接从 npm 安装。',
       installs: '{0} 次安装',
     },
+    permissions: {
+      title: '权限',
+    },
+    prompt: {
+      ok: '确定',
+      cancel: '取消',
+      noMatches: '没有匹配项',
+    },
     dialog: {
       installFromNpm: {
         title: '从 npm 安装扩展',

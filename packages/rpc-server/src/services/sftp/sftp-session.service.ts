@@ -18,17 +18,17 @@ import type { ISFTPFileAttrs, ISFTPFileEntry, ISFTPTransferTask } from '@termlnk
 import type { IHost } from '@termlnk/terminal';
 import type { Buffer } from 'node:buffer';
 import type { Observable } from 'rxjs';
-import type { IHostChainHandle } from '../ssh/ssh-host-chain.service';
-import type { ISSHSocket } from '../ssh/ssh-socket';
+import type { IHostSocketHandle } from '../ssh/ssh-host-chain.service';
+import { posix } from 'node:path';
 import { createIdentifier, Disposable, ILogService, Inject, InjectSelf } from '@termlnk/core';
-import { ConfigRepository, HostRepository } from '@termlnk/database';
-import { SFTPSessionStatus, SSHSocketStatus, TransferDirection, TransferStatus } from '@termlnk/rpc';
+import { HostRepository } from '@termlnk/database';
+import { INetworkConfigService } from '@termlnk/network';
+import { SFTPSessionStatus, TransferDirection, TransferStatus } from '@termlnk/rpc';
 import { getCredentialUsername } from '@termlnk/terminal';
 import { filter, Subject, take } from 'rxjs';
 import { v4 } from 'uuid';
 import { resolveHostWithProxy } from '../proxy/resolve-effective-proxy';
 import { ISSHHostChainService } from '../ssh/ssh-host-chain.service';
-import { ISSHSocketService } from '../ssh/ssh-socket.service';
 import { SFTPSession } from './sftp-session';
 
 export interface ISFTPSessionService {
@@ -67,8 +67,7 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
   constructor(
     @InjectSelf() private readonly _injector: Injector,
     @Inject(HostRepository) private readonly _hostRepository: HostRepository,
-    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
-    @ISSHSocketService private readonly _sshSocketService: ISSHSocketService,
+    @INetworkConfigService private readonly _networkConfigService: INetworkConfigService,
     @ISSHHostChainService private readonly _sshHostChainService: ISSHHostChainService,
     @ILogService private readonly _logService: ILogService
   ) {
@@ -98,24 +97,20 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
       throw new Error(`Host ${hostId} is not a valid host type`);
     }
 
-    const resolvedHost = await resolveHostWithProxy(host as IHost, this._configRepository);
+    const resolvedHost = await resolveHostWithProxy(host as IHost, this._networkConfigService);
 
-    const chainHandle = await this._sshHostChainService.startTunnel(resolvedHost);
-
-    const multiplexerKey = this._sshSocketService.getMultiplexerKey(resolvedHost);
-    const socket = this._sshSocketService.createSocket(multiplexerKey);
+    const hostSocket = await this._sshHostChainService.acquireSocket(resolvedHost);
 
     const initialPassword = password ?? (host.credential?.type === 'password' ? host.credential.password : undefined);
 
     let session: SFTPSession;
     try {
-      session = this._injector.createInstance(SFTPSession, sessionId, socket, hostId, initialPassword);
-      if (chainHandle) {
-        session.attachHostChain(chainHandle);
+      session = this._injector.createInstance(SFTPSession, sessionId, hostSocket.socket, hostId, initialPassword);
+      if (hostSocket.chain) {
+        session.attachHostChain(hostSocket.chain);
       }
     } catch (error) {
-      this._sshSocketService.releaseSocket(multiplexerKey);
-      chainHandle?.dispose();
+      hostSocket.release();
       this._logService.error('[SFTPSessionService] Failed to create session', error);
       throw error instanceof Error ? error : new Error(String(error));
     }
@@ -137,22 +132,14 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
         })
     );
 
-    if (chainHandle) {
-      this._connectViaChain(session, socket, resolvedHost, password, chainHandle);
-    } else if (socket.status === SSHSocketStatus.IDLE) {
-      try {
-        const connectConfig = await this._sshSocketService.createConnectConfig(resolvedHost, {
-          password,
-        });
-        this._logService.debug(`Socket connect requested (timeout=${connectConfig.readyTimeout}ms).`);
-        socket.connect(connectConfig);
-      } catch (error) {
-        // The session is already registered — roll back map entry and socket
-        // refcount through the normal close path before rethrowing.
-        this._logService.error('[SFTPSessionService] Failed to create connect config', error);
-        await session.close();
-        throw error instanceof Error ? error : new Error(String(error));
-      }
+    try {
+      await this._connect(session, hostSocket, password);
+    } catch (error) {
+      // The session is already registered: roll back the map entry and socket refcount through
+      // the normal close path before rethrowing.
+      this._logService.error('[SFTPSessionService] Failed to create connect config', error);
+      await session.close();
+      throw error instanceof Error ? error : new Error(String(error));
     }
 
     return sessionId;
@@ -169,7 +156,7 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
       throw new Error('Host not found');
     }
 
-    const resolvedHost = await resolveHostWithProxy(host as IHost, this._configRepository);
+    const resolvedHost = await resolveHostWithProxy(host as IHost, this._networkConfigService);
 
     // releaseSocketRef is idempotent per binding — a chain failure may have
     // already released this reference.
@@ -178,52 +165,37 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
       session.setPassword(password);
     }
 
-    const chainHandle = await this._sshHostChainService.startTunnel(resolvedHost);
-
-    const multiplexerKey = this._sshSocketService.getMultiplexerKey(resolvedHost);
-    const newSocket = this._sshSocketService.createSocket(multiplexerKey);
-    session.rebindSocket(newSocket);
-    if (chainHandle) {
-      session.attachHostChain(chainHandle);
-      this._connectViaChain(session, newSocket, resolvedHost, password, chainHandle);
-    } else {
-      const connectConfig = await this._sshSocketService.createConnectConfig(resolvedHost, {
-        password,
-      });
-      newSocket.connect(connectConfig);
+    const hostSocket = await this._sshHostChainService.acquireSocket(resolvedHost);
+    session.rebindSocket(hostSocket.socket);
+    if (hostSocket.chain) {
+      session.attachHostChain(hostSocket.chain);
     }
+    await this._connect(session, hostSocket, password);
   }
 
-  /** Fire-and-forget; failures surface via `session.markChainFailed`. */
-  private _connectViaChain(
-    session: SFTPSession,
-    socket: ISSHSocket,
-    host: IHost,
-    password: string | undefined,
-    chainHandle: IHostChainHandle
-  ): void {
-    chainHandle.ready
-      .then(async (finalSock) => {
-        // The session may have been closed (socket ref released, socket
-        // destroyed) while the chain was still building.
-        if (session.status === SFTPSessionStatus.CLOSED) {
-          return;
-        }
-        if (socket.status !== SSHSocketStatus.IDLE) {
-          return;
-        }
-        const connectConfig = await this._sshSocketService.createConnectConfig(host, {
-          password,
-          chainTunnel: finalSock,
-        });
-        this._logService.debug(`Socket connect requested (timeout=${connectConfig.readyTimeout}ms).`);
-        socket.connect(connectConfig);
-      })
-      .catch((err) => {
-        const error = err instanceof Error ? err : new Error(String(err));
-        session.markChainFailed(error);
-        session.releaseSocketRef();
-      });
+  /**
+   * Chain builds are fire-and-forget and surface failures via `session.markChainFailed`; a direct
+   * connect rejects so the caller can roll back.
+   */
+  private async _connect(session: SFTPSession, hostSocket: IHostSocketHandle, password: string | undefined): Promise<void> {
+    const connecting = hostSocket.connect({
+      password,
+      isCancelled: () => session.status === SFTPSessionStatus.CLOSED,
+    }).then((config) => {
+      if (config) {
+        this._logService.debug(`Socket connect requested (timeout=${config.readyTimeout}ms).`);
+      }
+    });
+
+    if (!hostSocket.chain) {
+      await connecting;
+      return;
+    }
+
+    connecting.catch((err) => {
+      session.markChainFailed(err instanceof Error ? err : new Error(String(err)));
+      session.releaseSocketRef();
+    });
   }
 
   async closeSession(sessionId: string): Promise<void> {
@@ -281,7 +253,7 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
   async download(sessionId: string, remotePath: string, localPath: string): Promise<string> {
     const session = this._getSession(sessionId);
     const transferId = v4();
-    const filename = remotePath.split('/').pop() || remotePath;
+    const filename = posix.basename(remotePath);
 
     let totalBytes = 0;
     try {
@@ -313,7 +285,7 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
   async upload(sessionId: string, localPath: string, remotePath: string): Promise<string> {
     const session = this._getSession(sessionId);
     const transferId = v4();
-    const filename = localPath.split('/').pop() || localPath;
+    const filename = posix.basename(remotePath);
 
     const task: ISFTPTransferTask = {
       id: transferId,

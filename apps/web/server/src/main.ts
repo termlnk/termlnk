@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { AgentCorePlugin, NodeProxyFetchProvider } from '@termlnk/agent-core';
 import { Core, LocaleType, LogLevel } from '@termlnk/core';
 import { DatabasePlugin, IDBAdaptorService, ISecretCipherService, LocalDerivedSecretCipher, SQLiteAdaptor } from '@termlnk/database';
+import { IExtensionHookService } from '@termlnk/extension';
 import { ExtensionCorePlugin } from '@termlnk/extension-core';
 import { IFetchProvider, NetworkPlugin } from '@termlnk/network';
 import { RPCPlugin } from '@termlnk/rpc';
@@ -36,6 +37,9 @@ import { appRouter, RPCServerPlugin } from '@termlnk/rpc-server';
 import { SyncPlugin } from '@termlnk/sync';
 import { SyncCorePlugin } from '@termlnk/sync-core';
 import { IWebServerRouterProvider, WebServerPlugin } from '@termlnk/web-server';
+
+// Root package.json version, injected by Vite `define`.
+declare const __APP_VERSION__: string;
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const repoRoot = join(here, '../../../..');
@@ -102,7 +106,6 @@ async function bootstrap(): Promise<void> {
   });
   core.registerPlugin(RPCPlugin, { configPath: configDir });
   core.registerPlugin(NetworkPlugin, {
-    useFetchImpl: true,
     override: [
       [IFetchProvider, { useClass: NodeProxyFetchProvider }],
     ],
@@ -115,7 +118,7 @@ async function bootstrap(): Promise<void> {
     configPath: configDir,
   });
   core.registerPlugin(ExtensionCorePlugin);
-  core.registerPlugin(RPCServerPlugin);
+  core.registerPlugin(RPCServerPlugin, { appVersion: __APP_VERSION__ });
   core.registerPlugin(WebServerPlugin, {
     port,
     host,
@@ -132,12 +135,22 @@ async function bootstrap(): Promise<void> {
 
   core.start();
 
-  // Lets in-flight requests finish and closes the SQLite WAL cleanly.
+  // Lets in-flight requests finish and closes the SQLite WAL cleanly. A signal cannot be
+  // refused, so `app.willQuit` is only awaited (bounded by the hook timeout), never cancels.
+  let shuttingDown = false;
   const shutdown = (): void => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
     // eslint-disable-next-line no-console
     console.log('[termlnk-web] received signal, shutting down...');
-    core.dispose();
-    process.exit(0);
+    const hooks = core.getInjector().get(IExtensionHookService);
+    const announced = hooks.hasListeners('app.willQuit') ? hooks.intercept('app.willQuit', {}, {}) : Promise.resolve();
+    void announced.finally(() => {
+      core.dispose();
+      process.exit(0);
+    });
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);

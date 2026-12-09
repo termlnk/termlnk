@@ -14,11 +14,9 @@
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { Disposable, ILogService, Inject } from '@termlnk/core';
-import { ConfigRepository } from '@termlnk/database';
+import { Disposable, Inject, IUIConfigService, readBootThemeConfig } from '@termlnk/core';
+import { WEB_BOOT_UI_CONFIG_PATH } from '@termlnk/rpc';
 import { IWebServerService } from '../services/web-server.service';
-
-const BOOT_CONFIG_PATH = '/boot/ui-config';
 
 /**
  * Web counterpart of the Electron preload channel `termlnk:boot-ui-config`.
@@ -28,14 +26,13 @@ const BOOT_CONFIG_PATH = '/boot/ui-config';
 export class BootConfigController extends Disposable {
   constructor(
     @Inject(IWebServerService) private readonly _webServerService: IWebServerService,
-    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
-    @ILogService private readonly _logService: ILogService
+    @IUIConfigService private readonly _uiConfigService: IUIConfigService
   ) {
     super();
   }
 
   mount(): void {
-    this._webServerService.mountRouteHandler(BOOT_CONFIG_PATH, async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
+    this._webServerService.mountRouteHandler(WEB_BOOT_UI_CONFIG_PATH, async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
       if (req.method !== 'GET') {
         res.statusCode = 405;
         res.setHeader('Allow', 'GET');
@@ -44,19 +41,11 @@ export class BootConfigController extends Disposable {
         return true;
       }
 
-      try {
-        const config = await this._configRepository.get('ui.config');
-        res.statusCode = 200;
-        res.setHeader('Content-Type', 'application/json; charset=utf-8');
-        res.setHeader('Cache-Control', 'no-store');
-        res.end(JSON.stringify(config ?? null));
-      } catch (err) {
-        this._logService.error(`[BootConfigController] read ui.config failed: ${err instanceof Error ? err.stack : String(err)}`);
-        res.statusCode = 200;
-        res.setHeader('Content-Type', 'application/json; charset=utf-8');
-        res.setHeader('Cache-Control', 'no-store');
-        res.end('null');
-      }
+      const config = await readBootThemeConfig(this._uiConfigService);
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(JSON.stringify(config));
       return true;
     });
   }

@@ -13,33 +13,11 @@
  * governing permissions and limitations under the License.
  */
 
-import type { DependencyOverride } from '@termlnk/core';
+import type { DependencyOverride, IUIConfigFields } from '@termlnk/core';
 import type { IWorkbenchOptions } from './ui/ui.controller';
 
-export const UI_PLUGIN_CONFIG_KEY = 'ui.config';
-
-export const configSymbol = Symbol(UI_PLUGIN_CONFIG_KEY);
-
-export const DEFAULT_UI_FONT_FAMILY = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
-export const DEFAULT_UI_FONT_SIZE = 14;
-
-export interface IUIConfig extends IWorkbenchOptions {
+export interface IUIConfig extends IWorkbenchOptions, Partial<IUIConfigFields> {
   override?: DependencyOverride;
-  fontFamily?: string;
-  fontSize?: number;
-
-  themeMode?: 'auto' | 'dark' | 'light';
-
-  darkThemeName?: string;
-
-  lightThemeName?: string;
-
-  /**
-   * @deprecated Legacy single-slot theme name, read-through only. Do not delete: rollback safety.
-   */
-  theme?: string;
-
-  locale?: string;
 }
 
 export const defaultPluginConfig: IUIConfig = {};

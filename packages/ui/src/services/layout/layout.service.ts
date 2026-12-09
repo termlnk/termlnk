@@ -14,24 +14,15 @@
  */
 
 import type { ContextService, IDisposable, Nullable } from '@termlnk/core';
-import { createIdentifier, Disposable, IContextService, IInstanceService, removeAt, SftpModel, TerminalModel, toDisposable, UnitType } from '@termlnk/core';
+import { createIdentifier, Disposable, IContextService, removeAt, toDisposable } from '@termlnk/core';
 import { fromEvent } from 'rxjs';
 
-type FocusHandlerFn = (unitId: string) => void;
-
 export const FOCUSING_TERMLNK = 'FOCUSING_TERMLNK';
-const givingBackFocusElements = [
-  'app-layout',
-  'button',
-  'workbench-layout',
-];
 
 export interface ILayoutService {
   readonly isFocused: boolean;
 
   get rootContainerElement(): Nullable<HTMLElement>;
-  focus(): void;
-  registerFocusHandler(type: UnitType, handler: FocusHandlerFn): IDisposable;
   registerRootContainerElement(container: HTMLElement): IDisposable;
   registerContentElement(container: HTMLElement): IDisposable;
   /** For floating components such as dialogs and notifications. */
@@ -52,13 +43,10 @@ export class DesktopLayoutService extends Disposable implements ILayoutService {
     return this._isFocused;
   }
 
-  private readonly _focusHandlers = new Map<UnitType, FocusHandlerFn>();
-
   private _contentElements: HTMLElement[] = [];
   private _allContainers: HTMLElement[] = [];
 
   constructor(
-    @IInstanceService private readonly _instanceService: IInstanceService,
     @IContextService private readonly _contextService: ContextService
   ) {
     super();
@@ -68,33 +56,6 @@ export class DesktopLayoutService extends Disposable implements ILayoutService {
 
   get rootContainerElement() {
     return this._rootContainerElement;
-  }
-
-  focus(): void {
-    const currentFocused = this._instanceService.getFocusedUnit();
-    if (!currentFocused) {
-      return;
-    }
-
-    let handler: Nullable<FocusHandlerFn>;
-    if (currentFocused instanceof TerminalModel) {
-      handler = this._focusHandlers.get(UnitType.TERMINAL);
-    } else if (currentFocused instanceof SftpModel) {
-      handler = this._focusHandlers.get(UnitType.SFTP);
-    }
-
-    if (handler) {
-      handler(currentFocused.getId());
-    }
-  }
-
-  registerFocusHandler(type: UnitType, handler: FocusHandlerFn): IDisposable {
-    if (this._focusHandlers.has(type)) {
-      throw new Error(`[DesktopLayoutService]: handler of type ${type} bas been registered!`);
-    }
-
-    this._focusHandlers.set(type, handler);
-    return toDisposable(() => this._focusHandlers.delete(type));
   }
 
   registerContentElement(container: HTMLElement): IDisposable {
@@ -145,11 +106,6 @@ export class DesktopLayoutService extends Disposable implements ILayoutService {
     this.disposeWithMe(
       fromEvent(window, 'focusin').subscribe((event) => {
         const target = event.target as HTMLElement;
-
-        if (this._rootContainerElement?.contains(target) && givingBackFocusElements.some((item) => target.dataset.uComp === item)) {
-          queueMicrotask(() => this.focus());
-          return;
-        }
 
         if (target && this.checkElementInCurrentContainers(target as HTMLElement)) {
           this._isFocused = true;

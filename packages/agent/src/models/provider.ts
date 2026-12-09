@@ -25,6 +25,8 @@ export interface ILLMProvider {
   name: string;
   enabled: boolean;
   builtin: boolean;
+  /** Set for providers contributed by an extension; their models and settings are owned by it. */
+  extensionId?: string;
   api: Api;
   apiKey?: string;
   /** Overrides pi-ai default */
@@ -99,6 +101,7 @@ export interface IProviderGroup {
   name: string;
   enabled: boolean;
   builtin: boolean;
+  extensionId?: string;
   api: Api;
   models: IModelOption[];
 }

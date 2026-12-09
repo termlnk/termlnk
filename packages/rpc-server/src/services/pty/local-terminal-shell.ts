@@ -18,7 +18,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import * as process from 'node:process';
 import { Platform } from '@termlnk/core';
-import { normalizeLocalTerminalConfig } from '@termlnk/terminal';
 
 type PathExists = (targetPath: string) => boolean;
 type FileReader = (targetPath: string) => string;
@@ -440,13 +439,11 @@ export function getAvailableLocalTerminalShellOptions(
 }
 
 export function resolveConfiguredLocalTerminalShell(
-  value: Partial<ILocalTerminalConfig> | null,
+  config: ILocalTerminalConfig,
   currentPlatform: Platform,
   env: NodeJS.ProcessEnv = process.env,
   pathExists: PathExists = existsSync
 ): string | undefined {
-  const config = normalizeLocalTerminalConfig(value, currentPlatform);
-
   if (config.defaultShell === 'system') {
     if (currentPlatform === Platform.Windows) {
       return resolveWindowsPreferredShell(env, pathExists) || 'pwsh.exe';

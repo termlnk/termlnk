@@ -13,94 +13,112 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IExtensionStateService } from '@termlnk/extension';
+import type { IExtensionStateData, IExtensionStateService } from '@termlnk/extension';
+import type { Observable } from 'rxjs';
 import { Disposable, ILogService, Inject } from '@termlnk/core';
 import { ConfigRepository } from '@termlnk/database';
 import { EXTENSION_PLUGIN_CONFIG_KEY } from '@termlnk/extension';
-
-interface IExtensionStateData {
-  disabled: string[];
-  devPaths: string[];
-}
+import { BehaviorSubject, filter } from 'rxjs';
 
 const STATE_FIELD = 'extensionState';
+const DEV_PATHS_FIELD = 'devPaths';
 
 export class ExtensionStateService extends Disposable implements IExtensionStateService {
-  private _disabled = new Set<string>();
+  private readonly _disabledExtensions$ = new BehaviorSubject<ReadonlySet<string>>(new Set());
+  readonly disabledExtensions$: Observable<ReadonlySet<string>> = this._disabledExtensions$.asObservable();
+
   private _devPaths = new Set<string>();
-  private _loaded = false;
+  private _queue: Promise<unknown> = Promise.resolve();
+  private _loaded: Promise<void> | null = null;
 
   constructor(
     @ILogService private readonly _logService: ILogService,
     @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository
   ) {
     super();
+
+    // Derived from storage so enable / disable written by WebDAV sync reaches running clients.
+    this.disposeWithMe(this._configRepository.changed$.pipe(
+      filter((e) => e.key === EXTENSION_PLUGIN_CONFIG_KEY && (e.subKey === undefined || e.subKey === STATE_FIELD))
+    ).subscribe(() => {
+      this._enqueue(async () => this._setDisabled(await this._readDisabled()))
+        .catch((err) => this._logService.error('[ExtensionStateService]', 'Failed to read extension state', err));
+    }));
   }
 
-  isEnabled(extensionId: string): boolean {
-    return !this._disabled.has(extensionId);
+  override dispose(): void {
+    super.dispose();
+    this._disabledExtensions$.complete();
+    this._devPaths.clear();
   }
 
-  enable(extensionId: string): void {
-    this._disabled.delete(extensionId);
-    void this._save();
+  load(): Promise<void> {
+    this._loaded ??= this._enqueue(async () => {
+      try {
+        this._setDisabled(await this._readDisabled());
+        const devPaths = await this._configRepository.getField<string[]>(EXTENSION_PLUGIN_CONFIG_KEY, DEV_PATHS_FIELD);
+        if (Array.isArray(devPaths)) {
+          this._devPaths = new Set(devPaths);
+        }
+      } catch (err) {
+        this._logService.warn('[ExtensionStateService]', 'Failed to load extension state from database', err);
+      }
+    });
+    return this._loaded;
   }
 
-  disable(extensionId: string): void {
-    this._disabled.add(extensionId);
-    void this._save();
+  enable(extensionId: string): Promise<void> {
+    return this._updateDisabled((disabled) => disabled.delete(extensionId));
   }
 
-  getDisabledExtensions(): string[] {
-    return [...this._disabled];
+  disable(extensionId: string): Promise<void> {
+    return this._updateDisabled((disabled) => disabled.add(extensionId));
   }
 
   getDevExtensionPaths(): string[] {
     return [...this._devPaths];
   }
 
-  addDevExtensionPath(path: string): void {
+  addDevExtensionPath(path: string): Promise<void> {
     this._devPaths.add(path);
-    void this._save();
+    return this._saveDevPaths();
   }
 
-  removeDevExtensionPath(path: string): void {
+  removeDevExtensionPath(path: string): Promise<void> {
     this._devPaths.delete(path);
-    void this._save();
+    return this._saveDevPaths();
   }
 
-  async load(): Promise<void> {
-    if (this._loaded) {
-      return;
-    }
-
-    try {
-      const data = await this._configRepository.getField<IExtensionStateData>(
-        EXTENSION_PLUGIN_CONFIG_KEY,
-        STATE_FIELD
-      );
-      if (data && Array.isArray(data.disabled)) {
-        this._disabled = new Set(data.disabled);
-      }
-      if (data && Array.isArray(data.devPaths)) {
-        this._devPaths = new Set(data.devPaths);
-      }
-    } catch (err) {
-      this._logService.warn('[ExtensionStateService]', 'Failed to load extension state from database', err);
-    }
-
-    this._loaded = true;
+  private async _readDisabled(): Promise<Set<string>> {
+    const data = await this._configRepository.getField<IExtensionStateData>(EXTENSION_PLUGIN_CONFIG_KEY, STATE_FIELD);
+    return new Set(Array.isArray(data?.disabled) ? data.disabled : []);
   }
 
-  private async _save(): Promise<void> {
-    try {
-      const data: IExtensionStateData = {
-        disabled: [...this._disabled],
-        devPaths: [...this._devPaths],
-      };
+  private _setDisabled(next: ReadonlySet<string>): void {
+    const current = this._disabledExtensions$.getValue();
+    if (next.size !== current.size || [...next].some((id) => !current.has(id))) {
+      this._disabledExtensions$.next(next);
+    }
+  }
+
+  /** Read-modify-write against storage, so a synced list that has not been re-read yet is never overwritten. */
+  private _updateDisabled(mutate: (disabled: Set<string>) => void): Promise<void> {
+    return this._enqueue(async () => {
+      const disabled = await this._readDisabled();
+      mutate(disabled);
+      const data: IExtensionStateData = { disabled: [...disabled] };
       await this._configRepository.setField(EXTENSION_PLUGIN_CONFIG_KEY, STATE_FIELD, data);
-    } catch (err) {
-      this._logService.error('[ExtensionStateService]', 'Failed to save extension state to database', err);
-    }
+      this._setDisabled(disabled);
+    });
+  }
+
+  private async _saveDevPaths(): Promise<void> {
+    await this._configRepository.setField(EXTENSION_PLUGIN_CONFIG_KEY, DEV_PATHS_FIELD, [...this._devPaths]);
+  }
+
+  private _enqueue(work: () => Promise<void>): Promise<void> {
+    const task = this._queue.then(work);
+    this._queue = task.catch(() => {});
+    return task;
   }
 }

@@ -13,7 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { DEFAULT_UI_FONT_SIZE } from '../controllers/config.schema';
+import { DEFAULT_UI_FONT_SIZE } from '@termlnk/core';
 
 const UI_FONT_STYLE_ID = 'tm-ui-font-variables';
 

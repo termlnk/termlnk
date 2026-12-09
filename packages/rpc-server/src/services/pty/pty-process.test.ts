@@ -40,8 +40,10 @@ vi.mock('node-pty', () => ({
   },
 }));
 
-function spawnAndReadEnv(identityEnv?: Record<string, string>): NodeJS.ProcessEnv {
-  createPTYProcess(identityEnv ? { identityEnv } : {});
+const APP_VERSION = '1.4.2';
+
+function spawnAndReadEnv(identityEnv: Record<string, string>): NodeJS.ProcessEnv {
+  createPTYProcess({ identityEnv });
   const captured = envAtSpawn.at(-1);
   if (!captured) {
     throw new Error('spawn was not called');
@@ -75,17 +77,17 @@ describe('createPTYProcess terminal identity', () => {
     envAtSpawn.length = 0;
   });
 
-  it('should announce termlnk when no identity is provided', () => {
-    const env = spawnAndReadEnv();
+  it('should announce termlnk with the app version', () => {
+    const env = spawnAndReadEnv(resolveTerminalIdentityEnv('termlnk', APP_VERSION));
 
     expect(env.TERM_PROGRAM).toBe('termlnk');
-    expect(env.TERM_PROGRAM_VERSION).toBe('0.0.0');
+    expect(env.TERM_PROGRAM_VERSION).toBe(APP_VERSION);
     expect(env.TERM).toBe('xterm-256color');
     expect(env.COLORTERM).toBe('truecolor');
   });
 
   it('should announce the configured identity', () => {
-    const env = spawnAndReadEnv(resolveTerminalIdentityEnv('ghostty'));
+    const env = spawnAndReadEnv(resolveTerminalIdentityEnv('ghostty', APP_VERSION));
 
     expect(env.TERM_PROGRAM).toBe('ghostty');
     // TERM must stay put: a remote terminfo without xterm-ghostty would break.
@@ -93,17 +95,17 @@ describe('createPTYProcess terminal identity', () => {
   });
 
   it('should not leak markers from a previously spawned identity', () => {
-    expect(spawnAndReadEnv(resolveTerminalIdentityEnv('kitty')).KITTY_WINDOW_ID).toBe('1');
+    expect(spawnAndReadEnv(resolveTerminalIdentityEnv('kitty', APP_VERSION)).KITTY_WINDOW_ID).toBe('1');
 
     // process.env is process-wide, so switching back must clear the extra marker.
-    const env = spawnAndReadEnv(resolveTerminalIdentityEnv('termlnk'));
+    const env = spawnAndReadEnv(resolveTerminalIdentityEnv('termlnk', APP_VERSION));
     expect(env.TERM_PROGRAM).toBe('termlnk');
     expect(env.KITTY_WINDOW_ID).toBeUndefined();
   });
 
   it('should not leak the iTerm2 session id when switching to ghostty', () => {
-    expect(spawnAndReadEnv(resolveTerminalIdentityEnv('iterm2')).ITERM_SESSION_ID).toBeDefined();
+    expect(spawnAndReadEnv(resolveTerminalIdentityEnv('iterm2', APP_VERSION)).ITERM_SESSION_ID).toBeDefined();
 
-    expect(spawnAndReadEnv(resolveTerminalIdentityEnv('ghostty')).ITERM_SESSION_ID).toBeUndefined();
+    expect(spawnAndReadEnv(resolveTerminalIdentityEnv('ghostty', APP_VERSION)).ITERM_SESSION_ID).toBeUndefined();
   });
 });

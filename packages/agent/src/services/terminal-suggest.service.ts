@@ -14,7 +14,7 @@
  */
 
 import type { Observable } from 'rxjs';
-import type { ITerminalSuggestConfig, ITerminalSuggestion, ITerminalSuggestionPhaseEvent } from '../models/terminal-suggest';
+import type { ITerminalSuggestion, ITerminalSuggestionPhaseEvent } from '../models/terminal-suggest';
 import { createIdentifier } from '@termlnk/core';
 
 /** Injected commands get a `Ctrl+U` prefix and never a trailing `\r`, so the user must confirm. */
@@ -23,9 +23,6 @@ export interface ITerminalSuggestService {
 
   /** `cleared` is always emitted, including on abort, timeout, and session close. */
   readonly phase$: Observable<ITerminalSuggestionPhaseEvent>;
-
-  /** Never throws. */
-  getConfig(): ITerminalSuggestConfig;
 
   /** Aborts the underlying LLM stream and emits `phase: cleared`; no-op when nothing is in flight. */
   cancelInflight(sessionId: string): void;

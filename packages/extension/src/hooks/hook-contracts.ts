@@ -38,9 +38,9 @@ export interface IModelPricing {
 }
 
 export interface IToolExecutionContext {
+  /** Chat thread the tool call belongs to. */
   readonly threadId?: string;
-  readonly messageId?: string;
-  readonly sessionId?: string;
+  readonly toolCallId?: string;
 }
 
 export interface ITerminalSessionSnapshot {
@@ -88,15 +88,15 @@ export type HookContractOf<T extends ExtensionHookName> =
               > :
                 T extends 'tool.didExecute' ? IHookContract<
                   { tool: string; args: Record<string, unknown>; result: unknown; duration: number; context: IToolExecutionContext },
-                  { result?: unknown }
+                  Record<string, never>
                 > :
                   T extends 'tool.onError' ? IHookContract<
                     { tool: string; args: Record<string, unknown>; error: { message: string; stack?: string }; duration: number; context: IToolExecutionContext },
-                    { result?: unknown; rethrow?: boolean }
+                    { result?: unknown }
                   > :
                     T extends 'terminal.session.willOpen' ? IHookContract<
                       { type: string; hostId?: string; title: string },
-                      { cancel?: boolean; title?: string }
+                      { cancel?: boolean }
                     > :
                       T extends 'terminal.session.didOpen' ? IHookContract<
                         ITerminalSessionSnapshot,

@@ -13,12 +13,11 @@
  * governing permissions and limitations under the License.
  */
 
+import type { IBootThemeConfig, ITheme, ThemeMode } from '@termlnk/core';
 import type { OSColorScheme } from '../color-scheme/color-scheme.service';
-
-export type ThemeMode = 'auto' | 'dark' | 'light';
-
-export const DEFAULT_DARK_THEME_NAME = 'termlnk-dark';
-export const DEFAULT_LIGHT_THEME_NAME = 'termlnk-light';
+import { DEFAULT_UI_CONFIG } from '@termlnk/core';
+import { termlnkDark, termlnkLight, THEME_MAP } from '@termlnk/themes';
+import { readOSColorScheme } from '../color-scheme/color-scheme.service';
 
 /** Callers must translate the name back to an ITheme via IThemeRegistryService. */
 export function resolveEffectiveThemeName(
@@ -34,4 +33,20 @@ export function resolveEffectiveThemeName(
     return lightThemeName;
   }
   return scheme === 'dark' ? darkThemeName : lightThemeName;
+}
+
+/**
+ * Picks the theme to seed Core with before any plugin starts, avoiding a default-theme flash.
+ * Only built-in themes are resolvable here; ThemeModeService later swaps to an extension theme if a slot points there.
+ */
+export function resolveBootTheme(config: IBootThemeConfig | null): ITheme {
+  const scheme = readOSColorScheme();
+  const effectiveName = resolveEffectiveThemeName(
+    config?.themeMode ?? DEFAULT_UI_CONFIG.themeMode,
+    scheme,
+    config?.darkThemeName ?? DEFAULT_UI_CONFIG.darkThemeName,
+    config?.lightThemeName ?? DEFAULT_UI_CONFIG.lightThemeName
+  );
+
+  return THEME_MAP.get(effectiveName) ?? (scheme === 'dark' ? termlnkDark : termlnkLight);
 }

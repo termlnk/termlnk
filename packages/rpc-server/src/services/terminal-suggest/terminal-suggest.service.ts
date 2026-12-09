@@ -16,8 +16,8 @@
 import type { ITerminalSuggestConfig, ITerminalSuggestion, ITerminalSuggestionPhaseEvent, ITerminalSuggestService, TerminalSuggestionKind } from '@termlnk/agent';
 import type { Observable } from 'rxjs';
 import type { ICommandBlockService } from '../shell-integration/command-block.service';
-import { AGENT_PLUGIN_CONFIG_KEY, DEFAULT_TERMINAL_SUGGEST_CONFIG, ILLMProviderService } from '@termlnk/agent';
-import { IConfigService, ILogService, RxDisposable } from '@termlnk/core';
+import { DEFAULT_AGENT_SETTINGS, IAgentSettingsService, ILLMProviderService } from '@termlnk/agent';
+import { ILogService, RxDisposable } from '@termlnk/core';
 import { ISSHSessionService, ITerminalSessionNotifyService } from '@termlnk/rpc';
 import { IPTYSessionService } from '@termlnk/terminal';
 import { filter, Subject, takeUntil } from 'rxjs';
@@ -120,6 +120,7 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
   private readonly _latestBlockSeq = new Map<string, number>();
 
   private _phaseRequestSeq = 0;
+  private _config: ITerminalSuggestConfig = DEFAULT_AGENT_SETTINGS.terminalSuggest;
 
   /** Stays valid until a newer error-fix supersedes it or the session closes, so applyLastErrorFix() can re-fire it. */
   private readonly _lastErrorFix = new Map<string, { command: string; summary: string; dangerous: boolean }>();
@@ -127,13 +128,19 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
   constructor(
     @ICommandBlockServiceId private readonly _commandBlockService: ICommandBlockService,
     @ILLMProviderService private readonly _llmProviderService: ILLMProviderService,
-    @IConfigService private readonly _configService: IConfigService,
+    @IAgentSettingsService private readonly _agentSettingsService: IAgentSettingsService,
     @ITerminalSessionNotifyService private readonly _sessionNotify: ITerminalSessionNotifyService,
     @ISSHSessionService private readonly _sshSessionService: ISSHSessionService,
     @IPTYSessionService private readonly _ptySessionService: IPTYSessionService,
     @ILogService private readonly _logService: ILogService
   ) {
     super();
+
+    this._agentSettingsService.watch('terminalSuggest')
+      .pipe(takeUntil(this.dispose$))
+      .subscribe((config) => {
+        this._config = config;
+      });
 
     this.disposeWithMe(
       this._sessionNotify.sessionCreated$.subscribe((event) => {
@@ -163,7 +170,7 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
     this.disposeWithMe(
       this._commandBlockService.query$
         .pipe(
-          filter(() => this.getConfig().enabled && this.getConfig().naturalLanguageEnabled),
+          filter(() => this._config.enabled && this._config.naturalLanguageEnabled),
           takeUntil(this.dispose$)
         )
         .subscribe((event) => {
@@ -176,7 +183,7 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
     this.disposeWithMe(
       this._commandBlockService.blockFinished$
         .pipe(
-          filter(() => this.getConfig().enabled && this.getConfig().errorAutoSuggest),
+          filter(() => this._config.enabled && this._config.errorAutoSuggest),
           filter((b) => !IGNORED_EXIT_CODES.has(b.exitCode)),
           filter((b) => !shouldSkipErrorFix(b.command)),
           takeUntil(this.dispose$)
@@ -220,14 +227,6 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
       this._logService.warn?.('[TerminalSuggestService]', `applyLastErrorFix write failed sessionId=${sessionId}`, err);
     });
     return true;
-  }
-
-  getConfig(): ITerminalSuggestConfig {
-    const stored = this._configService.getConfig<{ terminalSuggest?: ITerminalSuggestConfig }>(AGENT_PLUGIN_CONFIG_KEY);
-    return {
-      ...DEFAULT_TERMINAL_SUGGEST_CONFIG,
-      ...(stored?.terminalSuggest ?? {}),
-    };
   }
 
   private async _handleNlQuery(sessionId: string, query: string): Promise<void> {
@@ -362,7 +361,7 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
   }
 
   private _resolveSuggestModel(): { model: NonNullable<ReturnType<ILLMProviderService['resolveModel']>>; apiKey?: string } | null {
-    const cfg = this.getConfig();
+    const cfg = this._config;
 
     let providerId: string | null = null;
     let modelId: string | null = null;

@@ -22,8 +22,8 @@ export type PermissionManifest<T extends object> = {
 };
 
 /**
- * Wraps `target` in a Proxy that awaits `permissionService.require(...)` before
- * each declared method. Non-function properties pass through synchronously.
+ * Wraps `target` in a Proxy that checks `permissionService.require(...)` before each declared
+ * method. The check is synchronous so sync members (e.g. `register(): IDisposable`) keep their shape.
  */
 export function createGatedAPI<T extends object>(
   target: T,
@@ -39,8 +39,8 @@ export function createGatedAPI<T extends object>(
         return raw;
       }
 
-      return async function gated(this: unknown, ...args: unknown[]): Promise<unknown> {
-        await permissionService.require(extensionId, required);
+      return function gated(this: unknown, ...args: unknown[]): unknown {
+        permissionService.require(extensionId, required);
         return (raw as (...a: unknown[]) => unknown).apply(obj, args);
       };
     },

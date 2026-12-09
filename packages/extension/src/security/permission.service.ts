@@ -13,14 +13,18 @@
  * governing permissions and limitations under the License.
  */
 
+import type { Observable } from 'rxjs';
 import type { ExtensionPermission } from '../manifest/extension-manifest';
 import { createIdentifier, Disposable } from '@termlnk/core';
+import { Subject } from 'rxjs';
+
+export type PermissionGrant = 'granted' | 'denied';
 
 /**
  * `not-declared`: the manifest never listed this permission; the host treats
  * this as a hard error to avoid accidental privilege escalation at runtime.
  */
-export type PermissionDecision = 'granted' | 'denied' | 'not-declared';
+export type PermissionDecision = PermissionGrant | 'not-declared';
 
 export class PermissionNotDeclaredError extends Error {
   constructor(public readonly extensionId: string, public readonly permission: string) {
@@ -36,35 +40,41 @@ export class PermissionDeniedError extends Error {
   }
 }
 
+/** Declared permissions are granted unless the user revoked them. */
 export interface IPermissionService {
-  /** Call once at contribution-registration time. */
+  /** Emits the extension id whose declarations or decisions changed. */
+  readonly changed$: Observable<string>;
+
   declare(extensionId: string, permissions: ReadonlyArray<ExtensionPermission>): void;
 
   clear(extensionId: string): void;
 
+  getDeclared(extensionId: string): ReadonlyArray<ExtensionPermission>;
+
   check(extensionId: string, permission: ExtensionPermission): PermissionDecision;
 
-  /**
-   * Throws `PermissionNotDeclaredError` or `PermissionDeniedError`. The MVP grants
-   * on declaration without prompting the user.
-   */
-  require(extensionId: string, permission: ExtensionPermission | ReadonlyArray<ExtensionPermission>): Promise<void>;
+  /** Throws `PermissionNotDeclaredError` or `PermissionDeniedError`. */
+  require(extensionId: string, permission: ExtensionPermission | ReadonlyArray<ExtensionPermission>): void;
 
-  setDecision(extensionId: string, permission: ExtensionPermission, decision: 'granted' | 'denied'): void;
+  setDecision(extensionId: string, permission: ExtensionPermission, decision: PermissionGrant): void;
 }
 
 export const IPermissionService = createIdentifier<IPermissionService>('extension.permission-service');
 
 interface IRecord {
   readonly declared: Set<ExtensionPermission>;
-  readonly decisions: Map<ExtensionPermission, 'granted' | 'denied'>;
+  readonly decisions: Map<ExtensionPermission, PermissionGrant>;
 }
 
 export class PermissionService extends Disposable implements IPermissionService {
   private readonly _records = new Map<string, IRecord>();
 
+  private readonly _changed$ = new Subject<string>();
+  readonly changed$: Observable<string> = this._changed$.asObservable();
+
   override dispose(): void {
     super.dispose();
+    this._changed$.complete();
     this._records.clear();
   }
 
@@ -73,10 +83,17 @@ export class PermissionService extends Disposable implements IPermissionService 
     for (const p of permissions) {
       record.declared.add(p);
     }
+    this._changed$.next(extensionId);
   }
 
   clear(extensionId: string): void {
-    this._records.delete(extensionId);
+    if (this._records.delete(extensionId)) {
+      this._changed$.next(extensionId);
+    }
+  }
+
+  getDeclared(extensionId: string): ReadonlyArray<ExtensionPermission> {
+    return [...(this._records.get(extensionId)?.declared ?? [])];
   }
 
   check(extensionId: string, permission: ExtensionPermission): PermissionDecision {
@@ -84,19 +101,13 @@ export class PermissionService extends Disposable implements IPermissionService 
     if (!record || !this._matches(record.declared, permission)) {
       return 'not-declared';
     }
-    const decided = this._lookupDecision(record.decisions, permission);
-    if (decided === undefined) {
-      // MVP policy: declared is enough. A future prompt flow will invert
-      // this default (declared → pending → user-approved).
-      return 'granted';
-    }
-    return decided;
+    return this._lookupDecision(record.decisions, permission) ?? 'granted';
   }
 
-  async require(
+  require(
     extensionId: string,
     permission: ExtensionPermission | ReadonlyArray<ExtensionPermission>
-  ): Promise<void> {
+  ): void {
     const list = Array.isArray(permission) ? permission : [permission as ExtensionPermission];
     for (const p of list) {
       const decision = this.check(extensionId, p);
@@ -109,9 +120,13 @@ export class PermissionService extends Disposable implements IPermissionService 
     }
   }
 
-  setDecision(extensionId: string, permission: ExtensionPermission, decision: 'granted' | 'denied'): void {
+  setDecision(extensionId: string, permission: ExtensionPermission, decision: PermissionGrant): void {
     const record = this._ensureRecord(extensionId);
+    if (record.decisions.get(permission) === decision) {
+      return;
+    }
     record.decisions.set(permission, decision);
+    this._changed$.next(extensionId);
   }
 
   private _ensureRecord(extensionId: string): IRecord {
@@ -128,20 +143,17 @@ export class PermissionService extends Disposable implements IPermissionService 
     if (declared.has(needed)) {
       return true;
     }
-    if (needed.startsWith('network:domain:') && declared.has('network:domain:*' as ExtensionPermission)) {
-      return true;
-    }
-    return false;
+    return needed.startsWith('network:domain:') && declared.has('network:domain:*' as ExtensionPermission);
   }
 
   private _lookupDecision(
-    decisions: Map<ExtensionPermission, 'granted' | 'denied'>,
+    decisions: Map<ExtensionPermission, PermissionGrant>,
     permission: ExtensionPermission
-  ): 'granted' | 'denied' | undefined {
+  ): PermissionGrant | undefined {
     if (decisions.has(permission)) {
       return decisions.get(permission);
     }
-    if (permission.startsWith('network:domain:') && decisions.has('network:domain:*' as ExtensionPermission)) {
+    if (permission.startsWith('network:domain:')) {
       return decisions.get('network:domain:*' as ExtensionPermission);
     }
     return undefined;

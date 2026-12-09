@@ -16,9 +16,10 @@
 import type { Dependency } from '@termlnk/core';
 import type { IElectronMainConfig } from './controllers/config.schema';
 import { DependentOn, IConfigService, Inject, Injector, IUpdaterService, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
-import { ElectronPlugin, IKeepAwakeService, IWindowManagerService } from '@termlnk/electron';
+import { ElectronPlugin, IAppSettingsService, IKeepAwakeService, IWindowManagerService } from '@termlnk/electron';
 import { RPCServerPlugin } from '@termlnk/rpc-server';
 import { AgentKeepAwakeController } from './controllers/agent-keep-awake.controller';
+import { AppQuitHookController } from './controllers/app-quit-hook.controller';
 import { AppSettingsController } from './controllers/app-settings.controller';
 import { defaultPluginConfig, ELECTRON_MAIN_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { MainController } from './controllers/main.controller';
@@ -29,6 +30,7 @@ import { TerminalOutputController } from './controllers/terminal-output.controll
 import { WebContentsGuardController } from './controllers/web-contents-guard.controller';
 import { WindowFocusSyncController } from './controllers/window-focus-sync.controller';
 import { WindowStateController } from './controllers/window-state.controller';
+import { AppSettingsService } from './services/app-settings/app-settings.service';
 import { KeepAwakeService } from './services/keep-awake/keep-awake.service';
 import { ITrayService, TrayService } from './services/tray/tray.service';
 import { UpdaterService } from './services/updater/updater.service';
@@ -69,6 +71,7 @@ export class ElectronMainPlugin extends Plugin {
     touchDependencies(this._injector, [
       [WindowStateController],
       [AgentKeepAwakeController],
+      [AppQuitHookController],
     ]);
   }
 
@@ -78,6 +81,7 @@ export class ElectronMainPlugin extends Plugin {
       [IUpdaterService, { useClass: UpdaterService }],
       [ITrayService, { useClass: TrayService }],
       [IKeepAwakeService, { useClass: KeepAwakeService }],
+      [IAppSettingsService, { useClass: AppSettingsService }],
 
       [WindowStateController],
       [SingleInstanceController],
@@ -89,6 +93,7 @@ export class ElectronMainPlugin extends Plugin {
       [AppSettingsController],
       [WindowFocusSyncController],
       [AgentKeepAwakeController],
+      [AppQuitHookController],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config?.override));
   }

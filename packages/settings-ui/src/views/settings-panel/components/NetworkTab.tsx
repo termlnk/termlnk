@@ -13,14 +13,13 @@
  * governing permissions and limitations under the License.
  */
 
+import type { INetworkProxyConfig } from '@termlnk/network';
 import type { IProxyTestResult } from '@termlnk/rpc-client';
-import type { IProxy } from '@termlnk/terminal';
 import { LocaleService } from '@termlnk/core';
 import { Button, Card, CardContent, CardDescription, CardHeader, cn, Field, FieldContent, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, useDependency } from '@termlnk/design';
-import { IConfigManagerService, IProxyService } from '@termlnk/rpc-client';
+import { DEFAULT_NETWORK_CONFIG, INetworkConfigService, normalizeNetworkConfigField } from '@termlnk/network';
+import { IProxyService } from '@termlnk/rpc-client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-const NETWORK_CONFIG_KEY = 'network.config';
 
 const DEFAULT_PROXY_TEST_TIMEOUT = 10_000;
 
@@ -31,38 +30,9 @@ interface IProxyTestState {
   message?: string;
 }
 
-function createDefaultProxy(): IProxy {
-  return {
-    enabled: false,
-    type: 'socks5',
-    host: '127.0.0.1',
-    port: 1080,
-    username: '',
-    password: '',
-  };
-}
-
 function createDefaultProxyTestState(): IProxyTestState {
   return {
     status: 'idle',
-  };
-}
-
-function normalizeProxyConfig(value: Partial<IProxy> | null): IProxy {
-  const defaults = createDefaultProxy();
-  if (!value) {
-    return defaults;
-  }
-
-  const port = Number.parseInt(String(value.port), 10);
-
-  return {
-    enabled: typeof value.enabled === 'boolean' ? value.enabled : defaults.enabled,
-    type: value.type === 'http' ? 'http' : defaults.type,
-    host: typeof value.host === 'string' ? value.host : defaults.host,
-    port: Number.isNaN(port) ? 0 : Math.max(0, Math.min(65535, port)),
-    username: typeof value.username === 'string' ? value.username : defaults.username,
-    password: typeof value.password === 'string' ? value.password : defaults.password,
   };
 }
 
@@ -125,12 +95,12 @@ function mapTestResult(result: IProxyTestResult): IProxyTestState {
 
 export function NetworkTab() {
   const localeService = useDependency(LocaleService);
-  const configManagerService = useDependency(IConfigManagerService);
+  const networkConfigService = useDependency(INetworkConfigService);
   const proxyClientService = useDependency(IProxyService);
 
-  const [proxy, setProxy] = useState<IProxy>(createDefaultProxy);
-  const [hostText, setHostText] = useState(() => createDefaultProxy().host);
-  const [portText, setPortText] = useState(() => String(createDefaultProxy().port));
+  const [proxy, setProxy] = useState<INetworkProxyConfig>(DEFAULT_NETWORK_CONFIG.proxy);
+  const [hostText, setHostText] = useState(DEFAULT_NETWORK_CONFIG.proxy.host);
+  const [portText, setPortText] = useState(String(DEFAULT_NETWORK_CONFIG.proxy.port));
   const [testState, setTestState] = useState<IProxyTestState>(createDefaultProxyTestState);
 
   const canTestProxy = useMemo(() => {
@@ -143,13 +113,13 @@ export function NetworkTab() {
     );
   }, [proxy.enabled, proxy.host, proxy.port]);
 
-  const persistProxy = useCallback((next: IProxy) => {
-    void configManagerService.setField(NETWORK_CONFIG_KEY, 'proxy', next).catch(() => { });
-  }, [configManagerService]);
+  const persistProxy = useCallback((next: INetworkProxyConfig) => {
+    void networkConfigService.set('proxy', next).catch(() => { });
+  }, [networkConfigService]);
 
-  const updateProxy = useCallback((updates: Partial<IProxy>) => {
+  const updateProxy = useCallback((updates: Partial<INetworkProxyConfig>) => {
     setProxy((prev) => {
-      const next = normalizeProxyConfig({ ...prev, ...updates });
+      const next = normalizeNetworkConfigField('proxy', { ...prev, ...updates });
       persistProxy(next);
       return next;
     });
@@ -189,32 +159,19 @@ export function NetworkTab() {
   useEffect(() => {
     let active = true;
 
-    const loadProxySettings = async () => {
-      try {
-        const stored = await configManagerService.getField<IProxy>(NETWORK_CONFIG_KEY, 'proxy');
-        if (!active) {
-          return;
-        }
-        const normalized = normalizeProxyConfig(stored);
-        setProxy(normalized);
-        setHostText(normalized.host);
-        setPortText(normalized.port ? String(normalized.port) : '');
-      } catch {
-        if (active) {
-          const defaults = createDefaultProxy();
-          setProxy(defaults);
-          setHostText(defaults.host);
-          setPortText(defaults.port ? String(defaults.port) : '');
-        }
+    void networkConfigService.get('proxy').then((stored) => {
+      if (!active) {
+        return;
       }
-    };
-
-    loadProxySettings();
+      setProxy(stored);
+      setHostText(stored.host);
+      setPortText(stored.port ? String(stored.port) : '');
+    });
 
     return () => {
       active = false;
     };
-  }, [configManagerService]);
+  }, [networkConfigService]);
 
   const proxyStatusText = useMemo(() => {
     if (testState.status === 'idle') {

@@ -18,8 +18,6 @@ import type { IAppSettings } from '../services/app-settings/type';
 
 export const ELECTRON_PLUGIN_CONFIG_KEY = 'electron.config';
 
-export const configSymbol = Symbol(ELECTRON_PLUGIN_CONFIG_KEY);
-
 export interface IElectronConfig {
   override?: DependencyOverride;
   appSettings?: IAppSettings;

@@ -15,12 +15,12 @@
 
 import type { Injector } from '@termlnk/core';
 import type { IWebServerTestBed } from './test-helpers';
+import { TRPC_WS_PATH } from '@termlnk/rpc';
 import { TERMINAL_OUTPUT_WEB_SOCKET_PATH } from '@termlnk/terminal';
 import { initTRPC } from '@trpc/server';
 import { observable } from '@trpc/server/observable';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { TRPC_WS_PATH } from '../controllers/config.schema';
 import { createWebServerTestBed } from './test-helpers';
 
 const trpcWsUrl = (bed: IWebServerTestBed): string => `ws://127.0.0.1:${bed.port}${TRPC_WS_PATH}`;

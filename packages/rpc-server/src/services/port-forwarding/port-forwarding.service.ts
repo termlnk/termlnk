@@ -18,12 +18,12 @@ import type { IPortForwardingRule, IPortForwardingRuleCreateInput, IPortForwardi
 import type { Observable } from 'rxjs';
 import type { IPortForwardingTunnel, IPortForwardingTunnelDeps } from './port-forwarding-tunnel';
 import { Disposable, ILogService, Inject } from '@termlnk/core';
-import { ConfigRepository, HostRepository, PortForwardingRuleRepository } from '@termlnk/database';
+import { HostRepository, PortForwardingRuleRepository } from '@termlnk/database';
+import { INetworkConfigService } from '@termlnk/network';
 import { PortForwardingTunnelStatus, PortForwardingType } from '@termlnk/rpc';
 import { BehaviorSubject, EMPTY, of, Subject } from 'rxjs';
 import { filter, startWith, switchMap } from 'rxjs/operators';
 import { ISSHHostChainService } from '../ssh/ssh-host-chain.service';
-import { ISSHSocketService } from '../ssh/ssh-socket.service';
 import { DynamicForwardingTunnel } from './dynamic-forwarding-tunnel';
 import { LocalForwardingTunnel } from './local-forwarding-tunnel';
 import { RemoteForwardingTunnel } from './remote-forwarding-tunnel';
@@ -59,8 +59,7 @@ export class PortForwardingService extends Disposable implements IPortForwarding
   constructor(
     @Inject(PortForwardingRuleRepository) private readonly _repository: PortForwardingRuleRepository,
     @Inject(HostRepository) private readonly _hostRepository: HostRepository,
-    @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
-    @ISSHSocketService private readonly _sshSocketService: ISSHSocketService,
+    @INetworkConfigService private readonly _networkConfigService: INetworkConfigService,
     @ISSHHostChainService private readonly _sshHostChainService: ISSHHostChainService,
     @ILogService private readonly _logService: ILogService
   ) {
@@ -144,8 +143,7 @@ export class PortForwardingService extends Disposable implements IPortForwarding
     const tunnel = new Ctor({
       rule,
       hostRepository: this._hostRepository,
-      configRepository: this._configRepository,
-      sshSocketService: this._sshSocketService,
+      networkConfigService: this._networkConfigService,
       sshHostChainService: this._sshHostChainService,
       logService: this._logService,
     });

@@ -440,6 +440,9 @@ importers:
       '@termlnk/themes':
         specifier: workspace:*
         version: link:../../../packages/themes
+      mime-types:
+        specifier: ^3.0.2
+        version: 3.0.2
       node-pty:
         specifier: ^1.1.0
         version: 1.1.0
@@ -447,6 +450,9 @@ importers:
       '@termlnk/shared':
         specifier: workspace:*
         version: link:../../../internal/shared
+      '@types/mime-types':
+        specifier: ^3.0.1
+        version: 3.0.1
       electron:
         specifier: 45.6.1
         version: 45.6.1(supports-color@7.2.0)
@@ -507,6 +513,9 @@ importers:
       '@termlnk/themes':
         specifier: workspace:*
         version: link:../../../packages/themes
+      '@termlnk/themes-ui':
+        specifier: workspace:*
+        version: link:../../../packages/themes-ui
       '@termlnk/ui':
         specifier: workspace:*
         version: link:../../../packages/ui
@@ -516,9 +525,6 @@ importers:
       axios:
         specifier: ^1.22.0
         version: 1.22.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      dayjs:
-        specifier: ^1.11.23
-        version: 1.11.23
       filesize:
         specifier: ^11.0.35
         version: 11.0.35
@@ -595,6 +601,9 @@ importers:
       '@termlnk/themes':
         specifier: workspace:*
         version: link:../../../packages/themes
+      '@termlnk/themes-ui':
+        specifier: workspace:*
+        version: link:../../../packages/themes-ui
       '@termlnk/ui':
         specifier: workspace:*
         version: link:../../../packages/ui
@@ -607,9 +616,6 @@ importers:
       axios:
         specifier: ^1.22.0
         version: 1.22.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      dayjs:
-        specifier: ^1.11.23
-        version: 1.11.23
       filesize:
         specifier: ^11.0.35
         version: 11.0.35
@@ -674,6 +680,9 @@ importers:
       '@termlnk/database':
         specifier: workspace:*
         version: link:../../../packages/database
+      '@termlnk/extension':
+        specifier: workspace:*
+        version: link:../../../packages/extension
       '@termlnk/extension-core':
         specifier: workspace:*
         version: link:../../../packages/extension-core
@@ -802,6 +811,9 @@ importers:
       '@termlnk/electron':
         specifier: workspace:*
         version: link:../../packages/electron
+      '@termlnk/extension':
+        specifier: workspace:*
+        version: link:../../packages/extension
       '@termlnk/network':
         specifier: workspace:*
         version: link:../../packages/network
@@ -939,6 +951,9 @@ importers:
       '@termlnk/network':
         specifier: workspace:*
         version: link:../../packages/network
+      '@termlnk/rpc':
+        specifier: workspace:*
+        version: link:../../packages/rpc
       '@termlnk/rpc-client':
         specifier: workspace:*
         version: link:../../packages/rpc-client
@@ -988,6 +1003,9 @@ importers:
       '@termlnk/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@termlnk/rpc':
+        specifier: workspace:*
+        version: link:../../packages/rpc
       '@termlnk/rpc-server':
         specifier: workspace:*
         version: link:../../packages/rpc-server
@@ -1000,16 +1018,19 @@ importers:
       hash-wasm:
         specifier: ^4.13.0
         version: 4.13.0
+      mime-types:
+        specifier: ^3.0.2
+        version: 3.0.2
       ws:
         specifier: ^8.23.1
         version: 8.23.1
     devDependencies:
-      '@termlnk/rpc':
-        specifier: workspace:*
-        version: link:../../packages/rpc
       '@termlnk/shared':
         specifier: workspace:*
         version: link:../../internal/shared
+      '@types/mime-types':
+        specifier: ^3.0.1
+        version: 3.0.1
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
@@ -1071,6 +1092,9 @@ importers:
       '@termlnk/database':
         specifier: workspace:*
         version: link:../database
+      '@termlnk/extension':
+        specifier: workspace:*
+        version: link:../extension
       '@termlnk/network':
         specifier: workspace:*
         version: link:../network
@@ -1129,9 +1153,6 @@ importers:
       '@termlnk/design':
         specifier: workspace:*
         version: link:../design
-      '@termlnk/extension':
-        specifier: workspace:*
-        version: link:../extension
       '@termlnk/rpc-client':
         specifier: workspace:*
         version: link:../rpc-client
@@ -1144,9 +1165,6 @@ importers:
       '@termlnk/ui':
         specifier: workspace:*
         version: link:../ui
-      dayjs:
-        specifier: ^1.11.23
-        version: 1.11.23
       lucide-react:
         specifier: ^1.88.0
         version: 1.88.0(@types/react@19.3.0)(react@19.3.1)
@@ -1196,27 +1214,12 @@ importers:
       '@wendellhu/redi':
         specifier: ^1.1.3
         version: 1.1.3(react@19.3.1)
-      async-lock:
-        specifier: ^1.5.0
-        version: 1.5.0
-      dayjs:
-        specifier: ^1.11.23
-        version: 1.11.23
-      fast-diff:
-        specifier: ^1.3.0
-        version: 1.3.0
-      kdbush:
-        specifier: ^4.1.0
-        version: 4.1.0
       lodash-es:
         specifier: ^4.18.1
         version: 4.18.1
       nanoid:
         specifier: ^6.0.2
         version: 6.0.2
-      rbush:
-        specifier: ^4.0.1
-        version: 4.0.1
     devDependencies:
       '@termlnk/shared':
         specifier: workspace:*
@@ -1224,15 +1227,9 @@ importers:
       '@termlnk/themes':
         specifier: workspace:*
         version: link:../themes
-      '@types/async-lock':
-        specifier: ^1.4.2
-        version: 1.4.2
       '@types/lodash-es':
         specifier: ^4.17.12
         version: 4.17.12
-      '@types/rbush':
-        specifier: ^4.0.0
-        version: 4.0.0
       rxjs:
         specifier: ^7.8.2
         version: 7.8.2
@@ -1315,9 +1312,6 @@ importers:
       cmdk:
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      dayjs:
-        specifier: ^1.11.23
-        version: 1.11.23
       lucide-react:
         specifier: ^1.88.0
         version: 1.88.0(@types/react@19.3.0)(react@19.3.1)
@@ -1429,6 +1423,9 @@ importers:
       '@termlnk/extension':
         specifier: workspace:*
         version: link:../extension
+      '@termlnk/network':
+        specifier: workspace:*
+        version: link:../network
       '@termlnk/rpc':
         specifier: workspace:*
         version: link:../rpc
@@ -1605,6 +1602,12 @@ importers:
       '@termlnk/core':
         specifier: workspace:*
         version: link:../core
+      '@termlnk/extension':
+        specifier: workspace:*
+        version: link:../extension
+      '@termlnk/network':
+        specifier: workspace:*
+        version: link:../network
       '@termlnk/rpc':
         specifier: workspace:*
         version: link:../rpc
@@ -1624,9 +1627,6 @@ importers:
       '@termlnk/database':
         specifier: workspace:*
         version: link:../database
-      '@termlnk/extension':
-        specifier: workspace:*
-        version: link:../extension
       '@termlnk/rpc-server':
         specifier: workspace:*
         version: link:../rpc-server
@@ -1660,9 +1660,9 @@ importers:
       '@termlnk/extension':
         specifier: workspace:*
         version: link:../extension
-      '@termlnk/extension-core':
+      '@termlnk/network':
         specifier: workspace:*
-        version: link:../extension-core
+        version: link:../network
       '@termlnk/rpc':
         specifier: workspace:*
         version: link:../rpc
@@ -1730,6 +1730,9 @@ importers:
       '@termlnk/design':
         specifier: workspace:*
         version: link:../design
+      '@termlnk/network':
+        specifier: workspace:*
+        version: link:../network
       '@termlnk/rpc-client':
         specifier: workspace:*
         version: link:../rpc-client
@@ -2120,6 +2123,9 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
     devDependencies:
+      '@termlnk/core':
+        specifier: workspace:*
+        version: link:../core
       '@termlnk/shared':
         specifier: workspace:*
         version: link:../../internal/shared
@@ -6845,9 +6851,6 @@ packages:
   '@tybys/wasm-util@0.10.3':
     resolution: {integrity: sha512-F3fo1MYrRJYL3zER0OUOmkutjr1Vp23m7OsSgp7nq4SP6OqX6C/56XFIPAl5bt3zaBRjmW7SGz3u/6LwFpYcOg==}
 
-  '@types/async-lock@1.4.2':
-    resolution: {integrity: sha512-HlZ6Dcr205BmNhwkdXqrg2vkFMN2PluI7Lgr8In3B3wE5PiQHhjRqtW/lGdVU9gw+sM0JcIDx2AN+cW8oSWIcw==}
-
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
 
@@ -7031,6 +7034,9 @@ packages:
   '@types/mdx@2.0.14':
     resolution: {integrity: sha512-T48PeuJtvLosNTPVhfnIp3i/n3a4g4Bad7YCq5k64D4u7NwDrAotikQ+5+sjtUvBmxCMlbo3dVL+C2dP0rWHzg==}
 
+  '@types/mime-types@3.0.1':
+    resolution: {integrity: sha512-xRMsfuQbnRq1Ef+C+RKaENOxXX87Ygl38W1vDfPHRku02TgQr+Qd8iivLtAMcR0KF5/29xlnFihkTlbqFrGOVQ==}
+
   '@types/minimatch@3.0.5':
     resolution: {integrity: sha512-Klz949h02Gz2uZCMGwDUSDS1YBlTdDDgbWHi+81l29tQALUtvz4rAYi5uoVhE5Lagoq6DeqAUlbrHvW/mXDgdQ==}
 
@@ -7055,9 +7061,6 @@ packages:
   '@types/parse-path@7.1.0':
     resolution: {integrity: sha512-EULJ8LApcVEPbrfND0cRQqutIOdiIgJ1Mgrhpy755r14xMohPTEpkV/k28SJvuOs9bHRFW8x+KeDAEPiGQPB9Q==}
     deprecated: This is a stub types definition. parse-path provides its own type definitions, so you do not need this installed.
-
-  '@types/rbush@4.0.0':
-    resolution: {integrity: sha512-+N+2H39P8X+Hy1I5mC6awlTX54k3FhiUmvt7HWzGJZvF+syUAAxP/stwppS8JE84YHqFgRMv6fCy31202CMFxQ==}
 
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
@@ -7695,9 +7698,6 @@ packages:
   async-function@1.0.0:
     resolution: {integrity: sha512-hsU18Ae8CDTR6Kgu9DYf0EbCr/a5iGL0rytQDobUcdpYOKokk8LEjVphnXkDkgpi0wYVsqrXuP0bZxJaTqdgoA==}
     engines: {node: '>= 0.4'}
-
-  async-lock@1.5.0:
-    resolution: {integrity: sha512-JgULma1mWaHlyJ67lvicyel5Cq+k55bXafE0gyvJBdHkH0vdE/IGGDF1glNyRInisNS6pZL2oho96S6Hw68kfQ==}
 
   async-retry@1.3.3:
     resolution: {integrity: sha512-wfr/jstw9xNi/0teMHrRW7dsz3Lt5ARhYNZ2ewpadnhaIp5mbALhOAP+EAdsC7t4Z6wqsDVv9+W6gm1Dk9mEyw==}
@@ -10840,9 +10840,6 @@ packages:
     resolution: {integrity: sha512-jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA==}
     hasBin: true
 
-  kdbush@4.1.0:
-    resolution: {integrity: sha512-e9vurzrXJQrFX6ckpHP3bvj5l+9CnYzkxDNnNQ1h2QTqdWsUAJgXiKdGNcOa1EY85dU8KbQ+z/FdQdB7P+9yfQ==}
-
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
 
@@ -12318,9 +12315,6 @@ packages:
     resolution: {integrity: sha512-WuyALRjWPDGtt/wzJiadO5AXY+8hZ80hVpe6MyivgraREW751X3SbhRvG3eLKOYN+8VEvqLcf3wdnt44Z4S4SA==}
     engines: {node: '>=10'}
 
-  quickselect@3.0.0:
-    resolution: {integrity: sha512-XdjUArbK4Bm5fLLvlm5KpTFOiOThgfWWI4axAZDWg4E/0mKdZyI9tNEfds27qCi1ze/vwTR16kvmmGhRra3c2g==}
-
   quote-js-string@0.1.0:
     resolution: {integrity: sha512-Y3NoRtprEEZQD8RfxMCfS0ZTqc4e+i18OrXEXAvpM6TfC/3y+0L5rNbZiSnbBBEkDfFzbpd8o+cE8q3/anjMGA==}
     engines: {node: '>=22'}
@@ -12345,9 +12339,6 @@ packages:
   raw-body@3.0.2:
     resolution: {integrity: sha512-K5zQjDllxWkf7Z5xJdV0/B0WTNqx6vxG70zJE4N0kBs4LovmEYWJzQGxC9bS9RAKu3bgM40lrd5zoLJ12MQ5BA==}
     engines: {node: '>= 0.10'}
-
-  rbush@4.0.1:
-    resolution: {integrity: sha512-IP0UpfeWQujYC8Jg162rMNc01Rf0gWMMAb2Uxus/Q0qOFw4lCcq6ZnQEZwUoJqWyUGJ9th7JjwI4yIWo+uvoAQ==}
 
   rc-resize-observer@1.4.3:
     resolution: {integrity: sha512-YZLjUbyIWox8E9i9C3Tm7ia+W7euPItNWSPX5sCcQTYbnwDb5uNpnLHQCG1f22oZWUhLw4Mv2tFmeWe68CDQRQ==}
@@ -19384,8 +19375,6 @@ snapshots:
       tslib: 2.8.1
     optional: true
 
-  '@types/async-lock@1.4.2': {}
-
   '@types/babel__core@7.20.5':
     dependencies:
       '@babel/parser': 7.29.17
@@ -19619,6 +19608,8 @@ snapshots:
 
   '@types/mdx@2.0.14': {}
 
+  '@types/mime-types@3.0.1': {}
+
   '@types/minimatch@3.0.5': {}
 
   '@types/ms@2.1.0': {}
@@ -19644,8 +19635,6 @@ snapshots:
   '@types/parse-path@7.1.0':
     dependencies:
       parse-path: 7.1.0
-
-  '@types/rbush@4.0.0': {}
 
   '@types/react-dom@19.3.0(@types/react@19.3.0)':
     dependencies:
@@ -20432,8 +20421,6 @@ snapshots:
   async-exit-hook@2.0.1: {}
 
   async-function@1.0.0: {}
-
-  async-lock@1.5.0: {}
 
   async-retry@1.3.3:
     dependencies:
@@ -24136,8 +24123,6 @@ snapshots:
     dependencies:
       commander: 15.0.0
 
-  kdbush@4.1.0: {}
-
   keyv@4.5.4:
     dependencies:
       json-buffer: 3.0.1
@@ -26247,8 +26232,6 @@ snapshots:
 
   quick-lru@5.1.1: {}
 
-  quickselect@3.0.0: {}
-
   quote-js-string@0.1.0: {}
 
   radix-ui@1.8.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
@@ -26322,10 +26305,6 @@ snapshots:
       http-errors: 2.0.1
       iconv-lite: 0.7.3
       unpipe: 1.0.0
-
-  rbush@4.0.1:
-    dependencies:
-      quickselect: 3.0.0
 
   rc-resize-observer@1.4.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:

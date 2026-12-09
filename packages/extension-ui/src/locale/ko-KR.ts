@@ -42,6 +42,14 @@ const locale: typeof enUS = {
       emptyHint: '헤더의 다운로드 버튼으로 npm에서 직접 설치할 수 있습니다.',
       installs: '{0} 설치',
     },
+    permissions: {
+      title: '권한',
+    },
+    prompt: {
+      ok: '확인',
+      cancel: '취소',
+      noMatches: '일치하는 항목이 없습니다',
+    },
     dialog: {
       installFromNpm: {
         title: 'npm에서 확장 설치',

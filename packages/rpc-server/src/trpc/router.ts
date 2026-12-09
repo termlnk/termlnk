@@ -17,6 +17,9 @@ import { aiRouter } from './routers/ai';
 import { chatRouter } from './routers/chat';
 import { configRouter } from './routers/config';
 import { extensionRouter } from './routers/extension';
+import { extensionBridgeRouter } from './routers/extension-bridge';
+import { extensionCatalogRouter } from './routers/extension-catalog';
+import { extensionDataRouter } from './routers/extension-data';
 import { fileTransferRouter } from './routers/file-transfer';
 import { hostRouter } from './routers/host';
 import { keychainRouter } from './routers/keychain';
@@ -57,6 +60,9 @@ export const appRouter = router({
   pty: ptyRouter,
   localFs: localFsRouter,
   extension: extensionRouter,
+  extensionBridge: extensionBridgeRouter,
+  extensionCatalog: extensionCatalogRouter,
+  extensionData: extensionDataRouter,
   terminalSessionBackup: terminalSessionBackupRouter,
 });
 export type AppRouter = typeof appRouter;

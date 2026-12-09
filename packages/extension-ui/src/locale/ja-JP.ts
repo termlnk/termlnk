@@ -42,6 +42,14 @@ const locale: typeof enUS = {
       emptyHint: 'ヘッダーのダウンロードボタンで npm から直接インストールできます。',
       installs: '{0} インストール',
     },
+    permissions: {
+      title: '権限',
+    },
+    prompt: {
+      ok: 'OK',
+      cancel: 'キャンセル',
+      noMatches: '一致する項目がありません',
+    },
     dialog: {
       installFromNpm: {
         title: 'npm から拡張機能をインストール',

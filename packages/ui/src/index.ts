@@ -19,8 +19,8 @@ export { ToggleRightSidebarCommand } from './commands/toggle-right-sidebar.comma
 export { generateCSSVariables } from './common/css-var';
 export { fromEvent, fromFontFaceSetEvent, fromGlobalEvent } from './common/event';
 export { injectUIFontToDOM } from './common/inject-ui-font';
-export { DEFAULT_UI_FONT_FAMILY, DEFAULT_UI_FONT_SIZE, UI_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IUIConfig } from './controllers/config.schema';
+export { useConfigField } from './hooks/config-field';
 export { UI_PLUGIN_NAME, UIPlugin } from './plugin';
 
 export { IColorSchemeService, WebColorSchemeService } from './services/color-scheme/color-scheme.service';
@@ -55,8 +55,7 @@ export { SideTabBarService } from './services/side-tab-bar/side-tab-bar.service'
 export { IStatusBarService, StatusBarService } from './services/status-bar/status-bar.service';
 export type { IStatusBarItem } from './services/status-bar/status-bar.service';
 export { IThemeModeService } from './services/theme-mode/theme-mode.service';
-export { DEFAULT_DARK_THEME_NAME, DEFAULT_LIGHT_THEME_NAME, resolveEffectiveThemeName } from './services/theme-mode/theme-resolver';
-export type { ThemeMode } from './services/theme-mode/theme-resolver';
+export { resolveBootTheme, resolveEffectiveThemeName } from './services/theme-mode/theme-resolver';
 export { IThemeRegistryService, ThemeRegistryService } from './services/theme-registry/theme-registry.service';
 export { ThemeSwitcherService } from './services/theme-switcher/theme-switcher.service';
 export { ComponentContainer, useComponentsOfPart } from './views/components/ComponentContainer';
@@ -65,7 +64,7 @@ export type { ICustomWrapperProps } from './views/components/custom-wrapper';
 export { CustomWrapper } from './views/components/custom-wrapper';
 export { ICON_PICKER_BACKGROUNDS, IconBadge, IconPicker } from './views/components/icon-picker';
 export type { IIconBadgeProps, IIconPickerProps, IIconPickerValue } from './views/components/icon-picker';
-export { NotificationIcon, NotificationPanel } from './views/components/notification';
+export { NotificationPopover } from './views/components/notification';
 export { TooltipWrapper } from './views/components/tooltip/TooltipWrapper';
 export type { ITooltipWrapperProps } from './views/components/tooltip/TooltipWrapper';
 export { ReleaseNotesMarkdown } from './views/updater/ReleaseNotesMarkdown';

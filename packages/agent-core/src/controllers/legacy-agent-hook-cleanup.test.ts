@@ -24,7 +24,7 @@ const MARKER_CMD = '\'/home/u/.config/termlnk/bin/termlnk-hook\' --agent x --eve
 const FOREIGN_CMD = '/usr/local/bin/my-hook --flag';
 
 function makeLog(): ILogService {
-  return { debug: vi.fn(), log: vi.fn(), warn: vi.fn(), error: vi.fn(), deprecate: vi.fn(), setLogLevel: vi.fn() } as unknown as ILogService;
+  return { debug: vi.fn(), log: vi.fn(), warn: vi.fn(), error: vi.fn(), setLogLevel: vi.fn() } as unknown as ILogService;
 }
 
 let home: string;

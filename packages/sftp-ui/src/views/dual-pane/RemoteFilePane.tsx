@@ -15,13 +15,13 @@
 
 import type { ISFTPFileEntry } from '@termlnk/rpc';
 import type { IFileListEntry } from '../file-browser/FileList';
-import type { DragSourceType } from '../hooks/use-panel-drop';
 import { ILogService, Quantity } from '@termlnk/core';
 import { Button, useDependency } from '@termlnk/design';
 import { ISFTPService } from '@termlnk/rpc-client';
 import { IContextMenuService } from '@termlnk/ui';
 import { ArrowUp, Eye, EyeOff, FolderPlus, RefreshCw, Upload } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { REMOTE_PATH } from '../../common/path';
 import { SFTP_FILE_MENU } from '../../controllers/file/file-menu';
 import { FileContextService } from '../../services/file-context/file-context.service';
 import { IBrowserFileTransferService } from '../../services/transfer/browser-file-transfer.service';
@@ -31,16 +31,18 @@ import { NewFolderDialog } from '../file-browser/NewFolderDialog';
 import { PermissionsDialog } from '../file-browser/PermissionsDialog';
 import { RenameInput } from '../file-browser/RenameInput';
 import { setPanelDragData, usePanelDrop } from '../hooks/use-panel-drop';
+import { useRefreshOnTrigger } from '../hooks/use-refresh-on-trigger';
 import { useRemoteFileBrowser } from '../hooks/use-remote-file-browser';
 
 interface IRemoteFilePaneProps {
   sessionId: string | null;
-  onTransferRequest?: (remotePath: string, filename: string) => void;
-  onUploadDrop?: (localPaths: string[], remoteTargetPath: string, sourceType: DragSourceType) => void;
-  refreshTrigger?: number;
+  onUpload: (localPaths: string[], remoteDir: string) => void;
+  /** Absent when there is no local pane to download into (web shell). */
+  onDownload?: (remotePaths: string[]) => void;
+  refreshTrigger: number;
 }
 
-export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, refreshTrigger }: IRemoteFilePaneProps) {
+export function RemoteFilePane({ sessionId, onUpload, onDownload, refreshTrigger }: IRemoteFilePaneProps) {
   const sftpService = useDependency(ISFTPService);
   const browserTransfer = useDependency(IBrowserFileTransferService, Quantity.OPTIONAL);
   const logService = useDependency(ILogService);
@@ -49,20 +51,13 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
   const browser = useRemoteFileBrowser(sessionId);
   const [showHiddenFiles, setShowHiddenFiles] = useState(false);
 
-  const isFirstRender = useRef(true);
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    browser.refresh();
-  }, [refreshTrigger]);
+  useRefreshOnTrigger(refreshTrigger, browser.refresh);
 
-  const handleDrop = useCallback((paths: string[], sourceType: DragSourceType) => {
+  const handleDrop = useCallback((localPaths: string[]) => {
     if (sessionId && browser.currentPath) {
-      onUploadDrop?.(paths, browser.currentPath, sourceType);
+      onUpload(localPaths, browser.currentPath);
     }
-  }, [sessionId, browser.currentPath, onUploadDrop]);
+  }, [sessionId, browser.currentPath, onUpload]);
 
   const { isDragOver, dropHandlers } = usePanelDrop({
     acceptLocal: true,
@@ -76,10 +71,7 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
 
   const handleDoubleClick = useCallback((entry: IFileListEntry) => {
     if (entry.isDirectory) {
-      const path = browser.currentPath === '/'
-        ? `/${entry.filename}`
-        : `${browser.currentPath}/${entry.filename}`;
-      browser.navigate(path);
+      browser.navigate(REMOTE_PATH.join(browser.currentPath, entry.filename));
     }
   }, [browser]);
 
@@ -87,22 +79,25 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
     if (!sessionId) {
       return;
     }
-    if (isDirectory) {
-      const entries = await sftpService.list(sessionId, remotePath);
-      for (const entry of entries) {
-        await deleteRemotePath(`${remotePath}/${entry.filename}`, entry.isDirectory);
+    const remove = async (path: string, isDir: boolean): Promise<void> => {
+      if (!isDir) {
+        await sftpService.unlink(sessionId, path);
+        return;
       }
-      await sftpService.rmdir(sessionId, remotePath);
-    } else {
-      await sftpService.unlink(sessionId, remotePath);
-    }
+      const entries = await sftpService.list(sessionId, path);
+      for (const entry of entries) {
+        await remove(REMOTE_PATH.join(path, entry.filename), entry.isDirectory);
+      }
+      await sftpService.rmdir(sessionId, path);
+    };
+    await remove(remotePath, isDirectory);
   }, [sessionId, sftpService]);
 
   const handleDelete = useCallback(async (entry: IFileListEntry) => {
     if (!sessionId) {
       return;
     }
-    const fullPath = `${browser.currentPath}/${entry.filename}`;
+    const fullPath = REMOTE_PATH.join(browser.currentPath, entry.filename);
     try {
       await deleteRemotePath(fullPath, entry.isDirectory);
       browser.refresh();
@@ -115,8 +110,8 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
     if (!sessionId) {
       return;
     }
-    const oldPath = `${browser.currentPath}/${oldName}`;
-    const newPath = `${browser.currentPath}/${newName}`;
+    const oldPath = REMOTE_PATH.join(browser.currentPath, oldName);
+    const newPath = REMOTE_PATH.join(browser.currentPath, newName);
     try {
       await sftpService.rename(sessionId, oldPath, newPath);
       browser.refresh();
@@ -130,7 +125,7 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
     if (!sessionId) {
       return;
     }
-    const path = `${browser.currentPath}/${name}`;
+    const path = REMOTE_PATH.join(browser.currentPath, name);
     try {
       await sftpService.mkdir(sessionId, path);
       browser.refresh();
@@ -144,7 +139,7 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
     if (!sessionId || !permEntry) {
       return;
     }
-    const fullPath = `${browser.currentPath}/${permEntry.filename}`;
+    const fullPath = REMOTE_PATH.join(browser.currentPath, permEntry.filename);
     try {
       await sftpService.chmod(sessionId, fullPath, mode);
       browser.refresh();
@@ -154,16 +149,11 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
     setPermEntry(null);
   }, [sessionId, permEntry, browser, sftpService, logService]);
 
-  const handleDownload = useCallback((entry: IFileListEntry) => {
-    const fullPath = `${browser.currentPath}/${entry.filename}`;
-    onTransferRequest?.(fullPath, entry.filename);
-  }, [browser, onTransferRequest]);
-
   const handleDownloadToBrowser = useCallback(async (entry: IFileListEntry) => {
     if (!sessionId || !browserTransfer) {
       return;
     }
-    const fullPath = `${browser.currentPath}/${entry.filename}`;
+    const fullPath = REMOTE_PATH.join(browser.currentPath, entry.filename);
     try {
       await browserTransfer.downloadToBrowser(sessionId, fullPath, entry.filename);
     } catch (err) {
@@ -176,7 +166,7 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
     fileContextService.setTarget({
       entry: { filename: entry.filename, isDirectory: entry.isDirectory },
       actions: {
-        download: () => handleDownload(entry),
+        download: onDownload ? () => onDownload([REMOTE_PATH.join(browser.currentPath, entry.filename)]) : undefined,
         downloadToBrowser: browserTransfer ? () => handleDownloadToBrowser(entry) : undefined,
         rename: () => setRenaming(entry.filename),
         permissions: () => setPermEntry(entry),
@@ -184,7 +174,7 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
       },
     });
     contextMenuService.triggerContextMenu(e.nativeEvent, SFTP_FILE_MENU);
-  }, [fileContextService, contextMenuService, browserTransfer, handleDownload, handleDownloadToBrowser, handleDelete]);
+  }, [fileContextService, contextMenuService, browserTransfer, browser.currentPath, onDownload, handleDownloadToBrowser, handleDelete]);
 
   const handleUploadFromBrowser = useCallback(async () => {
     if (!sessionId || !browserTransfer) {
@@ -201,11 +191,7 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
   }, [sessionId, browserTransfer, browser, logService]);
 
   const handleDragStart = useCallback((e: React.DragEvent, draggedEntries: IFileListEntry[]) => {
-    const paths = draggedEntries.map((entry) => {
-      return browser.currentPath === '/'
-        ? `/${entry.filename}`
-        : `${browser.currentPath}/${entry.filename}`;
-    });
+    const paths = draggedEntries.map((entry) => REMOTE_PATH.join(browser.currentPath, entry.filename));
     setPanelDragData(e, 'remote', paths);
   }, [browser.currentPath]);
 
@@ -250,6 +236,7 @@ export function RemoteFilePane({ sessionId, onTransferRequest, onUploadDrop, ref
         <div className="tm:flex-1 tm:overflow-hidden">
           <BreadcrumbNav
             path={browser.currentPath}
+            pathApi={REMOTE_PATH}
             onNavigate={browser.navigate}
           />
         </div>

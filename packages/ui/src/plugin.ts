@@ -15,8 +15,8 @@
 
 import type { Dependency } from '@termlnk/core';
 import type { IUIConfig } from './controllers/config.schema';
-import { IConfigService, IConfirmService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
-import { defaultPluginConfig, UI_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
+import { IConfigService, IConfirmService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies, UI_PLUGIN_CONFIG_KEY } from '@termlnk/core';
+import { defaultPluginConfig } from './controllers/config.schema';
 import { LeftSidebarController } from './controllers/left-sidebar/left-sidebar.controller';
 import { RightSidebarController } from './controllers/right-sidebar/right-sidebar.controller';
 import { DesktopUIController } from './controllers/ui/desktop-ui.controller';
@@ -33,11 +33,11 @@ import { DesktopLayoutService, ILayoutService } from './services/layout/layout.s
 import { IMenuManagerService, MenuManagerService } from './services/menu/menu-manager.service';
 import { IUIPartsService, UIPartsService } from './services/parts/parts.service';
 import { IPlatformService, PlatformService } from './services/platform/platform.service';
-import { IRenderManagerService, RenderManagerService } from './services/render/render-manager.service';
 import { ResizableService } from './services/resizable/resizable.service';
 import { IShortcutService, ShortcutService } from './services/shortcut/shortcut.service';
 import { SideTabBarService } from './services/side-tab-bar/side-tab-bar.service';
 import { IStatusBarService, StatusBarService } from './services/status-bar/status-bar.service';
+import { IThemeModeService, ThemeModeService } from './services/theme-mode/theme-mode.service';
 import { IThemeRegistryService, ThemeRegistryService } from './services/theme-registry/theme-registry.service';
 import { ThemeSwitcherService } from './services/theme-switcher/theme-switcher.service';
 
@@ -72,9 +72,10 @@ export class UIPlugin extends Plugin {
     ]);
   }
 
-  // IUpdaterService is bound by host plugins in their own onStarting, so it is only resolvable from onReady.
+  // Host plugins bind IUpdaterService and IUIConfigService in their own onStarting, so dependents are only resolvable from onReady.
   override onReady(): void {
     touchDependencies(this._injector, [
+      [IThemeModeService],
       [UpdaterUIController],
     ]);
   }
@@ -85,12 +86,12 @@ export class UIPlugin extends Plugin {
       [ThemeSwitcherService],
       [IColorSchemeService, { useClass: WebColorSchemeService }],
       [IThemeRegistryService, { useClass: ThemeRegistryService }],
+      [IThemeModeService, { useClass: ThemeModeService }],
       [SideTabBarService],
       [ResizableService],
       [IContentRouterService, { useClass: ContentRouterService }],
 
       [IUIPartsService, { useClass: UIPartsService }],
-      [IRenderManagerService, { useClass: RenderManagerService }],
       [ILayoutService, { useClass: DesktopLayoutService }],
       [IShortcutService, { useClass: ShortcutService }],
       [IExternalLinkService, { useClass: ExternalLinkService }],

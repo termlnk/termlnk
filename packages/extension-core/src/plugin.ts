@@ -17,8 +17,12 @@ import type { Dependency } from '@termlnk/core';
 import type { IExtensionCorePluginConfig } from './controllers/config.schema';
 import { DependentOn, IConfigService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies } from '@termlnk/core';
 import { DatabasePlugin } from '@termlnk/database';
-import { IExtensionRegistryService, IExtensionStateService, IExtensionStorageService } from '@termlnk/extension';
+import { ExtensionHookService, IExtensionBridgeService, IExtensionCatalogService, IExtensionDataService, IExtensionHookService, IExtensionRegistryService, IExtensionRuntimeService, IExtensionStateService, IExtensionStorageService } from '@termlnk/extension';
+import { NetworkPlugin } from '@termlnk/network';
 import { defaultPluginConfig, EXTENSION_CORE_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
+import { ExtensionBridgeService } from './services/extension-bridge.service';
+import { ExtensionCatalogService } from './services/extension-catalog.service';
+import { ExtensionDataService } from './services/extension-data.service';
 import { ExtensionInstallService, IExtensionInstallService } from './services/extension-install.service';
 import { ExtensionRegistryService } from './services/extension-registry.service';
 import { ExtensionStateService } from './services/extension-state.service';
@@ -26,7 +30,7 @@ import { ExtensionStorageService } from './services/extension-storage.service';
 
 export const EXTENSION_CORE_PLUGIN_NAME = 'EXTENSION_CORE_PLUGIN';
 
-@DependentOn(DatabasePlugin)
+@DependentOn(DatabasePlugin, NetworkPlugin)
 export class ExtensionCorePlugin extends Plugin {
   static override pluginName = EXTENSION_CORE_PLUGIN_NAME;
 
@@ -47,6 +51,12 @@ export class ExtensionCorePlugin extends Plugin {
       [IExtensionInstallService, { useClass: ExtensionInstallService }],
       [IExtensionStateService, { useClass: ExtensionStateService }],
       [IExtensionRegistryService, { useClass: ExtensionRegistryService }],
+      [IExtensionDataService, { useClass: ExtensionDataService }],
+      [IExtensionCatalogService, { useClass: ExtensionCatalogService }],
+      [ExtensionBridgeService],
+      [IExtensionBridgeService, { useExisting: ExtensionBridgeService }],
+      [IExtensionRuntimeService, { useExisting: ExtensionBridgeService }],
+      [IExtensionHookService, { useClass: ExtensionHookService }],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config?.override));
   }

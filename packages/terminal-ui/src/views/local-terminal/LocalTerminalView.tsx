@@ -15,101 +15,42 @@
 
 import type { TerminalSessionStatus } from '../../services/terminal/terminal-ui.service';
 import type { ITerminalViewProps } from '../../services/terminal/terminal-view-registry.service';
-import { isWindows } from '@termlnk/core';
-import { useDependency, useObservable } from '@termlnk/design';
-import { formatXtVersionResponse, IPTYService, PTYSessionStatus } from '@termlnk/terminal';
+import { ILogService, isWindows } from '@termlnk/core';
+import { useDependency } from '@termlnk/design';
+import { IPTYService, PTYSessionStatus } from '@termlnk/terminal';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { hasMeasurableProgress } from '../../models/terminal-progress.model';
 import { ILastCwdService } from '../../services/local-terminal/last-cwd.service';
-import { ITerminalInputService } from '../../services/terminal-input/terminal-input.service';
 import { ITerminalPersistenceService } from '../../services/terminal/terminal-persistence.service';
 import { ITerminalUIService } from '../../services/terminal/terminal-ui.service';
-import { useGlobalTerminalAppearance, useXterm } from '../hooks';
-import { TerminalDropOverlay } from '../terminal/TerminalDropOverlay';
-import { TerminalProgressOverlay } from '../terminal/TerminalProgressOverlay';
-import { TerminalSearch } from '../terminal/TerminalSearch';
+import { TerminalSessionOverlays } from '../terminal/TerminalSessionOverlays';
 import { useTerminalDrop } from '../terminal/use-terminal-drop';
-import { useTerminalSearch } from '../terminal/use-terminal-search';
-import { useErrorFixNotice } from '../use-error-fix-notice';
-import { useOscNotification } from '../use-osc-notification';
-import { useReportTerminalProgress } from '../use-report-terminal-progress';
-import { useSuggestionSpinner } from '../use-suggestion-spinner';
+import { useTerminalSession } from '../use-terminal-session';
 
 export function LocalTerminalView(props: ITerminalViewProps) {
   const { sessionId, theme, allowTransparency } = props;
+  const logService = useDependency(ILogService);
   const ptyService = useDependency(IPTYService);
   const terminalUIService = useDependency(ITerminalUIService);
   const persistenceService = useDependency(ITerminalPersistenceService);
-  const terminalInputService = useDependency(ITerminalInputService);
-  const globalAppearance = useGlobalTerminalAppearance();
   const lastCwdService = useDependency(ILastCwdService);
-  const activeSessionId = useObservable(terminalUIService.activeSessionId$, null);
   const connectedRef = useRef(false);
   const cwdRef = useRef<string>('');
-  const terminalScopeRef = useRef<HTMLDivElement>(null);
   const [shellPath, setShellPath] = useState<string | null>(null);
 
-  // onData is built before useSuggestionSpinner runs (it needs xtermRef), so reach it via ref.
-  const notifyUserInputRef = useRef<() => void>(() => {});
-
-  const { terminalRef, xtermRef, write, fit, focus, getSize, serialize, findNext, findPrevious, clearSearchDecorations, searchResult, progressState } = useXterm({
-    enabled: globalAppearance.isReady,
-    onData: useCallback((data: string) => {
-      if (connectedRef.current) {
-        notifyUserInputRef.current();
-        ptyService.write(sessionId, data).catch(console.error);
-      }
-    }, [ptyService, sessionId]),
-    onResize: useCallback((rows: number, cols: number) => {
-      if (connectedRef.current) {
-        ptyService.resize(sessionId, rows, cols).catch(console.error);
-      }
-    }, [ptyService, sessionId]),
+  const session = useTerminalSession({
+    sessionId,
+    io: ptyService,
+    connectedRef,
+    theme,
+    allowTransparency,
     onTitleChange: useCallback((title: string) => {
       terminalUIService.updateSessionTitle(sessionId, title);
     }, [terminalUIService, sessionId]),
-    shouldFocusOnOpen: activeSessionId === sessionId,
-    theme,
-    fontFamily: globalAppearance.fontFamily,
-    fontSize: globalAppearance.fontSize,
-    letterSpacing: globalAppearance.letterSpacing,
-    cursorStyle: globalAppearance.cursorStyle,
-    cursorBlink: globalAppearance.cursorBlink,
-    rendererEngine: globalAppearance.rendererEngine,
-    allowTransparency,
-    ctrlOrMetaOpenTerminalLink: globalAppearance.ctrlOrMetaOpenTerminalLink,
     // Local PTY uses ConPTY on Windows; tell xterm.js so it applies cursor/clear workarounds.
     windowsPty: isWindows ? { backend: 'conpty' } : undefined,
-    terminalInputService,
+    getCwd: () => cwdRef.current,
   });
-
-  useReportTerminalProgress(sessionId, progressState);
-
-  const { isSearchOpen, isSessionActive, handleSearch, closeSearch } = useTerminalSearch({
-    sessionId,
-    scopeRef: terminalScopeRef,
-    terminalUIService,
-    focus,
-    findNext,
-    findPrevious,
-    clearSearchDecorations,
-  });
-
-  useOscNotification({
-    sessionId,
-    xtermRef,
-    enabled: globalAppearance.isReady,
-  });
-
-  const { notifyUserInput } = useSuggestionSpinner({ sessionId, xtermRef });
-  useEffect(() => {
-    notifyUserInputRef.current = notifyUserInput;
-  }, [notifyUserInput]);
-  useErrorFixNotice({ sessionId, xtermRef });
-
-  const writeInput = useCallback((data: string) => {
-    ptyService.write(sessionId, data).catch(console.error);
-  }, [ptyService, sessionId]);
+  const { isReady, terminalRef, xtermRef, write, fit, getSize, writeInput } = session;
 
   const { isDragOver, dropHandlers } = useTerminalDrop({
     enabled: connectedRef.current,
@@ -118,7 +59,7 @@ export function LocalTerminalView(props: ITerminalViewProps) {
   });
 
   useEffect(() => {
-    if (!globalAppearance.isReady) {
+    if (!isReady) {
       return;
     }
 
@@ -137,52 +78,10 @@ export function LocalTerminalView(props: ITerminalViewProps) {
     });
 
     return () => disposable.dispose();
-  }, [globalAppearance.isReady, xtermRef, lastCwdService]);
+  }, [isReady, xtermRef, lastCwdService]);
 
   useEffect(() => {
-    if (!globalAppearance.isReady) {
-      return;
-    }
-
-    const term = xtermRef.current;
-    if (!term) {
-      return;
-    }
-
-    const disposable = term.parser.registerCsiHandler(
-      { prefix: '>', final: 'q' },
-      (params) => {
-        // XTVERSION: only respond when param is 0 (default) per spec
-        const param = typeof params[0] === 'number' ? params[0] : 0;
-        if (param !== 0) {
-          return false;
-        }
-
-        ptyService.write(sessionId, formatXtVersionResponse('Teal', '0.0.0')).catch(console.error);
-        return true;
-      }
-    );
-
-    return () => disposable.dispose();
-  }, [globalAppearance.isReady, xtermRef, ptyService, sessionId]);
-
-  useEffect(() => {
-    if (!globalAppearance.isReady) {
-      return;
-    }
-
-    const disposable = persistenceService.registerSerializer(sessionId, () => {
-      const result = serialize();
-      if (!result) {
-        return null;
-      }
-      return { ...result, cwd: cwdRef.current || undefined };
-    });
-    return () => disposable.dispose();
-  }, [globalAppearance.isReady, sessionId, persistenceService, serialize]);
-
-  useEffect(() => {
-    if (!globalAppearance.isReady) {
+    if (!isReady) {
       return;
     }
 
@@ -222,7 +121,7 @@ export function LocalTerminalView(props: ITerminalViewProps) {
         dataSub = ptyService.data$(sessionId).subscribe({
           next: (chunk) => write(chunk.data, chunk.acknowledge),
           error: (err) => {
-            console.error('[LocalTerminal] Data error:', err);
+            logService.error('[LocalTerminal]', 'Data error:', err);
             terminalUIService.updateSessionStatus(sessionId, 'error');
           },
         });
@@ -250,7 +149,7 @@ export function LocalTerminalView(props: ITerminalViewProps) {
         if (disposed) {
           return;
         }
-        console.error('[LocalTerminal] Failed to create session:', err);
+        logService.error('[LocalTerminal]', 'Failed to create session:', err);
         terminalUIService.updateSessionStatus(sessionId, 'error');
         const message = err instanceof Error ? err.message : String(err);
         write(`\r\n\x1B[31mFailed to open local terminal: ${message}\x1B[0m\r\n`);
@@ -269,30 +168,18 @@ export function LocalTerminalView(props: ITerminalViewProps) {
       dataSub?.unsubscribe();
       statusSub?.unsubscribe();
       if (wasConnected) {
-        ptyService.closeSession(sessionId).catch(console.error);
+        ptyService.closeSession(sessionId).catch((err) => logService.error('[LocalTerminal]', 'Failed to close session:', err));
       }
     };
-  }, [globalAppearance.isReady, sessionId, ptyService, write, fit, getSize, terminalUIService, persistenceService]);
+  }, [isReady, sessionId, ptyService, write, fit, getSize, terminalUIService, persistenceService, logService]);
 
   return (
-    <div ref={terminalScopeRef} className="tm:relative tm:size-full" {...dropHandlers}>
+    <div ref={session.scopeRef} className="tm:relative tm:size-full" {...dropHandlers}>
       <div
         ref={terminalRef}
         className="tm-terminal-view tm:size-full tm:overflow-hidden tm:bg-black"
       />
-      <TerminalSearch
-        isOpen={isSearchOpen}
-        isActive={isSessionActive}
-        resultCount={searchResult.resultCount}
-        theme={theme}
-        onClose={closeSearch}
-        onSearch={handleSearch}
-        onClearSearch={clearSearchDecorations}
-      />
-      {hasMeasurableProgress(progressState.state) && (
-        <TerminalProgressOverlay progress={progressState} />
-      )}
-      <TerminalDropOverlay visible={isDragOver} />
+      <TerminalSessionOverlays session={session} isDragOver={isDragOver} theme={theme} />
     </div>
   );
 }

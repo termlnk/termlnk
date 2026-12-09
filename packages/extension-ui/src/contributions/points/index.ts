@@ -18,4 +18,4 @@ export { ConfigurationPoint } from './configuration.point';
 export { KeybindingsPoint } from './keybindings.point';
 export { MenusPoint } from './menus.point';
 export { StatusBarPoint } from './status-bar.point';
-export { ExtensionThemeRegistry, IExtensionThemeRegistry, ThemesPoint } from './themes.point';
+export { ThemesPoint } from './themes.point';

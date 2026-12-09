@@ -13,27 +13,17 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Nullable } from '@termlnk/core';
-import type { ConfigRepository } from '@termlnk/database';
-import type { IHost, IProxy } from '@termlnk/terminal';
+import type { INetworkConfigService } from '@termlnk/network';
+import type { IHost } from '@termlnk/terminal';
 
-export function resolveEffectiveProxy(hostProxy: Nullable<IProxy>, globalProxy: Nullable<IProxy>): IProxy | null {
-  if (hostProxy?.enabled) {
-    return hostProxy;
-  }
-  if (globalProxy?.enabled) {
-    return { ...globalProxy };
-  }
-  return null;
-}
-
-export async function resolveHostWithProxy(host: IHost, configRepository: ConfigRepository): Promise<IHost> {
-  const globalConfig = await configRepository.getField<IProxy>('network.config', 'proxy');
-  const effectiveProxy = resolveEffectiveProxy(host.proxy, globalConfig);
-
-  if (!effectiveProxy || effectiveProxy === host.proxy) {
+/** A host-level proxy wins; otherwise the enabled global proxy applies. */
+export async function resolveHostWithProxy(host: IHost, networkConfigService: INetworkConfigService): Promise<IHost> {
+  if (host.proxy?.enabled) {
     return host;
   }
-
-  return { ...host, proxy: effectiveProxy };
+  const globalProxy = await networkConfigService.get('proxy');
+  if (!globalProxy.enabled) {
+    return host;
+  }
+  return { ...host, proxy: globalProxy };
 }

@@ -14,12 +14,12 @@
  */
 
 export type { CursorStyle, IEncodingGroup, IEncodingItem, ILocalTerminalConfig, ILocalTerminalShellOption, ITerminalAppearanceConfig, IWindowTransparencyConfig, LocalTerminalShell, TerminalRendererEngine } from './config/config';
-export { createMissingShellOption, DEFAULT_CONNECT_HEARTBEAT, DEFAULT_CONNECT_TIMEOUT, DEFAULT_CTRL_OR_META_OPEN_TERMINAL_LINK, DEFAULT_CURSOR_BLINK, DEFAULT_CURSOR_STYLE, DEFAULT_ENCODE, DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, DEFAULT_HOST_ROOT, DEFAULT_LETTER_SPACING, DEFAULT_LOCAL_TERMINAL_SHELL, DEFAULT_PERSISTENCE_SCROLLBACK, DEFAULT_TERM_TYPE, DEFAULT_TERMINAL_RENDERER_ENGINE, DEFAULT_TERMINAL_WORD_SEPARATOR, DEFAULT_WINDOW_TRANSPARENCY_OPACITY, DEFAULT_WINDOWS_LOCAL_TERMINAL_SHELL, ENCODING_GROUPS, getDefaultLocalTerminalConfig, getShellExecutableName, normalizeLocalTerminalConfig, resolveLegacyShellValue } from './config/config';
-export { DEFAULT_TERMINAL_INPUT_CONFIG, TERMINAL_INPUT_CONFIG_KEY } from './config/input-config';
-export type { ITerminalInputConfig } from './config/input-config';
-export { DEFAULT_SHELL_INTEGRATION_CONFIG, normalizeShellIntegrationConfig } from './config/shell-integration-config';
+export { createMissingShellOption, DEFAULT_CONNECT_HEARTBEAT, DEFAULT_CONNECT_TIMEOUT, DEFAULT_CTRL_OR_META_OPEN_TERMINAL_LINK, DEFAULT_CURSOR_BLINK, DEFAULT_CURSOR_STYLE, DEFAULT_ENCODE, DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, DEFAULT_HOST_ROOT, DEFAULT_LETTER_SPACING, DEFAULT_LOCAL_TERMINAL_SHELL, DEFAULT_PERSISTENCE_SCROLLBACK, DEFAULT_TERM_TYPE, DEFAULT_TERMINAL_RENDERER_ENGINE, DEFAULT_TERMINAL_WORD_SEPARATOR, DEFAULT_WINDOW_TRANSPARENCY_OPACITY, DEFAULT_WINDOWS_LOCAL_TERMINAL_SHELL, ENCODING_GROUPS, PERSISTENCE_SCROLLBACK_MAX, PERSISTENCE_SCROLLBACK_MIN, TERMINAL_FONT_SIZE_MAX, TERMINAL_FONT_SIZE_MIN, TERMINAL_LETTER_SPACING_MAX, TERMINAL_LETTER_SPACING_MIN, WINDOW_TRANSPARENCY_OPACITY_MIN } from './config/config';
+export type { ITerminalInputConfig, ShiftEnterBehavior } from './config/input-config';
 export type { IShellIntegrationConfig, ISSHShellIntegrationConfig } from './config/shell-integration-config';
-export { DEFAULT_TERMINAL_IDENTITY_CONFIG, normalizeTerminalIdentityConfig, resolveTerminalIdentityEnv, TERMINAL_IDENTITIES, TERMINAL_IDENTITY_ENV_KEYS } from './config/terminal-identity-config';
+export { DEFAULT_TERMINAL_CONFIG, normalizeTerminalConfigField } from './config/terminal-config';
+export type { ITerminalConfigFields, TerminalConfigField } from './config/terminal-config';
+export { resolveTerminalIdentityEnv, resolveXtVersionText, TERMINAL_IDENTITIES, TERMINAL_IDENTITY_ENV_KEYS } from './config/terminal-identity-config';
 export type { ITerminalIdentityConfig, TerminalIdentity } from './config/terminal-identity-config';
 export type { ITerminalConfig } from './controllers/config.schema';
 export { TERMINAL_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
@@ -39,6 +39,7 @@ export { TERMINAL_PLUGIN_NAME, TerminalPlugin } from './plugin';
 export { IPTYSessionService } from './services/pty-session';
 export type { IPTYCreateSessionOptions } from './services/pty.service';
 export { IPTYService } from './services/pty.service';
+export { ITerminalConfigService } from './services/terminal-config.service';
 export { TerminalOutputAckBuffer } from './services/terminal-output-ack-buffer';
 export { ITerminalOutputTransportService } from './services/terminal-output-transport.service';
 export type { ITerminalOutputChunk } from './services/terminal-output-transport.service';

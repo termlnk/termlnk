@@ -15,15 +15,18 @@
 
 import type { ILocalTerminalShellOption, IPTYCreateSessionOptions, IPTYService, ITerminalOutputChunk, PTYSessionStatus } from '@termlnk/terminal';
 import type { Observable } from 'rxjs';
-import { Disposable } from '@termlnk/core';
+import { Disposable, Optional } from '@termlnk/core';
+import { IExtensionHookService } from '@termlnk/extension';
 import { trpcSubscriptionToObservable } from '@termlnk/rpc';
 import { ITerminalOutputTransportService } from '@termlnk/terminal';
+import { notifyTerminalOutput } from '../extension/terminal-output-hook';
 import { IRPCClientService } from '../rpc-client.service';
 
 export class PTYService extends Disposable implements IPTYService {
   constructor(
     @IRPCClientService private readonly _rpcClientService: IRPCClientService,
-    @ITerminalOutputTransportService private readonly _terminalOutputTransportService: ITerminalOutputTransportService
+    @ITerminalOutputTransportService private readonly _terminalOutputTransportService: ITerminalOutputTransportService,
+    @Optional(IExtensionHookService) private readonly _extensionHookService: IExtensionHookService | null
   ) {
     super();
   }
@@ -49,7 +52,7 @@ export class PTYService extends Disposable implements IPTYService {
   }
 
   data$(sessionId: string): Observable<ITerminalOutputChunk> {
-    return this._terminalOutputTransportService.data$('pty', sessionId);
+    return this._terminalOutputTransportService.data$('pty', sessionId).pipe(notifyTerminalOutput(this._extensionHookService, sessionId));
   }
 
   status$(sessionId: string): Observable<PTYSessionStatus> {

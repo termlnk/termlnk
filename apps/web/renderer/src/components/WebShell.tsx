@@ -15,6 +15,7 @@
 
 import type { Core } from '@termlnk/core';
 import { cn, LogoIcon } from '@termlnk/design';
+import { WEB_AUTH_LOGIN_PATH, WEB_AUTH_LOGOUT_PATH, WEB_AUTH_STATUS_PATH } from '@termlnk/rpc';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createCore } from './core';
 
@@ -30,10 +31,6 @@ interface IStatusResponse {
   authenticated: boolean;
   demo?: boolean;
 }
-
-const STATUS_PATH = '/__termlnk-web/status';
-const LOGIN_PATH = '/__termlnk-web/login';
-const LOGOUT_PATH = '/__termlnk-web/logout';
 
 const BG_SHELL
   = 'tm:bg-[radial-gradient(ellipse_120%_100%_at_50%_50%,#0e0c14_0%,#07060a_55%,#050407_100%)]';
@@ -64,7 +61,7 @@ const CARD_CHROME = `
 `;
 
 async function fetchStatus(): Promise<ShellState> {
-  const resp = await fetch(STATUS_PATH, {
+  const resp = await fetch(WEB_AUTH_STATUS_PATH, {
     method: 'GET',
     credentials: 'same-origin',
     headers: { accept: 'application/json' },
@@ -111,7 +108,7 @@ export function WebShell() {
 
   const handleLogout = useCallback(async () => {
     try {
-      await fetch(LOGOUT_PATH, { method: 'POST', credentials: 'same-origin' });
+      await fetch(WEB_AUTH_LOGOUT_PATH, { method: 'POST', credentials: 'same-origin' });
     } catch {
       // Best effort: drop back to the login screen regardless.
     }
@@ -215,7 +212,7 @@ function LoginView({ onSuccess }: ILoginViewProps) {
     setSubmitting(true);
     setError(null);
     try {
-      const resp = await fetch(LOGIN_PATH, {
+      const resp = await fetch(WEB_AUTH_LOGIN_PATH, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json', accept: 'application/json' },

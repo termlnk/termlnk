@@ -21,8 +21,8 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { is } from '@electron-toolkit/utils';
 import { AgentCorePlugin, NodeProxyFetchProvider } from '@termlnk/agent-core';
-import { Core, ILogService, IUpdaterService, LocaleType, LogLevel } from '@termlnk/core';
-import { ConfigRepository, DatabasePlugin, IDBAdaptorService, ISecretCipherService, migrateLegacySafeStorageSecrets, SQLiteAdaptor } from '@termlnk/database';
+import { Core, ILogService, IUIConfigService, IUpdaterService, LocaleType, LogLevel, readBootThemeConfig } from '@termlnk/core';
+import { DatabasePlugin, IDBAdaptorService, ISecretCipherService, migrateLegacySafeStorageSecrets, SQLiteAdaptor } from '@termlnk/database';
 import { ElectronPlugin } from '@termlnk/electron';
 import { createSafeStorageCipher, ElectronMainPlugin, FileDialogService, MockUpdaterService } from '@termlnk/electron-main';
 import { IExtensionStateService, IExtensionStorageService } from '@termlnk/extension';
@@ -34,6 +34,7 @@ import { SyncPlugin } from '@termlnk/sync';
 import { SyncCorePlugin } from '@termlnk/sync-core';
 import { termlnkDark } from '@termlnk/themes';
 import { app, ipcMain, protocol } from 'electron';
+import { contentType } from 'mime-types';
 import { dirname, join, relative } from 'pathe';
 import { enUS, jaJP, koKR, zhCN, zhTW } from './locales';
 import { fixProcessPath } from './shell-path';
@@ -85,19 +86,18 @@ if (!app.requestSingleInstanceLock()) {
 
 // Renderer awaits this during Core creation so the initial theme matches the persisted
 // preference (no mid-boot flash). Registered before app.whenReady so the channel exists before
-// any window loads; resolves only after DatabasePlugin + core.start() bind ConfigRepository.
+// any window loads; resolves only after core.start() binds IUIConfigService.
 const BOOT_UI_CONFIG_CHANNEL = 'termlnk:boot-ui-config';
-let bootConfigResolve!: (repo: ConfigRepository) => void;
+let bootConfigResolve!: (uiConfigService: IUIConfigService) => void;
 let bootConfigReject!: (err: unknown) => void;
-const bootConfigReadyPromise = new Promise<ConfigRepository>((resolve, reject) => {
+const bootConfigReadyPromise = new Promise<IUIConfigService>((resolve, reject) => {
   bootConfigResolve = resolve;
   bootConfigReject = reject;
 });
 
 ipcMain.handle(BOOT_UI_CONFIG_CHANNEL, async () => {
   try {
-    const repo = await bootConfigReadyPromise;
-    return await repo.get('ui.config');
+    return await readBootThemeConfig(await bootConfigReadyPromise);
   } catch (err) {
     console.error('[boot-ui-config] failed:', err);
     return null;
@@ -140,23 +140,6 @@ const rendererDir = join(appRoot, '../renderer');
 // Dev → ELECTRON_RENDERER_URL (localhost); prod → app:// served by the handler below.
 const url = is.dev && process.env.ELECTRON_RENDERER_URL ? process.env.ELECTRON_RENDERER_URL : 'app://termlnk/';
 
-const MIME_TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.wasm': 'application/wasm',
-};
-
 function resolveExtensionAssetPath(
   requestURL: string,
   storageService: IExtensionStorageService
@@ -184,8 +167,7 @@ async function serveFile(filePath: string | null, read: (path: string) => Promis
   }
   try {
     const data = await read(filePath);
-    const mimeType = MIME_TYPES[extname(filePath).toLowerCase()] || 'application/octet-stream';
-    return new Response(data as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': mimeType } });
+    return new Response(data as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': contentType(extname(filePath)) || 'application/octet-stream' } });
   } catch {
     return new Response('Not Found', { status: 404 });
   }
@@ -267,10 +249,8 @@ app.whenReady().then(async () => {
   });
   core.registerPlugin(RPCPlugin, { configPath: configDir });
 
-  // Before any plugin that issues HTTP. The default implementation switch picks XHR when
-  // `window` is absent, so force Fetch; NodeProxyFetchProvider applies the user's proxy.
+  // Before any plugin that issues HTTP; NodeProxyFetchProvider applies the user's proxy.
   core.registerPlugin(NetworkPlugin, {
-    useFetchImpl: true,
     override: [
       [IFetchProvider, { useClass: NodeProxyFetchProvider }],
     ],
@@ -293,6 +273,7 @@ app.whenReady().then(async () => {
   });
   core.registerPlugin(ExtensionCorePlugin);
   core.registerPlugin(RPCServerPlugin, {
+    appVersion: app.getVersion(),
     override: [
       [IFileDialogService, { useClass: FileDialogService }],
     ],
@@ -311,7 +292,7 @@ app.whenReady().then(async () => {
 
   const injector = core.getInjector();
   try {
-    bootConfigResolve(injector.get(ConfigRepository));
+    bootConfigResolve(injector.get(IUIConfigService));
   } catch (err) {
     bootConfigReject(err);
   }

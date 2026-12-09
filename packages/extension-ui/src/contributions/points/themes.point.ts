@@ -15,105 +15,64 @@
 
 import type { ITheme } from '@termlnk/core';
 import type { IContributedTheme, IContributionPoint, IExtensionDescription } from '@termlnk/extension';
-import type { IExtensionManagementService } from '@termlnk/rpc-client';
 import type { z } from 'zod';
-import { createIdentifier, Disposable, ILogService, toDisposable } from '@termlnk/core';
+import { ILogService, toDisposable } from '@termlnk/core';
 import { contributedThemesSchema } from '@termlnk/extension';
-import { IExtensionManagementService as IExtensionManagementServiceId } from '@termlnk/rpc-client';
-import { BehaviorSubject } from 'rxjs';
+import { IExtensionManagementService } from '@termlnk/rpc-client';
+import { IThemeRegistryService } from '@termlnk/ui';
 
 /**
- * Entries are removed on extension deactivation but not from `IThemeService`, so
- * the user's chosen theme is preserved across extension reloads.
+ * Adds contributed themes to the app theme registry under `<extensionId>/<themeId>`. Removing a
+ * theme that is in use makes the theme-mode service fall back to the default for that slot while
+ * keeping the stored preference, so re-enabling the extension restores it.
  */
-export interface IExtensionThemeRegistry {
-  readonly themes$: import('rxjs').Observable<ReadonlyArray<ITheme>>;
-  getAllThemes(): ReadonlyArray<ITheme>;
-  addTheme(key: string, theme: ITheme): void;
-  removeTheme(key: string): void;
-}
-
-export const IExtensionThemeRegistry = createIdentifier<IExtensionThemeRegistry>('extension.theme-registry');
-
-export class ExtensionThemeRegistry extends Disposable implements IExtensionThemeRegistry {
-  private readonly _byKey = new Map<string, ITheme>();
-  private readonly _themes$ = new BehaviorSubject<ReadonlyArray<ITheme>>([]);
-  readonly themes$ = this._themes$.asObservable();
-
-  override dispose(): void {
-    super.dispose();
-    this._byKey.clear();
-    this._themes$.complete();
-  }
-
-  getAllThemes(): ReadonlyArray<ITheme> {
-    return [...this._byKey.values()];
-  }
-
-  addTheme(key: string, theme: ITheme): void {
-    this._byKey.set(key, theme);
-    this._themes$.next(this.getAllThemes());
-  }
-
-  removeTheme(key: string): void {
-    if (this._byKey.delete(key)) {
-      this._themes$.next(this.getAllThemes());
-    }
-  }
-}
-
 export class ThemesPoint implements IContributionPoint<IContributedTheme[]> {
   readonly name = 'themes';
   readonly schema: z.ZodType<IContributedTheme[]> = contributedThemesSchema;
 
   constructor(
-    @IExtensionManagementServiceId private readonly _extensionClient: IExtensionManagementService,
-    @IExtensionThemeRegistry private readonly _themeRegistry: IExtensionThemeRegistry,
+    @IExtensionManagementService private readonly _extensionManagementService: IExtensionManagementService,
+    @IThemeRegistryService private readonly _themeRegistry: IThemeRegistryService,
     @ILogService private readonly _logService: ILogService
   ) {}
 
   apply(description: IExtensionDescription, themes: IContributedTheme[]): ReturnType<IContributionPoint<IContributedTheme[]>['apply']> {
-    // Tracked in a plain array so the returned disposable rolls back synchronously even
-    // while a load is still in flight.
-    const addedKeys: string[] = [];
+    const names = themes.map((theme) => `${description.id}/${theme.id}`);
+    let disposed = false;
 
-    for (const theme of themes) {
-      const key = this._key(description.id, theme.id);
-      addedKeys.push(key);
-      void this._loadTheme(description, theme, key);
-    }
+    themes.forEach((theme, index) => {
+      void this._loadTheme(description, theme, names[index]).then((loaded) => {
+        if (loaded && !disposed) {
+          this._themeRegistry.addTheme(names[index], loaded);
+        }
+      });
+    });
 
     return toDisposable(() => {
-      for (const key of addedKeys) {
-        this._themeRegistry.removeTheme(key);
+      disposed = true;
+      for (const name of names) {
+        this._themeRegistry.removeTheme(name);
       }
     });
   }
 
-  private async _loadTheme(
-    description: IExtensionDescription,
-    theme: IContributedTheme,
-    key: string
-  ): Promise<void> {
+  private async _loadTheme(description: IExtensionDescription, theme: IContributedTheme, name: string): Promise<ITheme | null> {
     try {
-      const raw = await this._extensionClient.readExtensionFile(description.id, theme.path);
-      const parsed = JSON.parse(raw) as ITheme;
-      this._themeRegistry.addTheme(key, {
-        ...parsed,
-        name: parsed.name ?? theme.id,
-        displayName: parsed.displayName ?? theme.label,
-      });
-      this._logService.debug('[ThemesPoint]', `Registered theme "${theme.id}" from ${description.id}`);
+      const raw = await this._extensionManagementService.readExtensionFile(description.id, theme.path);
+      const parsed = JSON.parse(raw) as Partial<ITheme>;
+      if (typeof parsed.base_30 !== 'object' || parsed.base_30 === null) {
+        throw new Error('missing base_30 colors');
+      }
+      return {
+        name,
+        displayName: theme.label,
+        type: theme.uiTheme ?? (parsed.type === 'light' ? 'light' : 'dark'),
+        base_30: parsed.base_30,
+        base_16: parsed.base_16 ?? {},
+      };
     } catch (err) {
-      this._logService.error(
-        '[ThemesPoint]',
-        `Failed to load theme "${theme.id}" from ${description.id} (${theme.path})`,
-        err
-      );
+      this._logService.error('[ThemesPoint]', `Failed to load theme "${theme.id}" from ${description.id} (${theme.path})`, err);
+      return null;
     }
-  }
-
-  private _key(extensionId: string, themeId: string): string {
-    return `${extensionId}::${themeId}`;
   }
 }

@@ -13,13 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-export const TERMINAL_FONT_SIZE_MIN = 8;
-export const TERMINAL_FONT_SIZE_MAX = 24;
-export const TERMINAL_LETTER_SPACING_MIN = -5;
-export const TERMINAL_LETTER_SPACING_MAX = 10;
-export const PERSISTENCE_SCROLLBACK_MIN = 10;
-export const PERSISTENCE_SCROLLBACK_MAX = 10000;
-
 export const DEFAULT_TERMINAL_FONT_FAMILIES = [
   'JetBrains Mono',
   'Menlo',

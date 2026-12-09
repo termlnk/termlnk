@@ -16,12 +16,12 @@
 import { useDependency } from '@termlnk/design';
 import { IRPCClientService } from '@termlnk/rpc-client';
 import { useCallback, useEffect, useState } from 'react';
+import { LOCAL_PATH } from '../../common/path';
 
 interface ILocalFsClient {
   list: { query: (path: string) => Promise<ILocalFileEntry[]> };
   stat: { query: (path: string) => Promise<{ size: number; mtime: number; atime: number; mode: number; isDirectory: boolean; isSymlink: boolean }> };
   getHomePath: { query: () => Promise<string> };
-  getSeparator: { query: () => Promise<string> };
   exists: { query: (path: string) => Promise<boolean> };
 }
 
@@ -47,6 +47,8 @@ export interface ILocalBrowserState {
   sortField: SortField;
   sortDirection: SortDirection;
 }
+
+export type LocalFileBrowser = ReturnType<typeof useLocalFileBrowser>;
 
 export function useLocalFileBrowser() {
   const rpcClient = useDependency(IRPCClientService);
@@ -90,12 +92,9 @@ export function useLocalFileBrowser() {
     navigate(state.currentPath);
   }, [navigate, state.currentPath]);
 
-  const goUp = useCallback(async () => {
-    const sep = await client.getSeparator.query();
-    const escapedSep = sep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const parent = state.currentPath.replace(new RegExp(`[${escapedSep}][^${escapedSep}]+[${escapedSep}]?$`), '') || sep;
-    navigate(parent);
-  }, [navigate, state.currentPath, client]);
+  const goUp = useCallback(() => {
+    navigate(LOCAL_PATH.dirname(state.currentPath));
+  }, [navigate, state.currentPath]);
 
   const goHome = useCallback(() => {
     navigate('');

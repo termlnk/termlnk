@@ -15,23 +15,30 @@
 
 import type { Dependency } from '@termlnk/core';
 import type { IRPCClientConfig } from './controllers/config.schema';
-import { IMcpRegistryService, IMcpService, ISkillService } from '@termlnk/agent';
-import { DependentOn, IConfigService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
+import { IAgentSettingsService, IMcpRegistryService, IMcpService, ISkillService } from '@termlnk/agent';
+import { DependentOn, IConfigService, Inject, Injector, IUIConfigService, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
+import { IExtensionBridgeService, IExtensionCatalogService, IExtensionDataService } from '@termlnk/extension';
+import { INetworkConfigService } from '@termlnk/network';
 import { IFileTransferService, INotifyService, IPortForwardingService, RPCPlugin } from '@termlnk/rpc';
 import { ISnippetService } from '@termlnk/snippet';
 import { ISyncService } from '@termlnk/sync';
-import { IPTYService } from '@termlnk/terminal';
+import { IPTYService, ITerminalConfigService } from '@termlnk/terminal';
 import { defaultPluginConfig, RPC_CLIENT_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
+import { AgentSettingsService } from './services/agent-settings/agent-settings.service';
 import { AIAgentMessagingService, IAIAgentMessagingService } from './services/ai/ai-agent-messaging.service';
 import { ChatSessionClientService, IChatSessionService } from './services/ai/chat-session-client.service';
 import { IProviderConfigService, ProviderConfigClientService } from './services/ai/provider-config-client.service';
 import { ConfigManagerService, IConfigManagerService } from './services/config/config-manager.service';
+import { ExtensionBridgeService } from './services/extension/extension-bridge.service';
+import { ExtensionCatalogService } from './services/extension/extension-catalog.service';
+import { ExtensionDataService } from './services/extension/extension-data.service';
 import { ExtensionManagementService, IExtensionManagementService } from './services/extension/extension-management.service';
 import { FileTransferService } from './services/file-transfer/file-transfer.service';
 import { HostManagerService, IHostManagerService } from './services/host/host-manager.service';
 import { IKeychainManagerService, KeychainManagerService } from './services/keychain/keychain-manager.service';
 import { McpRegistryService } from './services/mcp/mcp-registry.service';
 import { McpService } from './services/mcp/mcp.service';
+import { NetworkConfigService } from './services/network-config/network-config.service';
 import { NotifyService } from './services/notify/notify.service';
 import { AgentToolPermissionService, IAgentToolPermissionService } from './services/permission/permission-client.service';
 import { PortForwardingClientService } from './services/port-forwarding/port-forwarding.service';
@@ -42,7 +49,9 @@ import { SkillService } from './services/skill/skill.service';
 import { SnippetClientService } from './services/snippet/snippet.service';
 import { ISSHService, SSHService } from './services/ssh/ssh.service';
 import { SyncService } from './services/sync/sync.service';
+import { TerminalConfigService } from './services/terminal-config/terminal-config.service';
 import { ITerminalSessionBackupService, TerminalSessionBackupService } from './services/terminal-session-backup/terminal-session-backup.service';
+import { UIConfigService } from './services/ui-config/ui-config.service';
 
 export const RPC_CLIENT_PLUGIN_NAME = 'RPC_CLIENT_PLUGIN';
 
@@ -77,16 +86,21 @@ export class RPCClientPlugin extends Plugin {
 
   private _registerDependencies() {
     const dependencies: Dependency[] = [
+      [IAgentSettingsService, { useClass: AgentSettingsService }],
       [IAIAgentMessagingService, { useClass: AIAgentMessagingService }],
       [IChatSessionService, { useClass: ChatSessionClientService }],
       [IProviderConfigService, { useClass: ProviderConfigClientService }],
       [IConfigManagerService, { useClass: ConfigManagerService }],
+      [IExtensionBridgeService, { useClass: ExtensionBridgeService }],
+      [IExtensionCatalogService, { useClass: ExtensionCatalogService }],
+      [IExtensionDataService, { useClass: ExtensionDataService }],
       [IExtensionManagementService, { useClass: ExtensionManagementService }],
       [IFileTransferService, { useClass: FileTransferService }],
       [IHostManagerService, { useClass: HostManagerService }],
       [IKeychainManagerService, { useClass: KeychainManagerService }],
       [IMcpService, { useClass: McpService }],
       [IMcpRegistryService, { useClass: McpRegistryService }],
+      [INetworkConfigService, { useClass: NetworkConfigService }],
       [INotifyService, { useClass: NotifyService }],
       [IAgentToolPermissionService, { useClass: AgentToolPermissionService }],
       [IPortForwardingService, { useClass: PortForwardingClientService }],
@@ -97,7 +111,9 @@ export class RPCClientPlugin extends Plugin {
       [ISnippetService, { useClass: SnippetClientService }],
       [ISSHService, { useClass: SSHService }],
       [ISyncService, { useClass: SyncService }],
+      [ITerminalConfigService, { useClass: TerminalConfigService }],
       [ITerminalSessionBackupService, { useClass: TerminalSessionBackupService }],
+      [IUIConfigService, { useClass: UIConfigService }],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config.override));
   }

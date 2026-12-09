@@ -13,26 +13,17 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IMcpInstalledServer, IMcpRegistryItem, IMcpRemoteTool, IMcpServer, IMcpServerChangeEvent, IMcpService, McpRegistryCategory } from '@termlnk/agent';
+import type { IMcpInstalledServer, IMcpRemoteTool, IMcpServer, IMcpServerChangeEvent, IMcpService } from '@termlnk/agent';
 import type { Observable } from 'rxjs';
 import { Disposable } from '@termlnk/core';
 import { trpcSubscriptionToObservable } from '@termlnk/rpc';
-import { EMPTY } from 'rxjs';
 import { IRPCClientService } from '../rpc-client.service';
 
 export class McpService extends Disposable implements IMcpService {
-  // TODO: Initialize via tRPC subscription when server-side support is added
-  readonly installedServers$: Observable<IMcpInstalledServer[]> = EMPTY;
-  readonly remoteTools$: Observable<IMcpRemoteTool[]> = EMPTY;
-
   constructor(
     @IRPCClientService private readonly _rpcClientService: IRPCClientService
   ) {
     super();
-  }
-
-  async initialize(): Promise<void> {
-
   }
 
   private get _client() {
@@ -89,21 +80,5 @@ export class McpService extends Disposable implements IMcpService {
 
   onChanged$(): Observable<IMcpServerChangeEvent> {
     return trpcSubscriptionToObservable((opts) => this._client.onChanged$.subscribe(undefined, opts));
-  }
-
-  async getRegistryAll(): Promise<IMcpRegistryItem[]> {
-    return this._client.getRegistryAll.query();
-  }
-
-  async searchRegistry(query: string): Promise<IMcpRegistryItem[]> {
-    return this._client.searchRegistry.query(query);
-  }
-
-  async getRegistryByCategory(category: McpRegistryCategory): Promise<IMcpRegistryItem[]> {
-    return this._client.getRegistryByCategory.query(category);
-  }
-
-  async getRegistryFeatured(): Promise<IMcpRegistryItem[]> {
-    return this._client.getRegistryFeatured.query();
   }
 }

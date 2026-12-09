@@ -17,8 +17,6 @@ import type { DependencyOverride } from '@termlnk/core';
 
 export const RPC_CLIENT_PLUGIN_CONFIG_KEY = 'rpc-client.config';
 
-export const configSymbol = Symbol(RPC_CLIENT_PLUGIN_CONFIG_KEY);
-
 export interface IRPCClientConfig {
   override?: DependencyOverride;
 }

@@ -15,44 +15,32 @@
 
 import type { IHost } from '@termlnk/terminal';
 import type { ITerminalViewProps } from '../../services/terminal/terminal-view-registry.service';
-import { LocaleService } from '@termlnk/core';
-import { cn, useDependency, useObservable } from '@termlnk/design';
+import { ILogService, LocaleService } from '@termlnk/core';
+import { cn, useDependency } from '@termlnk/design';
 import { IFileTransferService } from '@termlnk/rpc';
 import { IHostManagerService, ISSHService } from '@termlnk/rpc-client';
 import { getCredentialUsername, HostType } from '@termlnk/terminal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { hasMeasurableProgress } from '../../models/terminal-progress.model';
-import { ITerminalInputService } from '../../services/terminal-input/terminal-input.service';
-import { ITerminalPersistenceService } from '../../services/terminal/terminal-persistence.service';
 import { ITerminalUIService } from '../../services/terminal/terminal-ui.service';
-import { useGlobalTerminalAppearance, useSubscriptionManager, useXterm } from '../hooks';
-import { useErrorFixNotice } from '../use-error-fix-notice';
-import { useOscNotification } from '../use-osc-notification';
-import { useReportTerminalProgress } from '../use-report-terminal-progress';
-import { useSuggestionSpinner } from '../use-suggestion-spinner';
+import { useSubscriptionManager } from '../hooks';
+import { useTerminalSession } from '../use-terminal-session';
 import { FileTransferOverlay } from './FileTransferOverlay';
 import { SSHConnectionOverlay } from './SSHConnectionOverlay';
-import { TerminalDropOverlay } from './TerminalDropOverlay';
-import { TerminalProgressOverlay } from './TerminalProgressOverlay';
-import { TerminalSearch } from './TerminalSearch';
+import { TerminalSessionOverlays } from './TerminalSessionOverlays';
 import { useFileTransfer } from './use-file-transfer';
 import { useSSHConnection } from './use-ssh-connection';
 import { useTerminalDrop } from './use-terminal-drop';
-import { useTerminalSearch } from './use-terminal-search';
 
 export function TerminalView(props: ITerminalViewProps) {
   const { sessionId, hostId, hostName, theme, allowTransparency } = props;
   const localeService = useDependency(LocaleService);
+  const logService = useDependency(ILogService);
   const sshService = useDependency(ISSHService);
   const hostManagerService = useDependency(IHostManagerService);
   const terminalUIService = useDependency(ITerminalUIService);
   const fileTransferService = useDependency(IFileTransferService);
-  const terminalInputService = useDependency(ITerminalInputService);
-  const globalAppearance = useGlobalTerminalAppearance();
-  const activeSessionId = useObservable(terminalUIService.activeSessionId$, null);
   const connectedRef = useRef(false);
   const passwordOverrideRef = useRef<string | null>(null);
-  const terminalScopeRef = useRef<HTMLDivElement>(null);
   const [hostInfo, setHostInfo] = useState<IHost | null>(null);
   const [requiresPassword, setRequiresPassword] = useState(false);
 
@@ -61,58 +49,16 @@ export function TerminalView(props: ITerminalViewProps) {
 
   const subscriptions = useSubscriptionManager();
 
-  const persistenceService = useDependency(ITerminalPersistenceService);
-
-  // onData is built before useSuggestionSpinner runs (it needs xtermRef), so reach it via ref.
-  const notifyUserInputRef = useRef<() => void>(() => {});
-
-  const { terminalRef, xtermRef, write, focus, getSize, serialize, findNext, findPrevious, clearSearchDecorations, searchResult, progressState, resetProgress } = useXterm({
-    enabled: globalAppearance.isReady,
-    onData: useCallback((data: string) => {
-      if (connectedRef.current) {
-        notifyUserInputRef.current();
-        sshService.write(sessionId, data).catch(console.error);
-      }
-    }, [sshService, sessionId]),
-    onResize: useCallback((rows: number, cols: number) => {
-      if (connectedRef.current) {
-        sshService.resize(sessionId, rows, cols).catch(console.error);
-      }
-    }, [sshService, sessionId]),
-    shouldFocusOnOpen: activeSessionId === sessionId,
-    theme,
-    fontFamily: hostInfo?.settings?.fontFamily || globalAppearance.fontFamily,
-    fontSize: hostInfo?.settings?.fontSize || globalAppearance.fontSize,
-    letterSpacing: globalAppearance.letterSpacing,
-    cursorStyle: globalAppearance.cursorStyle,
-    cursorBlink: globalAppearance.cursorBlink,
-    rendererEngine: globalAppearance.rendererEngine,
-    allowTransparency,
-    ctrlOrMetaOpenTerminalLink: globalAppearance.ctrlOrMetaOpenTerminalLink,
-    terminalInputService,
-  });
-
-  useOscNotification({
+  const session = useTerminalSession({
     sessionId,
-    xtermRef,
-    enabled: globalAppearance.isReady,
+    io: sshService,
+    connectedRef,
+    theme,
+    allowTransparency,
+    fontFamily: hostInfo?.settings?.fontFamily,
+    fontSize: hostInfo?.settings?.fontSize,
   });
-
-  const { notifyUserInput } = useSuggestionSpinner({ sessionId, xtermRef });
-  useEffect(() => {
-    notifyUserInputRef.current = notifyUserInput;
-  }, [notifyUserInput]);
-  useErrorFixNotice({ sessionId, xtermRef });
-  useReportTerminalProgress(sessionId, progressState);
-
-  useEffect(() => {
-    if (!globalAppearance.isReady) {
-      return;
-    }
-
-    const disposable = persistenceService.registerSerializer(sessionId, () => serialize());
-    return () => disposable.dispose();
-  }, [globalAppearance.isReady, sessionId, persistenceService, serialize]);
+  const { isReady, terminalRef, write, getSize, resetProgress } = session;
 
   const connection = useSSHConnection({
     sessionId,
@@ -133,33 +79,19 @@ export function TerminalView(props: ITerminalViewProps) {
     }
   }, [connection.status, resetProgress]);
 
-  const { isSearchOpen, isSessionActive, handleSearch, closeSearch } = useTerminalSearch({
-    sessionId,
-    scopeRef: terminalScopeRef,
-    terminalUIService,
-    focus,
-    findNext,
-    findPrevious,
-    clearSearchDecorations,
-  });
-
   const { transferEvent, cancelTransfer } = useFileTransfer({
     backendSessionId: sessionId,
     fileTransferService,
   });
 
-  const writeInput = useCallback((data: string) => {
-    sshService.write(sessionId, data).catch(console.error);
-  }, [sshService, sessionId]);
-
   const { isDragOver, dropHandlers } = useTerminalDrop({
     enabled: connection.status === 'ready',
     shellPath: null,
-    onWriteInput: writeInput,
+    onWriteInput: session.writeInput,
   });
 
   useEffect(() => {
-    if (!globalAppearance.isReady) {
+    if (!isReady) {
       return;
     }
     let disposed = false;
@@ -178,16 +110,16 @@ export function TerminalView(props: ITerminalViewProps) {
         }
       })
       .catch((err) => {
-        console.error('[Terminal] Failed to load host info:', err);
+        logService.error('[Terminal]', 'Failed to load host info:', err);
       });
 
     return () => {
       disposed = true;
     };
-  }, [globalAppearance.isReady, hostId, hostManagerService]);
+  }, [isReady, hostId, hostManagerService, logService]);
 
   useEffect(() => {
-    if (!globalAppearance.isReady) {
+    if (!isReady) {
       return;
     }
     if (connection.connectRequestedRef.current) {
@@ -195,7 +127,7 @@ export function TerminalView(props: ITerminalViewProps) {
     }
 
     connection.attachToExisting(sessionId);
-  }, [globalAppearance.isReady, connection.attachToExisting, sessionId]);
+  }, [isReady, connection.attachToExisting, sessionId]);
 
   const keyboardPromptEvent = connection.pendingEvent?.type === 'keyboard_interactive'
     ? connection.pendingEvent
@@ -232,7 +164,7 @@ export function TerminalView(props: ITerminalViewProps) {
         await hostManagerService.update(updatedHost);
         setHostInfo(updatedHost);
       } catch (err) {
-        console.error('[Terminal] Failed to save password:', err);
+        logService.error('[Terminal]', 'Failed to save password:', err);
       }
     }
 
@@ -244,7 +176,7 @@ export function TerminalView(props: ITerminalViewProps) {
     // First-time password entry: the session already exists.
     setRequiresPassword(false);
     await connection.retry(password);
-  }, [keyboardPromptEvent, connection, hostInfo, hostManagerService]);
+  }, [keyboardPromptEvent, connection, hostInfo, hostManagerService, logService]);
 
   const handleClose = useCallback(() => {
     terminalUIService.removeSession(sessionId);
@@ -322,14 +254,13 @@ export function TerminalView(props: ITerminalViewProps) {
   }, [hasKeyboardPrompt, keyboardPromptEvent, connection.error, localeService, overlayMode, connection.status]);
 
   return (
-    <div ref={terminalScopeRef} className="tm:flex tm:size-full tm:flex-col tm:overflow-hidden">
+    <div ref={session.scopeRef} className="tm:flex tm:size-full tm:flex-col tm:overflow-hidden">
       <div className="tm:relative tm:flex-1 tm:overflow-hidden" {...dropHandlers}>
         <div
           ref={terminalRef}
-          className={cn(
-            'tm-terminal-view tm:absolute tm:inset-0 tm:size-full tm:overflow-hidden tm:bg-black',
-            showConnectionPanel && 'tm:pointer-events-none tm:opacity-0'
-          )}
+          className={cn('tm-terminal-view tm:absolute tm:inset-0 tm:size-full tm:overflow-hidden tm:bg-black', {
+            'tm:pointer-events-none tm:opacity-0': showConnectionPanel,
+          })}
         />
         {showConnectionPanel && (
           <div className="tm:relative tm:z-10 tm:flex tm:size-full tm:items-center tm:justify-center tm:p-6">
@@ -354,24 +285,13 @@ export function TerminalView(props: ITerminalViewProps) {
         {transferEvent && (
           <FileTransferOverlay event={transferEvent} onCancel={cancelTransfer} />
         )}
-        {!showConnectionPanel && hasMeasurableProgress(progressState.state) && (
-          <TerminalProgressOverlay
-            progress={progressState}
-            className={transferEvent ? 'tm:bottom-28' : undefined}
-          />
-        )}
-        {!showConnectionPanel && (
-          <TerminalSearch
-            isOpen={isSearchOpen}
-            isActive={isSessionActive}
-            resultCount={searchResult.resultCount}
-            theme={theme}
-            onClose={closeSearch}
-            onSearch={handleSearch}
-            onClearSearch={clearSearchDecorations}
-          />
-        )}
-        <TerminalDropOverlay visible={isDragOver} />
+        <TerminalSessionOverlays
+          session={session}
+          isDragOver={isDragOver}
+          theme={theme}
+          showSessionUI={!showConnectionPanel}
+          progressClassName={transferEvent ? 'tm:bottom-28' : undefined}
+        />
       </div>
     </div>
   );

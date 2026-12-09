@@ -13,22 +13,22 @@
  * governing permissions and limitations under the License.
  */
 
+import type { Observable } from 'rxjs';
 import { createIdentifier } from '@termlnk/core';
 
 export interface IExtensionStateService {
-  isEnabled(extensionId: string): boolean;
+  /** Derived from storage, so writes from WebDAV sync are picked up. Replays the current set. */
+  readonly disabledExtensions$: Observable<ReadonlySet<string>>;
 
-  enable(extensionId: string): void;
+  enable(extensionId: string): Promise<void>;
 
-  disable(extensionId: string): void;
-
-  getDisabledExtensions(): string[];
+  disable(extensionId: string): Promise<void>;
 
   getDevExtensionPaths(): string[];
 
-  addDevExtensionPath(path: string): void;
+  addDevExtensionPath(path: string): Promise<void>;
 
-  removeDevExtensionPath(path: string): void;
+  removeDevExtensionPath(path: string): Promise<void>;
 
   load(): Promise<void>;
 }

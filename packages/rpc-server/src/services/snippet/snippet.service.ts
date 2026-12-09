@@ -36,7 +36,7 @@ export class SnippetService extends Disposable implements ISnippetService {
   }
 
   async getById(id: string): Promise<ISnippet | undefined> {
-    const entity = await this._repo.getSnippetById(id);
+    const entity = await this._repo.getItemById(id);
     if (!entity || entity.type !== SnippetType.SNIPPET) {
       return undefined;
     }
