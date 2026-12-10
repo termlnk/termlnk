@@ -2,6 +2,7 @@
 
 ### BREAKING CHANGES
 
+* Updates are now served from GitHub Releases. 0.5.x cannot update in-app; download 0.6.0 manually from https://github.com/termlnk/termlnk/releases. On macOS the app is now signed by a new developer team, so the first launch may ask for keychain access to "Termlnk Safe Storage"; choose "Always Allow"
 * Cloud sync, account login and shared terminals are removed. Settings now sync through your own WebDAV server (Settings > Sync), with optional end-to-end encryption ([1f90bcf](https://github.com/termlnk/termlnk/commit/1f90bcfc1e8b2a0301cab0fec0d3cd16aabbfa76), [5ca0248](https://github.com/termlnk/termlnk/commit/5ca024817141de3e28383c36a2f8367740e0d41a))
 * The mobile app is discontinued ([e1c2ee0](https://github.com/termlnk/termlnk/commit/e1c2ee03c155f02543455cd799c9c763d24d9fb7))
 * ACP agents, the built-in browser and the Git/Files side panels are removed; the right sidebar now hosts only the AI assistant ([3b1c9ce](https://github.com/termlnk/termlnk/commit/3b1c9ced1e16e9f131adf30da4ee77f9f6a4896a))
