@@ -68,9 +68,7 @@ export class TrayService extends Disposable implements ITrayService {
       this._updateContextMenu();
 
       if (platform === Platform.Windows) {
-        this._tray.on('click', () => {
-          void this._showMainWindow();
-        });
+        this._tray.on('click', () => this._showMainWindow());
       }
 
       this._logService.log('[TrayService] Tray created');
@@ -92,18 +90,13 @@ export class TrayService extends Disposable implements ITrayService {
     super.dispose();
   }
 
-  private async _showMainWindow(): Promise<void> {
+  private _showMainWindow(): void {
     const windows = BrowserWindow.getAllWindows();
     if (windows.length === 0) {
       return;
     }
 
     const target = windows.find((w) => !w.isMinimized()) ?? windows[0];
-
-    // dock.show() switches the activation policy asynchronously; the window cannot come to front until it settles.
-    if (platform === Platform.Mac) {
-      await app.dock?.show();
-    }
 
     target.show();
     target.focus();
@@ -117,9 +110,7 @@ export class TrayService extends Disposable implements ITrayService {
     const menuItems: MenuItemConstructorOptions[] = [
       {
         label: 'Show Termlnk',
-        click: () => {
-          void this._showMainWindow();
-        },
+        click: () => this._showMainWindow(),
       },
       { type: 'separator' },
       {

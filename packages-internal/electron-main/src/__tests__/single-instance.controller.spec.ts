@@ -16,13 +16,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeWindowManagerService, NoopLogService } from './test-helpers';
 
-// fromEvent(app, ...) needs a real EventEmitter; `app.dock` mimics macOS so the
-// reveal path exercises dock.show() on darwin test runners.
+// fromEvent(app, ...) needs a real EventEmitter.
 vi.mock('electron', async () => {
   const { EventEmitter } = await import('node:events');
-  const app = new EventEmitter();
-  (app as unknown as { dock: { show: () => Promise<void> } }).dock = { show: () => Promise.resolve() };
-  return { app };
+  return { app: new EventEmitter() };
 });
 
 const { app } = await import('electron');

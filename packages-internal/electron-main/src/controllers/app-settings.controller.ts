@@ -147,12 +147,8 @@ export class AppSettingsController extends Disposable {
           return false;
         }
 
+        // macOS keeps the Dock icon (and its running indicator); the Dock click reveals the window via `activate`.
         window.hide();
-
-        if (platform === Platform.Mac) {
-          app.dock?.hide();
-        }
-
         return true;
       })
     );

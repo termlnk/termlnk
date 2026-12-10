@@ -13,7 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { Disposable, ILogService, platform, Platform } from '@termlnk/core';
+import { Disposable, ILogService } from '@termlnk/core';
 import { IWindowManagerService } from '@termlnk/electron';
 import { app } from 'electron';
 import { fromEvent, take } from 'rxjs';
@@ -38,8 +38,7 @@ export class SingleInstanceController extends Disposable {
       })
     );
 
-    // `second-instance`: a relaunch was rejected by the lock; `activate`: macOS Dock reopen.
-    // Close-to-tray also hides the Dock, so without `activate` the Dock click is a no-op.
+    // `second-instance`: a relaunch was rejected by the lock; `activate`: macOS Dock click on a hidden window.
     this.disposeWithMe(
       fromEvent(app, 'second-instance').subscribe(() => this._revealMainWindow())
     );
@@ -53,16 +52,8 @@ export class SingleInstanceController extends Disposable {
     if (id === null) {
       return;
     }
-    void this._raiseMainWindow(id).catch((err: any) => {
+    void this._windowManagerService.focusWindow(id).catch((err: any) => {
       this._logService.error(`[SingleInstanceController] Failed to reveal main window: ${err.message}`);
     });
-  }
-
-  private async _raiseMainWindow(id: number): Promise<void> {
-    // Close-to-tray hides the Dock; dock.show() must settle before the window can be raised.
-    if (platform === Platform.Mac) {
-      await app.dock?.show();
-    }
-    await this._windowManagerService.focusWindow(id);
   }
 }
