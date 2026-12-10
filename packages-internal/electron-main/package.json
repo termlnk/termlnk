@@ -49,13 +49,11 @@
     "@termlnk/terminal": "workspace:*",
     "@trpc/server": "^11.36.6",
     "electron-updater": "^6.8.11",
-    "semver": "^7.8.6",
     "uuid": "^14.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@termlnk/shared": "workspace:*",
-    "@types/semver": "^7.8.0",
     "electron": "45.6.1",
     "rxjs": "^7.8.2",
     "typescript": "^6.0.3",

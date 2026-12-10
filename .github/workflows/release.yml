@@ -174,7 +174,6 @@ jobs:
           sparse-checkout: |
             apps/desktop/build/release-notes.md
             apps/desktop/scripts/merge-update-manifests.mjs
-            apps/desktop/scripts/prune-r2-releases.mjs
             docs/CHANGELOG.md
           sparse-checkout-cone-mode: false
 
@@ -213,33 +212,15 @@ jobs:
             --input-dir manifests \
             --output-dir /tmp
 
-      - name: Upload merged manifests to R2
+      # electron-updater's GitHub provider reads channel files from release assets; a draft
+      # stays invisible to clients until it is published.
+      - name: Upload merged manifests to GitHub Release
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.release-tag }}
         run: |
           for f in latest-mac.yml latest.yml; do
             if [ -f "/tmp/$f" ]; then
-              aws s3 cp "/tmp/$f" "s3://${{ secrets.R2_BUCKET_NAME }}/desktop/$f" \
-                --endpoint-url "${{ secrets.R2_ENDPOINT }}"
-              echo "Uploaded $f"
+              gh release upload "$RELEASE_TAG" "/tmp/$f" --clobber --repo "${{ github.repository }}"
             fi
           done
-
-      # Runs only after the new version's artifacts and channel manifests are
-      # live on R2, so the script's protected-set read sees the current release.
-      # js-yaml was installed by the "Merge update manifests" step above.
-      # Cleanup is best-effort: a prune failure must not fail an otherwise
-      # successful release — re-run via the Prune R2 Releases workflow.
-      - name: Prune stale releases from R2
-        continue-on-error: true
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: |
-          node apps/desktop/scripts/prune-r2-releases.mjs \
-            --bucket "${{ secrets.R2_BUCKET_NAME }}" \
-            --endpoint "${{ secrets.R2_ENDPOINT }}" \
-            --prefix desktop/ \
-            --keep 2 \
-            --keep-prerelease 2

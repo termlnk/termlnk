@@ -88,18 +88,6 @@ jobs:
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: pnpm run stage -- --platform win32 --arch ${{ matrix.arch }} && npx electron-builder --win --${{ matrix.arch }} --publish never
 
-      - name: Upload to R2
-        working-directory: apps/desktop/release
-        shell: bash
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: |
-          aws s3 cp . s3://${{ secrets.R2_BUCKET_NAME }}/desktop/ \
-            --endpoint-url ${{ secrets.R2_ENDPOINT }} \
-            --recursive --exclude "*" --exclude "win-unpacked/*" \
-            --include "*.exe" --include "*.tar.gz" --include "*.blockmap"
-
       - name: Upload update manifest as artifact
         uses: actions/upload-artifact@v7
         with:
@@ -113,7 +101,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
-          files=( apps/desktop/release/*-setup.exe apps/desktop/release/*.tar.gz )
+          files=( apps/desktop/release/*-setup.exe apps/desktop/release/*-setup.exe.blockmap apps/desktop/release/*.tar.gz )
           if [ ${#files[@]} -eq 0 ]; then echo "::error::No release artifacts found"; exit 1; fi
           for f in "${files[@]}"; do
             gh release upload "${{ inputs.release-tag }}" "$f" --clobber

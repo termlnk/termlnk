@@ -64,8 +64,9 @@ const config: Configuration = {
     resetAdHocDarwinSignature: !isSigningEnabled,
   },
   publish: {
-    provider: 'generic',
-    url: 'https://update.termlnk.com/desktop',
+    provider: 'github',
+    owner: 'termlnk',
+    repo: 'termlnk',
   },
   releaseInfo: {
     releaseNotesFile: 'build/release-notes.md',

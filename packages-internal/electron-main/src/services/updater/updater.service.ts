@@ -25,22 +25,12 @@ import { IWindowManagerService } from '@termlnk/electron';
 import { app } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { BehaviorSubject, Subject, switchMap, timer } from 'rxjs';
-import { gt as semverGt, prerelease as semverPrerelease } from 'semver';
-
-// electron-builder's stable channel (`latest-<os>.yml`).
-const STABLE_CHANNEL = 'latest';
 
 const INITIAL_CHECK_DELAY_MS = 5 * 1000;
 const AUTO_CHECK_INTERVAL_MS = 2 * 60 * 60 * 1000;
 
 // Present at startup only if the previous session died mid-download.
 const DOWNLOAD_LOCK_FILENAME = '.termlnk-download.lock';
-
-interface IUpdateCandidate {
-  info: IUpdateInfo;
-  version: string;
-  channel: string;
-}
 
 export class UpdaterService extends Disposable implements IUpdaterService {
   private readonly _status$ = new BehaviorSubject<UpdateStatus>(UpdateStatus.IDLE);
@@ -55,11 +45,6 @@ export class UpdaterService extends Disposable implements IUpdaterService {
   private readonly _error$ = new Subject<IUpdateError>();
   readonly error$: Observable<IUpdateError> = this._error$.asObservable();
 
-  private readonly _prereleaseChannel: string | null;
-
-  // Suppresses autoUpdater event handlers so per-channel results do not flicker the status.
-  private _isMultiChannelChecking = false;
-
   // Shared by concurrent callers (UI + scheduler) so they make one network round-trip.
   private _inFlightCheck: Promise<IUpdateInfo | null> | null = null;
 
@@ -71,11 +56,6 @@ export class UpdaterService extends Disposable implements IUpdaterService {
 
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = true;
-
-    this._prereleaseChannel = extractPrereleaseChannel(app.getVersion());
-    if (this._prereleaseChannel) {
-      this._setChannel(this._prereleaseChannel);
-    }
 
     this._bindEvents();
     void this._cleanupOrphanedDownload();
@@ -145,77 +125,21 @@ export class UpdaterService extends Disposable implements IUpdaterService {
     autoUpdater.quitAndInstall(isSilent, isForceRunAfter);
   }
 
+  // The GitHub provider picks the release itself: stable builds follow /releases/latest, and
+  // prerelease builds (allowPrerelease is derived from the running version) take the newest
+  // stable or beta release. Status and info are published by the autoUpdater event handlers.
   private async _doCheckForUpdates(): Promise<IUpdateInfo | null> {
-    this._status$.next(UpdateStatus.CHECKING);
-
-    const currentVersion = app.getVersion();
-    const channels = this._prereleaseChannel
-      ? [this._prereleaseChannel, STABLE_CHANNEL]
-      : [STABLE_CHANNEL];
-
-    const best = await this._pickBestAcrossChannels(channels, currentVersion);
-
-    if (!best) {
-      this._status$.next(UpdateStatus.NOT_AVAILABLE);
-      return null;
-    }
-
-    // Pin the winning channel so a subsequent downloadUpdate() fetches the right artifact.
-    this._setChannel(best.channel);
-    this._status$.next(UpdateStatus.AVAILABLE);
-    this._updateInfo$.next(best.info);
-    return best.info;
-  }
-
-  private async _pickBestAcrossChannels(
-    channels: string[],
-    currentVersion: string
-  ): Promise<IUpdateCandidate | null> {
-    this._isMultiChannelChecking = channels.length > 1;
-    try {
-      let best: IUpdateCandidate | null = null;
-      for (const channel of channels) {
-        const candidate = await this._checkChannel(channel, currentVersion);
-        if (!candidate) {
-          continue;
-        }
-        if (!best || semverGt(candidate.version, best.version)) {
-          best = candidate;
-        }
-      }
-      return best;
-    } finally {
-      this._isMultiChannelChecking = false;
-    }
-  }
-
-  // Errors are swallowed so one missing channel cannot break the other.
-  private async _checkChannel(channel: string, currentVersion: string): Promise<IUpdateCandidate | null> {
-    this._setChannel(channel);
     try {
       const result = await autoUpdater.checkForUpdates();
-      if (!result) {
+      if (!result?.isUpdateAvailable) {
         return null;
       }
-      const remoteVersion = result.updateInfo.version;
-      if (!semverGt(remoteVersion, currentVersion)) {
-        return null;
-      }
-      return {
-        info: mapUpdateInfo(result.updateInfo),
-        version: remoteVersion,
-        channel,
-      };
+      return mapUpdateInfo(result.updateInfo);
     } catch (err) {
-      this._logService.warn(`[UpdaterService] Channel "${channel}" check failed`, err);
+      // The 'error' event has already moved status$ to ERROR and emitted on error$.
+      this._logService.warn('[UpdaterService] Update check failed', err);
       return null;
     }
-  }
-
-  // The `channel` setter flips `allowDowngrade` to true; reset it so beta users are never rolled back to stable.
-  private _setChannel(channel: string): void {
-    autoUpdater.channel = channel;
-    autoUpdater.allowDowngrade = false;
   }
 
   private _startAutoCheck(): void {
@@ -296,22 +220,16 @@ export class UpdaterService extends Disposable implements IUpdaterService {
 
   private _bindEvents(): void {
     autoUpdater.on('checking-for-update', () => {
-      if (!this._isMultiChannelChecking) {
-        this._status$.next(UpdateStatus.CHECKING);
-      }
+      this._status$.next(UpdateStatus.CHECKING);
     });
 
     autoUpdater.on('update-available', (info) => {
-      if (!this._isMultiChannelChecking) {
-        this._status$.next(UpdateStatus.AVAILABLE);
-        this._updateInfo$.next(mapUpdateInfo(info));
-      }
+      this._status$.next(UpdateStatus.AVAILABLE);
+      this._updateInfo$.next(mapUpdateInfo(info));
     });
 
     autoUpdater.on('update-not-available', () => {
-      if (!this._isMultiChannelChecking) {
-        this._status$.next(UpdateStatus.NOT_AVAILABLE);
-      }
+      this._status$.next(UpdateStatus.NOT_AVAILABLE);
     });
 
     autoUpdater.on('download-progress', (progress) => {
@@ -332,21 +250,13 @@ export class UpdaterService extends Disposable implements IUpdaterService {
 
     autoUpdater.on('error', (err) => {
       void this._removeDownloadLock();
-      if (!this._isMultiChannelChecking) {
-        this._status$.next(UpdateStatus.ERROR);
-        this._error$.next({
-          message: err.message,
-          stack: err.stack,
-        });
-      }
+      this._status$.next(UpdateStatus.ERROR);
+      this._error$.next({
+        message: err.message,
+        stack: err.stack,
+      });
     });
   }
-}
-
-// "0.0.1-beta.0" -> "beta"; null for stable or invalid versions.
-function extractPrereleaseChannel(version: string): string | null {
-  const head = semverPrerelease(version)?.[0];
-  return typeof head === 'string' ? head : null;
 }
 
 function mapUpdateInfo(info: { version: string; releaseDate: string; releaseNotes?: string | { version: string; note: string | null }[] | null }): IUpdateInfo {

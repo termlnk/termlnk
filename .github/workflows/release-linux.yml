@@ -86,25 +86,12 @@ jobs:
         working-directory: apps/desktop
         run: pnpm run stage -- --platform linux --arch ${{ matrix.arch }} && npx electron-builder --linux --${{ matrix.arch }} --publish never
 
-      - name: Upload to R2
-        working-directory: apps/desktop/release
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: |
-          aws s3 cp . s3://${{ secrets.R2_BUCKET_NAME }}/desktop/ \
-            --endpoint-url ${{ secrets.R2_ENDPOINT }} \
-            --recursive --exclude "*" \
-            --include "*.AppImage" --include "*.deb" --include "*.rpm" \
-            --include "*.tar.gz" --include "*.blockmap" \
-            --include "latest-linux*.yml"
-
       - name: Upload to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
-          files=( apps/desktop/release/*.AppImage apps/desktop/release/*.deb apps/desktop/release/*.rpm apps/desktop/release/*.tar.gz )
+          files=( apps/desktop/release/*.AppImage apps/desktop/release/*.deb apps/desktop/release/*.rpm apps/desktop/release/*.tar.gz apps/desktop/release/*.blockmap apps/desktop/release/latest-linux*.yml )
           if [ ${#files[@]} -eq 0 ]; then echo "::error::No release artifacts found"; exit 1; fi
           for f in "${files[@]}"; do
             gh release upload "${{ inputs.release-tag }}" "$f" --clobber

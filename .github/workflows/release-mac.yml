@@ -64,18 +64,28 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           CSC_KEY_PASSWORD: ${{ secrets.P12_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           missing=0
-          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY_CONTENT APPLE_API_KEY_ID APPLE_API_ISSUER; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing required macOS signing secret: $name"
               missing=1
             fi
           done
           exit "$missing"
+
+      # notarytool takes the App Store Connect API key as a file path, not its contents.
+      - name: Write App Store Connect API key
+        env:
+          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          key_path="$RUNNER_TEMP/apple-api-key.p8"
+          printf '%s' "$APPLE_API_KEY_CONTENT" > "$key_path"
+          chmod 600 "$key_path"
+          echo "APPLE_API_KEY_PATH=$key_path" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         env:
@@ -106,9 +116,9 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           CSC_KEY_PASSWORD: ${{ secrets.P12_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY: ${{ env.APPLE_API_KEY_PATH }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: pnpm run stage -- --platform darwin --arch ${{ matrix.arch }} && npx electron-builder --mac --${{ matrix.arch }} --publish never
 
       - name: Prepare macOS update artifacts
@@ -118,17 +128,6 @@ jobs:
         run: |
           rm -f release/*.zip release/*.zip.blockmap release/latest-mac.yml
           pnpm exec tsx scripts/prepare-mac-update-artifacts.ts
-
-      - name: Upload to R2
-        working-directory: apps/desktop/release
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: |
-          aws s3 cp . s3://${{ secrets.R2_BUCKET_NAME }}/desktop/ \
-            --endpoint-url ${{ secrets.R2_ENDPOINT }} \
-            --recursive --exclude "*" \
-            --include "*.dmg" --include "*.zip" --include "*.blockmap"
 
       - name: Upload update manifest as artifact
         uses: actions/upload-artifact@v7
@@ -142,7 +141,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
-          files=( apps/desktop/release/*.dmg apps/desktop/release/*.zip )
+          files=( apps/desktop/release/*.dmg apps/desktop/release/*.zip apps/desktop/release/*.blockmap )
           if [ ${#files[@]} -eq 0 ]; then echo "::error::No release artifacts found"; exit 1; fi
           for f in "${files[@]}"; do
             gh release upload "${{ inputs.release-tag }}" "$f" --clobber
