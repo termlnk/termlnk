@@ -113,8 +113,7 @@ export function SettingsPanel() {
                       tm:bg-transparent tm:px-3.5 tm:text-body tm:font-normal tm:text-fg-muted tm:transition-colors
                       tm:duration-200 tm:select-none
                       tm:hover:bg-one-bg2 tm:hover:text-fg
-                      tm:focus-visible:ring tm:focus-visible:ring-blue/35 tm:focus-visible:outline-none
-                      tm:focus-visible:ring-inset
+                      tm:focus-visible:ring-0 tm:focus-visible:outline-none
                       tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:font-medium tm:data-[state=active]:text-fg
                       tm:data-[state=active]:shadow-none
                       tm:data-[state=active]:after:absolute tm:data-[state=active]:after:top-0
