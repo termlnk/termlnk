@@ -29,8 +29,10 @@ export interface ISyncPluginConfig {
   password?: string;
   remoteDir?: string;
 
-  // Key derived from the sync passphrase (SecretCipher ciphertext, base64 inside) and the
-  // remote salt it was derived with; a salt mismatch means the passphrase changed elsewhere.
+  // Cloud data encryption passphrase (SecretCipher ciphertext); absent means plaintext.
+  encryptionPassphrase?: string;
+  // Cache of the key derived from the passphrase (SecretCipher ciphertext, base64 inside) and
+  // the remote salt it was derived with; a salt mismatch means the remote was re-encrypted.
   encryptionKey?: string;
   encryptionSalt?: string;
 

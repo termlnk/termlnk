@@ -261,27 +261,66 @@ describe('SyncService', () => {
     expect(server.content).toContain('v2');
   });
 
-  it('locks a device that lacks the passphrase until it unlocks', async () => {
+  it('locks a device that lacks the passphrase until it saves the right one', async () => {
     const a = createDevice();
     const b = createDevice();
     a.hosts.rows.set('h1', { name: 'secret-host' });
     await join(a);
-    expect(await a.service.setEncryption('pw')).toBeNull();
+    expect(await a.service.saveSettings({ ...SETTINGS, passphrase: 'pw' })).toBeNull();
     expect(server.content).not.toContain('secret-host');
+    expect(await a.service.getSettings()).toMatchObject({ passphrase: 'pw' });
 
     await join(b);
-    expect(b.service.state.status).toBe(SyncStatus.Locked);
+    expect(b.service.state).toMatchObject({ status: SyncStatus.Locked, error: null });
     expect(b.hosts.rows.size).toBe(0);
 
-    expect(await b.service.unlock('nope')).toMatchObject({ code: 'wrong_passphrase' });
-    expect(await b.service.unlock('pw')).toBeNull();
+    const writes = server.writes;
+    expect(await b.service.saveSettings({ ...SETTINGS, passphrase: 'nope' })).toMatchObject({ code: 'wrong_passphrase' });
+    expect(b.service.state.status).toBe(SyncStatus.Locked);
+    // Clearing the passphrase while locked must not overwrite the unreadable remote.
+    expect(await b.service.saveSettings({ ...SETTINGS, passphrase: '' })).toMatchObject({ code: 'wrong_passphrase' });
+    expect(server.writes).toBe(writes);
+
+    expect(await b.service.saveSettings({ ...SETTINGS, passphrase: 'pw' })).toBeNull();
     expect(b.hosts.rows.get('h1')).toEqual({ name: 'secret-host' });
     expect(b.service.state).toMatchObject({ status: SyncStatus.Idle, encrypted: true });
+    // Unlocking with the current passphrase does not rewrite the remote.
+    expect(server.writes).toBe(writes);
 
     // Turning encryption off elsewhere is picked up without a prompt.
-    expect(await a.service.setEncryption(null)).toBeNull();
+    expect(await a.service.saveSettings({ ...SETTINGS, passphrase: '' })).toBeNull();
+    expect(server.content).toContain('secret-host');
     await b.service.syncNow();
     expect(b.service.state).toMatchObject({ status: SyncStatus.Idle, encrypted: false });
+    expect(await b.service.getSettings()).toMatchObject({ passphrase: '' });
+  });
+
+  it('follows a passphrase change made on another device', async () => {
+    const a = createDevice();
+    const b = createDevice();
+    a.hosts.rows.set('h1', { name: 'v1' });
+    await join(a);
+    await a.service.saveSettings({ ...SETTINGS, passphrase: 'pw' });
+    await b.service.saveSettings({ ...SETTINGS, passphrase: 'pw' });
+    await b.service.setEnabled(true);
+    expect(b.service.state.status).toBe(SyncStatus.Idle);
+
+    await a.service.saveSettings({ ...SETTINGS, passphrase: 'pw2' });
+    await b.service.syncNow();
+    expect(b.service.state).toMatchObject({ status: SyncStatus.Locked, error: { code: 'wrong_passphrase' } });
+
+    expect(await b.service.saveSettings({ ...SETTINGS, passphrase: 'pw2' })).toBeNull();
+    expect(b.service.state).toMatchObject({ status: SyncStatus.Idle, encrypted: true });
+  });
+
+  it('encrypts a new remote with a passphrase saved before enabling', async () => {
+    const a = createDevice();
+    a.hosts.rows.set('h1', { name: 'secret-host' });
+    await a.service.saveSettings({ ...SETTINGS, passphrase: 'pw' });
+    await a.service.setEnabled(true);
+    expect(server.writes).toBe(1);
+    expect(server.content).not.toContain('secret-host');
+    expect(a.service.state).toMatchObject({ status: SyncStatus.Idle, encrypted: true });
   });
 
   it('clears sync metadata when disabled and re-joins on enable', async () => {

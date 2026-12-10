@@ -21,16 +21,21 @@ export interface ISyncSettings {
   readonly enabled: boolean;
   readonly url: string;
   readonly username: string;
-  readonly hasPassword: boolean;
+  readonly password: string;
   readonly remoteDir: string;
+  // Cloud data encryption passphrase; empty means the remote is stored in plaintext.
+  readonly passphrase: string;
 }
 
 export interface ISyncSettingsInput {
   readonly url: string;
   readonly username: string;
-  // Omitted keeps the stored password.
-  readonly password?: string;
+  // Empty means no password.
+  readonly password: string;
   readonly remoteDir: string;
+  // Omitted keeps the current encryption; empty rewrites the remote in plaintext. While the
+  // remote is unreadable (Locked) a new passphrase is only tried against it, never written.
+  readonly passphrase?: string;
 }
 
 export interface ISyncTestResult {
@@ -46,8 +51,9 @@ export interface ISyncService {
   getSettings(): Promise<ISyncSettings>;
 
   // Changing url / username / remoteDir points at a different remote, so local sync
-  // metadata is reset and the next sync re-joins it.
-  saveSettings(input: ISyncSettingsInput): Promise<void>;
+  // metadata is reset and the next sync re-joins it. Resolves sync failures (also published
+  // on state$) instead of rejecting so the error code survives IPC.
+  saveSettings(input: ISyncSettingsInput): Promise<ISyncError | null>;
 
   testConnection(input: ISyncSettingsInput): Promise<ISyncTestResult>;
 
@@ -56,13 +62,6 @@ export interface ISyncService {
 
   // Never rejects for sync failures; they surface through state$.
   syncNow(): Promise<void>;
-
-  // Derives the key for an encrypted remote; resolves the failure instead of rejecting so
-  // the error code survives IPC.
-  unlock(passphrase: string): Promise<ISyncError | null>;
-
-  // Re-writes the remote file encrypted with `passphrase`, or in plaintext when null.
-  setEncryption(passphrase: string | null): Promise<ISyncError | null>;
 }
 
 export const ISyncService = createIdentifier<ISyncService>('sync.sync-service');

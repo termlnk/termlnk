@@ -18,18 +18,11 @@ import { z } from 'zod';
 export const syncSettingsInputSchema = z.object({
   url: z.string(),
   username: z.string(),
-  password: z.string().optional(),
+  password: z.string(),
   remoteDir: z.string(),
+  passphrase: z.string().optional(),
 });
 
 export const syncEnabledSchema = z.object({
   enabled: z.boolean(),
-});
-
-export const syncPassphraseSchema = z.object({
-  passphrase: z.string().min(1),
-});
-
-export const syncEncryptionSchema = z.object({
-  passphrase: z.string().min(1).nullable(),
 });

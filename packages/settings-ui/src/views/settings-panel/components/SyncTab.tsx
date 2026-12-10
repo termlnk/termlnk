@@ -15,16 +15,16 @@
 
 import type { ISyncError, ISyncSettings, ISyncSettingsInput, ISyncState } from '@termlnk/sync';
 import { LocaleService } from '@termlnk/core';
-import { Button, Card, CardContent, CardDescription, CardHeader, cn, Field, FieldContent, FieldGroup, FieldLabel, Input, Switch, useDependency, useObservable } from '@termlnk/design';
+import { Button, Card, CardContent, CardDescription, CardHeader, cn, Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, Input, Switch, useDependency, useObservable } from '@termlnk/design';
 import { DEFAULT_SYNC_REMOTE_DIR, ISyncService, SyncStatus } from '@termlnk/sync';
 import { useCallback, useEffect, useState } from 'react';
 
 interface IFormState {
   url: string;
   username: string;
-  // Empty keeps the stored password.
   password: string;
   remoteDir: string;
+  passphrase: string;
 }
 
 type ActionStatus = { kind: 'idle' } | { kind: 'busy' } | { kind: 'success'; message: string } | { kind: 'error'; message: string };
@@ -35,15 +35,17 @@ const FIELD_LABEL_CLASS = 'tm:text-small tm:font-medium tm:text-fg';
 const INPUT_CLASS = 'tm:h-8 tm:px-2 tm:py-1 tm:text-small';
 
 function toForm(settings: ISyncSettings): IFormState {
-  return { url: settings.url, username: settings.username, password: '', remoteDir: settings.remoteDir };
+  return { url: settings.url, username: settings.username, password: settings.password, remoteDir: settings.remoteDir, passphrase: settings.passphrase };
 }
 
-function toInput(form: IFormState): ISyncSettingsInput {
+// The passphrase is only sent when edited, so saving other fields never touches encryption.
+function toInput(form: IFormState, settings: ISyncSettings | null): ISyncSettingsInput {
   return {
     url: form.url.trim(),
     username: form.username.trim(),
-    password: form.password ? form.password : undefined,
+    password: form.password,
     remoteDir: form.remoteDir.trim(),
+    passphrase: settings && form.passphrase !== settings.passphrase ? form.passphrase : undefined,
   };
 }
 
@@ -83,7 +85,7 @@ export function SyncTab() {
   const errorText = useErrorText();
 
   const [settings, setSettings] = useState<ISyncSettings | null>(null);
-  const [form, setForm] = useState<IFormState>({ url: '', username: '', password: '', remoteDir: DEFAULT_SYNC_REMOTE_DIR });
+  const [form, setForm] = useState<IFormState>({ url: '', username: '', password: '', remoteDir: DEFAULT_SYNC_REMOTE_DIR, passphrase: '' });
   const [connectionStatus, setConnectionStatus] = useState<ActionStatus>(IDLE);
 
   const reload = useCallback(async () => {
@@ -105,7 +107,8 @@ export function SyncTab() {
     form.url.trim() !== settings.url
     || form.username.trim() !== settings.username
     || form.remoteDir.trim() !== settings.remoteDir
-    || form.password !== ''
+    || form.password !== settings.password
+    || form.passphrase !== settings.passphrase
   );
   const hasUrl = /^https?:\/\//i.test(form.url.trim());
   const enabled = state ? state.status !== SyncStatus.Disabled : !!settings?.enabled;
@@ -113,7 +116,7 @@ export function SyncTab() {
   const handleTest = async () => {
     setConnectionStatus({ kind: 'busy' });
     try {
-      const result = await syncService.testConnection(toInput(form));
+      const result = await syncService.testConnection(toInput(form, settings));
       setConnectionStatus(result.ok
         ? { kind: 'success', message: localeService.t('settings-ui.sync.test-success') }
         : { kind: 'error', message: errorText(result.error) });
@@ -125,9 +128,11 @@ export function SyncTab() {
   const handleSave = async () => {
     setConnectionStatus({ kind: 'busy' });
     try {
-      await syncService.saveSettings(toInput(form));
+      const error = await syncService.saveSettings(toInput(form, settings));
       await reload();
-      setConnectionStatus({ kind: 'success', message: localeService.t('settings-ui.sync.saved') });
+      setConnectionStatus(error
+        ? { kind: 'error', message: errorText(error) }
+        : { kind: 'success', message: localeService.t('settings-ui.sync.saved') });
     } catch (err) {
       setConnectionStatus({ kind: 'error', message: err instanceof Error ? err.message : String(err) });
     }
@@ -136,7 +141,7 @@ export function SyncTab() {
   const handleToggle = async (checked: boolean) => {
     try {
       if (checked && dirty) {
-        await syncService.saveSettings(toInput(form));
+        await syncService.saveSettings(toInput(form, settings));
       }
       await syncService.setEnabled(checked);
       await reload();
@@ -218,7 +223,6 @@ export function SyncTab() {
                     type="password"
                     value={form.password}
                     onChange={(e) => updateForm({ password: e.target.value })}
-                    placeholder={settings?.hasPassword ? localeService.t('settings-ui.sync.password-saved') : ''}
                     autoComplete="new-password"
                   />
                 </FieldContent>
@@ -238,6 +242,26 @@ export function SyncTab() {
                   placeholder={DEFAULT_SYNC_REMOTE_DIR}
                   spellCheck={false}
                 />
+              </FieldContent>
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="settings-sync-passphrase" className={FIELD_LABEL_CLASS}>
+                {localeService.t('settings-ui.sync.passphrase')}
+              </FieldLabel>
+              <FieldContent>
+                <Input
+                  id="settings-sync-passphrase"
+                  className={INPUT_CLASS}
+                  type="password"
+                  value={form.passphrase}
+                  onChange={(e) => updateForm({ passphrase: e.target.value })}
+                  placeholder={localeService.t('settings-ui.sync.passphrase-placeholder')}
+                  autoComplete="new-password"
+                />
+                <FieldDescription className="tm:text-small">
+                  {localeService.t('settings-ui.sync.passphrase-description')}
+                </FieldDescription>
               </FieldContent>
             </Field>
 
@@ -269,7 +293,6 @@ export function SyncTab() {
       </Card>
 
       {enabled && state && <SyncStatusCard state={state} />}
-      {enabled && state && state.status !== SyncStatus.Locked && <EncryptionCard state={state} />}
     </FieldGroup>
   );
 }
@@ -278,22 +301,9 @@ function SyncStatusCard({ state }: { state: ISyncState }) {
   const localeService = useDependency(LocaleService);
   const syncService = useDependency(ISyncService);
   const errorText = useErrorText();
-  const [passphrase, setPassphrase] = useState('');
-  const [unlockStatus, setUnlockStatus] = useState<ActionStatus>(IDLE);
 
   const locked = state.status === SyncStatus.Locked;
   const syncing = state.status === SyncStatus.Syncing;
-
-  const handleUnlock = async () => {
-    setUnlockStatus({ kind: 'busy' });
-    const error = await syncService.unlock(passphrase).catch((err: unknown) => ({ code: 'unknown' as const, message: String(err) }));
-    if (error) {
-      setUnlockStatus({ kind: 'error', message: errorText(error) });
-      return;
-    }
-    setPassphrase('');
-    setUnlockStatus(IDLE);
-  };
 
   let statusText: string;
   if (syncing) {
@@ -338,168 +348,6 @@ function SyncStatusCard({ state }: { state: ISyncState }) {
           )}
         </div>
       </CardHeader>
-
-      {locked && (
-        <CardContent className="tm:border-t tm:border-border">
-          <FieldGroup className="tm:my-4 tm:gap-3">
-            <Field>
-              <FieldLabel htmlFor="settings-sync-unlock" className={FIELD_LABEL_CLASS}>
-                {localeService.t('settings-ui.sync.passphrase')}
-              </FieldLabel>
-              <FieldContent>
-                <Input
-                  id="settings-sync-unlock"
-                  className={INPUT_CLASS}
-                  type="password"
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
-                  autoComplete="off"
-                />
-              </FieldContent>
-            </Field>
-            <div className="tm:flex tm:items-center tm:gap-3">
-              <Button
-                className="tm:h-8 tm:px-3 tm:text-small"
-                disabled={!passphrase || unlockStatus.kind === 'busy'}
-                onClick={() => void handleUnlock()}
-              >
-                {localeService.t('settings-ui.sync.unlock')}
-              </Button>
-              <ActionMessage status={unlockStatus} />
-            </div>
-          </FieldGroup>
-        </CardContent>
-      )}
-    </Card>
-  );
-}
-
-function EncryptionCard({ state }: { state: ISyncState }) {
-  const localeService = useDependency(LocaleService);
-  const syncService = useDependency(ISyncService);
-  const errorText = useErrorText();
-  const [editing, setEditing] = useState(false);
-  const [passphrase, setPassphrase] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [status, setStatus] = useState<ActionStatus>(IDLE);
-
-  const mismatch = confirm !== '' && passphrase !== confirm;
-  const showForm = !state.encrypted || editing;
-
-  const apply = async (next: string | null) => {
-    setStatus({ kind: 'busy' });
-    const error = await syncService.setEncryption(next).catch((err: unknown) => ({ code: 'unknown' as const, message: String(err) }));
-    if (error) {
-      setStatus({ kind: 'error', message: errorText(error) });
-      return;
-    }
-    setPassphrase('');
-    setConfirm('');
-    setEditing(false);
-    setStatus(IDLE);
-  };
-
-  return (
-    <Card className="tm:gap-0 tm:py-0">
-      <CardHeader className="tm:py-3">
-        <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-          <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
-            <span className="tm:text-body tm:font-semibold tm:text-fg">
-              {localeService.t('settings-ui.sync.encryption')}
-            </span>
-            <CardDescription
-              className={cn('tm:text-small', {
-                'tm:text-yellow': !state.encrypted,
-              })}
-            >
-              {state.encrypted
-                ? localeService.t('settings-ui.sync.encryption-on')
-                : localeService.t('settings-ui.sync.encryption-off')}
-            </CardDescription>
-          </div>
-          {state.encrypted && !editing && (
-            <div className="tm:flex tm:shrink-0 tm:gap-2">
-              <Button variant="outline" className="tm:h-8 tm:px-3 tm:text-small" onClick={() => setEditing(true)}>
-                {localeService.t('settings-ui.sync.change-passphrase')}
-              </Button>
-              <Button
-                variant="outline"
-                className="tm:h-8 tm:px-3 tm:text-small"
-                disabled={status.kind === 'busy'}
-                onClick={() => void apply(null)}
-              >
-                {localeService.t('settings-ui.sync.disable-encryption')}
-              </Button>
-            </div>
-          )}
-        </div>
-      </CardHeader>
-
-      {showForm && (
-        <CardContent className="tm:border-t tm:border-border">
-          <FieldGroup className="tm:my-4 tm:gap-4">
-            <div
-              className="
-                tm:grid tm:grid-cols-1 tm:gap-4
-                tm:sm:grid-cols-2
-              "
-            >
-              <Field>
-                <FieldLabel htmlFor="settings-sync-passphrase" className={FIELD_LABEL_CLASS}>
-                  {localeService.t('settings-ui.sync.passphrase')}
-                </FieldLabel>
-                <FieldContent>
-                  <Input
-                    id="settings-sync-passphrase"
-                    className={INPUT_CLASS}
-                    type="password"
-                    value={passphrase}
-                    onChange={(e) => setPassphrase(e.target.value)}
-                    autoComplete="new-password"
-                  />
-                </FieldContent>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="settings-sync-passphrase-confirm" className={FIELD_LABEL_CLASS}>
-                  {localeService.t('settings-ui.sync.passphrase-confirm')}
-                </FieldLabel>
-                <FieldContent>
-                  <Input
-                    id="settings-sync-passphrase-confirm"
-                    className={INPUT_CLASS}
-                    type="password"
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
-                    autoComplete="new-password"
-                  />
-                </FieldContent>
-              </Field>
-            </div>
-            <span className="tm:text-small tm:text-fg-muted">
-              {localeService.t('settings-ui.sync.passphrase-hint')}
-            </span>
-            <div className="tm:flex tm:items-center tm:gap-3">
-              <Button
-                className="tm:h-8 tm:px-3 tm:text-small"
-                disabled={!passphrase || passphrase !== confirm || status.kind === 'busy'}
-                onClick={() => void apply(passphrase)}
-              >
-                {state.encrypted
-                  ? localeService.t('settings-ui.sync.change-passphrase')
-                  : localeService.t('settings-ui.sync.enable-encryption')}
-              </Button>
-              {editing && (
-                <Button variant="ghost" className="tm:h-8 tm:px-3 tm:text-small" onClick={() => setEditing(false)}>
-                  {localeService.t('settings-ui.sync.cancel')}
-                </Button>
-              )}
-              {mismatch
-                ? <span className="tm:text-small tm:text-red">{localeService.t('settings-ui.sync.passphrase-mismatch')}</span>
-                : <ActionMessage status={status} />}
-            </div>
-          </FieldGroup>
-        </CardContent>
-      )}
     </Card>
   );
 }

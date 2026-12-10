@@ -33,8 +33,8 @@ export class SyncService extends Disposable implements ISyncService {
     return this._client().getSettings.query();
   }
 
-  async saveSettings(input: ISyncSettingsInput): Promise<void> {
-    await this._client().saveSettings.mutate(input);
+  saveSettings(input: ISyncSettingsInput): Promise<ISyncError | null> {
+    return this._client().saveSettings.mutate(input);
   }
 
   testConnection(input: ISyncSettingsInput): Promise<ISyncTestResult> {
@@ -47,14 +47,6 @@ export class SyncService extends Disposable implements ISyncService {
 
   async syncNow(): Promise<void> {
     await this._client().syncNow.mutate();
-  }
-
-  unlock(passphrase: string): Promise<ISyncError | null> {
-    return this._client().unlock.mutate({ passphrase });
-  }
-
-  setEncryption(passphrase: string | null): Promise<ISyncError | null> {
-    return this._client().setEncryption.mutate({ passphrase });
   }
 
   private _client() {

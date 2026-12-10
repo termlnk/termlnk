@@ -15,7 +15,7 @@
 
 import { observableToAsyncGenerator } from '@termlnk/rpc';
 import { ISyncService } from '@termlnk/sync';
-import { syncEnabledSchema, syncEncryptionSchema, syncPassphraseSchema, syncSettingsInputSchema } from '../schema/sync.schema';
+import { syncEnabledSchema, syncSettingsInputSchema } from '../schema/sync.schema';
 import { publicProcedure, router } from '../trpc';
 
 export type SyncRouter = typeof syncRouter;
@@ -46,18 +46,6 @@ export const syncRouter = router({
   syncNow: publicProcedure.mutation(async ({ ctx }) => {
     return ctx.injector.get(ISyncService).syncNow();
   }),
-
-  unlock: publicProcedure
-    .input(syncPassphraseSchema)
-    .mutation(async ({ ctx, input }) => {
-      return ctx.injector.get(ISyncService).unlock(input.passphrase);
-    }),
-
-  setEncryption: publicProcedure
-    .input(syncEncryptionSchema)
-    .mutation(async ({ ctx, input }) => {
-      return ctx.injector.get(ISyncService).setEncryption(input.passphrase);
-    }),
 
   state$: publicProcedure.subscription(async function* ({ ctx }) {
     yield* observableToAsyncGenerator(ctx.injector.get(ISyncService).state$);

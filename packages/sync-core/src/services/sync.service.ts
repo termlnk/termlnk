@@ -48,8 +48,15 @@ interface IRemoteState {
 }
 
 interface IRunOptions {
-  // undefined keeps the remote's current encryption; null rewrites it in plaintext.
-  readonly encryption?: ISyncFileEncryption | null;
+  // null rewrites the remote in plaintext; a string makes sure it is encrypted with that
+  // passphrase; undefined keeps an encrypted remote as is and encrypts a plaintext or new one
+  // with the local passphrase, if any.
+  readonly passphrase?: string | null;
+}
+
+interface ITargetEncryption {
+  readonly encryption: ISyncFileEncryption | null;
+  readonly changed: boolean;
 }
 
 const INITIAL_STATE: ISyncState = { status: SyncStatus.Disabled, lastSyncedAt: null, error: null, encrypted: false };
@@ -122,12 +129,13 @@ export class SyncService extends Disposable implements ISyncService {
       enabled: config.enabled === true,
       url: config.url ?? '',
       username: config.username ?? '',
-      hasPassword: !!config.password,
+      password: this._decryptOptional(config.password),
       remoteDir: config.remoteDir ?? DEFAULT_SYNC_REMOTE_DIR,
+      passphrase: this._decryptOptional(config.encryptionPassphrase),
     };
   }
 
-  saveSettings(input: ISyncSettingsInput): Promise<void> {
+  saveSettings(input: ISyncSettingsInput): Promise<ISyncError | null> {
     return this._enqueue(async () => {
       const config = await this._readConfig();
       const targetChanged = (config.url ?? '') !== input.url.trim()
@@ -137,25 +145,25 @@ export class SyncService extends Disposable implements ISyncService {
       await this._setField('url', input.url.trim());
       await this._setField('username', input.username);
       await this._setField('remoteDir', normalizeDir(input.remoteDir));
-      if (input.password !== undefined) {
-        await this._setField('password', input.password ? this._cipher.encrypt(input.password) : undefined);
+      await this._setField('password', input.password ? this._cipher.encrypt(input.password) : undefined);
+      if (input.passphrase !== undefined) {
+        await this._setField('encryptionPassphrase', input.passphrase ? this._cipher.encrypt(input.passphrase) : undefined);
       }
 
       if (targetChanged) {
         await this._resetSyncState();
         await this._setLocalKey(null);
       }
-      if (config.enabled) {
-        await this._runSync({});
+      if (!config.enabled) {
+        return null;
       }
+      return this._runSync(input.passphrase === undefined ? {} : { passphrase: input.passphrase || null });
     });
   }
 
   async testConnection(input: ISyncSettingsInput): Promise<ISyncTestResult> {
     try {
-      const config = await this._readConfig();
-      const password = input.password ?? this._decryptOptional(config.password);
-      await this._transport.testConnection(toConnection(input.url, input.username, password, input.remoteDir));
+      await this._transport.testConnection(toConnection(input.url, input.username, input.password, input.remoteDir));
       return { ok: true, error: null };
     } catch (err) {
       return { ok: false, error: toSyncError(err) };
@@ -190,48 +198,6 @@ export class SyncService extends Disposable implements ISyncService {
     });
     this._pendingSync = pending;
     return pending;
-  }
-
-  unlock(passphrase: string): Promise<ISyncError | null> {
-    return this._enqueue(async () => {
-      if (this._state$.getValue().status === SyncStatus.Disabled) {
-        return { code: 'not_configured', message: 'Sync is disabled' };
-      }
-      try {
-        const config = await this._readConfig();
-        const remote = await this._transport.readFile(this._connection(config));
-        const parsed = remote ? parseSyncFile(remote.content) : null;
-        if (!parsed?.encryption) {
-          await this._setLocalKey(null);
-        } else {
-          const key = await deriveSyncKey(passphrase, parsed.encryption);
-          readSnapshot(parsed, key);
-          await this._setLocalKey({ key, salt: parsed.encryption.salt });
-        }
-      } catch (err) {
-        return toSyncError(err);
-      }
-      this._patchState({ status: SyncStatus.Idle, error: null });
-      return this._runSync({});
-    });
-  }
-
-  setEncryption(passphrase: string | null): Promise<ISyncError | null> {
-    return this._enqueue(async () => {
-      const status = this._state$.getValue().status;
-      if (status === SyncStatus.Disabled) {
-        return { code: 'not_configured', message: 'Sync is disabled' };
-      }
-      if (status === SyncStatus.Locked) {
-        return { code: 'wrong_passphrase', message: 'Unlock the remote sync file first' };
-      }
-      let encryption: ISyncFileEncryption | null = null;
-      if (passphrase !== null) {
-        const header = createEncryptionHeader();
-        encryption = { key: await deriveSyncKey(passphrase, header), header };
-      }
-      return this._runSync({ encryption });
-    });
   }
 
   private async _init(): Promise<void> {
@@ -277,7 +243,8 @@ export class SyncService extends Disposable implements ISyncService {
     } catch (err) {
       const error = toSyncError(err);
       if (err instanceof SyncLockedError) {
-        this._patchState({ status: SyncStatus.Locked, encrypted: true, error: this._key ? error : null });
+        // Without a local passphrase the lock is expected; with one, it was wrong.
+        this._patchState({ status: SyncStatus.Locked, encrypted: true, error: config.encryptionPassphrase ? error : null });
       } else {
         this._logService.warn('[SyncService] sync failed:', error.message);
         this._patchState({ status: SyncStatus.Error, error });
@@ -325,9 +292,9 @@ export class SyncService extends Disposable implements ISyncService {
       clock = Math.max(clock, maxUpdatedAt(remote.snapshot?.resources[resource]));
     }
 
-    const encryption = this._targetEncryption(remote, options);
+    const { encryption, changed: encryptionChanged } = await this._targetEncryption(remote, options);
     const remoteChanged = !remote.file
-      || options.encryption !== undefined
+      || encryptionChanged
       || [...results.values()].some((r) => r.remoteChanged);
 
     if (remoteChanged) {
@@ -365,8 +332,8 @@ export class SyncService extends Disposable implements ISyncService {
     for (const key of stampedKeys) {
       this._changeTimes.delete(key);
     }
-    if (options.encryption !== undefined) {
-      await this._setLocalKey(options.encryption ? { key: options.encryption.key, salt: options.encryption.header.salt } : null);
+    if (encryptionChanged) {
+      await this._setLocalKey(encryption ? { key: encryption.key, salt: encryption.header.salt } : null);
     }
     const syncedAt = Date.now();
     await this._setField('clockHigh', clock);
@@ -384,13 +351,14 @@ export class SyncService extends Disposable implements ISyncService {
     const header = parsed.encryption;
     if (!header) {
       // Encryption was turned off on another device.
-      if (this._key && options.encryption === undefined) {
+      if (this._key && options.passphrase === undefined) {
         await this._setLocalKey(null);
+        await this._setField('encryptionPassphrase', undefined);
       }
       return { file, parsed, snapshot: readSnapshot(parsed, null) };
     }
     if (!this._key || this._key.salt !== header.salt) {
-      throw new SyncLockedError('The remote sync file is encrypted with a passphrase this device does not know');
+      return { file, parsed, snapshot: await this._unlock(parsed, header) };
     }
     try {
       return { file, parsed, snapshot: readSnapshot(parsed, this._key.key) };
@@ -402,12 +370,47 @@ export class SyncService extends Disposable implements ISyncService {
     }
   }
 
-  private _targetEncryption(remote: IRemoteState, options: IRunOptions): ISyncFileEncryption | null {
-    if (options.encryption !== undefined) {
-      return options.encryption;
+  // The remote is new or was re-encrypted elsewhere: derive the key from the local passphrase.
+  private async _unlock(parsed: ISyncFile, header: ISyncEncryptionHeader): Promise<ISyncSnapshot> {
+    const passphrase = await this._storedPassphrase();
+    if (!passphrase) {
+      throw new SyncLockedError('The remote sync file is encrypted and this device has no passphrase');
     }
+    const key = await deriveSyncKey(passphrase, header);
+    let snapshot: ISyncSnapshot;
+    try {
+      snapshot = readSnapshot(parsed, key);
+    } catch (err) {
+      if (err instanceof SyncError && err.code === 'wrong_passphrase') {
+        throw new SyncLockedError(err.message);
+      }
+      throw err;
+    }
+    await this._setLocalKey({ key, salt: header.salt });
+    return snapshot;
+  }
+
+  private async _targetEncryption(remote: IRemoteState, options: IRunOptions): Promise<ITargetEncryption> {
     const header: ISyncEncryptionHeader | null = remote.parsed?.encryption ?? null;
-    return header && this._key ? { key: this._key.key, header } : null;
+    const current = header && this._key ? { key: this._key.key, header } : null;
+    let passphrase = options.passphrase;
+    if (passphrase === undefined) {
+      if (current) {
+        return { encryption: current, changed: false };
+      }
+      passphrase = await this._storedPassphrase();
+    }
+    if (!passphrase) {
+      return { encryption: null, changed: current !== null };
+    }
+    if (current) {
+      const key = await deriveSyncKey(passphrase, current.header);
+      if (Buffer.from(key).equals(Buffer.from(current.key))) {
+        return { encryption: current, changed: false };
+      }
+    }
+    const fresh = createEncryptionHeader();
+    return { encryption: { key: await deriveSyncKey(passphrase, fresh), header: fresh }, changed: true };
   }
 
   // Writes remote wins into the database and records their meta right away: if the upload
@@ -482,6 +485,11 @@ export class SyncService extends Disposable implements ISyncService {
 
   private _connection(config: ISyncPluginConfig): IWebDAVConnection {
     return toConnection(config.url ?? '', config.username ?? '', this._decryptOptional(config.password), config.remoteDir);
+  }
+
+  private async _storedPassphrase(): Promise<string | null> {
+    const config = await this._readConfig();
+    return config.encryptionPassphrase ? this._cipher.decrypt(config.encryptionPassphrase) : null;
   }
 
   private _decryptOptional(value: string | undefined): string {
