@@ -25,7 +25,7 @@
     "@swc/core": "^1.16.30",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
-    "@typescript-eslint/parser": "^8.74.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-istanbul": "^5.1.2",
     "eslint-plugin-better-tailwindcss": "^4.11.0",

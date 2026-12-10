@@ -50,7 +50,9 @@ overrides:
   react: ^19.3.1
   react-dom: ^19.3.1
   electron: 45.6.1
-  tar: ^7.5.21
+  # tar 8 is a new promise-only API; node-gyp 12 pipes tar.extract() as a stream, 13 is built on tar 8
+  tar: ^8.0.2
+  node-gyp: ^13.2.0
   undici: ^8.12.3
   file-type: ^22.0.1
   tmp: ^0.2.7
@@ -59,7 +61,7 @@ overrides:
   lightningcss: 1.30.1
   # Dependabot security fixes (transitive)
   '@xmldom/xmldom': ^0.8.15
-  protobufjs: ^7.6.5
+  protobufjs: ^7.6.6
   '@protobufjs/utf8': ^1.1.2
   basic-ftp: ^5.3.1
   dompurify: ^3.4.17
@@ -84,12 +86,15 @@ overrides:
   '@xhmikosr/decompress': ^11.1.4
   colord: ^2.9.4
   postcss-selector-parser: ^7.1.6
+  cross-spawn: ^7.1.1
+  unzipper: ^0.12.4
   # scoped per major: several majors coexist in the tree
   brace-expansion@<1.1.21: ^1.1.21
   brace-expansion@>=2.0.0 <2.1.7: ^2.1.7
   brace-expansion@>=5.0.0 <5.0.12: ^5.0.12
   js-yaml@>=4.0.0 <4.3.2: ^4.3.2
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2
+  minimatch@>=11.0.0 <11.0.8: ^11.0.8
   # uuid GHSA-w5hq-g745-h8pq (v3/v5/v6 buf bounds): patched only in >=11.1.1.
   # uuid 8.3.2 (drizzle>@types/mssql>tedious>@azure/msal-node, optional mssql driver)
   # is left as-is: it uses v4 (not the affected v3/v5/v6+buf path) and is unreachable
