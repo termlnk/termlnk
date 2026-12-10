@@ -231,6 +231,7 @@ export function SyncTab() {
       <CardFooter className="tm:flex-wrap tm:justify-between tm:gap-3 tm:py-3">
         <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-3">
           <Button
+            variant="primary"
             className="tm:h-8 tm:px-3 tm:text-small"
             disabled={!dirty || !complete || busy}
             onClick={() => void handleSave()}
