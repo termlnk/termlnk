@@ -27,10 +27,10 @@ class FakeSyncService implements ISyncService {
   syncNowShouldThrow = false;
 
   async getSettings(): Promise<ISyncSettings> {
-    return { enabled: true, url: '', username: '', hasPassword: false, remoteDir: '/termlnk' };
+    return { enabled: true, url: '', username: '', password: '', remoteDir: '/termlnk', passphrase: '' };
   }
 
-  async saveSettings(): Promise<void> {}
+  async saveSettings(): Promise<ISyncError | null> { return null; }
   async testConnection(): Promise<ISyncTestResult> { return { ok: true, error: null }; }
   async setEnabled(): Promise<void> {}
   async syncNow(): Promise<void> {
@@ -39,9 +39,6 @@ class FakeSyncService implements ISyncService {
       throw new Error('boom');
     }
   }
-
-  async unlock(): Promise<ISyncError | null> { return null; }
-  async setEncryption(): Promise<ISyncError | null> { return null; }
 }
 
 interface ITestBed {
