@@ -14,10 +14,10 @@
  */
 
 import type { Plugin } from 'vite';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import * as process from 'node:process';
-import { readJSONSync, writeJSONSync } from 'fs-extra/esm';
+import { readJSONSync } from 'fs-extra/esm';
 import sortKeys from 'sort-keys';
 import commonExternals from './common-external';
 
@@ -119,9 +119,22 @@ export function cleanupPkgPlugin(): Plugin {
         }
       }
 
-      writeJSONSync(__pkg, pkg, { spaces: 2, EOL: '\n' });
+      writePackageJson(__pkg, pkg);
     },
   };
+}
+
+// Sibling entry builds run concurrently and their postcss reads this package.json; an in-place
+// write truncates it first, so they could observe an empty file. Skip no-op writes and swap
+// the file in with an atomic rename otherwise.
+function writePackageJson(file: string, pkg: unknown): void {
+  const content = `${JSON.stringify(pkg, null, 2)}\n`;
+  if (readFileSync(file, 'utf8') === content) {
+    return;
+  }
+  const tmpFile = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmpFile, content);
+  renameSync(tmpFile, file);
 }
 
 export function isLocalPackage(name: string): boolean {
