@@ -139,3 +139,12 @@
 *::-webkit-scrollbar-thumb:hover {
   background-color: var(--tm-grey-fg);
 }
+
+/* Chromium's default focus ring takes the OS accent color; replace it with the design-system ring.
+ * Base layer, so a component's own outline-hidden + ring utilities still win. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid color-mix(in oklab, var(--tm-blue) 50%, transparent);
+    outline-offset: 0;
+  }
+}

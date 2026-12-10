@@ -106,8 +106,8 @@ export function TreeItem(props: ITreeItemProps) {
       onClick={handleClick}
       onContextMenu={handleContextMenu}
       className={cn(`
-        tm:group
-        tm:relative tm:box-border tm:flex tm:h-[22px] tm:w-full tm:flex-row tm:items-center tm:leading-[22px]
+        tm:group tm:relative tm:box-border tm:flex tm:h-[22px] tm:w-full tm:flex-row tm:items-center tm:leading-[22px]
+        tm:outline-hidden
         tm:hover:bg-one-bg2
       `, {
         'tm:bg-one-bg3': shouldShowFocusStyle || shouldShowBlurredSelectionStyle,
