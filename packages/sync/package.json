@@ -1,6 +1,6 @@
 {
   "name": "@termlnk/sync",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": false,
   "description": "WebDAV sync contracts for termlnk - ISyncService, sync state and plugin config",
   "author": "telan <telanflow@gmail.com>",

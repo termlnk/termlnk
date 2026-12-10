@@ -1,6 +1,6 @@
 {
   "name": "@termlnk/sync-core",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": false,
   "description": "WebDAV sync for termlnk (main process) - snapshot merge, optional E2EE, per-resource adapters",
   "author": "telan <telanflow@gmail.com>",
