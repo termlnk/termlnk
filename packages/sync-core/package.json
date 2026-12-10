@@ -2,7 +2,7 @@
   "name": "@termlnk/sync-core",
   "version": "0.6.0",
   "private": false,
-  "description": "WebDAV sync for termlnk (main process) - snapshot merge, optional E2EE, per-resource adapters",
+  "description": "Sync for termlnk (main process) - WebDAV / S3 transports, snapshot merge, optional E2EE, per-resource adapters",
   "author": "telan <telanflow@gmail.com>",
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
@@ -55,6 +55,8 @@
     "@termlnk/sync": "workspace:*"
   },
   "dependencies": {
+    "@smithy/hash-node": "^4.5.2",
+    "@smithy/signature-v4": "^5.7.5",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/network": "workspace:*",

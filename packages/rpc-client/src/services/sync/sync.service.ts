@@ -13,7 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ISyncError, ISyncService, ISyncSettings, ISyncSettingsInput, ISyncState, ISyncTestResult } from '@termlnk/sync';
+import type { ISyncError, ISyncService, ISyncSettings, ISyncSettingsInput, ISyncState, ISyncTarget, ISyncTestResult } from '@termlnk/sync';
 import type { Observable } from 'rxjs';
 import { Disposable } from '@termlnk/core';
 import { trpcSubscriptionToObservable } from '@termlnk/rpc';
@@ -37,8 +37,8 @@ export class SyncService extends Disposable implements ISyncService {
     return this._client().saveSettings.mutate(input);
   }
 
-  testConnection(input: ISyncSettingsInput): Promise<ISyncTestResult> {
-    return this._client().testConnection.mutate(input);
+  testConnection(target: ISyncTarget): Promise<ISyncTestResult> {
+    return this._client().testConnection.mutate(target);
   }
 
   async setEnabled(enabled: boolean): Promise<void> {

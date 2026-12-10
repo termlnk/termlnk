@@ -14,8 +14,14 @@
  */
 
 import type { DependencyOverride } from '@termlnk/core';
+import type { IS3SyncTarget, IWebDAVSyncTarget, SyncProvider } from '../models/target';
 
 export const SYNC_PLUGIN_CONFIG_KEY = 'sync.config';
+
+// Stored connection settings: the target minus its discriminant, with the WebDAV password and
+// the S3 secret key as SecretCipher ciphertext.
+export type IWebDAVSyncConfig = Omit<IWebDAVSyncTarget, 'provider'>;
+export type IS3SyncConfig = Omit<IS3SyncTarget, 'provider'>;
 
 // Runtime fields (override) plus persisted fields read/written via ConfigRepository subKeys.
 // This key is device-specific and never enters the sync snapshot itself.
@@ -23,11 +29,11 @@ export interface ISyncPluginConfig {
   override?: DependencyOverride;
 
   enabled?: boolean;
-  url?: string;
-  username?: string;
-  // SecretCipher ciphertext.
-  password?: string;
-  remoteDir?: string;
+  // Active remote; absent means 'webdav'. Both connection settings are kept so switching back
+  // does not lose the other one.
+  provider?: SyncProvider;
+  webdav?: IWebDAVSyncConfig;
+  s3?: IS3SyncConfig;
 
   // Cloud data encryption passphrase (SecretCipher ciphertext); absent means plaintext.
   encryptionPassphrase?: string;
@@ -42,7 +48,5 @@ export interface ISyncPluginConfig {
   // Highest updatedAt seen locally or remotely; keeps local stamps monotonic under clock skew.
   clockHigh?: number;
 }
-
-export const DEFAULT_SYNC_REMOTE_DIR = '/termlnk';
 
 export const defaultPluginConfig: ISyncPluginConfig = {};

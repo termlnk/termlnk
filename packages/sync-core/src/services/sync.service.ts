@@ -14,18 +14,18 @@
  */
 
 import type { ISyncRowMetaEntity, ISyncRowMetaKey } from '@termlnk/database';
-import type { ISyncError, ISyncPluginConfig, ISyncService, ISyncSettings, ISyncSettingsInput, ISyncState, ISyncTestResult } from '@termlnk/sync';
+import type { IS3SyncTarget, ISyncError, ISyncPluginConfig, ISyncService, ISyncSettings, ISyncSettingsInput, ISyncState, ISyncTarget, ISyncTestResult, IWebDAVSyncTarget } from '@termlnk/sync';
 import type { Observable } from 'rxjs';
 import type { SyncResourceId } from '../common/constants';
 import type { ISyncFileEncryption } from '../crypto/sync-file';
 import type { ILocalMeta, IMergeResult } from '../merge/merge-resource';
 import type { ISyncEncryptionHeader, ISyncFile, ISyncRecordMap, ISyncSnapshot } from '../models/snapshot';
-import type { IRemoteSyncFile, IWebDAVConnection, WritePrecondition } from './webdav-transport.service';
+import type { IRemoteSyncFile, WritePrecondition } from './transports/sync-transport';
 import { Buffer } from 'node:buffer';
 import { randomUUID } from 'node:crypto';
 import { Disposable, ILogService, Inject, Many } from '@termlnk/core';
 import { ConfigRepository, ISecretCipherService, SyncRowMetaRepository } from '@termlnk/database';
-import { DEFAULT_SYNC_REMOTE_DIR, SYNC_PLUGIN_CONFIG_KEY, SyncStatus } from '@termlnk/sync';
+import { DEFAULT_S3_SYNC_TARGET, DEFAULT_WEBDAV_SYNC_TARGET, isSyncTargetComplete, SYNC_PLUGIN_CONFIG_KEY, SyncStatus } from '@termlnk/sync';
 import { BehaviorSubject, debounceTime, interval, map, merge, Subject } from 'rxjs';
 import { IResourceAdapter } from '../adapters/resource-adapter';
 import { LOCAL_CHANGE_DEBOUNCE_MS, MAX_WRITE_ATTEMPTS, POLL_INTERVAL_MS, TOMBSTONE_TTL_MS } from '../common/constants';
@@ -34,7 +34,7 @@ import { createEncryptionHeader, deriveSyncKey } from '../crypto/sync-cipher';
 import { parseSyncFile, readSnapshot, serializeSyncFile } from '../crypto/sync-file';
 import { hashData } from '../merge/hash';
 import { maxUpdatedAt, mergeResource } from '../merge/merge-resource';
-import { IWebDAVTransportService } from './webdav-transport.service';
+import { ISyncTransport } from './transports/sync-transport';
 
 interface ILocalKey {
   readonly key: Uint8Array;
@@ -59,7 +59,7 @@ interface ITargetEncryption {
   readonly changed: boolean;
 }
 
-const INITIAL_STATE: ISyncState = { status: SyncStatus.Disabled, lastSyncedAt: null, error: null, encrypted: false };
+const INITIAL_STATE: ISyncState = { status: SyncStatus.Disabled, lastSyncedAt: null, error: null, encrypted: false, atomicWrites: true };
 
 // The remote passphrase is unknown to this device; the user has to unlock first.
 class SyncLockedError extends SyncError {
@@ -68,9 +68,10 @@ class SyncLockedError extends SyncError {
   }
 }
 
-// Syncs the local resources against one JSON file on a WebDAV server. Each run reads the file,
-// merges it row by row with the local database (see mergeResource), applies remote wins
-// locally and writes the merged file back with an ETag precondition. Runs are serialized.
+// Syncs the local resources against one JSON file on a WebDAV server or in an S3 bucket (one
+// ISyncTransport per provider). Each run reads the file, merges it row by row with the local
+// database (see mergeResource), applies remote wins locally and writes the merged file back
+// with an ETag precondition. Runs are serialized.
 export class SyncService extends Disposable implements ISyncService {
   private readonly _state$ = new BehaviorSubject<ISyncState>(INITIAL_STATE);
   readonly state$: Observable<ISyncState> = this._state$.asObservable();
@@ -91,7 +92,7 @@ export class SyncService extends Disposable implements ISyncService {
 
   constructor(
     @Many(IResourceAdapter) private readonly _adapters: IResourceAdapter[],
-    @IWebDAVTransportService private readonly _transport: IWebDAVTransportService,
+    @Many(ISyncTransport) private readonly _transports: ISyncTransport[],
     @Inject(ConfigRepository) private readonly _configRepository: ConfigRepository,
     @Inject(SyncRowMetaRepository) private readonly _metaRepository: SyncRowMetaRepository,
     @ISecretCipherService private readonly _cipher: ISecretCipherService,
@@ -127,10 +128,9 @@ export class SyncService extends Disposable implements ISyncService {
     const config = await this._readConfig();
     return {
       enabled: config.enabled === true,
-      url: config.url ?? '',
-      username: config.username ?? '',
-      password: this._decryptOptional(config.password),
-      remoteDir: config.remoteDir ?? DEFAULT_SYNC_REMOTE_DIR,
+      provider: config.provider ?? 'webdav',
+      webdav: this._webdavTarget(config),
+      s3: this._s3Target(config),
       passphrase: this._decryptOptional(config.encryptionPassphrase),
     };
   }
@@ -138,14 +138,19 @@ export class SyncService extends Disposable implements ISyncService {
   saveSettings(input: ISyncSettingsInput): Promise<ISyncError | null> {
     return this._enqueue(async () => {
       const config = await this._readConfig();
-      const targetChanged = (config.url ?? '') !== input.url.trim()
-        || (config.username ?? '') !== input.username
-        || normalizeDir(config.remoteDir) !== normalizeDir(input.remoteDir);
+      const { target } = input;
+      const previous = this._activeTarget(config);
+      const transport = this._transport(target);
+      const targetChanged = previous.provider !== target.provider || transport.identity(previous) !== transport.identity(target);
 
-      await this._setField('url', input.url.trim());
-      await this._setField('username', input.username);
-      await this._setField('remoteDir', normalizeDir(input.remoteDir));
-      await this._setField('password', input.password ? this._cipher.encrypt(input.password) : undefined);
+      await this._setField('provider', target.provider);
+      if (target.provider === 's3') {
+        const { provider: _provider, ...s3 } = target;
+        await this._setField('s3', { ...s3, secretAccessKey: this._encryptOptional(s3.secretAccessKey) });
+      } else {
+        const { provider: _provider, ...webdav } = target;
+        await this._setField('webdav', { ...webdav, password: this._encryptOptional(webdav.password) });
+      }
       if (input.passphrase !== undefined) {
         await this._setField('encryptionPassphrase', input.passphrase ? this._cipher.encrypt(input.passphrase) : undefined);
       }
@@ -161,9 +166,10 @@ export class SyncService extends Disposable implements ISyncService {
     });
   }
 
-  async testConnection(input: ISyncSettingsInput): Promise<ISyncTestResult> {
+  async testConnection(target: ISyncTarget): Promise<ISyncTestResult> {
     try {
-      await this._transport.testConnection(toConnection(input.url, input.username, input.password, input.remoteDir));
+      assertComplete(target);
+      await this._transport(target).testConnection(target);
       return { ok: true, error: null };
     } catch (err) {
       return { ok: false, error: toSyncError(err) };
@@ -232,9 +238,12 @@ export class SyncService extends Disposable implements ISyncService {
     }
     this._patchState({ status: SyncStatus.Syncing, error: null });
     try {
-      const connection = this._connection(config);
+      const target = this._activeTarget(config);
+      assertComplete(target);
+      const transport = this._transport(target);
+      this._patchState({ atomicWrites: transport.atomicWrites(target) });
       for (let attempt = 1; attempt <= MAX_WRITE_ATTEMPTS; attempt++) {
-        if (await this._syncOnce(connection, options)) {
+        if (await this._syncOnce(transport, target, options)) {
           return null;
         }
         this._logService.log(`[SyncService] remote changed during sync, retrying (${attempt}/${MAX_WRITE_ATTEMPTS})`);
@@ -254,9 +263,9 @@ export class SyncService extends Disposable implements ISyncService {
   }
 
   // One read-merge-write round. Resolves false when the conditional write lost a race.
-  private async _syncOnce(connection: IWebDAVConnection, options: IRunOptions): Promise<boolean> {
+  private async _syncOnce(transport: ISyncTransport, target: ISyncTarget, options: IRunOptions): Promise<boolean> {
     const config = await this._readConfig();
-    const remote = await this._readRemote(connection, options);
+    const remote = await this._readRemote(transport, target, options);
     const deviceId = await this._deviceId(config);
     const now = Date.now();
 
@@ -302,8 +311,8 @@ export class SyncService extends Disposable implements ISyncService {
       for (const [resource, result] of results) {
         resources[resource] = result.records;
       }
-      const written = await this._transport.writeFile(
-        connection,
+      const written = await transport.writeFile(
+        target,
         serializeSyncFile({ resources }, encryption),
         writePrecondition(remote.file)
       );
@@ -338,12 +347,19 @@ export class SyncService extends Disposable implements ISyncService {
     const syncedAt = Date.now();
     await this._setField('clockHigh', clock);
     await this._setField('lastSyncedAt', syncedAt);
-    this._patchState({ status: SyncStatus.Idle, lastSyncedAt: syncedAt, error: null, encrypted: encryption !== null });
+    this._patchState({
+      status: SyncStatus.Idle,
+      lastSyncedAt: syncedAt,
+      error: null,
+      encrypted: encryption !== null,
+      // A server that sends no ETag cannot be written conditionally.
+      atomicWrites: transport.atomicWrites(target) && remote.file?.etag !== null,
+    });
     return true;
   }
 
-  private async _readRemote(connection: IWebDAVConnection, options: IRunOptions): Promise<IRemoteState> {
-    const file = await this._transport.readFile(connection);
+  private async _readRemote(transport: ISyncTransport, target: ISyncTarget, options: IRunOptions): Promise<IRemoteState> {
+    const file = await transport.readFile(target);
     if (!file) {
       return { file: null, parsed: null, snapshot: null };
     }
@@ -483,8 +499,34 @@ export class SyncService extends Disposable implements ISyncService {
     return deviceId;
   }
 
-  private _connection(config: ISyncPluginConfig): IWebDAVConnection {
-    return toConnection(config.url ?? '', config.username ?? '', this._decryptOptional(config.password), config.remoteDir);
+  private _activeTarget(config: ISyncPluginConfig): ISyncTarget {
+    return config.provider === 's3' ? this._s3Target(config) : this._webdavTarget(config);
+  }
+
+  private _webdavTarget(config: ISyncPluginConfig): IWebDAVSyncTarget {
+    return {
+      ...DEFAULT_WEBDAV_SYNC_TARGET,
+      ...config.webdav,
+      provider: 'webdav',
+      password: this._decryptOptional(config.webdav?.password),
+    };
+  }
+
+  private _s3Target(config: ISyncPluginConfig): IS3SyncTarget {
+    return {
+      ...DEFAULT_S3_SYNC_TARGET,
+      ...config.s3,
+      provider: 's3',
+      secretAccessKey: this._decryptOptional(config.s3?.secretAccessKey),
+    };
+  }
+
+  private _transport(target: ISyncTarget): ISyncTransport {
+    const transport = this._transports.find((t) => t.provider === target.provider);
+    if (!transport) {
+      throw new SyncError('not_configured', `No sync transport for ${target.provider}`);
+    }
+    return transport;
   }
 
   private async _storedPassphrase(): Promise<string | null> {
@@ -494,6 +536,10 @@ export class SyncService extends Disposable implements ISyncService {
 
   private _decryptOptional(value: string | undefined): string {
     return value ? this._cipher.decrypt(value) : '';
+  }
+
+  private _encryptOptional(value: string): string {
+    return value ? this._cipher.encrypt(value) : '';
   }
 
   private async _readConfig(): Promise<ISyncPluginConfig> {
@@ -541,18 +587,8 @@ function writePrecondition(file: IRemoteSyncFile | null): WritePrecondition {
   return file.etag ? { kind: 'match', etag: file.etag } : { kind: 'none' };
 }
 
-function normalizeDir(dir: string | undefined): string {
-  const trimmed = (dir ?? '').trim().replace(/\/+$/, '');
-  if (!trimmed) {
-    return DEFAULT_SYNC_REMOTE_DIR;
+function assertComplete(target: ISyncTarget): void {
+  if (!isSyncTargetComplete(target)) {
+    throw new SyncError('not_configured', 'The sync settings are incomplete');
   }
-  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-}
-
-function toConnection(url: string, username: string, password: string, remoteDir: string | undefined): IWebDAVConnection {
-  const trimmed = url.trim();
-  if (!/^https?:\/\//i.test(trimmed)) {
-    throw new SyncError('not_configured', 'Set a WebDAV server URL starting with http:// or https://');
-  }
-  return { url: trimmed, username, password, remoteDir: normalizeDir(remoteDir) };
 }

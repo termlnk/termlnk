@@ -13,10 +13,14 @@
  * governing permissions and limitations under the License.
  */
 
-export type { ISyncPluginConfig } from './controllers/config.schema';
-export { DEFAULT_SYNC_REMOTE_DIR, SYNC_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
+export type { IS3SyncConfig, ISyncPluginConfig, IWebDAVSyncConfig } from './controllers/config.schema';
+export { SYNC_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
+export { isS3TargetComplete, resolveS3Endpoint, S3_PRESET_SPECS } from './models/s3-presets';
+export type { IS3PresetSpec, IS3ResolvedEndpoint, S3ConditionalWrites, S3PresetField } from './models/s3-presets';
 export type { ISyncError, ISyncState, SyncErrorCode } from './models/state';
 export { SyncStatus } from './models/state';
+export { DEFAULT_S3_PREFIX, DEFAULT_S3_SYNC_TARGET, DEFAULT_SYNC_REMOTE_DIR, DEFAULT_WEBDAV_SYNC_TARGET, isSyncTargetComplete, S3_PRESETS } from './models/target';
+export type { IS3SyncTarget, ISyncTarget, IWebDAVSyncTarget, S3Preset, SyncProvider } from './models/target';
 export { SYNC_PLUGIN_NAME, SyncPlugin } from './plugin';
 export { ISyncService } from './services/sync.service';
 export type { ISyncSettings, ISyncSettingsInput, ISyncTestResult } from './services/sync.service';

@@ -29,6 +29,8 @@ export type SyncErrorCode =
   | 'wrong_passphrase'
   | 'invalid_remote'
   | 'conflict'
+  | 'bucket_not_found'
+  | 'clock_skew'
   | 'unknown';
 
 export interface ISyncError {
@@ -42,4 +44,8 @@ export interface ISyncState {
   readonly error: ISyncError | null;
   // Whether the remote file is encrypted, as of the last successful read.
   readonly encrypted: boolean;
+  // Whether writes to the remote are compare-and-swap. False when the server ignores or rejects
+  // conditional requests (or sends no ETag): concurrent writers can overwrite each other until
+  // the overwritten device re-uploads its rows on its next sync.
+  readonly atomicWrites: boolean;
 }

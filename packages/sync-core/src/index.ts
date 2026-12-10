@@ -16,4 +16,3 @@
 export { SYNC_CORE_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { ISyncCorePluginConfig } from './controllers/config.schema';
 export { SYNC_CORE_PLUGIN_NAME, SyncCorePlugin } from './plugin';
-export { IWebDAVTransportService } from './services/webdav-transport.service';

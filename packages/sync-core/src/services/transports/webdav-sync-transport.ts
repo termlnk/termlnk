@@ -13,47 +13,19 @@
  * governing permissions and limitations under the License.
  */
 
+import type { IWebDAVSyncTarget } from '@termlnk/sync';
 import type { ResponseDataDetailed, WebDAVClient } from 'webdav';
-import { createIdentifier, Disposable, Inject } from '@termlnk/core';
+import type { IRemoteSyncFile, ISyncTransport, WritePrecondition, WriteResult } from './sync-transport';
+import { Disposable, Inject } from '@termlnk/core';
 import { IFetchProvider } from '@termlnk/network';
+import { DEFAULT_SYNC_REMOTE_DIR } from '@termlnk/sync';
 import { createClient, getPatcher } from 'webdav';
-import { SYNC_FILE_NAME } from '../common/constants';
-import { SyncError } from '../common/sync-error';
+import { SYNC_FILE_NAME } from '../../common/constants';
+import { SyncError } from '../../common/sync-error';
 
-export interface IWebDAVConnection {
-  readonly url: string;
-  readonly username: string;
-  readonly password: string;
-  readonly remoteDir: string;
-}
+export class WebDAVSyncTransport extends Disposable implements ISyncTransport<IWebDAVSyncTarget> {
+  readonly provider = 'webdav';
 
-export interface IRemoteSyncFile {
-  readonly content: string;
-  // Null when the server sends no ETag; writes then fall back to unconditional PUT.
-  readonly etag: string | null;
-}
-
-export type WriteResult = 'ok' | 'conflict';
-
-// `match`: overwrite only the version we read; `absent`: create only; `none`: the server sent
-// no ETag, so the write cannot be conditional.
-export type WritePrecondition =
-  | { readonly kind: 'match'; readonly etag: string }
-  | { readonly kind: 'absent' }
-  | { readonly kind: 'none' };
-
-export interface IWebDAVTransportService {
-  testConnection(connection: IWebDAVConnection): Promise<void>;
-
-  // Null when the sync file does not exist yet.
-  readFile(connection: IWebDAVConnection): Promise<IRemoteSyncFile | null>;
-
-  writeFile(connection: IWebDAVConnection, content: string, precondition: WritePrecondition): Promise<WriteResult>;
-}
-
-export const IWebDAVTransportService = createIdentifier<IWebDAVTransportService>('sync-core.webdav-transport.service');
-
-export class WebDAVTransportService extends Disposable implements IWebDAVTransportService {
   constructor(@Inject(IFetchProvider) fetchProvider: IFetchProvider) {
     super();
     // The webdav client fetches through a module-wide hot-patcher; routing it through
@@ -66,19 +38,28 @@ export class WebDAVTransportService extends Disposable implements IWebDAVTranspo
     getPatcher().restore('fetch');
   }
 
-  async testConnection(connection: IWebDAVConnection): Promise<void> {
-    const client = this._createClient(connection);
+  identity(target: IWebDAVSyncTarget): string {
+    return `webdav|${target.url.trim()}|${target.username}|${dirPath(target)}`;
+  }
+
+  // A missing ETag is detected per read by SyncService.
+  atomicWrites(): boolean {
+    return true;
+  }
+
+  async testConnection(target: IWebDAVSyncTarget): Promise<void> {
+    const client = this._createClient(target);
     await this._call(async () => {
-      if (!(await client.exists(dirPath(connection)))) {
-        await client.createDirectory(dirPath(connection), { recursive: true });
+      if (!(await client.exists(dirPath(target)))) {
+        await client.createDirectory(dirPath(target), { recursive: true });
       }
     });
   }
 
-  async readFile(connection: IWebDAVConnection): Promise<IRemoteSyncFile | null> {
-    const client = this._createClient(connection);
+  async readFile(target: IWebDAVSyncTarget): Promise<IRemoteSyncFile | null> {
+    const client = this._createClient(target);
     try {
-      const response = await client.getFileContents(filePath(connection), { format: 'text', details: true }) as ResponseDataDetailed<string>;
+      const response = await client.getFileContents(filePath(target), { format: 'text', details: true }) as ResponseDataDetailed<string>;
       return { content: response.data, etag: response.headers.etag ?? null };
     } catch (err) {
       if (statusOf(err) === 404) {
@@ -88,11 +69,11 @@ export class WebDAVTransportService extends Disposable implements IWebDAVTranspo
     }
   }
 
-  async writeFile(connection: IWebDAVConnection, content: string, precondition: WritePrecondition): Promise<WriteResult> {
-    const client = this._createClient(connection);
+  async writeFile(target: IWebDAVSyncTarget, content: string, precondition: WritePrecondition): Promise<WriteResult> {
+    const client = this._createClient(target);
     const headers = preconditionHeaders(precondition);
     try {
-      return await this._put(client, connection, content, headers);
+      return await this._put(client, target, content, headers);
     } catch (err) {
       // 404/409 on PUT: the parent collection does not exist yet.
       const status = statusOf(err);
@@ -100,17 +81,17 @@ export class WebDAVTransportService extends Disposable implements IWebDAVTranspo
         throw toTransportError(err);
       }
     }
-    await this._call(() => client.createDirectory(dirPath(connection), { recursive: true }));
+    await this._call(() => client.createDirectory(dirPath(target), { recursive: true }));
     try {
-      return await this._put(client, connection, content, headers);
+      return await this._put(client, target, content, headers);
     } catch (err) {
       throw toTransportError(err);
     }
   }
 
-  private async _put(client: WebDAVClient, connection: IWebDAVConnection, content: string, headers: Record<string, string>): Promise<WriteResult> {
+  private async _put(client: WebDAVClient, target: IWebDAVSyncTarget, content: string, headers: Record<string, string>): Promise<WriteResult> {
     try {
-      await client.putFileContents(filePath(connection), content, { overwrite: true, headers });
+      await client.putFileContents(filePath(target), content, { overwrite: true, headers });
       return 'ok';
     } catch (err) {
       if (statusOf(err) === 412) {
@@ -128,10 +109,10 @@ export class WebDAVTransportService extends Disposable implements IWebDAVTranspo
     }
   }
 
-  private _createClient(connection: IWebDAVConnection): WebDAVClient {
-    return createClient(connection.url, {
-      username: connection.username || undefined,
-      password: connection.password || undefined,
+  private _createClient(target: IWebDAVSyncTarget): WebDAVClient {
+    return createClient(target.url.trim(), {
+      username: target.username || undefined,
+      password: target.password || undefined,
     });
   }
 }
@@ -146,13 +127,16 @@ function preconditionHeaders(precondition: WritePrecondition): Record<string, st
   return {};
 }
 
-function dirPath(connection: IWebDAVConnection): string {
-  const trimmed = connection.remoteDir.trim().replace(/\/+$/, '');
-  return trimmed.startsWith('/') ? trimmed || '/' : `/${trimmed}`;
+function dirPath(target: IWebDAVSyncTarget): string {
+  const trimmed = target.remoteDir.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    return DEFAULT_SYNC_REMOTE_DIR;
+  }
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
 }
 
-function filePath(connection: IWebDAVConnection): string {
-  const dir = dirPath(connection);
+function filePath(target: IWebDAVSyncTarget): string {
+  const dir = dirPath(target);
   return dir === '/' ? `/${SYNC_FILE_NAME}` : `${dir}/${SYNC_FILE_NAME}`;
 }
 

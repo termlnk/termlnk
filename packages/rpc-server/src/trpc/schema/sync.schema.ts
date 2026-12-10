@@ -13,13 +13,33 @@
  * governing permissions and limitations under the License.
  */
 
+import { S3_PRESETS } from '@termlnk/sync';
 import { z } from 'zod';
 
+export const syncTargetSchema = z.discriminatedUnion('provider', [
+  z.object({
+    provider: z.literal('webdav'),
+    url: z.string(),
+    username: z.string(),
+    password: z.string(),
+    remoteDir: z.string(),
+  }),
+  z.object({
+    provider: z.literal('s3'),
+    preset: z.enum(S3_PRESETS),
+    endpoint: z.string(),
+    region: z.string(),
+    accountId: z.string(),
+    bucket: z.string(),
+    prefix: z.string(),
+    accessKeyId: z.string(),
+    secretAccessKey: z.string(),
+    pathStyle: z.boolean(),
+  }),
+]);
+
 export const syncSettingsInputSchema = z.object({
-  url: z.string(),
-  username: z.string(),
-  password: z.string(),
-  remoteDir: z.string(),
+  target: syncTargetSchema,
   passphrase: z.string().optional(),
 });
 

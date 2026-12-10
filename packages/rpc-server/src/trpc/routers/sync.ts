@@ -15,7 +15,7 @@
 
 import { observableToAsyncGenerator } from '@termlnk/rpc';
 import { ISyncService } from '@termlnk/sync';
-import { syncEnabledSchema, syncSettingsInputSchema } from '../schema/sync.schema';
+import { syncEnabledSchema, syncSettingsInputSchema, syncTargetSchema } from '../schema/sync.schema';
 import { publicProcedure, router } from '../trpc';
 
 export type SyncRouter = typeof syncRouter;
@@ -32,7 +32,7 @@ export const syncRouter = router({
     }),
 
   testConnection: publicProcedure
-    .input(syncSettingsInputSchema)
+    .input(syncTargetSchema)
     .mutation(async ({ ctx, input }) => {
       return ctx.injector.get(ISyncService).testConnection(input);
     }),

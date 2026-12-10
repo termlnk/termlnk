@@ -15,19 +15,19 @@
 
 import type { ISyncError, ISyncService, ISyncSettings, ISyncState, ISyncTestResult } from '@termlnk/sync';
 import { WindowEvent } from '@termlnk/electron';
-import { SyncStatus } from '@termlnk/sync';
+import { DEFAULT_S3_SYNC_TARGET, DEFAULT_WEBDAV_SYNC_TARGET, SyncStatus } from '@termlnk/sync';
 import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WindowFocusSyncController } from '../controllers/window-focus-sync.controller';
 import { FakeWindowManagerService, NoopLogService } from './test-helpers';
 
 class FakeSyncService implements ISyncService {
-  readonly state$ = new BehaviorSubject<ISyncState>({ status: SyncStatus.Idle, lastSyncedAt: null, error: null, encrypted: false }).asObservable();
+  readonly state$ = new BehaviorSubject<ISyncState>({ status: SyncStatus.Idle, lastSyncedAt: null, error: null, encrypted: false, atomicWrites: true }).asObservable();
   syncNowCalls = 0;
   syncNowShouldThrow = false;
 
   async getSettings(): Promise<ISyncSettings> {
-    return { enabled: true, url: '', username: '', password: '', remoteDir: '/termlnk', passphrase: '' };
+    return { enabled: true, provider: 'webdav', webdav: DEFAULT_WEBDAV_SYNC_TARGET, s3: DEFAULT_S3_SYNC_TARGET, passphrase: '' };
   }
 
   async saveSettings(): Promise<ISyncError | null> { return null; }

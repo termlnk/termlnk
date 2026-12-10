@@ -59,6 +59,8 @@ export const SYNC_FILE_FORMAT = 'termlnk-sync';
 export const SYNC_FILE_VERSION = 1;
 
 export const LOCAL_CHANGE_DEBOUNCE_MS = 2000;
+// Per S3 request; a stalled request would otherwise hold the serialized sync queue forever.
+export const REQUEST_TIMEOUT_MS = 30_000;
 export const POLL_INTERVAL_MS = 5 * 60 * 1000;
 export const TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 

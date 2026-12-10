@@ -2,7 +2,7 @@
   "name": "@termlnk/sync",
   "version": "0.6.0",
   "private": false,
-  "description": "WebDAV sync contracts for termlnk - ISyncService, sync state and plugin config",
+  "description": "Sync contracts for termlnk - ISyncService, WebDAV / S3 targets, sync state and plugin config",
   "author": "telan <telanflow@gmail.com>",
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {

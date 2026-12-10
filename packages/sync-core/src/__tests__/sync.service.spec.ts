@@ -14,27 +14,39 @@
  */
 
 import type { ISyncRowMetaEntity, ISyncRowMetaKey } from '@termlnk/database';
+import type { ISyncTarget, IWebDAVSyncTarget, SyncProvider } from '@termlnk/sync';
 import type { IResourceAdapter } from '../adapters/resource-adapter';
 import type { SyncResourceId } from '../common/constants';
-import type { IRemoteSyncFile, IWebDAVConnection, IWebDAVTransportService, WritePrecondition, WriteResult } from '../services/webdav-transport.service';
-import { SyncStatus } from '@termlnk/sync';
+import type { IRemoteSyncFile, ISyncTransport, WritePrecondition, WriteResult } from '../services/transports/sync-transport';
+import { DEFAULT_S3_SYNC_TARGET, SyncStatus } from '@termlnk/sync';
 import { filter, firstValueFrom, Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SyncService } from '../services/sync.service';
 
-class FakeServer implements IWebDAVTransportService {
+class FakeServer implements ISyncTransport {
   content: string | null = null;
   private _version = 0;
   failNextWrites = 0;
   writes = 0;
+  sendsEtag = true;
 
-  async testConnection(_connection: IWebDAVConnection): Promise<void> {}
+  constructor(readonly provider: SyncProvider = 'webdav') {}
 
-  async readFile(_connection: IWebDAVConnection): Promise<IRemoteSyncFile | null> {
-    return this.content === null ? null : { content: this.content, etag: `"${this._version}"` };
+  identity(target: ISyncTarget): string {
+    return target.provider === 'webdav' ? target.url : target.bucket;
   }
 
-  async writeFile(_connection: IWebDAVConnection, content: string, precondition: WritePrecondition): Promise<WriteResult> {
+  atomicWrites(): boolean {
+    return true;
+  }
+
+  async testConnection(): Promise<void> {}
+
+  async readFile(): Promise<IRemoteSyncFile | null> {
+    return this.content === null ? null : { content: this.content, etag: this.sendsEtag ? `"${this._version}"` : null };
+  }
+
+  async writeFile(_target: ISyncTarget, content: string, precondition: WritePrecondition): Promise<WriteResult> {
     if (this.failNextWrites > 0) {
       this.failNextWrites--;
       // Simulate another device writing in between.
@@ -131,10 +143,11 @@ interface IDevice {
   readonly config: FakeConfigRepository;
 }
 
-const SETTINGS = { url: 'https://dav.example.com', username: 'u', password: 'p', remoteDir: '/termlnk' };
+const TARGET: IWebDAVSyncTarget = { provider: 'webdav', url: 'https://dav.example.com', username: 'u', password: 'p', remoteDir: '/termlnk' };
 
 describe('SyncService', () => {
   let server: FakeServer;
+  let bucket: FakeServer;
   const devices: IDevice[] = [];
   let now = 1_000_000;
 
@@ -143,7 +156,7 @@ describe('SyncService', () => {
     const config = new FakeConfigRepository();
     const service = new SyncService(
       [hosts],
-      server,
+      [server, bucket],
       config as never,
       new FakeMetaRepository() as never,
       cipher as never,
@@ -155,7 +168,7 @@ describe('SyncService', () => {
   }
 
   async function join(device: IDevice): Promise<void> {
-    await device.service.saveSettings(SETTINGS);
+    await device.service.saveSettings({ target: TARGET });
     await device.service.setEnabled(true);
   }
 
@@ -168,6 +181,7 @@ describe('SyncService', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(now);
     server = new FakeServer();
+    bucket = new FakeServer('s3');
   });
 
   afterEach(() => {
@@ -266,7 +280,7 @@ describe('SyncService', () => {
     const b = createDevice();
     a.hosts.rows.set('h1', { name: 'secret-host' });
     await join(a);
-    expect(await a.service.saveSettings({ ...SETTINGS, passphrase: 'pw' })).toBeNull();
+    expect(await a.service.saveSettings({ target: TARGET, passphrase: 'pw' })).toBeNull();
     expect(server.content).not.toContain('secret-host');
     expect(await a.service.getSettings()).toMatchObject({ passphrase: 'pw' });
 
@@ -275,20 +289,20 @@ describe('SyncService', () => {
     expect(b.hosts.rows.size).toBe(0);
 
     const writes = server.writes;
-    expect(await b.service.saveSettings({ ...SETTINGS, passphrase: 'nope' })).toMatchObject({ code: 'wrong_passphrase' });
+    expect(await b.service.saveSettings({ target: TARGET, passphrase: 'nope' })).toMatchObject({ code: 'wrong_passphrase' });
     expect(b.service.state.status).toBe(SyncStatus.Locked);
     // Clearing the passphrase while locked must not overwrite the unreadable remote.
-    expect(await b.service.saveSettings({ ...SETTINGS, passphrase: '' })).toMatchObject({ code: 'wrong_passphrase' });
+    expect(await b.service.saveSettings({ target: TARGET, passphrase: '' })).toMatchObject({ code: 'wrong_passphrase' });
     expect(server.writes).toBe(writes);
 
-    expect(await b.service.saveSettings({ ...SETTINGS, passphrase: 'pw' })).toBeNull();
+    expect(await b.service.saveSettings({ target: TARGET, passphrase: 'pw' })).toBeNull();
     expect(b.hosts.rows.get('h1')).toEqual({ name: 'secret-host' });
     expect(b.service.state).toMatchObject({ status: SyncStatus.Idle, encrypted: true });
     // Unlocking with the current passphrase does not rewrite the remote.
     expect(server.writes).toBe(writes);
 
     // Turning encryption off elsewhere is picked up without a prompt.
-    expect(await a.service.saveSettings({ ...SETTINGS, passphrase: '' })).toBeNull();
+    expect(await a.service.saveSettings({ target: TARGET, passphrase: '' })).toBeNull();
     expect(server.content).toContain('secret-host');
     await b.service.syncNow();
     expect(b.service.state).toMatchObject({ status: SyncStatus.Idle, encrypted: false });
@@ -300,23 +314,23 @@ describe('SyncService', () => {
     const b = createDevice();
     a.hosts.rows.set('h1', { name: 'v1' });
     await join(a);
-    await a.service.saveSettings({ ...SETTINGS, passphrase: 'pw' });
-    await b.service.saveSettings({ ...SETTINGS, passphrase: 'pw' });
+    await a.service.saveSettings({ target: TARGET, passphrase: 'pw' });
+    await b.service.saveSettings({ target: TARGET, passphrase: 'pw' });
     await b.service.setEnabled(true);
     expect(b.service.state.status).toBe(SyncStatus.Idle);
 
-    await a.service.saveSettings({ ...SETTINGS, passphrase: 'pw2' });
+    await a.service.saveSettings({ target: TARGET, passphrase: 'pw2' });
     await b.service.syncNow();
     expect(b.service.state).toMatchObject({ status: SyncStatus.Locked, error: { code: 'wrong_passphrase' } });
 
-    expect(await b.service.saveSettings({ ...SETTINGS, passphrase: 'pw2' })).toBeNull();
+    expect(await b.service.saveSettings({ target: TARGET, passphrase: 'pw2' })).toBeNull();
     expect(b.service.state).toMatchObject({ status: SyncStatus.Idle, encrypted: true });
   });
 
   it('encrypts a new remote with a passphrase saved before enabling', async () => {
     const a = createDevice();
     a.hosts.rows.set('h1', { name: 'secret-host' });
-    await a.service.saveSettings({ ...SETTINGS, passphrase: 'pw' });
+    await a.service.saveSettings({ target: TARGET, passphrase: 'pw' });
     await a.service.setEnabled(true);
     expect(server.writes).toBe(1);
     expect(server.content).not.toContain('secret-host');
@@ -334,6 +348,33 @@ describe('SyncService', () => {
 
     await a.service.setEnabled(true);
     expect(a.service.state.status).toBe(SyncStatus.Idle);
+  });
+
+  it('re-joins from scratch when switched to another provider', async () => {
+    const a = createDevice();
+    a.hosts.rows.set('h1', { name: 'v1' });
+    await join(a);
+    const s3 = { ...DEFAULT_S3_SYNC_TARGET, bucket: 'b', accessKeyId: 'k', secretAccessKey: 's' };
+
+    expect(await a.service.saveSettings({ target: s3 })).toBeNull();
+    expect(bucket.content).toContain('v1');
+    expect(await a.service.getSettings()).toMatchObject({ provider: 's3', s3, webdav: TARGET });
+
+    // Same remote again: credentials alone do not reset the sync state.
+    const writes = bucket.writes;
+    await a.service.saveSettings({ target: { ...s3, secretAccessKey: 's2' } });
+    expect(bucket.writes).toBe(writes);
+  });
+
+  it('reports non-atomic writes when the server sends no ETag', async () => {
+    const a = createDevice();
+    a.hosts.rows.set('h1', { name: 'v1' });
+    await join(a);
+    expect(a.service.state.atomicWrites).toBe(true);
+
+    server.sendsEtag = false;
+    await a.service.syncNow();
+    expect(a.service.state.atomicWrites).toBe(false);
   });
 
   it('reports a missing server URL as not_configured', async () => {

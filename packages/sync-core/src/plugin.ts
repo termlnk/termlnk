@@ -24,7 +24,9 @@ import { IResourceAdapter } from './adapters/resource-adapter';
 import { HostAdapter, IdentityAdapter, KnownHostAdapter, PortForwardingRuleAdapter, SnippetAdapter, SshKeyAdapter } from './adapters/row-adapters';
 import { defaultPluginConfig, SYNC_CORE_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 import { SyncService } from './services/sync.service';
-import { IWebDAVTransportService, WebDAVTransportService } from './services/webdav-transport.service';
+import { S3SyncTransport } from './services/transports/s3-sync-transport';
+import { ISyncTransport } from './services/transports/sync-transport';
+import { WebDAVSyncTransport } from './services/transports/webdav-sync-transport';
 
 export const SYNC_CORE_PLUGIN_NAME = 'SYNC_CORE_PLUGIN';
 
@@ -45,10 +47,14 @@ export class SyncCorePlugin extends Plugin {
 
   override onStarting(): void {
     const dependencies: Dependency[] = [
-      [IWebDAVTransportService, { useClass: WebDAVTransportService }],
       [ISyncService, { useClass: SyncService }],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config?.override));
+
+    registerDependencies(this._injector, [
+      [ISyncTransport, { useClass: WebDAVSyncTransport }],
+      [ISyncTransport, { useClass: S3SyncTransport }],
+    ]);
 
     registerDependencies(this._injector, [
       [IResourceAdapter, { useClass: ConfigAdapter }],
