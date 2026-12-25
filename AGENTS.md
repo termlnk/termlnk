@@ -428,7 +428,7 @@ Theme accents (`red`, `green`, `yellow`, `blue`, `purple`, …) carry status onl
 | `subbar` | 32 | Sidebar, pane, AI and SFTP headers |
 | `bar` | 36 | Title bar, dialog header, connection status bar |
 | `footer` | 40 | Dialog footer |
-| `item` | 48 | Two-line list rows |
+| `item` | 48 | Two-line list rows, settings dialog header |
 | `gutter` | 12 | Horizontal padding of bars, lists and dialogs |
 
 - **Radii**: `rounded-md` (4px) for controls, `rounded-lg` (6px) for cards, menus and dialogs. Terminal tabs are pills.

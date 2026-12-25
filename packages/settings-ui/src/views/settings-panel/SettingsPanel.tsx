@@ -71,7 +71,7 @@ export function SettingsPanel() {
     <div
       className="tm:relative tm:flex tm:h-[min(680px,calc(100vh-150px))] tm:w-full tm:overflow-hidden"
     >
-      <DialogDragHandle height={36} />
+      <DialogDragHandle height="var(--tm-spacing-item)" />
 
       <Tabs
         orientation="vertical"
@@ -86,7 +86,8 @@ export function SettingsPanel() {
         >
           <div
             className="
-              tm:flex tm:h-bar tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-divider tm:px-4 tm:select-none
+              tm:flex tm:h-item tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-divider tm:px-4
+              tm:select-none
             "
           >
             <LogoIcon className="tm:size-4.5 tm:shrink-0" />
@@ -117,7 +118,7 @@ export function SettingsPanel() {
         <div className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col tm:overflow-hidden">
           <div
             className="
-              tm:flex tm:h-bar tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-divider tm:pr-1.5 tm:pl-6
+              tm:flex tm:h-item tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-divider tm:pr-gutter tm:pl-6
             "
           >
             <ActiveIcon className="tm:size-4 tm:shrink-0 tm:text-fg-muted" />
