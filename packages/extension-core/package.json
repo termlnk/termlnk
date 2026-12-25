@@ -53,7 +53,8 @@
     "@termlnk/database": "workspace:*",
     "@termlnk/extension": "workspace:*",
     "@termlnk/network": "workspace:*",
-    "@termlnk/rpc": "workspace:*"
+    "@termlnk/rpc": "workspace:*",
+    "rxjs": ">=7.0.0"
   },
   "dependencies": {
     "@termlnk/core": "workspace:*",
@@ -66,7 +67,7 @@
     "@termlnk/shared": "workspace:*",
     "rxjs": "^7.8.2",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }

@@ -38,6 +38,6 @@
   "devDependencies": {
     "@termlnk/shared": "workspace:*",
     "@types/mime-types": "^3.0.1",
-    "electron": "45.6.1"
+    "electron": "45.8.2"
   }
 }

@@ -13,7 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { AgentStatus, IChatMessage } from './agent';
+import type { AgentStatus, IChatMessage, ThinkingLevel } from './agent';
 
 export interface IAIAgentState {
   messages: IChatMessage[];
@@ -21,4 +21,8 @@ export interface IAIAgentState {
   isStreaming: boolean;
   currentMessage: IChatMessage | null;
   pendingMessageIds: string[];
+  /** Level the active model actually runs at, after clamping the requested one. */
+  thinkingLevel: ThinkingLevel;
+  /** Estimated size of the current context; the auto-compact trigger uses the same estimate. */
+  contextTokens: number;
 }

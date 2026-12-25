@@ -47,7 +47,7 @@ export interface IGuardInput {
 
 export type IGuardResult =
   | { decision: 'allow'; via: 'rule' | 'mode' | 'user'; updatedInput?: unknown; rule?: IPermissionRule }
-  | { decision: 'deny'; via: 'rule' | 'mode' | 'plan-mode' | 'user'; reason: string };
+  | { decision: 'deny'; via: 'rule' | 'mode' | 'plan-mode' | 'user' | 'revoked'; reason: string };
 
 export interface IAgentToolPermissionService {
   readonly mode$: Observable<ToolPermissionMode>;
@@ -64,6 +64,9 @@ export interface IAgentToolPermissionService {
   guard(input: IGuardInput): Promise<IGuardResult>;
 
   respond(response: IAgentToolPermissionResponse): void;
+
+  /** Denies matching pending requests because what the user was asked about no longer applies. */
+  revoke(matches: (request: IAgentToolPermissionRequest) => boolean, reason: string): void;
 
   clearSessionRules(sessionId: string): void;
 }

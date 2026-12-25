@@ -14,8 +14,8 @@
     "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
-    "@tanstack/react-router": "^1.171.0",
-    "@tanstack/react-router-devtools": "^1.167.5",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-router-devtools": "^1.167.7",
     "@termlnk/agent-ui": "workspace:*",
     "@termlnk/core": "workspace:*",
     "@termlnk/design": "workspace:*",
@@ -35,14 +35,14 @@
     "@termlnk/themes-ui": "workspace:*",
     "@termlnk/ui": "workspace:*",
     "ahooks": "^3.11.0",
-    "axios": "^1.22.0",
-    "filesize": "^11.0.35",
+    "axios": "^1.23.0",
+    "filesize": "^11.0.40",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
-    "@tanstack/router-plugin": "^1.170.1",
+    "@tanstack/router-plugin": "^1.170.3",
     "@termlnk/shared": "workspace:*",
     "react-scan": "^0.5.7"
   }

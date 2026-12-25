@@ -106,7 +106,7 @@ function createWidgetRendererTool(): IAgentTool {
       + 'IMPORTANT: Call `termlnk_widget_readme` once before your first call to load design guidelines. '
       + 'Use this tool whenever the user asks to visualize, diagram, illustrate, simulate, or interact with content. '
       + 'Great for: algorithm visualizations, architecture diagrams, flowcharts, interactive explainers, dashboards, weather cards, comparison cards, math/animation demos. '
-      + 'The HTML runs in a sandboxed iframe with the host theme. Use base46 CSS variables (`var(--tm-blue)`, `var(--tm-one-bg)`, etc.) for colors. '
+      + 'The HTML runs in a sandboxed iframe with the host theme. Use the host CSS variables (`var(--tm-fg)`, `var(--tm-surface)`, `var(--tm-blue)`, etc.) for colors. '
       + 'Scripts run only after streaming completes, so interactive controls work correctly. '
       + 'Always prefer this over describing visuals in plain text or code blocks.',
     inputSchema: {

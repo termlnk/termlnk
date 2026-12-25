@@ -17,7 +17,7 @@ import type { AgentStatus, IAIAgentState, IChatMessage, ICompactOptions, ISendMe
 import type { Observable } from 'rxjs';
 import { createIdentifier, Disposable } from '@termlnk/core';
 import { trpcSubscriptionToObservable } from '@termlnk/rpc';
-import { map, shareReplay } from 'rxjs';
+import { distinctUntilChanged, map, shareReplay } from 'rxjs';
 import { IRPCClientService } from '../rpc-client.service';
 
 export interface IAIAgentMessagingService {
@@ -29,6 +29,8 @@ export interface IAIAgentMessagingService {
   readonly state$: Observable<IAIAgentState>;
   readonly isCompacting$: Observable<boolean>;
   readonly pendingMessageIds$: Observable<string[]>;
+  readonly thinkingLevel$: Observable<ThinkingLevel>;
+  readonly contextTokens$: Observable<number>;
   /** Phase events for inline terminal suggestions (pending / cleared). */
   readonly terminalSuggestionPhase$: Observable<ITerminalSuggestionPhaseEvent>;
   /** Suggestion completion events (NL2Cmd dispatch + errorFix notice). */
@@ -47,7 +49,6 @@ export interface IAIAgentMessagingService {
   setModel(provider: string, modelId: string): Promise<void>;
   setSystemPrompt(prompt: string): Promise<void>;
   setThinkingLevel(level: ThinkingLevel): Promise<void>;
-  setApiKey(provider: string, apiKey: string): Promise<void>;
   compactConversation(options: ICompactOptions): Promise<void>;
   cancelTerminalSuggestion(sessionId: string): Promise<void>;
   /** Apply the last error-fix suggestion for the session. Returns false if nothing is queued. */
@@ -67,6 +68,8 @@ export class AIAgentMessagingService extends Disposable implements IAIAgentMessa
   readonly state$: Observable<IAIAgentState>;
   readonly isCompacting$: Observable<boolean>;
   readonly pendingMessageIds$: Observable<string[]>;
+  readonly thinkingLevel$: Observable<ThinkingLevel>;
+  readonly contextTokens$: Observable<number>;
   readonly terminalSuggestionPhase$: Observable<ITerminalSuggestionPhaseEvent>;
   readonly terminalSuggestion$: Observable<ITerminalSuggestion>;
 
@@ -87,6 +90,8 @@ export class AIAgentMessagingService extends Disposable implements IAIAgentMessa
     this.status$ = this._state$.pipe(map((s) => s.status));
     this.currentMessage$ = this._state$.pipe(map((s) => s.currentMessage));
     this.pendingMessageIds$ = this._state$.pipe(map((s) => s.pendingMessageIds));
+    this.thinkingLevel$ = this._state$.pipe(map((s) => s.thinkingLevel), distinctUntilChanged());
+    this.contextTokens$ = this._state$.pipe(map((s) => s.contextTokens), distinctUntilChanged());
 
     this.messageCompleted$ = trpcSubscriptionToObservable<IChatMessage>((opts) =>
       this.client.messageCompleted$.subscribe(undefined, opts)
@@ -163,10 +168,6 @@ export class AIAgentMessagingService extends Disposable implements IAIAgentMessa
 
   async setThinkingLevel(level: ThinkingLevel): Promise<void> {
     await this.client.setThinkingLevel.mutate({ level });
-  }
-
-  async setApiKey(provider: string, apiKey: string): Promise<void> {
-    await this.client.setApiKey.mutate({ provider, apiKey });
   }
 
   async compactConversation(options: ICompactOptions): Promise<void> {

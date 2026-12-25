@@ -17,6 +17,7 @@ export { DATABASE_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IDatabaseConfig } from './controllers/config.schema';
 export { DEFAULT_SNIPPET_ROOT } from './entities';
 export type { IAICustomModelEntity, IAICustomModelEntityInsert, IAIProviderEntity, IAIProviderEntityInsert, IAIProviderModelEntity, IAIProviderModelEntityInsert, IHostEntity, IIdentityEntity, IKnownHostEntity, IMcpServerEntityInsert, IPortForwardingRuleEntity, ISkillEntityInsert, ISnippetEntity, ISnippetEntityInsert, ISshKeyEntity, ISyncRowMetaEntity, PortForwardingType } from './entities';
+export type { IChatMessageEntity, IChatMessageEntityInsert } from './entities/chat';
 export { migrateLegacySafeStorageSecrets } from './migrations/runtime/legacy-safe-storage.runtime';
 export type { IConfigChangeEvent, IConfigEntry } from './models/config';
 export { DATABASE_PLUGIN_NAME, DatabasePlugin } from './plugin';

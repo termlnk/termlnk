@@ -18,40 +18,20 @@ import type { ICustomModelDefinition, ILLMProvider, ILLMProviderService, IModelO
 import type { IAICustomModelEntity, IAIProviderEntity, IAIProviderModelEntity } from '@termlnk/database';
 import type { IExtensionProviderContribution } from '@termlnk/extension';
 import type { Observable } from 'rxjs';
-import { normalizeContext } from '@earendil-works/pi-ai';
-import { anthropicMessagesApi } from '@earendil-works/pi-ai/api/anthropic-messages.lazy';
-import { azureOpenAIResponsesApi } from '@earendil-works/pi-ai/api/azure-openai-responses.lazy';
-import { bedrockConverseStreamApi } from '@earendil-works/pi-ai/api/bedrock-converse-stream.lazy';
-import { googleGenerativeAIApi } from '@earendil-works/pi-ai/api/google-generative-ai.lazy';
-import { googleVertexApi } from '@earendil-works/pi-ai/api/google-vertex.lazy';
-import { mistralConversationsApi } from '@earendil-works/pi-ai/api/mistral-conversations.lazy';
-import { openAICodexResponsesApi } from '@earendil-works/pi-ai/api/openai-codex-responses.lazy';
-import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy';
-import { openAIResponsesApi } from '@earendil-works/pi-ai/api/openai-responses.lazy';
-import { getBuiltinModels, getBuiltinProviders } from '@earendil-works/pi-ai/providers/all';
+import { createModels } from '@earendil-works/pi-ai';
 import { AGENT_PLUGIN_CONFIG_KEY, formatProviderDisplayName, getDefaultProviderBaseUrl, getDefaultProviderSort, UNSUPPORTED_MODEL_SYNC_PROVIDERS } from '@termlnk/agent';
 import { Disposable, ILogService, Inject, Optional } from '@termlnk/core';
 import { ConfigRepository, ProviderRepository } from '@termlnk/database';
 import { IExtensionRuntimeService } from '@termlnk/extension';
 import { BehaviorSubject, combineLatest, distinctUntilChanged, map } from 'rxjs';
+import { CLIENT_IDENTITY } from '../../common/client-identity';
+import { createBuiltinChatProviders, createCustomChatProvider } from './chat-providers';
 import { buildExtensionModels, EXTENSION_PROVIDER_API, isExtensionProviderId, streamExtensionProvider, toExtensionProviderId } from './extension-provider';
 import { applyModelOverride, buildModelFromCustomDef, toModelOption } from './utils';
 
 const MODEL_SYNC_TIMEOUT_MS = 12000;
 const MODEL_TEST_TIMEOUT_MS = 10000;
 const MODEL_TEST_PROMPT = 'hi';
-
-const API_STREAMS: Record<string, () => ProviderStreams> = {
-  'openai-completions': openAICompletionsApi,
-  'openai-responses': openAIResponsesApi,
-  'azure-openai-responses': azureOpenAIResponsesApi,
-  'openai-codex-responses': openAICodexResponsesApi,
-  'anthropic-messages': anthropicMessagesApi,
-  'bedrock-converse-stream': bedrockConverseStreamApi,
-  'google-generative-ai': googleGenerativeAIApi,
-  'google-vertex': googleVertexApi,
-  'mistral-conversations': mistralConversationsApi,
-};
 
 interface IModelListResponse {
   data?: Array<{ id?: string }>;
@@ -76,6 +56,8 @@ function findModelOption(providers: IProviderGroup[], modelId: string | null): I
 }
 
 export class LLMProviderService extends Disposable implements ILLMProviderService {
+  private readonly _models = createModels({ identity: CLIENT_IDENTITY });
+  private readonly _builtinProviders = new Map(createBuiltinChatProviders().map((provider) => [provider.id, provider]));
   private _builtProviders: ILLMProvider[] = [];
   private _providerConfigs = new Map<string, IProviderUserConfig>();
   private _providerUpdateQueue = new Map<string, Promise<void>>();
@@ -228,8 +210,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       sort: patch.sort ?? existing?.sort,
     };
 
-    const builtinProviders = new Set<string>(getBuiltinProviders());
-    const isBuiltin = builtinProviders.has(providerId);
+    const isBuiltin = this._builtinProviders.has(providerId);
 
     await this._providerRepository.upsertProvider({
       id: providerId,
@@ -282,8 +263,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       throw new Error(`No models found for provider "${providerId}"`);
     }
 
-    const builtinProviders = new Set<string>(getBuiltinProviders());
-    if (!builtinProviders.has(providerId)) {
+    if (!this._builtinProviders.has(providerId)) {
       for (const modelId of modelIds) {
         const compositeId = `${providerId}/${modelId}`;
         await this._providerRepository.upsertCustomModel({
@@ -430,19 +410,8 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
   }
 
   streamSimple(model: Model<Api>, context: Context, options?: SimpleStreamOptions): AssistantMessageEventStream {
-    if (model.api === EXTENSION_PROVIDER_API) {
-      const contribution = this._extensionProviders.find((c) => toExtensionProviderId(c) === model.provider);
-      if (!contribution || !this._extensionRuntimeService) {
-        throw new Error(`Extension provider "${model.provider}" is not available`);
-      }
-      return streamExtensionProvider(this._extensionRuntimeService, contribution, model, context, options);
-    }
-
-    const factory = API_STREAMS[model.api];
-    if (!factory) {
-      throw new Error(`Unsupported API type: "${model.api}"`);
-    }
-    return factory().streamSimple(model, normalizeContext(context), options);
+    const apiKey = options?.apiKey || this._providerConfigs.get(model.provider)?.apiKey || undefined;
+    return this._models.streamSimple(model, context, { ...options, apiKey });
   }
 
   async completeSimple(model: Model<Api>, context: Context, options?: SimpleStreamOptions): Promise<AssistantMessage> {
@@ -460,60 +429,39 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
     const modelConfigs = this._modelConfigs;
     const customModels = this._customModels;
     const providers: ILLMProvider[] = [];
-    const processedProviderIds = new Set<string>();
 
-    try {
-      for (const providerName of getBuiltinProviders()) {
-        processedProviderIds.add(providerName);
-        const userConfig = providerConfigs.get(providerName);
+    for (const { id: providerId, getModels } of this._builtinProviders.values()) {
+      const userConfig = providerConfigs.get(providerId);
+      const builtinModels = getModels();
 
-        let builtinModels: Model<Api>[];
-        try {
-          builtinModels = getBuiltinModels(providerName as any) as Model<Api>[];
-        } catch {
-          builtinModels = [];
+      const models = builtinModels.map((m) => {
+        let model = m;
+        if (userConfig?.baseUrl) {
+          model = { ...model, baseUrl: userConfig.baseUrl };
         }
+        if (userConfig?.headers) {
+          model = { ...model, headers: { ...model.headers, ...userConfig.headers } };
+        }
+        const overrides = modelConfigs.get(`${providerId}/${model.id}`)?.overrides;
+        return overrides ? applyModelOverride(model, overrides) : model;
+      });
 
-        let models = builtinModels.map((m) => {
-          let model = m;
-          if (userConfig?.baseUrl) {
-            model = { ...model, baseUrl: userConfig.baseUrl };
-          }
-          if (userConfig?.headers) {
-            model = { ...model, headers: { ...model.headers, ...userConfig.headers } };
-          }
-          return model;
-        });
+      const providerCustomModels = customModels
+        .filter((cm) => cm.providerId === providerId)
+        .map((cm) => buildModelFromCustomDef(providerId, userConfig, this._entityToCustomDef(cm)));
 
-        models = models.map((model) => {
-          const config = modelConfigs.get(`${providerName}/${model.id}`);
-          if (config?.overrides) {
-            return applyModelOverride(model, config.overrides);
-          }
-          return model;
-        });
-
-        const providerCustomModels = customModels
-          .filter((cm) => cm.providerId === providerName)
-          .map((cm) => buildModelFromCustomDef(providerName, userConfig, this._entityToCustomDef(cm)));
-
-        models = this._mergeCustomModels(models, providerCustomModels);
-
-        providers.push({
-          id: providerName,
-          name: formatProviderDisplayName(providerName),
-          enabled: userConfig?.enabled ?? false,
-          builtin: true,
-          api: builtinModels[0]?.api ?? 'openai-completions',
-          apiKey: userConfig?.apiKey,
-          baseUrl: userConfig?.baseUrl,
-          headers: userConfig?.headers,
-          sort: userConfig?.sort ?? getDefaultProviderSort(providerName),
-          models,
-        });
-      }
-    } catch {
-      // pi-ai unavailable, skip built-in providers
+      providers.push({
+        id: providerId,
+        name: formatProviderDisplayName(providerId),
+        enabled: userConfig?.enabled ?? false,
+        builtin: true,
+        api: builtinModels[0].api,
+        apiKey: userConfig?.apiKey,
+        baseUrl: userConfig?.baseUrl,
+        headers: userConfig?.headers,
+        sort: userConfig?.sort ?? getDefaultProviderSort(providerId),
+        models: this._mergeCustomModels(models, providerCustomModels),
+      });
     }
 
     for (const contribution of this._extensionProviders) {
@@ -533,7 +481,7 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
 
     for (const [providerId, config] of providerConfigs) {
       // Settings of an extension provider outlive the extension but must not resurrect it as a custom provider.
-      if (processedProviderIds.has(providerId) || isExtensionProviderId(providerId)) {
+      if (this._builtinProviders.has(providerId) || isExtensionProviderId(providerId)) {
         continue;
       }
 
@@ -560,8 +508,28 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
     return providers;
   }
 
+  /** Mirrors the provider list into the pi-ai collection that resolves auth and dispatches requests. */
+  private _registerProviders(): void {
+    this._models.clearProviders();
+    for (const { id, name, models } of this._builtProviders) {
+      this._models.setProvider(this._builtinProviders.get(id) ?? createCustomChatProvider(id, name, models, this._extensionStreams(id)));
+    }
+  }
+
+  private _extensionStreams(providerId: string): ProviderStreams | undefined {
+    const runtimeService = this._extensionRuntimeService;
+    const contribution = this._extensionProviders.find((c) => toExtensionProviderId(c) === providerId);
+    if (!runtimeService || !contribution) {
+      return undefined;
+    }
+    const stream: ProviderStreams['stream'] = (model, context, options) =>
+      streamExtensionProvider(runtimeService, contribution, model, context, options);
+    return { stream, streamSimple: stream };
+  }
+
   private _rebuildAndPublish(): void {
     this._builtProviders = this._buildProviders();
+    this._registerProviders();
 
     const groups: IProviderGroup[] = this._builtProviders.map((provider) => ({
       id: provider.id,
@@ -738,13 +706,8 @@ export class LLMProviderService extends Disposable implements ILLMProviderServic
       return mapped;
     }
 
-    try {
-      const models = getBuiltinModels(providerId as any);
-      const candidate = models.find((model: any) => typeof model?.baseUrl === 'string' && model.baseUrl.trim().length > 0)?.baseUrl;
-      return candidate ? this._normalizeBaseUrl(candidate) : undefined;
-    } catch {
-      return undefined;
-    }
+    const candidate = this._builtinProviders.get(providerId)?.getModels().find((model) => model.baseUrl.trim().length > 0)?.baseUrl;
+    return candidate ? this._normalizeBaseUrl(candidate) : undefined;
   }
 
   private _normalizeBaseUrl(url: string): string {

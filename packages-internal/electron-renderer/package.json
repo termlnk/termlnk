@@ -46,19 +46,19 @@
     "@termlnk/settings-ui": "workspace:*",
     "@termlnk/terminal": "workspace:*",
     "@termlnk/ui": "workspace:*",
-    "@trpc/client": "^11.36.6",
-    "lucide-react": "^1.88.0"
+    "@trpc/client": "^11.37.2",
+    "lucide-react": "^1.96.0"
   },
   "devDependencies": {
     "@termlnk/electron-main": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",
     "@termlnk/shared": "workspace:*",
-    "electron": "45.6.1",
+    "electron": "45.8.2",
     "rxjs": "^7.8.2",
     "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }

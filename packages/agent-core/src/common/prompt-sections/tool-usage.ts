@@ -30,6 +30,7 @@ export const TOOL_USAGE_SECTION = `# Tool Usage
 | Create local terminal | \`termlnk_terminal_create_session\` | Opens a new PTY session |
 | Execute command in terminal | \`termlnk_terminal_run\` | Works for both SSH and local sessions; returns status, output, exitCode, cwd, blockId |
 | Poll running command | \`termlnk_terminal_poll_block\` | Use with the blockId returned by \`termlnk_terminal_run\` |
+| Reconnect dropped SSH session | \`termlnk_terminal_reconnect\` | Use when a command returns \`status="disconnected"\`; keeps the sessionId, gives a new shell |
 | Read completed command output | \`termlnk_terminal_read_block\` | Use when output was truncated or you need a previous block |
 | Read local file | \`termlnk_file_read\` | Direct file access, up to 1MB |
 | Edit local file | \`termlnk_file_edit\` | Find-and-replace exact text |
@@ -47,6 +48,12 @@ export const TOOL_USAGE_SECTION = `# Tool Usage
 - When a command produces an error, read the output carefully to identify the root cause.
 - Common recovery steps: check command spelling, verify the target path exists, check permissions, confirm the right session is targeted.
 - Do not retry the exact same command without first understanding why it failed.
+
+## Dropped SSH connections
+- \`status="disconnected"\` means the outcome of the command is unknown: it may have finished, been killed halfway, or still be running.
+- Call \`termlnk_terminal_reconnect\`, return to the previous directory, then inspect the actual state (processes, output files, logs) before deciding anything.
+- Never rerun the interrupted command blindly, especially one that changes data or restarts a service.
+- After a command that restarts the host or its network, the drop is expected: reconnect and verify.
 
 ## Parallel execution
 - Independent tool calls (e.g., listing sessions + fetching a URL) can be made in parallel.

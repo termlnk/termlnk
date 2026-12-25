@@ -45,15 +45,15 @@ allowBuilds:
   ssh2: false
 
 overrides:
-  '@types/react': ^19.3.0
+  '@types/react': ^19.3.4
   '@types/react-dom': ^19.3.0
   react: ^19.3.1
   react-dom: ^19.3.1
-  electron: 45.6.1
+  electron: 45.8.2
   # tar 8 is a new promise-only API; node-gyp 12 pipes tar.extract() as a stream, 13 is built on tar 8
   tar: ^8.0.2
   node-gyp: ^13.2.0
-  undici: ^8.12.3
+  undici: ^8.14.1
   file-type: ^22.0.1
   tmp: ^0.2.7
   defu: ^6.1.7
@@ -70,9 +70,9 @@ overrides:
   '@hono/node-server': ^2.1.6
   fast-xml-parser: ^5.10.1
   fast-uri: ^3.1.9
-  mermaid: ^11.16.1
+  mermaid: ^12.2.0
   ip-address: ^10.7.1
-  postcss: ^8.5.32
+  postcss: ^8.5.35
   js-cookie: ^3.0.8
   qs: ^6.16.1
   shell-quote: ^1.11.0

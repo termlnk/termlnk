@@ -134,6 +134,18 @@ export class AgentToolPermissionService extends Disposable implements IAgentTool
     );
   }
 
+  revoke(matches: (request: IAgentToolPermissionRequest) => boolean, reason: string): void {
+    for (const request of this._pendingRequests$.getValue().filter(matches)) {
+      const resolver = this._pendingResolvers.get(request.id);
+      if (!resolver) {
+        continue;
+      }
+      this._cleanup(request.id, resolver);
+      this._removePendingRequest(request.id);
+      resolver.resolve({ decision: 'deny', via: 'revoked', reason });
+    }
+  }
+
   clearSessionRules(sessionId: string): void {
     this._ruleService.clearSessionRules(sessionId);
   }

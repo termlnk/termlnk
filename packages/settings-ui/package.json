@@ -63,7 +63,6 @@
     "@termlnk/rpc-client": "workspace:*",
     "@termlnk/sync": "workspace:*",
     "@termlnk/terminal": "workspace:*",
-    "@termlnk/themes": "workspace:*",
     "@termlnk/themes-ui": "workspace:*",
     "@termlnk/ui": "workspace:*",
     "lucide-react": "^1.67.0",
@@ -78,10 +77,9 @@
     "@termlnk/rpc-client": "workspace:*",
     "@termlnk/sync": "workspace:*",
     "@termlnk/terminal": "workspace:*",
-    "@termlnk/themes": "workspace:*",
     "@termlnk/themes-ui": "workspace:*",
     "@termlnk/ui": "workspace:*",
-    "lucide-react": "^1.88.0"
+    "lucide-react": "^1.96.0"
   },
   "devDependencies": {
     "@termlnk/shared": "workspace:*",
@@ -89,7 +87,7 @@
     "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }

@@ -14,6 +14,7 @@
  */
 
 import type { Api, Model } from '@earendil-works/pi-ai';
+import type { ThinkingLevel } from './agent';
 
 /**
  * Built-in provider: models come from pi-ai getModels(), merged with user config at runtime.
@@ -90,6 +91,7 @@ export interface IModelOption {
   providerId: string;
   enabled: boolean;
   reasoning: boolean;
+  thinkingLevels: ThinkingLevel[];
   input: Model<Api>['input'];
   contextWindow: number;
   maxTokens: number;

@@ -13,8 +13,8 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IMessagePart, ITextPart, IToolOutput, IToolPart, ToolPartState } from '@termlnk/agent';
-import { Allow, parse as parsePartialJson } from 'partial-json';
+import type { AssistantMessage, ToolResultMessage } from '@earendil-works/pi-ai';
+import type { IAgentToolPermissionRequest, IMessagePart, ITextPart, IToolOutput, IToolPart } from '@termlnk/agent';
 
 export function getTextFromParts(parts: IMessagePart[]): string {
   return parts
@@ -23,134 +23,69 @@ export function getTextFromParts(parts: IMessagePart[]): string {
     .join('');
 }
 
-export function getToolPartsFromParts(parts: IMessagePart[]): IToolPart[] {
-  return parts.filter((p): p is IToolPart => p.type === 'tool');
-}
-
 export function getErrorFromParts(parts: IMessagePart[]): string | undefined {
-  for (const p of parts) {
-    if (p.type === 'error') {
-      return p.message;
-    }
-  }
-  return undefined;
+  return parts.find((p) => p.type === 'error')?.message;
 }
 
-export function appendTextDelta(parts: IMessagePart[], delta: string): IMessagePart[] {
-  if (!delta) {
-    return parts;
-  }
-  const last = parts.at(-1);
-  if (last?.type === 'text') {
-    return [...parts.slice(0, -1), { type: 'text', text: last.text + delta }];
-  }
-  return [...parts, { type: 'text', text: delta }];
-}
-
-export function appendThinkingDelta(
-  parts: IMessagePart[],
-  delta: string,
-  signature?: string
-): IMessagePart[] {
-  if (!delta) {
-    return parts;
-  }
-  const last = parts.at(-1);
-  if (last?.type === 'thinking') {
-    return [
-      ...parts.slice(0, -1),
-      {
-        type: 'thinking',
-        thinking: last.thinking + delta,
-        signature: signature ?? last.signature,
-      },
-    ];
-  }
-  return [...parts, { type: 'thinking', thinking: delta, signature }];
-}
-
-export function upsertToolPartInputDelta(
-  parts: IMessagePart[],
-  toolCallId: string,
-  toolName: string,
-  delta: string
-): IMessagePart[] {
-  const existingIndex = parts.findIndex(
-    (p) => p.type === 'tool' && p.toolCallId === toolCallId
-  );
-
-  if (existingIndex < 0) {
-    const inputRaw = delta;
-    return [
-      ...parts,
-      {
-        type: 'tool',
-        toolCallId,
-        toolName,
-        state: 'input-streaming',
-        inputRaw,
-        input: tryParsePartialInput(inputRaw),
-      },
-    ];
-  }
-
-  const existing = parts[existingIndex] as IToolPart;
-  const inputRaw = (existing.inputRaw ?? '') + delta;
-  const next: IToolPart = {
-    ...existing,
-    inputRaw,
-    input: tryParsePartialInput(inputRaw),
+export function toToolOutput(result: Pick<ToolResultMessage, 'content' | 'isError'>): IToolOutput {
+  const text = result.content
+    .map((block) => (block.type === 'text' ? block.text : '[image]'))
+    .filter((segment) => segment.length > 0)
+    .join('\n\n');
+  return {
+    text: text || (result.isError ? 'Tool execution failed' : undefined),
+    isError: result.isError || undefined,
   };
-  return [
-    ...parts.slice(0, existingIndex),
-    next,
-    ...parts.slice(existingIndex + 1),
-  ];
 }
 
-export interface IToolPartFinalizeOptions {
-  state: ToolPartState;
-  finalInput?: Record<string, unknown>;
-  output?: IToolOutput;
+export interface IAssistantProjectionOptions {
+  /** The response is still being generated. */
+  readonly streaming: boolean;
+  readonly toolResults: ReadonlyMap<string, ToolResultMessage>;
+  readonly permissionRequests?: ReadonlyMap<string, IAgentToolPermissionRequest>;
 }
 
-export function finalizeToolPart(
-  parts: IMessagePart[],
-  toolCallId: string,
-  options: IToolPartFinalizeOptions
-): IMessagePart[] {
-  const idx = parts.findIndex(
-    (p) => p.type === 'tool' && p.toolCallId === toolCallId
-  );
-  if (idx < 0) {
-    return parts;
-  }
-  const existing = parts[idx] as IToolPart;
-  const next: IToolPart = {
-    ...existing,
-    state: options.state,
-    input: options.finalInput ?? existing.input,
-    inputRaw: options.finalInput ? undefined : existing.inputRaw,
-    output: options.output ?? existing.output,
-  };
-  return [...parts.slice(0, idx), next, ...parts.slice(idx + 1)];
-}
-
-export function appendErrorPart(parts: IMessagePart[], message: string): IMessagePart[] {
-  return [...parts, { type: 'error', message }];
-}
-
-function tryParsePartialInput(raw: string): Record<string, unknown> | undefined {
-  if (!raw || raw.trim() === '') {
-    return undefined;
-  }
-  try {
-    const parsed = parsePartialJson(raw, Allow.ALL);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
+/** Projects an assistant message, partial or final, onto the parts the chat view renders. */
+export function projectAssistantParts(message: AssistantMessage, options: IAssistantProjectionOptions): IMessagePart[] {
+  const parts: IMessagePart[] = [];
+  message.content.forEach((block, index) => {
+    if (block.type === 'text') {
+      if (block.text) {
+        parts.push({ type: 'text', text: block.text });
+      }
+    } else if (block.type === 'thinking') {
+      if (block.thinking) {
+        parts.push({ type: 'thinking', thinking: block.thinking });
+      }
+    } else {
+      const isGenerating = options.streaming && index === message.content.length - 1;
+      parts.push(projectToolCall(block, isGenerating, options));
     }
-    return undefined;
-  } catch {
-    return undefined;
+  });
+  if (message.stopReason === 'error') {
+    parts.push({ type: 'error', message: message.errorMessage || 'Unknown error' });
   }
+  return parts;
+}
+
+function projectToolCall(
+  call: Extract<AssistantMessage['content'][number], { type: 'toolCall' }>,
+  isGenerating: boolean,
+  { toolResults, permissionRequests }: IAssistantProjectionOptions
+): IToolPart {
+  const part = {
+    type: 'tool' as const,
+    toolCallId: call.id,
+    toolName: call.name,
+    input: call.arguments as Record<string, unknown>,
+  };
+  const result = toolResults.get(call.id);
+  if (result) {
+    return { ...part, state: result.isError ? 'output-error' : 'output-available', output: toToolOutput(result) };
+  }
+  const permissionRequest = permissionRequests?.get(call.id);
+  if (permissionRequest) {
+    return { ...part, state: 'awaiting-approval', permissionRequest };
+  }
+  return { ...part, state: isGenerating ? 'input-streaming' : 'input-available' };
 }

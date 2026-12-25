@@ -50,23 +50,28 @@ describe('formatMessagesForCompaction', () => {
     expect(output).not.toContain('boundary');
   });
 
-  it('embeds thinking blocks and tool call metadata', () => {
+  it('keeps tool calls with their outputs and leaves reasoning out', () => {
     const output = formatMessagesForCompaction([
       msg('assistant', [
-        { type: 'text', text: 'body' },
         { type: 'thinking', thinking: 'internal' },
-        {
-          type: 'tool',
-          toolCallId: 't1',
-          toolName: 'foo',
-          state: 'output-available',
-          input: { a: 1 },
-        },
+        { type: 'text', text: 'body' },
+        { type: 'tool', toolCallId: 't1', toolName: 'foo', state: 'output-available', input: { a: 1 }, output: { text: 'done' } },
+        { type: 'tool', toolCallId: 't2', toolName: 'bar', state: 'output-error', input: {}, output: { text: 'boom', isError: true } },
       ]),
     ]);
-    expect(output).toContain('<thinking>');
-    expect(output).toContain('tool_call foo');
-    expect(output).toContain('args={"a":1}');
+    expect(output).not.toContain('internal');
+    expect(output).toContain('tool_call foo args={"a":1}\ntool_output: done');
+    expect(output).toContain('tool_error: boom');
+  });
+
+  it('truncates long tool outputs', () => {
+    const output = formatMessagesForCompaction([
+      msg('assistant', [
+        { type: 'tool', toolCallId: 't1', toolName: 'foo', state: 'output-available', input: {}, output: { text: 'x'.repeat(5000) } },
+      ]),
+    ]);
+    expect(output).toContain('[... 3000 more characters truncated]');
+    expect(output.length).toBeLessThan(2200);
   });
 });
 

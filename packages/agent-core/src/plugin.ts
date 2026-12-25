@@ -19,7 +19,6 @@ import type { IAgentCorePluginConfig } from './controllers/config.schema';
 import { AGENT_PLUGIN_CONFIG_KEY, DEFAULT_MCP_CONFIG, IAgentSettingsService, IAgentToolPermissionService, IAgentToolRegistryService, IAIAgentService, ILLMProviderService, IMcpRegistryService, IMcpService, IMyMcpService, IPermissionRuleService, IPlatformContextService, IRiskAssessmentService, ISkillDiscoveryService, ISkillInstallerService, ISkillPromptService, ISkillStateService, ISystemPromptService, SKILL_CONFIG_KEY } from '@termlnk/agent';
 import { DependentOn, IConfigService, ILogService, Inject, Injector, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
 import { DatabasePlugin } from '@termlnk/database';
-import { AIKeySyncController } from './controllers/ai-key-sync.controller';
 import { AGENT_CORE_PLUGIN_CONFIG_KEY, defaultPluginConfig } from './controllers/config.schema';
 import { ExtensionChatHookController } from './controllers/extension-chat-hook.controller';
 import { ExtensionToolController } from './controllers/extension-tool.controller';
@@ -29,6 +28,7 @@ import { MyMcpController } from './controllers/my-mcp.controller';
 import { PlatformPromptController } from './controllers/platform-prompt.controller';
 import { SkillAgentController } from './controllers/skill-agent.controller';
 import { SkillController } from './controllers/skill.controller';
+import { TerminalApprovalController } from './controllers/terminal-approval.controller';
 import { AIAgentService } from './services/agent/ai-agent.service';
 import { LLMProviderService } from './services/llm-provider/llm-provider.service';
 import { AgentToolRegistryService } from './services/mcp/agent-tool-registry.service';
@@ -99,7 +99,6 @@ export class AgentCorePlugin extends Plugin {
       [ISkillInstallerService, { useClass: SkillInstallerService }],
 
       [LegacyAgentHookCleanupController],
-      [AIKeySyncController],
       [MyMcpController],
       [McpController],
       [ExtensionToolController],
@@ -107,6 +106,7 @@ export class AgentCorePlugin extends Plugin {
       [SkillController],
       [SkillAgentController],
       [PlatformPromptController],
+      [TerminalApprovalController],
     ];
     registerDependencies(this._injector, mergeOverrideWithDependencies(dependencies, this._config?.override));
   }
@@ -114,7 +114,6 @@ export class AgentCorePlugin extends Plugin {
   override onReady(): void {
     touchDependencies(this._injector, [
       [LegacyAgentHookCleanupController],
-      [AIKeySyncController],
       [MyMcpController],
       [McpController],
       [ExtensionToolController],
@@ -122,6 +121,7 @@ export class AgentCorePlugin extends Plugin {
       [SkillController],
       [SkillAgentController],
       [PlatformPromptController],
+      [TerminalApprovalController],
     ]);
 
     const aiAgentService = this._injector.get(IAIAgentService);

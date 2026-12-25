@@ -13,6 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { McpServerConfig } from '@termlnk/agent';
 import type { FetchLike } from './proxy-fetch';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -67,12 +68,12 @@ export class McpConnection extends Disposable {
     return (result.tools ?? []) as IMcpRemoteToolRaw[];
   }
 
-  async callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
+  async callTool(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<CallToolResult> {
     if (!this._client) {
       throw new Error('Not connected');
     }
 
-    return this._client.callTool({ name, arguments: args });
+    return await this._client.callTool({ name, arguments: args }, undefined, { signal }) as CallToolResult;
   }
 
   async close(): Promise<void> {

@@ -25,7 +25,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
-import { AGENT_PLUGIN_CONFIG_KEY, IAgentToolRegistryService } from '@termlnk/agent';
+import { AGENT_PLUGIN_CONFIG_KEY, DEFAULT_MCP_CONFIG, IAgentToolRegistryService } from '@termlnk/agent';
 import { Disposable, IConfigService, ILogService } from '@termlnk/core';
 import { BehaviorSubject } from 'rxjs';
 import { z } from 'zod';
@@ -151,7 +151,8 @@ export class MyMcpService extends Disposable implements IMyMcpService {
     this._serverName = config?.serverName ?? 'termlnk';
     this._serverVersion = config?.serverVersion ?? '0.1.0';
     const port = config?.port ?? 23580;
-    const host = config?.host ?? '0.0.0.0';
+    // Node listens on every interface when the host is empty.
+    const host = config?.host?.trim() || DEFAULT_MCP_CONFIG.host;
 
     this._logService.log('[MCPServerService]', `Starting MCP server (http): ${this._serverName} v${this._serverVersion} on ${host}:${port}`);
 
