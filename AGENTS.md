@@ -427,7 +427,7 @@ Theme accents (`red`, `green`, `yellow`, `blue`, `purple`, …) carry status onl
 | `field` | 30 | Inputs, selects, nav items |
 | `subbar` | 32 | Sidebar, pane, AI and SFTP headers |
 | `bar` | 36 | Title bar, dialog header, connection status bar |
-| `footer` | 40 | Dialog footer |
+| `footer` | 40 | Dialog footer, activity rail buttons |
 | `item` | 48 | Two-line list rows, settings dialog header |
 | `gutter` | 12 | Horizontal padding of bars, lists and dialogs |
 
@@ -443,7 +443,7 @@ Theme accents (`red`, `green`, `yellow`, `blue`, `purple`, …) carry status onl
 | Destructive action | `IConfirmService.confirm()` with `confirmVariant: 'destructive'` |
 | Settings page | `SettingsPage` / `SettingsSection` / `SettingsRow` |
 | Sidebar list | `ExplorerHeader` / `ExplorerItem` / `ExplorerEmpty` (`@termlnk/ui`) |
-| Activity rail button | `RailButton` (`@termlnk/ui`) |
+| Activity rail button | `RailButton` (`@termlnk/ui`): active state is `bg-selected` with a 2px `accent` bar on the window edge |
 | Two to four exclusive options | `Tabs` or `ToggleGroup` (segmented control) |
 
 ### Type Scale

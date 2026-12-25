@@ -25,11 +25,14 @@ export function RailButton({ active = false, className, ...props }: IRailButtonP
     <button
       type="button"
       className={cn(`
-        tm:flex tm:size-field tm:items-center tm:justify-center tm:rounded-md tm:text-fg-muted tm:transition-colors
-        tm:hover:bg-hover tm:hover:text-fg
+        tm:relative tm:flex tm:h-footer tm:w-full tm:items-center tm:justify-center tm:text-fg-muted
+        tm:-outline-offset-1 tm:transition-colors
+        tm:before:absolute tm:before:inset-y-0 tm:before:left-0 tm:before:w-[2px] tm:before:transition-colors
+        tm:before:content-['']
+        tm:hover:text-fg
         tm:[&_svg]:size-[1.2143rem] tm:[&_svg]:stroke-[1.75]
       `, {
-        'tm:bg-selected tm:text-fg tm:hover:bg-selected': active,
+        'tm:bg-selected tm:text-fg tm:before:bg-accent': active,
       }, className)}
       {...props}
     />

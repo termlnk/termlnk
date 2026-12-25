@@ -266,6 +266,7 @@ Base_16 遵循 [Base16 标准](https://github.com/chriskempson/base16/blob/maste
 |------|------|------|------|-------|------------|
 | 对话框 | `surface` | 标题 `body` 600 | `shadow-dialog`；标题、底部用 `divider` 隔开 | - | - |
 | 侧栏 | `chrome` | 标题 `small` 500 `fg-muted` | `divider` | `hover` | `selected` |
+| 活动栏 | `chrome` | 图标 `fg-muted` | `divider` | 图标 `fg` | `selected`，左侧 2px `accent` 竖条 |
 | 菜单、下拉层、Tooltip | `popover` | `body` `fg` | `shadow-popover` | `hover` | - |
 | 按钮 primary | `primary` | `on-primary` | - | 90% | - |
 | 按钮 outline | 透明 | `fg` | `border` | `hover` | - |

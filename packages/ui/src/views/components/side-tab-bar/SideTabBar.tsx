@@ -42,7 +42,7 @@ export function SideTabBar(props: ISideTabBarProps) {
     >
       {tabs.map((tab) => <TabItem key={tab.id} {...tab} />)}
 
-      <div className="tm:mt-auto">
+      <div className="tm:mt-auto tm:w-full">
         <ComponentContainer components={sideTabBarComponents} />
       </div>
     </section>

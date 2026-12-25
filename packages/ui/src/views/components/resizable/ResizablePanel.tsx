@@ -81,8 +81,8 @@ export function ResizablePanel() {
       {isSidebarVisible && (
         <SideTabBar
           className={`
-            tm:box-border tm:flex tm:h-full tm:shrink-0 tm:flex-col tm:items-center tm:gap-1.5 tm:overflow-hidden
-            tm:border-r tm:border-divider tm:bg-chrome tm:pt-px tm:pb-1.5 tm:select-none
+            tm:box-border tm:flex tm:h-full tm:shrink-0 tm:flex-col tm:overflow-hidden tm:border-r tm:border-divider
+            tm:bg-chrome tm:select-none
           `}
           style={{ width: `${SIDE_TAB_BAR_WIDTH_REM}rem` }}
         />
