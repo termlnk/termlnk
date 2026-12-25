@@ -15,9 +15,9 @@
 
 import type { IKnownHost } from '@termlnk/terminal';
 import { IConfirmService, LocaleService } from '@termlnk/core';
-import { Badge, Button, useDependency } from '@termlnk/design';
+import { Button, useDependency } from '@termlnk/design';
 import { IKeychainManagerService } from '@termlnk/rpc-client';
-import { TooltipWrapper } from '@termlnk/ui';
+import { ExplorerEmpty, ExplorerHeader, ExplorerItem, TooltipWrapper } from '@termlnk/ui';
 import { Eraser, ShieldCheck, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { IKnownHostDetailDialogService } from '../../services/known-hosts/known-host-detail-dialog.service';
@@ -55,7 +55,6 @@ export function KnownHostsExplorer() {
       description: { title: localeService.t('terminal-ui.knownHosts.confirm.clearAllDesc', String(rows.length)) },
       confirmText: localeService.t('terminal-ui.knownHosts.confirm.delete'),
       confirmVariant: 'destructive',
-      cancelText: localeService.t('terminal-ui.knownHosts.confirm.cancel'),
     });
     if (!confirmed) {
       return;
@@ -64,74 +63,52 @@ export function KnownHostsExplorer() {
   }, [keychain, rows, confirmService, localeService]);
 
   return (
-    <div className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-fg-muted">
-      <div
-        className={`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
-          tm:select-none
-        `}
-      >
-        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-fg">
-          {t('terminal-ui.knownHosts.title')}
-        </div>
+    <div className="tm:flex tm:size-full tm:flex-col tm:bg-chrome tm:text-fg-muted">
+      <ExplorerHeader title={t('terminal-ui.knownHosts.title')}>
         {rows.length > 0 && (
           <TooltipWrapper side="bottom" labelKey="terminal-ui.knownHosts.action.clearAll">
-            <Button variant="ghost" size="icon-xs" onClick={clearAll}>
+            <Button variant="ghost" size="icon-sm" onClick={clearAll}>
               <Eraser strokeWidth={1.5} />
             </Button>
           </TooltipWrapper>
         )}
-      </div>
+      </ExplorerHeader>
 
-      <div className="tm:min-h-0 tm:flex-1 tm:overflow-auto tm:px-2 tm:pb-2">
-        {rows.length === 0
-          ? (
-            <div className="tm:flex tm:flex-col tm:items-center tm:gap-2 tm:py-12 tm:text-center tm:text-fg-subtle">
-              <ShieldCheck size={26} strokeWidth={1.4} />
-              <span className="tm:px-2 tm:text-small">{t('terminal-ui.knownHosts.empty')}</span>
-            </div>
-          )
-          : (
-            <ul className="tm:flex tm:flex-col tm:gap-1.5">
-              {rows.map((row) => (
-                <li
-                  key={row.id}
-                  className={`
-                    tm:group
-                    tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-border tm:bg-black tm:p-2
-                    tm:hover:bg-one-bg2
-                  `}
-                  onClick={() => detailDialogService.open(row)}
+      {rows.length === 0
+        ? <ExplorerEmpty icon={<ShieldCheck size={26} strokeWidth={1.4} />} text={t('terminal-ui.knownHosts.empty')} />
+        : (
+          <div className="tm:min-h-0 tm:flex-1 tm:overflow-y-auto">
+            {rows.map((row) => (
+              <ExplorerItem
+                key={row.id}
+                title={`${row.host}:${row.port}`}
+                subtitle={(
+                  <>
+                    <span className="tm:mr-1.5 tm:text-fg-muted">{row.keyType}</span>
+                    {row.fingerprint}
+                  </>
+                )}
+                onClick={() => detailDialogService.open(row)}
+              >
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="
+                    tm:hidden
+                    tm:group-hover:flex
+                    tm:hover:bg-red/10 tm:hover:text-red
+                  "
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    remove(row.id);
+                  }}
                 >
-                  <div className="tm:min-w-0 tm:flex-1">
-                    <div className="tm:truncate tm:text-small tm:text-fg">
-                      {row.host}
-                      :
-                      {row.port}
-                    </div>
-                    <div className="tm:truncate tm:text-caption tm:text-fg-subtle">{row.fingerprint}</div>
-                  </div>
-                  <Badge variant="secondary" className="tm:text-caption">{row.keyType}</Badge>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    className="
-                      tm:hidden
-                      tm:group-hover:flex
-                      tm:hover:bg-red/10 tm:hover:text-red
-                    "
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      remove(row.id);
-                    }}
-                  >
-                    <Trash2 />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-      </div>
+                  <Trash2 className="tm:size-3.5" />
+                </Button>
+              </ExplorerItem>
+            ))}
+          </div>
+        )}
     </div>
   );
 }

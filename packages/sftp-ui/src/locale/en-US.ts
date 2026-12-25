@@ -39,6 +39,7 @@ const locale = {
       password: {
         title: 'Password Required',
         placeholder: 'Enter password',
+        retryPlaceholder: 'Enter password to retry',
       },
     },
     browser: {
@@ -46,8 +47,13 @@ const locale = {
       remote: 'Remote',
       empty: 'Empty directory',
       loading: 'Loading...',
-      items: '{count} items',
-      selected: '{count} selected',
+      items: '{0} items',
+      selected: '{0} selected',
+      showHidden: 'Show hidden files',
+      hideHidden: 'Hide hidden files',
+      goUp: 'Go up',
+      dropDownload: 'Drop to download to {0}',
+      dropUpload: 'Drop to upload to {0}',
     },
     file: {
       name: 'Name',
@@ -64,14 +70,27 @@ const locale = {
       newFolder: 'New Folder',
       permissions: 'Permissions',
       refresh: 'Refresh',
+      uploadFromBrowser: 'Upload from your browser',
+      cancel: 'Cancel',
+      create: 'Create',
+      apply: 'Apply',
     },
     transfer: {
       title: 'Transfers',
       clearCompleted: 'Clear completed',
+      active: '{0} active',
+      cancelled: 'Cancelled',
     },
     dialog: {
+      delete: {
+        fileTitle: 'Delete File',
+        folderTitle: 'Delete Folder',
+        fileMessage: 'Delete "{0}"? This cannot be undone.',
+        folderMessage: 'Delete "{0}" and everything in it? This cannot be undone.',
+      },
       rename: {
         title: 'Rename',
+        label: 'New name',
       },
       newFolder: {
         title: 'New Folder',
@@ -88,6 +107,7 @@ const locale = {
         octal: 'Octal',
       },
     },
+    page: { selectHost: 'Select Host', selectHostHint: 'Select a host to browse its files', noHosts: 'No hosts available', disconnect: 'Disconnect' },
   },
 };
 

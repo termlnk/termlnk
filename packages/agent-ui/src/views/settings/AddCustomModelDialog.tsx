@@ -14,12 +14,10 @@
  */
 
 import { LocaleService } from '@termlnk/core';
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Input, Switch, useDependency } from '@termlnk/design';
+import { Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Field, FieldGroup, FieldLabel, Input, Switch, useDependency } from '@termlnk/design';
 import { IProviderConfigService } from '@termlnk/rpc-client';
 import { Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
-
-const labelCls = 'tm:text-small tm:font-medium tm:text-fg';
 
 interface IAddCustomModelDialogProps {
   providerId: string;
@@ -81,59 +79,55 @@ export function AddCustomModelDialog({ providerId }: IAddCustomModelDialogProps)
         <DialogHeader>
           <DialogTitle>{localeService.t('agent-ui.provider.add-model')}</DialogTitle>
         </DialogHeader>
-
-        <div className="tm:space-y-3 tm:py-2">
-          <div>
-            <label className={labelCls}>Model ID *</label>
-            <Input
-              className="tm:mt-1.5 tm:h-8 tm:text-small"
-              placeholder="mistral:latest"
-              value={modelId}
-              onChange={(e) => setModelId(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className={labelCls}>Name (Optional)</label>
-            <Input
-              className="tm:mt-1.5 tm:h-8 tm:text-small"
-              placeholder={modelId || 'Display name'}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-
-          <div className="tm:grid tm:grid-cols-2 tm:gap-3">
-            <div>
-              <label className={labelCls}>Context Window</label>
+        <DialogBody>
+          <FieldGroup>
+            <Field>
+              <FieldLabel>{localeService.t('agent-ui.model.id')}</FieldLabel>
               <Input
-                className="tm:mt-1.5 tm:h-8 tm:text-small"
-                type="number"
-                value={contextWindow}
-                onChange={(e) => setContextWindow(e.target.value)}
+                placeholder="mistral:latest"
+                value={modelId}
+                onChange={(e) => setModelId(e.target.value)}
               />
-            </div>
-            <div>
-              <label className={labelCls}>Max Tokens</label>
+            </Field>
+
+            <Field>
+              <FieldLabel>{localeService.t('agent-ui.model.name')}</FieldLabel>
               <Input
-                className="tm:mt-1.5 tm:h-8 tm:text-small"
-                type="number"
-                value={maxTokens}
-                onChange={(e) => setMaxTokens(e.target.value)}
+                placeholder={modelId || localeService.t('agent-ui.model.name-placeholder')}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
               />
+            </Field>
+
+            <div className="tm:grid tm:grid-cols-2 tm:gap-3">
+              <Field>
+                <FieldLabel>{localeService.t('agent-ui.model.context-window')}</FieldLabel>
+                <Input
+                  type="number"
+                  value={contextWindow}
+                  onChange={(e) => setContextWindow(e.target.value)}
+                />
+              </Field>
+              <Field>
+                <FieldLabel>{localeService.t('agent-ui.model.max-tokens')}</FieldLabel>
+                <Input
+                  type="number"
+                  value={maxTokens}
+                  onChange={(e) => setMaxTokens(e.target.value)}
+                />
+              </Field>
             </div>
-          </div>
 
-          <div className="tm:flex tm:items-center tm:justify-between">
-            <label className={labelCls}>Reasoning</label>
-            <Switch checked={reasoning} onCheckedChange={setReasoning} />
-          </div>
-        </div>
-
+            <div className="tm:flex tm:items-center tm:justify-between">
+              <FieldLabel>{localeService.t('agent-ui.model.reasoning')}</FieldLabel>
+              <Switch checked={reasoning} onCheckedChange={setReasoning} />
+            </div>
+          </FieldGroup>
+        </DialogBody>
         <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>{localeService.t('agent-ui.provider.cancel')}</Button>
           <Button
             variant="primary"
-            size="sm"
             disabled={!modelId.trim() || saving}
             onClick={() => void handleSave()}
           >

@@ -57,7 +57,7 @@ const emptyMediaVariants = cva(
       variant: {
         default: 'tm:bg-transparent',
         icon: `
-          tm:flex tm:size-10 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-lg tm:bg-one-bg tm:text-fg-muted
+          tm:flex tm:size-10 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-lg tm:bg-fill tm:text-fg-muted
           tm:[&_svg:not([class*='size-'])]:size-6
         `,
       },
@@ -101,7 +101,7 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<'p'>) {
         `
           tm:text-small/relaxed tm:text-fg-subtle
           tm:[&>a]:underline tm:[&>a]:underline-offset-4
-          tm:[&>a:hover]:text-blue
+          tm:[&>a:hover]:text-fg
         `,
         className
       )}

@@ -15,16 +15,16 @@
 
 import type { ReactNode } from 'react';
 import { IUpdaterService, LocaleService, Quantity } from '@termlnk/core';
-import { Badge, Button, cn, LogoIcon, useDependency } from '@termlnk/design';
+import { Badge, Button, cn, LogoIcon, SettingsPage, useDependency } from '@termlnk/design';
 import { IDialogService, IExternalLinkService, IHostEnvironmentService, UPDATE_DIALOG_COMPONENT_NAME, UPDATE_DIALOG_ID } from '@termlnk/ui';
-import { ArrowUpRight, Download, RefreshCw, ScrollText, Star } from 'lucide-react';
+import { ArrowUpRight, Download, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type UpdateState = 'idle' | 'checking' | 'available' | 'latest' | 'error';
 
 const STATUS_DOT_CLASS: Record<UpdateState, string> = {
-  idle: 'tm:bg-grey-fg',
-  checking: 'tm:bg-blue tm:animate-pulse',
+  idle: 'tm:bg-fg-subtle',
+  checking: 'tm:bg-accent tm:animate-pulse',
   available: 'tm:bg-green',
   latest: 'tm:bg-green',
   error: 'tm:bg-red',
@@ -149,17 +149,11 @@ export function AboutTab() {
   }, [lastCheckedAt, localeService]);
 
   return (
-    <div className="tm:flex tm:flex-col tm:gap-4 tm:pb-1">
-      <section
-        className={`
-          tm:relative tm:overflow-hidden tm:rounded-2xl tm:px-5 tm:py-4
-          tm:sm:px-6
-        `}
-      >
-
-        <div className="tm:relative tm:flex tm:flex-col tm:items-center tm:gap-3 tm:text-center">
+    <SettingsPage>
+      <section className="tm:py-6">
+        <div className="tm:flex tm:flex-col tm:items-center tm:gap-3 tm:text-center">
           <div className="tm:flex tm:items-center tm:justify-center tm:gap-3">
-            <LogoIcon className="tm:size-14 tm:rounded-2xl tm:shadow-lg" />
+            <LogoIcon className="tm:size-14 tm:rounded-lg" />
             <div className="tm:text-heading tm:font-bold tm:tracking-tight tm:text-fg">Termlnk</div>
           </div>
           <p className="tm:max-w-xl tm:text-body tm:text-fg-muted">
@@ -178,7 +172,7 @@ export function AboutTab() {
               }}
               className="
                 tm:text-fg-muted
-                tm:hover:text-blue tm:hover:underline
+                tm:hover:text-fg tm:hover:underline
               "
             >
               {AUTHOR_NAME}
@@ -201,14 +195,12 @@ export function AboutTab() {
       </section>
 
       <section
-        className={`
-          tm:flex tm:items-start tm:justify-between tm:gap-4 tm:rounded-xl tm:border tm:border-border tm:px-4 tm:py-3
-        `}
+        className="tm:flex tm:min-h-15 tm:items-center tm:justify-between tm:gap-4 tm:py-3"
       >
-        <div className="tm:flex tm:min-w-0 tm:items-start tm:gap-3">
+        <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-3">
           <span
             aria-hidden
-            className={cn('tm:mt-1.5 tm:size-2 tm:shrink-0 tm:rounded-full', STATUS_DOT_CLASS[updateState])}
+            className={cn('tm:size-2 tm:shrink-0 tm:rounded-full', STATUS_DOT_CLASS[updateState])}
           />
           <div className="tm:min-w-0">
             <p className={cn('tm:text-body/tight tm:font-medium', STATUS_TEXT_CLASS[updateState])}>
@@ -246,8 +238,7 @@ export function AboutTab() {
         </div>
 
         <Button
-          variant={hasUpdate ? 'default' : 'secondary'}
-          size="sm"
+          variant={hasUpdate ? 'primary' : 'outline'}
           className="tm:shrink-0"
           onClick={hasUpdate
             ? (supportsInAppInstall ? openUpdateDialog : () => openExternal(RELEASES_URL))
@@ -263,63 +254,47 @@ export function AboutTab() {
         </Button>
       </section>
 
-      <section className="tm:rounded-2xl tm:border tm:border-border tm:p-2">
-        <ActionButton
-          icon={<ScrollText className="tm:size-4" />}
-          iconClassName="tm:bg-orange/10 tm:text-orange"
+      <section className="tm:divide-y tm:divide-divider">
+        <LinkRow
           title={localeService.t('settings-ui.about.action-release-notes')}
           description={localeService.t('settings-ui.about.action-release-notes-desc')}
           onClick={() => openExternal(RELEASES_URL)}
         />
-        <ActionButton
-          icon={<Star className="tm:size-4" />}
-          iconClassName="tm:bg-blue/10 tm:text-blue"
+        <LinkRow
           title={localeService.t('settings-ui.about.action-github')}
           description={localeService.t('settings-ui.about.action-github-desc')}
           onClick={() => openExternal(GITHUB_URL)}
         />
       </section>
-    </div>
+    </SettingsPage>
   );
 }
 
-interface IActionButtonProps {
-  icon: ReactNode;
-  iconClassName: string;
+interface ILinkRowProps {
   title: string;
   description: string;
   onClick: () => void;
-  disabled?: boolean;
 }
 
-function ActionButton({ icon, iconClassName, title, description, onClick, disabled }: IActionButtonProps): ReactNode {
+function LinkRow({ title, description, onClick }: ILinkRowProps): ReactNode {
   return (
-    <Button
+    <button
       type="button"
-      variant="ghost"
       onClick={onClick}
-      disabled={disabled}
-      className={`
-        tm:h-auto tm:w-full tm:justify-between tm:rounded-xl tm:px-3 tm:py-2.5 tm:text-left tm:transition-colors
-        tm:hover:bg-one-bg
-        tm:disabled:cursor-not-allowed tm:disabled:opacity-70
-      `}
+      className="
+        tm:group tm:flex tm:min-h-15 tm:w-full tm:items-center tm:justify-between tm:gap-4 tm:py-3 tm:text-left
+      "
     >
-      <span className="tm:flex tm:items-center tm:gap-3">
-        <span className={cn('tm:grid tm:size-8 tm:place-items-center tm:rounded-lg', iconClassName)}>
-          {icon}
-        </span>
-        <span>
-          <span className="tm:block tm:text-body tm:text-fg">{title}</span>
-          <span className="tm:block tm:text-small tm:text-fg-muted">{description}</span>
-        </span>
+      <span>
+        <span className="tm:block tm:text-body tm:font-medium tm:text-fg">{title}</span>
+        <span className="tm:mt-0.5 tm:block tm:text-small tm:text-fg-muted">{description}</span>
       </span>
       <ArrowUpRight
         className="
           tm:size-4 tm:text-fg-subtle tm:transition-colors
-          tm:group-hover/button:text-fg-muted
+          tm:group-hover:text-fg
         "
       />
-    </Button>
+    </button>
   );
 }

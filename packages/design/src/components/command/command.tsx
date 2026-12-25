@@ -28,7 +28,7 @@ function Command({
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        'tm:flex tm:size-full tm:flex-col tm:overflow-hidden tm:rounded-xl! tm:bg-one-bg tm:p-1 tm:text-fg',
+        'tm:flex tm:size-full tm:flex-col tm:overflow-hidden tm:rounded-lg! tm:bg-popover tm:p-1 tm:text-fg',
         className
       )}
       {...props}
@@ -53,7 +53,7 @@ function CommandDialog({
     <DialogPrimitive {...props}>
       <DialogContent
         className={cn(
-          'tm:top-1/3 tm:translate-y-0 tm:overflow-hidden tm:rounded-xl! tm:p-0',
+          'tm:top-1/3 tm:translate-y-0 tm:overflow-hidden tm:rounded-lg! tm:p-0',
           className
         )}
         closable={showCloseButton}
@@ -77,7 +77,7 @@ function CommandInput({
     <div data-slot="command-input-wrapper" className="tm:p-1 tm:pb-0">
       <InputGroup
         className="
-          tm:h-8! tm:rounded-lg! tm:border-border tm:bg-black tm:shadow-none!
+          tm:h-row! tm:border-border
           tm:*:data-[slot=input-group-addon]:pl-2!
         "
       >
@@ -169,12 +169,10 @@ function CommandItem({
       data-slot="command-item"
       className={cn(
         `
-          tm:group/command-item
-          tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-sm tm:px-2 tm:py-1.5 tm:text-body
-          tm:outline-hidden tm:select-none
-          tm:in-data-[slot=dialog-content]:rounded-lg!
+          tm:group/command-item tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-sm tm:px-2
+          tm:py-1.5 tm:text-body tm:outline-hidden tm:select-none
           tm:data-[disabled=true]:pointer-events-none tm:data-[disabled=true]:opacity-50
-          tm:data-[selected=true]:bg-one-bg2 tm:data-[selected=true]:text-fg
+          tm:data-[selected=true]:bg-hover tm:data-[selected=true]:text-fg
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
           tm:[&_svg:not([class*='size-'])]:size-4
           tm:data-[selected=true]:*:[svg]:text-fg

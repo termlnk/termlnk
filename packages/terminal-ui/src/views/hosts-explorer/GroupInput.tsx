@@ -16,6 +16,7 @@
 import type { KeyboardEvent } from 'react';
 import { cn } from '@termlnk/design';
 import { ChevronRight, Folder } from 'lucide-react';
+import { TREE_INDENT } from './TreeItem';
 
 export interface IInlineGroupInputProps {
   level: number;
@@ -40,22 +41,20 @@ export function InlineGroupInput({ level, onConfirm, onCancel }: IInlineGroupInp
 
   return (
     <div
-      className={cn(`
-        tm:relative tm:box-border tm:flex tm:h-[22px] tm:w-full tm:flex-row tm:items-center tm:leading-[22px]
-      `)}
-      style={{ paddingLeft: `${level * 15}px` }}
+      className="tm:relative tm:flex tm:h-row tm:w-full tm:shrink-0 tm:items-center tm:rounded-md tm:pr-1 tm:text-fg"
+      style={{ paddingLeft: `${level * TREE_INDENT + 4}px` }}
     >
-      <div className="tm:mr-1.5 tm:flex tm:h-full tm:items-center">
+      <div className="tm:mr-1.5 tm:flex tm:h-full tm:items-center tm:text-fg-subtle">
         <ChevronRight
-          strokeWidth={1}
-          className="tm:mr-0.5 tm:size-[16px]"
+          strokeWidth={1.5}
+          className="tm:mr-0.5 tm:size-4"
         />
-        <Folder strokeWidth={1} className="tm:size-[14px]" />
+        <Folder strokeWidth={1.5} className="tm:size-3.5" />
       </div>
       <input
         ref={(el) => el?.focus()}
         className={cn(`
-          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-black tm:px-1 tm:text-body
+          tm:h-5.5 tm:min-w-0 tm:flex-1 tm:rounded-sm tm:border tm:border-accent tm:bg-surface tm:px-1 tm:text-body
           tm:outline-hidden
         `)}
         onKeyDown={handleKeyDown}

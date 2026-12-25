@@ -35,6 +35,7 @@ import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PROGRESS_STATE, XTERM_PROGRESS_STATE } from '../models/terminal-progress.model';
+import { listenTerminalInput } from '../utils/terminal-input';
 
 const SCROLLBACK_SIZE = 10000;
 const RESIZE_DEBOUNCE_MS = 100;
@@ -87,7 +88,8 @@ export function useSubscriptionManager(): ISubscriptionManager {
 
 export interface IUseXtermOptions {
   enabled?: boolean;
-  onData: (data: string) => void;
+  /** `isUserInput` is false for what xterm sends by itself, such as replies to terminal queries. */
+  onData: (data: string, isUserInput: boolean) => void;
   onResize: (rows: number, cols: number) => void;
   onTitleChange?: (title: string) => void;
   shouldFocusOnOpen?: boolean;
@@ -107,6 +109,8 @@ export interface IUseXtermOptions {
 export interface IUseXtermResult {
   terminalRef: RefObject<HTMLDivElement | null>;
   xtermRef: RefObject<Terminal | null>;
+  /** URL of the link under the pointer. */
+  hoveredLinkRef: RefObject<string | null>;
   write: (data: string | Uint8Array, callback?: () => void) => void;
   fit: () => void;
   clear: () => void;
@@ -151,6 +155,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
   const externalLinkService = useDependency(IExternalLinkService);
   const terminalRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<Terminal | null>(null);
+  const hoveredLinkRef = useRef<string | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
   const serializeAddonRef = useRef<SerializeAddon | null>(null);
   const searchAddonRef = useRef<SearchAddon | null>(null);
@@ -185,7 +190,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
 
     const creationOptions = creationOptionsRef.current;
     const rendererEngine = rendererEngineRef.current ?? DEFAULT_TERMINAL_RENDERER_ENGINE;
-    const term = new Terminal(createTerminalOptions(creationOptions, ctrlOrMetaOpenTerminalLinkRef, externalLinkService));
+    const term = new Terminal(createTerminalOptions(creationOptions, ctrlOrMetaOpenTerminalLinkRef, hoveredLinkRef, externalLinkService));
 
     const fitAddon = new FitAddon();
     const searchAddon = new SearchAddon();
@@ -201,7 +206,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
     term.loadAddon(progressAddon);
     term.loadAddon(new WebLinksAddon((event, uri) => {
       handleLinkClick(event, uri, externalLinkService, ctrlOrMetaOpenTerminalLinkRef.current);
-    }));
+    }, trackHoveredLink(hoveredLinkRef)));
     term.loadAddon(serializeAddon);
 
     term.loadAddon(new UnicodeGraphemesAddon());
@@ -228,7 +233,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
 
     setupEventListeners(term, onDataRef, onResizeRef, onTitleChangeRef);
 
-    const inputBindingDisposable = creationOptions.terminalInputService.createTerminalBinding(term, (data) => onDataRef.current(data));
+    const inputBindingDisposable = creationOptions.terminalInputService.createTerminalBinding(term, (data) => onDataRef.current(data, true));
 
     xtermRef.current = term;
     fitAddonRef.current = fitAddon;
@@ -255,6 +260,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
       disposeFontsListener.dispose();
       term.dispose();
       xtermRef.current = null;
+      hoveredLinkRef.current = null;
       fitAddonRef.current = null;
       serializeAddonRef.current = null;
       searchAddonRef.current = null;
@@ -395,6 +401,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
   return {
     terminalRef,
     xtermRef,
+    hoveredLinkRef,
     write,
     fit,
     clear,
@@ -413,6 +420,7 @@ export function useXterm(options: IUseXtermOptions): IUseXtermResult {
 function createTerminalOptions(
   options: IUseXtermOptions,
   ctrlOrMetaOpenTerminalLinkRef: RefObject<boolean | undefined>,
+  hoveredLinkRef: RefObject<string | null>,
   externalLinkService: IExternalLinkService
 ): Partial<ITerminalOptions> {
   return {
@@ -440,12 +448,25 @@ function createTerminalOptions(
     theme: options.theme,
     windowsPty: options.windowsPty,
     macOptionIsMeta: false,
+    rightClickSelectsWord: false,
     // Route OSC 8 hyperlinks through the same activation path as WebLinksAddon.
     // xterm's built-in default would confirm() and then window.open() an
     // unmanaged child window; without allowNonHttpProtocols the provider
     // already drops non-http(s) targets.
     linkHandler: {
       activate: (event, text) => handleLinkClick(event, text, externalLinkService, ctrlOrMetaOpenTerminalLinkRef.current),
+      ...trackHoveredLink(hoveredLinkRef),
+    },
+  };
+}
+
+function trackHoveredLink(hoveredLinkRef: RefObject<string | null>) {
+  return {
+    hover: (_event: MouseEvent, url: string) => {
+      hoveredLinkRef.current = url;
+    },
+    leave: () => {
+      hoveredLinkRef.current = null;
     },
   };
 }
@@ -468,11 +489,11 @@ function handleLinkClick(
 
 function setupEventListeners(
   term: Terminal,
-  onDataRef: RefObject<(data: string) => void>,
+  onDataRef: RefObject<IUseXtermOptions['onData']>,
   onResizeRef: RefObject<(rows: number, cols: number) => void>,
   onTitleChangeRef: RefObject<((title: string) => void) | undefined>
 ): void {
-  term.onData((data) => onDataRef.current(data));
+  listenTerminalInput(term, (data, isUserInput) => onDataRef.current(data, isUserInput));
   term.onResize(({ rows, cols }) => onResizeRef.current(rows, cols));
   term.onTitleChange((title) => onTitleChangeRef.current?.(title));
 }

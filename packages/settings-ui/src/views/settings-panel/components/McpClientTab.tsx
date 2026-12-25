@@ -16,8 +16,8 @@
 import type { IMcpRegistryItem, IMcpServer, McpRegistryCategory } from '@termlnk/agent';
 import { IMcpRegistryService, IMcpService } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, cn, FieldGroup, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger, useDependency } from '@termlnk/design';
-import { Activity, Plus, Search, Store, Unplug } from 'lucide-react';
+import { Button, InputGroup, InputGroupAddon, InputGroupInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SettingsSection, Tabs, TabsContent, TabsList, TabsTrigger, useDependency } from '@termlnk/design';
+import { Plus, Search, Store, Unplug } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AddMcpServerDialog } from './mcp-client/AddMcpServerDialog';
 import { McpInstalled } from './mcp-client/McpInstalled';
@@ -29,11 +29,6 @@ type McpDialogState =
   | { mode: 'create' }
   | { mode: 'edit'; server: IMcpServer }
   | { mode: 'marketplace'; registryItem: IMcpRegistryItem };
-
-const scrollContainerCls = `
-  tm:h-full tm:overflow-y-auto
-  tm:mask-[linear-gradient(to_bottom,black,black_calc(100%-16px),transparent)] tm:pr-1
-`;
 
 export function McpClientTab() {
   const localeService = useDependency(LocaleService);
@@ -99,161 +94,100 @@ export function McpClientTab() {
   }, [activeCategory, categoryValues]);
 
   return (
-    <FieldGroup className="tm:gap-4">
-      <Card className="tm:h-[min(520px,calc(100vh-332px))] tm:gap-0 tm:py-0">
-        <CardHeader
-          className="tm:border-b tm:border-border tm:py-3 tm:pb-3"
-        >
-          <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
-            <CardTitle className="tm:text-body tm:font-semibold tm:text-fg">
-              {localeService.t('settings-ui.mcp-client.section-title')}
-            </CardTitle>
-            <CardDescription className="tm:text-small tm:text-fg-muted">
-              {localeService.t('settings-ui.mcp-client.section-description')}
-            </CardDescription>
+    <SettingsSection
+      title={localeService.t('settings-ui.mcp-client.section-title')}
+      description={localeService.t('settings-ui.mcp-client.section-description')}
+    >
+      <Tabs
+        value={subView}
+        onValueChange={(value) => value && setSubView(value as McpClientSubView)}
+        className="tm:gap-3 tm:py-3"
+      >
+        <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-between tm:gap-3">
+          <TabsList>
+            <TabsTrigger value="marketplace">
+              <Store />
+              {localeService.t('settings-ui.mcp-client.sub-view-marketplace')}
+            </TabsTrigger>
+            <TabsTrigger value="installed">
+              <Unplug />
+              {localeService.t('settings-ui.mcp-client.sub-view-installed')}
+            </TabsTrigger>
+          </TabsList>
+
+          <div className="tm:flex tm:items-center tm:gap-3 tm:text-small tm:text-fg-muted">
+            <span>{localeService.t('settings-ui.mcp-client.installed-count', String(servers.length))}</span>
+            <span>{localeService.t('settings-ui.mcp-client.connected-count', String(connectedCount))}</span>
+            <Button variant="primary" onClick={handleAddServerClick}>
+              <Plus className="tm:size-3.5" />
+              {localeService.t('settings-ui.mcp-client.add-server')}
+            </Button>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent className="tm:flex tm:h-full tm:min-h-0 tm:flex-col tm:py-4">
-          <Tabs
-            value={subView}
-            onValueChange={(value) => value && setSubView(value as McpClientSubView)}
-            className="tm:flex tm:h-full tm:min-h-0 tm:flex-col tm:gap-4"
-          >
-            <div className="tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-2.5 tm:text-fg">
-              <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-between tm:gap-3">
-                <TabsList className="tm:h-auto tm:rounded-xl tm:border tm:border-border/70 tm:bg-one-bg/60 tm:p-1">
-                  <TabsTrigger
-                    value="marketplace"
-                    className={cn(
-                      `
-                        tm:min-w-33 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-small
-                        tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-blue
-                        tm:data-[state=active]:shadow-none
-                      `
-                    )}
-                  >
-                    <Store className="tm:size-3.5" />
-                    {localeService.t('settings-ui.mcp-client.sub-view-marketplace')}
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="installed"
-                    className={cn(
-                      `
-                        tm:min-w-33 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-small
-                        tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-blue
-                        tm:data-[state=active]:shadow-none
-                      `
-                    )}
-                  >
-                    <Unplug className="tm:size-3.5" />
-                    {localeService.t('settings-ui.mcp-client.sub-view-installed')}
-                  </TabsTrigger>
-                </TabsList>
+        {subView === 'marketplace' && (
+          <div className="tm:flex tm:items-center tm:gap-2">
+            <InputGroup className="tm:flex-1">
+              <InputGroupInput
+                placeholder={localeService.t('settings-ui.mcp-client.marketplace-search-placeholder')}
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+              />
+              <InputGroupAddon>
+                <Search className="tm:size-3.5" />
+              </InputGroupAddon>
+            </InputGroup>
 
-                <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-end tm:gap-2">
-                  <Badge variant="secondary" className="tm:gap-1 tm:bg-one-bg2/85">
-                    <Unplug className="tm:size-3" />
-                    {localeService.t('settings-ui.mcp-client.installed-count', String(servers.length))}
-                  </Badge>
-                  <Badge variant="secondary" className="tm:gap-1 tm:bg-blue/10 tm:text-blue">
-                    <Activity className="tm:size-3" />
-                    {localeService.t('settings-ui.mcp-client.connected-count', String(connectedCount))}
-                  </Badge>
-                </div>
-              </div>
+            <Select
+              value={activeCategory}
+              onValueChange={(value) => setActiveCategory(value as McpMarketplaceCategory)}
+            >
+              <SelectTrigger className="tm:w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {categoryItems.map((category) => (
+                  <SelectItem key={category.value} value={category.value}>
+                    {category.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
-              {subView === 'marketplace' && (
-                <div
-                  className="
-                    tm:mt-3 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:border-t tm:border-border/70 tm:pt-3
-                  "
-                >
-                  <div className="tm:relative tm:min-w-60 tm:flex-1">
-                    <Search
-                      className="
-                        tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2.5 tm:size-3.5 tm:-translate-y-1/2
-                        tm:text-fg-subtle
-                      "
-                    />
-                    <Input
-                      className="tm:h-7 tm:pr-3 tm:pl-8 tm:text-small"
-                      placeholder={localeService.t('settings-ui.mcp-client.marketplace-search-placeholder')}
-                      value={searchQuery}
-                      onChange={(event) => setSearchQuery(event.target.value)}
-                    />
-                  </div>
-
-                  <Select
-                    value={activeCategory}
-                    onValueChange={(value) => setActiveCategory(value as McpMarketplaceCategory)}
-                  >
-                    <SelectTrigger
-                      className="tm:w-33 tm:text-small"
-                      size="xs"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categoryItems.map((category) => (
-                        <SelectItem key={category.value} value={category.value}>
-                          {category.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    className="tm:h-7 tm:px-2 tm:text-small"
-                    onClick={handleAddServerClick}
-                  >
-                    <Plus className="tm:size-3" />
-                    {localeService.t('settings-ui.mcp-client.add-server')}
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            <TabsContent value="marketplace" className="tm:m-0 tm:min-h-0 tm:flex-1 tm:overflow-hidden">
-              <div className={scrollContainerCls}>
-                <McpMarketplace
-                  registryItems={registryItems}
-                  installedServers={servers}
-                  searchQuery={searchQuery}
-                  activeCategory={activeCategory}
-                  onInstallClick={handleMarketplaceInstall}
-                />
-              </div>
-            </TabsContent>
-
-            <TabsContent value="installed" className="tm:m-0 tm:min-h-0 tm:flex-1 tm:overflow-hidden">
-              <div className={scrollContainerCls}>
-                <McpInstalled
-                  servers={servers}
-                  onServersChanged={loadServers}
-                  onAddServerClick={handleAddServerClick}
-                  onEditServer={handleEditServer}
-                />
-              </div>
-            </TabsContent>
-          </Tabs>
-
-          <AddMcpServerDialog
-            open={dialogState !== null}
-            onOpenChange={(open) => {
-              if (!open) {
-                setDialogState(null);
-              }
-            }}
-            onSubmitted={handleDialogSubmitted}
-            mode={dialogState?.mode ?? 'create'}
-            server={dialogState?.mode === 'edit' ? dialogState.server : null}
-            registryItem={dialogState?.mode === 'marketplace' ? dialogState.registryItem : null}
+        <TabsContent value="marketplace">
+          <McpMarketplace
+            registryItems={registryItems}
+            installedServers={servers}
+            searchQuery={searchQuery}
+            activeCategory={activeCategory}
+            onInstallClick={handleMarketplaceInstall}
           />
-        </CardContent>
-      </Card>
-    </FieldGroup>
+        </TabsContent>
+
+        <TabsContent value="installed">
+          <McpInstalled
+            servers={servers}
+            onServersChanged={loadServers}
+            onAddServerClick={handleAddServerClick}
+            onEditServer={handleEditServer}
+          />
+        </TabsContent>
+      </Tabs>
+
+      <AddMcpServerDialog
+        open={dialogState !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDialogState(null);
+          }
+        }}
+        onSubmitted={handleDialogSubmitted}
+        mode={dialogState?.mode ?? 'create'}
+        server={dialogState?.mode === 'edit' ? dialogState.server : null}
+        registryItem={dialogState?.mode === 'marketplace' ? dialogState.registryItem : null}
+      />
+    </SettingsSection>
   );
 }

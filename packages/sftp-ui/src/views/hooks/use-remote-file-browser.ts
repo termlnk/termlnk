@@ -14,10 +14,11 @@
  */
 
 import type { ISFTPFileEntry } from '@termlnk/rpc';
-import { useDependency } from '@termlnk/design';
+import { useDependency, useObservable } from '@termlnk/design';
 import { ISFTPService } from '@termlnk/rpc-client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { REMOTE_PATH } from '../../common/path';
+import { ISFTPRevealService } from '../../services/reveal/sftp-reveal.service';
 
 export type SortField = 'filename' | 'size' | 'mtime';
 export type SortDirection = 'asc' | 'desc';
@@ -28,27 +29,32 @@ export interface IFileBrowserState {
   loading: boolean;
   error: string | null;
   selectedFiles: Set<string>;
+  /** File the listing was opened for; the list scrolls to it. */
+  revealedFile: string | null;
   sortField: SortField;
   sortDirection: SortDirection;
 }
 
-export function useRemoteFileBrowser(sessionId: string | null) {
+export function useRemoteFileBrowser(sessionId: string | null, hostId: string | null) {
   const sftpService = useDependency(ISFTPService);
+  const revealService = useDependency(ISFTPRevealService);
+  const revealRequest = useObservable(revealService.request$, null);
   const [state, setState] = useState<IFileBrowserState>({
     currentPath: '~',
     entries: [],
     loading: false,
     error: null,
     selectedFiles: new Set(),
+    revealedFile: null,
     sortField: 'filename',
     sortDirection: 'asc',
   });
 
-  const navigate = useCallback(async (path: string) => {
+  const navigate = useCallback(async (path: string, reveal: string | null = null) => {
     if (!sessionId) {
       return;
     }
-    setState((prev) => ({ ...prev, loading: true, error: null, selectedFiles: new Set() }));
+    setState((prev) => ({ ...prev, loading: true, error: null, selectedFiles: new Set(), revealedFile: null }));
     try {
       let resolvedPath = path;
       if (path === '~') {
@@ -59,6 +65,8 @@ export function useRemoteFileBrowser(sessionId: string | null) {
         ...prev,
         currentPath: resolvedPath,
         entries: sortEntries(entries, prev.sortField, prev.sortDirection),
+        selectedFiles: new Set(reveal === null ? [] : [reveal]),
+        revealedFile: reveal,
         loading: false,
       }));
     } catch (err) {
@@ -118,11 +126,44 @@ export function useRemoteFileBrowser(sessionId: string | null) {
     setState((prev) => ({ ...prev, selectedFiles: new Set() }));
   }, []);
 
-  useEffect(() => {
-    if (sessionId) {
-      navigate('~');
+  const reveal = useCallback(async (path: string) => {
+    if (!sessionId) {
+      return;
     }
-  }, [sessionId, navigate]);
+    const isHomeRelative = path === '~' || path.startsWith('~/');
+    try {
+      const target = isHomeRelative
+        ? REMOTE_PATH.join(await sftpService.realpath(sessionId, '.'), path.slice(1))
+        : path;
+      const parent = REMOTE_PATH.dirname(target);
+      const isDirectory = (await sftpService.list(sessionId, parent))
+        .find((entry) => entry.filename === REMOTE_PATH.basename(target))
+        ?.isDirectory;
+      if (isDirectory) {
+        await navigate(target);
+      } else {
+        await navigate(parent, REMOTE_PATH.basename(target));
+      }
+    } catch (err) {
+      setState((prev) => ({ ...prev, loading: false, error: err instanceof Error ? err.message : String(err) }));
+    }
+  }, [sessionId, sftpService, navigate]);
+
+  const pendingPath = revealRequest && revealRequest.hostId === hostId ? revealRequest.path : null;
+  const openedSessionRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!sessionId) {
+      return;
+    }
+    if (pendingPath !== null) {
+      openedSessionRef.current = sessionId;
+      revealService.clear();
+      void reveal(pendingPath);
+    } else if (openedSessionRef.current !== sessionId) {
+      openedSessionRef.current = sessionId;
+      void navigate('~');
+    }
+  }, [sessionId, pendingPath, navigate, reveal, revealService]);
 
   return {
     ...state,

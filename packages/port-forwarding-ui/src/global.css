@@ -2,12 +2,12 @@
 @import '@termlnk/shared/tailwind/theme.css';
 
 [data-port-forwarding-diagram] {
-  --pf-accent: var(--tm-blue);
+  --pf-accent: var(--tm-accent);
   --pf-accent-soft: color-mix(in srgb, var(--pf-accent) 10%, transparent);
   --pf-accent-mid: color-mix(in srgb, var(--pf-accent) 42%, transparent);
-  --pf-node: color-mix(in srgb, var(--tm-one-bg3) 62%, var(--tm-one-bg));
+  --pf-node: var(--tm-surface);
   --pf-node-border: var(--tm-border);
-  --pf-line: color-mix(in srgb, var(--tm-light-grey) 58%, transparent);
+  --pf-line: color-mix(in srgb, var(--tm-fg-subtle) 58%, transparent);
   --pf-firewall: var(--tm-red);
 }
 
@@ -23,9 +23,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 45%, var(--pf-accent-soft), transparent 42%),
-    linear-gradient(180deg, color-mix(in srgb, var(--tm-one-bg2) 24%, transparent), transparent 64%);
+  background: radial-gradient(circle at 50% 45%, var(--pf-accent-soft), transparent 42%);
 }
 
 [data-port-forwarding-diagram] [data-diagram-canvas] {
@@ -47,12 +45,9 @@
   height: 56px;
   place-items: center;
   border: 1px solid var(--pf-node-border);
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--pf-node);
   color: var(--tm-fg-muted);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--tm-white) 8%, transparent),
-    0 12px 24px color-mix(in srgb, var(--tm-darker-black) 24%, transparent);
 }
 
 [data-port-forwarding-diagram] [data-diagram-node-label] {
@@ -76,13 +71,12 @@
   width: 44px;
   height: 69px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   background-color: var(--pf-firewall);
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 40%, rgba(0, 0, 0, 0.1) 100%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='24'%3E%3Crect x='0' y='10' width='22' height='2' fill='rgba(0%2C0%2C0%2C0.3)'/%3E%3Crect x='0' y='22' width='22' height='2' fill='rgba(0%2C0%2C0%2C0.3)'/%3E%3Crect x='20' y='0' width='2' height='10' fill='rgba(0%2C0%2C0%2C0.3)'/%3E%3Crect x='9' y='12' width='2' height='10' fill='rgba(0%2C0%2C0%2C0.3)'/%3E%3C/svg%3E");
   color: var(--tm-sun);
-  box-shadow: 0 12px 22px color-mix(in srgb, var(--tm-red) 16%, transparent);
 }
 
 [data-port-forwarding-diagram] [data-diagram-node-shell='firewall']::after {
@@ -92,7 +86,6 @@
 [data-port-forwarding-diagram] [data-diagram-node-shell='firewall'] svg {
   width: 30px;
   height: 30px;
-  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--tm-darker-black) 42%, transparent));
 }
 
 [data-port-forwarding-diagram] [data-diagram-svg] {
@@ -122,11 +115,11 @@
 
 [data-port-forwarding-diagram] [data-diagram-data-flow] {
   opacity: 0;
-  stroke: var(--tm-blue);
+  stroke: var(--pf-accent);
   stroke-width: 2;
   stroke-linecap: round;
   fill: none;
-  filter: drop-shadow(0 0 4px var(--tm-blue)) drop-shadow(0 0 10px color-mix(in srgb, var(--tm-blue) 40%, transparent));
+  filter: drop-shadow(0 0 3px var(--pf-accent-mid));
   animation-name: flow-appear, data-flow;
   animation-timing-function: ease-out, linear;
   animation-fill-mode: forwards, none;

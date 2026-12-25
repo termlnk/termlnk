@@ -51,12 +51,12 @@ export const ChatCompactBoundary = memo(function ChatCompactBoundary({ message }
           onClick={() => setExpanded((prev) => !prev)}
           className={cn(
             `
-              tm:flex tm:items-center tm:gap-1.5 tm:rounded-full tm:border tm:border-border tm:bg-one-bg tm:px-2.5
-              tm:py-1 tm:text-caption tm:text-fg-muted tm:transition-colors
-              tm:hover:bg-one-bg2
+              tm:flex tm:items-center tm:gap-1.5 tm:rounded-full tm:border tm:border-border tm:px-2.5 tm:py-1
+              tm:text-caption tm:text-fg-muted tm:transition-colors
+              tm:hover:bg-hover
             `,
             {
-              'tm:text-blue': isManual,
+              'tm:text-accent': isManual,
               'tm:text-fg-subtle': !isManual,
             }
           )}
@@ -96,12 +96,12 @@ export const ChatCompactBoundary = memo(function ChatCompactBoundary({ message }
       {expanded && (
         <div
           className={`
-            tm:w-full tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:px-3 tm:py-2 tm:text-caption/relaxed
+            tm:w-full tm:rounded-lg tm:border tm:border-border tm:bg-fill tm:px-3 tm:py-2 tm:text-caption/relaxed
             tm:whitespace-pre-wrap tm:text-fg-subtle
           `}
         >
           {metadata.userInstructions && (
-            <div className="tm:mb-1.5 tm:text-blue">
+            <div className="tm:mb-1.5 tm:text-accent">
               <span className="tm:font-medium">
                 {localeService.t('agent-ui.compact.summary-instructions')}
                 :

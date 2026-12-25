@@ -15,7 +15,7 @@
 
 import type { IRegistryExtensionMetadata } from '@termlnk/extension';
 import { LocaleService } from '@termlnk/core';
-import { Badge, Button, cn, Spinner, useDependency } from '@termlnk/design';
+import { Badge, Button, Spinner, useDependency } from '@termlnk/design';
 import { BadgeCheck, Download, TriangleAlert } from 'lucide-react';
 
 interface IExtensionMarketplaceCardProps {
@@ -42,10 +42,7 @@ export function ExtensionMarketplaceCard({ item, installed, installing, error, o
 
   return (
     <section
-      className={cn(`
-        tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/65 tm:p-3 tm:transition-all
-        tm:hover:border-blue/30 tm:hover:bg-one-bg/80
-      `)}
+      className="tm:rounded-lg tm:border tm:border-divider tm:p-3"
     >
       <div className="tm:flex tm:items-start tm:justify-between tm:gap-3">
         <div className="tm:min-w-0 tm:flex-1">
@@ -59,7 +56,7 @@ export function ExtensionMarketplaceCard({ item, installed, installing, error, o
             </span>
             <Badge
               variant="secondary"
-              className="tm:gap-1 tm:border-blue/25 tm:bg-blue/10 tm:text-caption tm:text-blue"
+              className="tm:gap-1 tm:text-caption"
             >
               <BadgeCheck className="tm:size-2" />
               {item.publisher.name}
@@ -77,7 +74,7 @@ export function ExtensionMarketplaceCard({ item, installed, installing, error, o
               <Badge
                 key={cat}
                 variant="secondary"
-                className="tm:bg-blue/8 tm:px-1.5 tm:py-0.5 tm:text-caption tm:text-blue"
+                className="tm:bg-fill tm:px-1.5 tm:py-0.5 tm:text-caption tm:text-fg-muted"
               >
                 {cat}
               </Badge>
@@ -86,7 +83,7 @@ export function ExtensionMarketplaceCard({ item, installed, installing, error, o
               <Badge
                 key={tag}
                 variant="secondary"
-                className="tm:bg-one-bg2 tm:px-1.5 tm:py-0.5 tm:text-caption"
+                className="tm:bg-fill tm:px-1.5 tm:py-0.5 tm:text-caption"
               >
                 {tag}
               </Badge>

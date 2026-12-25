@@ -15,7 +15,7 @@
 
 import type { IModelOverrides } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
-import { Button, Input, useDependency } from '@termlnk/design';
+import { Button, Field, FieldLabel, Input, useDependency } from '@termlnk/design';
 import { IProviderConfigService } from '@termlnk/rpc-client';
 import { RotateCcw } from 'lucide-react';
 import { useCallback, useState } from 'react';
@@ -26,9 +26,6 @@ interface IModelConfigPanelProps {
   currentContextWindow: number;
   currentMaxTokens: number;
 }
-
-const labelCls = 'tm:text-caption tm:font-medium tm:text-fg-muted';
-const inputCls = 'tm:h-7 tm:text-small';
 
 export function ModelConfigPanel({
   providerId,
@@ -71,42 +68,36 @@ export function ModelConfigPanel({
   }, [providerId, modelId, providerConfigService]);
 
   return (
-    <div className="tm:border-t tm:border-border tm:bg-black tm:px-3 tm:py-2.5">
+    <div className="tm:border-t tm:border-divider tm:p-3">
       <div className="tm:grid tm:grid-cols-2 tm:gap-3">
-        <div>
-          <label className={labelCls}>Max Tokens</label>
+        <Field>
+          <FieldLabel>{localeService.t('agent-ui.model.max-tokens')}</FieldLabel>
           <Input
-            className={inputCls}
             type="number"
             placeholder={String(currentMaxTokens)}
             value={maxTokens}
             onChange={(e) => setMaxTokens(e.target.value)}
             onBlur={() => void handleSave()}
           />
-        </div>
-        <div>
-          <label className={labelCls}>Context Window</label>
+        </Field>
+        <Field>
+          <FieldLabel>{localeService.t('agent-ui.model.context-window')}</FieldLabel>
           <Input
-            className={inputCls}
             type="number"
             placeholder={String(currentContextWindow)}
             value={contextWindow}
             onChange={(e) => setContextWindow(e.target.value)}
             onBlur={() => void handleSave()}
           />
-        </div>
+        </Field>
       </div>
       <div className="tm:mt-2 tm:flex tm:justify-end">
         <Button
           variant="ghost"
-          size="xs"
-          className="
-            tm:h-6 tm:gap-1 tm:text-caption tm:text-fg-subtle
-            tm:hover:text-fg
-          "
+          size="sm"
           onClick={() => void handleReset()}
         >
-          <RotateCcw size={11} />
+          <RotateCcw />
           {localeService.t('agent-ui.model.reset-defaults')}
         </Button>
       </div>

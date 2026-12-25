@@ -78,6 +78,7 @@ export interface IDialogProps {
   open?: boolean;
   width?: number | string;
   title?: ReactNode;
+  description?: ReactNode;
 
   /** Drag by the title bar or a DialogDragRegion; disables open/close animation. The backdrop follows `mask`. */
   draggable?: boolean;
@@ -357,6 +358,7 @@ export function Dialog(props: IDialogProps) {
     style,
     open = false,
     title,
+    description,
     width,
     draggable = false,
     defaultPosition,
@@ -390,18 +392,18 @@ export function Dialog(props: IDialogProps) {
 
   const footer = propFooter ?? (showOk || showCancel
     ? (
-      <div className="tm:flex tm:justify-end tm:gap-2">
+      <>
         {showCancel && (
           <Button variant="outline" onClick={onCancel}>
             {locale?.Confirm?.cancel ?? 'Cancel'}
           </Button>
         )}
         {showOk && (
-          <Button variant="default" onClick={onOk}>
+          <Button variant="primary" onClick={onOk}>
             {locale?.Confirm?.confirm ?? 'OK'}
           </Button>
         )}
-      </div>
+      </>
     )
     : null);
 
@@ -529,7 +531,7 @@ export function Dialog(props: IDialogProps) {
             onMouseDown={draggable ? handleMouseDown : undefined}
           >
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription className="tm:hidden" />
+            <DialogDescription className={cn({ 'tm:hidden': !description })}>{description}</DialogDescription>
           </DialogHeader>
 
           {children}

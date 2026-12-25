@@ -81,7 +81,7 @@ export function FileTransferOverlay({ event, onCancel }: IFileTransferOverlayPro
       className={cn(
         'tm:absolute tm:right-4 tm:bottom-4 tm:z-50',
         'tm:flex tm:w-72 tm:flex-col tm:gap-2 tm:rounded-lg tm:p-3',
-        'tm:border tm:border-border tm:bg-one-bg tm:shadow-lg',
+        'tm:bg-popover tm:shadow-popover',
         'tm:text-body tm:text-fg-muted',
         'tm:animate-in tm:fade-in tm:slide-in-from-bottom-2'
       )}
@@ -90,7 +90,7 @@ export function FileTransferOverlay({ event, onCancel }: IFileTransferOverlayPro
         <div className="tm:flex tm:items-center tm:gap-2">
           {isActive
             ? (
-              <Loader2 className="tm:size-4 tm:animate-spin tm:text-blue" />
+              <Loader2 className="tm:size-4 tm:animate-spin tm:text-accent" />
             )
             : (
               <DirectionIcon
@@ -129,11 +129,11 @@ export function FileTransferOverlay({ event, onCancel }: IFileTransferOverlayPro
               {fileName}
             </div>
           )}
-          <div className="tm:h-1.5 tm:w-full tm:overflow-hidden tm:rounded-full tm:bg-one-bg3">
+          <div className="tm:h-1.5 tm:w-full tm:overflow-hidden tm:rounded-full tm:bg-track">
             <div
               className={cn(
                 'tm:h-full tm:rounded-full tm:transition-all tm:duration-300',
-                isComplete ? 'tm:bg-green' : 'tm:bg-blue'
+                isComplete ? 'tm:bg-green' : 'tm:bg-accent'
               )}
               style={{ width: `${progressPercent}%` }}
             />

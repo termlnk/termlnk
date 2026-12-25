@@ -14,13 +14,13 @@
  */
 
 import { LocaleService } from '@termlnk/core';
-import { Button, Field, FieldContent, FieldLabel, useDependency, useObservable } from '@termlnk/design';
+import { Button, DialogBody, DialogFooter, Field, FieldContent, FieldGroup, FieldLabel, useDependency, useObservable } from '@termlnk/design';
 import { Check, Copy } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { IKnownHostDetailDialogService } from '../../services/known-hosts/known-host-detail-dialog.service';
 
 const valueCls = `
-  tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:px-2.5 tm:py-1.5 tm:text-small tm:break-all
+  tm:rounded-md tm:bg-fill tm:px-2.5 tm:py-1.5 tm:text-small tm:break-all
   tm:text-fg-muted
 `;
 
@@ -37,43 +37,46 @@ export function KnownHostDetailDialog() {
   }
 
   return (
-    <div className="tm:flex tm:flex-col tm:gap-4">
-      <div className="tm:flex tm:gap-3">
-        <Field className="tm:flex-1">
-          <FieldLabel>{t('terminal-ui.knownHosts.detail.host')}</FieldLabel>
-          <FieldContent><div className={valueCls}>{host.host}</div></FieldContent>
-        </Field>
-        <Field className="tm:w-24">
-          <FieldLabel>{t('terminal-ui.knownHosts.detail.port')}</FieldLabel>
-          <FieldContent><div className={valueCls}>{host.port}</div></FieldContent>
-        </Field>
-      </div>
+    <>
+      <DialogBody>
+        <FieldGroup>
+          <div className="tm:flex tm:gap-3">
+            <Field className="tm:flex-1">
+              <FieldLabel>{t('terminal-ui.knownHosts.detail.host')}</FieldLabel>
+              <FieldContent><div className={valueCls}>{host.host}</div></FieldContent>
+            </Field>
+            <Field className="tm:w-24">
+              <FieldLabel>{t('terminal-ui.knownHosts.detail.port')}</FieldLabel>
+              <FieldContent><div className={valueCls}>{host.port}</div></FieldContent>
+            </Field>
+          </div>
 
-      <Field>
-        <FieldLabel>{t('terminal-ui.knownHosts.detail.keyType')}</FieldLabel>
-        <FieldContent><div className={valueCls}>{host.keyType}</div></FieldContent>
-      </Field>
+          <Field>
+            <FieldLabel>{t('terminal-ui.knownHosts.detail.keyType')}</FieldLabel>
+            <FieldContent><div className={valueCls}>{host.keyType}</div></FieldContent>
+          </Field>
 
-      <Field>
-        <FieldLabel>{t('terminal-ui.knownHosts.detail.fingerprint')}</FieldLabel>
-        <FieldContent><CopyableValue value={host.fingerprint} /></FieldContent>
-      </Field>
+          <Field>
+            <FieldLabel>{t('terminal-ui.knownHosts.detail.fingerprint')}</FieldLabel>
+            <FieldContent><CopyableValue value={host.fingerprint} /></FieldContent>
+          </Field>
 
-      {host.publicKey && (
-        <Field>
-          <FieldLabel>{t('terminal-ui.knownHosts.detail.publicKey')}</FieldLabel>
-          <FieldContent>
-            <CopyableValue value={`${host.keyType} ${host.publicKey}`} mono />
-          </FieldContent>
-        </Field>
-      )}
-
-      <div className="tm:flex tm:justify-end">
-        <Button variant="outline" size="sm" onClick={() => detailDialogService.close()}>
+          {host.publicKey && (
+            <Field>
+              <FieldLabel>{t('terminal-ui.knownHosts.detail.publicKey')}</FieldLabel>
+              <FieldContent>
+                <CopyableValue value={`${host.keyType} ${host.publicKey}`} mono />
+              </FieldContent>
+            </Field>
+          )}
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => detailDialogService.close()}>
           {t('terminal-ui.knownHosts.detail.close')}
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -91,8 +94,7 @@ function CopyableValue({ value, mono }: { value: string; mono?: boolean }) {
     <div className="tm:flex tm:items-start tm:gap-1.5">
       <div
         className={`
-          tm:min-w-0 tm:flex-1 tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:px-2.5 tm:py-1.5 tm:text-small
-          tm:break-all tm:text-fg-muted
+          tm:min-w-0 tm:flex-1 tm:rounded-md tm:bg-fill tm:px-2.5 tm:py-1.5 tm:text-small tm:break-all tm:text-fg-muted
           ${mono ? 'tm:font-mono tm:text-caption' : ''}
         `}
       >

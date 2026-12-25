@@ -58,7 +58,7 @@ function Slider({
         data-slot="slider-track"
         className={cn(
           `
-            tm:relative tm:grow tm:overflow-hidden tm:rounded-full tm:bg-one-bg2
+            tm:relative tm:grow tm:overflow-hidden tm:rounded-full tm:bg-track
             tm:data-[orientation=horizontal]:h-1.5 tm:data-[orientation=horizontal]:w-full
             tm:data-[orientation=vertical]:h-full tm:data-[orientation=vertical]:w-1.5
           `
@@ -68,7 +68,7 @@ function Slider({
           data-slot="slider-range"
           className={cn(
             `
-              tm:absolute tm:bg-blue
+              tm:absolute tm:bg-primary
               tm:data-[orientation=horizontal]:h-full
               tm:data-[orientation=vertical]:w-full
             `
@@ -80,10 +80,7 @@ function Slider({
           data-slot="slider-thumb"
           key={index}
           className={`
-            tm:block tm:size-4 tm:shrink-0 tm:rounded-full tm:border tm:border-blue tm:bg-[#fff] tm:shadow-sm
-            tm:ring-blue/50 tm:transition-[color,box-shadow]
-            tm:hover:ring-4
-            tm:focus-visible:ring-4 tm:focus-visible:outline-none
+            tm:block tm:size-4 tm:shrink-0 tm:rounded-full tm:border tm:border-border tm:bg-[#fff] tm:shadow-sm
             tm:disabled:pointer-events-none tm:disabled:opacity-50
           `}
         />

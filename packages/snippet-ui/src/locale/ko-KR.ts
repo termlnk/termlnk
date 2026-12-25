@@ -45,6 +45,8 @@ const locale = {
       cancel: '취소',
       save: '저장',
       create: '생성',
+      searchHost: '호스트 검색...',
+      noHosts: '사용 가능한 호스트가 없습니다',
     },
     contextMenu: {
       run: '실행',
@@ -59,7 +61,6 @@ const locale = {
     confirm: {
       deletePackageDesc: '패키지 "{0}"을(를) 삭제하시겠습니까? 이 패키지의 모든 스니펫도 함께 삭제됩니다.',
       delete: '삭제',
-      cancel: '취소',
     },
   },
 };

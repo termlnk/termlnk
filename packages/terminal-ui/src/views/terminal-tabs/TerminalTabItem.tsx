@@ -77,8 +77,8 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
       data-tab-item-id={id}
       className={cn(
         `
-          tm:group
-          tm:relative tm:flex tm:h-full tm:max-w-50 tm:min-w-30 tm:items-center tm:px-1 tm:text-fg tm:select-none
+          tm:group tm:relative tm:flex tm:h-full tm:max-w-50 tm:min-w-30 tm:items-center tm:px-1 tm:text-fg
+          tm:select-none
           tm:[&+&]:before:absolute tm:[&+&]:before:top-1/4 tm:[&+&]:before:left-0 tm:[&+&]:before:h-1/2
           tm:[&+&]:before:w-px tm:[&+&]:before:bg-divider tm:[&+&]:before:opacity-40 tm:[&+&]:before:transition-opacity
           tm:[&+&]:before:duration-150 tm:[&+&]:before:content-['']
@@ -96,14 +96,14 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
       <div
         className={cn(
           `
-            tm:flex tm:h-[calc(100%-6px)] tm:w-full tm:items-center tm:gap-1 tm:rounded-lg tm:px-2 tm:transition-all
+            tm:flex tm:h-segment tm:w-full tm:items-center tm:gap-1 tm:rounded-[7px] tm:px-2 tm:transition-all
             tm:duration-150
           `,
           {
             'tm:bg-blue/20': isActive,
-            'tm:hover:bg-one-bg': !isActive && !isMergeTarget,
-            'tm:scale-[1.02] tm:bg-one-bg2 tm:shadow-[0_6px_14px_rgba(0,0,0,0.24)]': isFloating,
-            'tm:bg-blue/10 tm:ring-2 tm:ring-blue/50': isMergeTarget,
+            'tm:hover:bg-hover': !isActive && !isMergeTarget,
+            'tm:scale-[1.02] tm:bg-popover tm:shadow-popover': isFloating,
+            'tm:bg-blue/10 tm:ring-1 tm:ring-accent': isMergeTarget,
           }
         )}
       >
@@ -117,7 +117,7 @@ export function TerminalTabItem(props: ITerminalTabItemProps) {
                   'tm:bg-green': isReady,
                   'tm:animate-pulse tm:bg-yellow': isConnecting,
                   'tm:bg-red': isError,
-                  'tm:bg-grey': isClosed,
+                  'tm:bg-fg-subtle': isClosed,
                 })}
               />
             )

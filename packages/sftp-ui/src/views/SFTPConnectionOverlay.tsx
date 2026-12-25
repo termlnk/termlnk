@@ -14,7 +14,8 @@
  */
 
 import type { SFTPPageConnectionState } from './hooks/use-sftp-page-connection';
-import { Button, cn, InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@termlnk/design';
+import { LocaleService } from '@termlnk/core';
+import { Button, cn, InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, useDependency } from '@termlnk/design';
 import { Eye, EyeOff, FolderOpen, KeyRound, Loader2, PlugZap, ShieldAlert } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
@@ -33,9 +34,16 @@ const steps = [
   { id: 'sftp', icon: FolderOpen },
 ];
 
+const CONNECTING_LABEL_KEYS: Record<string, string> = {
+  connecting: 'sftp-ui.connection.status.connecting',
+  authenticating: 'sftp-ui.connection.status.authenticating',
+  opening_sftp: 'sftp-ui.connection.status.opening',
+};
+
 export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
   const { hostName, hostAddress, state, onClose, onRetry, onPasswordSubmit } = props;
 
+  const localeService = useDependency(LocaleService);
   const [passwordValue, setPasswordValue] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
 
@@ -51,38 +59,34 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
   }, [passwordValue, onPasswordSubmit]);
 
   const handleRetry = useCallback(() => {
-    if (!passwordValue) {
-      return;
-    }
     onRetry?.(passwordValue);
     setPasswordValue('');
   }, [passwordValue, onRetry]);
 
   return (
-    <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:bg-black">
-      <div className="tm:w-full tm:max-w-[520px] tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-5">
-        <div className="tm:flex tm:items-start tm:justify-between tm:gap-3">
-          <div className="tm:flex tm:items-start tm:gap-3">
+    <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:bg-surface">
+      <div className="tm:w-full tm:max-w-115 tm:px-6">
+        <div className="tm:flex tm:items-center tm:justify-between tm:gap-3 tm:border-b tm:border-divider tm:pb-4">
+          <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-3">
             <div
-              className="tm:flex tm:size-10 tm:items-center tm:justify-center tm:rounded-xl tm:bg-one-bg3 tm:text-blue"
+              className="
+                tm:flex tm:size-9 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-md tm:bg-fill
+                tm:text-fg-muted
+              "
             >
-              <FolderOpen size={20} strokeWidth={1.6} />
+              <FolderOpen size={18} strokeWidth={1.6} />
             </div>
-            <div className="tm:flex tm:flex-col tm:justify-center tm:leading-[1.2]">
-              <div className="tm:text-title tm:font-semibold tm:text-fg">{hostName}</div>
-              <div className="tm:text-small tm:text-fg-muted">
-                SFTP
-                {' '}
-                {hostAddress || '--'}
-              </div>
+            <div className="tm:min-w-0">
+              <div className="tm:truncate tm:text-body tm:font-semibold tm:text-fg">{hostName}</div>
+              <div className="tm:truncate tm:text-small tm:text-fg-muted">{`SFTP ${hostAddress || '--'}`}</div>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>
+            {localeService.t('sftp-ui.connection.action.close')}
+          </Button>
         </div>
 
-        <div className="tm:mt-4 tm:h-px tm:bg-border/70" />
-
-        <div className="tm:mt-4">
+        <div className="tm:mt-5">
           <div className="tm:grid tm:grid-cols-[2rem_1fr_2rem_1fr_2rem] tm:items-center tm:gap-2">
             {steps.map((step, index) => {
               const Icon = step.icon;
@@ -102,8 +106,8 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
                     </div>
                   </div>
                   {index < steps.length - 1 && (
-                    <div className="tm:relative tm:h-0.5 tm:rounded-full tm:bg-black2">
-                      {isDone && <div className="tm:absolute tm:inset-0 tm:rounded-full tm:bg-blue" />}
+                    <div className="tm:relative tm:h-px tm:bg-border">
+                      {isDone && <div className="tm:absolute tm:inset-0 tm:bg-primary" />}
                     </div>
                   )}
                 </div>
@@ -115,19 +119,19 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
         {(state.phase === 'password' || state.phase === 'error') && (
           <div className="tm:mt-4 tm:space-y-3">
             {state.phase === 'password' && (
-              <div className="tm:text-body tm:font-medium tm:text-fg-muted">Password Required</div>
+              <div className="tm:text-body tm:font-medium tm:text-fg-muted">{localeService.t('sftp-ui.connection.password.title')}</div>
             )}
             {state.phase === 'error' && (
               <div className="tm:text-small tm:text-red">{state.message}</div>
             )}
-            <InputGroup className="tm:h-10 tm:rounded-lg tm:border-border tm:bg-black">
+            <InputGroup>
               <InputGroupAddon>
-                <KeyRound size={16} strokeWidth={1.6} />
+                <KeyRound size={14} strokeWidth={1.6} />
               </InputGroupAddon>
               <InputGroupInput
                 type={passwordVisible ? 'text' : 'password'}
                 value={passwordValue}
-                placeholder={hasError ? 'Enter password to retry' : 'Enter password'}
+                placeholder={localeService.t(hasError ? 'sftp-ui.connection.password.retryPlaceholder' : 'sftp-ui.connection.password.placeholder')}
                 onChange={(e) => setPasswordValue(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -136,11 +140,11 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
                 }}
               />
               <InputGroupButton
-                size="icon-sm"
+                size="icon-xs"
                 variant="ghost"
                 onClick={() => setPasswordVisible((v) => !v)}
               >
-                {passwordVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+                {passwordVisible ? <EyeOff size={14} /> : <Eye size={14} />}
               </InputGroupButton>
             </InputGroup>
             <div className="tm:flex tm:justify-end">
@@ -148,9 +152,9 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
                 variant="primary"
                 size="sm"
                 onClick={hasError ? handleRetry : handlePasswordSubmit}
-                disabled={!passwordValue}
+                disabled={!hasError && !passwordValue}
               >
-                {hasError ? 'Retry' : 'Continue'}
+                {localeService.t(hasError ? 'sftp-ui.connection.action.retry' : 'sftp-ui.connection.action.continue')}
               </Button>
             </div>
           </div>
@@ -158,8 +162,8 @@ export function SFTPConnectionOverlay(props: ISFTPConnectionOverlayProps) {
 
         {state.phase === 'connecting' && (
           <div className="tm:mt-4 tm:flex tm:items-center tm:gap-2 tm:text-small tm:text-fg-muted">
-            <span className="tm:inline-flex tm:size-2 tm:animate-pulse tm:rounded-full tm:bg-blue" />
-            Connecting...
+            <span className="tm:inline-flex tm:size-2 tm:animate-pulse tm:rounded-full tm:bg-accent" />
+            {localeService.t(CONNECTING_LABEL_KEYS[state.status] ?? CONNECTING_LABEL_KEYS.connecting)}
           </div>
         )}
       </div>
@@ -192,12 +196,12 @@ function getActiveStep(state: SFTPPageConnectionState): number {
 
 function getStepClassName(hasError: boolean, isActive: boolean, isDone: boolean): string {
   if (hasError && isActive) {
-    return 'tm:border-red tm:bg-red/20 tm:text-red';
+    return 'tm:border-red tm:text-red';
   }
   if (isDone || isActive) {
-    return 'tm:border-blue tm:bg-blue/20 tm:text-blue';
+    return 'tm:border-primary tm:text-fg';
   }
-  return 'tm:border-border tm:bg-one-bg2 tm:text-fg-subtle';
+  return 'tm:border-border tm:text-fg-subtle';
 }
 
 function getStepIcon(hasError: boolean, isActive: boolean, Icon: React.ComponentType<{ size: number; className?: string }>) {

@@ -16,6 +16,7 @@
 import type { ComponentProps } from 'react';
 import { Tabs as TabsPrimitive } from 'radix-ui';
 import { cn } from '../../common/cn';
+import { segmentedItemClass, segmentedListClass } from '../../common/segmented';
 
 interface TabsProps extends ComponentProps<typeof TabsPrimitive.Root> {
   orientation?: 'horizontal' | 'vertical';
@@ -54,10 +55,8 @@ function TabsList({
       data-slot="tabs-list"
       className={cn(
         orientation === 'vertical'
-          ? 'tm:flex tm:w-fit tm:flex-col tm:items-stretch tm:gap-1 tm:p-1 tm:text-fg-muted'
-          : `
-            tm:inline-flex tm:h-10 tm:w-fit tm:items-center tm:justify-center tm:gap-1 tm:rounded-lg tm:bg-one-bg tm:p-1
-          `,
+          ? 'tm:flex tm:w-fit tm:flex-col tm:items-stretch tm:gap-px tm:p-1.5'
+          : segmentedListClass,
         className
       )}
       {...props}
@@ -72,33 +71,31 @@ interface TabsTriggerProps extends ComponentProps<typeof TabsPrimitive.Trigger> 
 function TabsTrigger({
   className,
   orientation = 'horizontal',
+  onMouseDown,
   ...props
 }: TabsTriggerProps) {
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
+      onMouseDown={(event) => {
+        onMouseDown?.(event);
+        // Radix focuses a clicked tab from script, which browsers outline like keyboard focus.
+        if (!event.defaultPrevented && event.button === 0 && !event.ctrlKey) {
+          event.currentTarget.focus({ focusVisible: false });
+        }
+      }}
       className={cn(
         orientation === 'vertical'
           ? `
-            tm:relative tm:flex tm:items-center tm:justify-start tm:gap-2 tm:px-4 tm:py-2.5 tm:text-body tm:font-medium
-            tm:whitespace-nowrap tm:text-fg tm:transition-colors
-            tm:hover:text-fg
-            tm:focus-visible:ring-2 tm:focus-visible:ring-blue/50 tm:focus-visible:outline-none
+            tm:flex tm:h-field tm:shrink-0 tm:items-center tm:justify-start tm:gap-2 tm:rounded-md tm:px-2 tm:text-body
+            tm:whitespace-nowrap tm:text-fg-muted tm:transition-colors
+            tm:hover:bg-hover tm:hover:text-fg
             tm:disabled:pointer-events-none tm:disabled:opacity-50
-            tm:data-[state=active]:text-fg
+            tm:data-[state=active]:bg-selected tm:data-[state=active]:font-medium tm:data-[state=active]:text-fg
             tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
             tm:[&_svg:not([class*='size-'])]:size-4
           `
-          : `
-            tm:inline-flex tm:h-full tm:items-center tm:justify-center tm:gap-1.5 tm:rounded-md tm:px-3 tm:py-1.5
-            tm:text-body tm:font-medium tm:whitespace-nowrap tm:text-fg tm:transition-all
-            tm:hover:text-fg
-            tm:focus-visible:ring-2 tm:focus-visible:ring-blue/50 tm:focus-visible:outline-none
-            tm:disabled:pointer-events-none tm:disabled:opacity-50
-            tm:data-[state=active]:bg-one-bg3 tm:data-[state=active]:text-fg tm:data-[state=active]:shadow-xs
-            tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
-            tm:[&_svg:not([class*='size-'])]:size-4
-          `,
+          : segmentedItemClass,
         className
       )}
       {...props}

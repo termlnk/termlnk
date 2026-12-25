@@ -228,8 +228,8 @@ export function ChatToolSelector() {
       <HoverPanelTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-xs"
-          className="tm:relative tm:flex tm:size-7 tm:text-fg-muted tm:transition-colors"
+          size="icon-sm"
+          className="tm:relative tm:text-fg-muted"
           title={localeService.t('agent-ui.chat.tools')}
           aria-label={localeService.t('agent-ui.chat.tools')}
         >
@@ -238,7 +238,7 @@ export function ChatToolSelector() {
             <span
               className="
                 tm:absolute tm:-top-1 tm:-right-1.5 tm:flex tm:h-3 tm:min-w-3 tm:items-center tm:justify-center
-                tm:rounded-full tm:bg-blue tm:px-0.5 tm:text-badge tm:text-on-blue
+                tm:rounded-full tm:bg-track tm:px-0.5 tm:text-badge tm:text-fg
               "
             >
               {triggerCountLabel}
@@ -250,7 +250,7 @@ export function ChatToolSelector() {
       <HoverPanelContent
         side="top"
         align="start"
-        className="tm:min-h-90 tm:w-70 tm:min-w-65 tm:border-border tm:p-0 tm:shadow-md"
+        className="tm:min-h-90 tm:w-70 tm:min-w-65 tm:p-0"
       >
         <HoverPanelHeader
           className="
@@ -332,7 +332,7 @@ export function ChatToolSelector() {
                     <section
                       key={category}
                       className="
-                        tm:border-b tm:border-black/6
+                        tm:border-b tm:border-divider
                         tm:last:border-b-0
                       "
                     >
@@ -359,19 +359,17 @@ export function ChatToolSelector() {
                               htmlFor={checkboxId}
                               className="
                                 tm:flex tm:items-start tm:gap-2 tm:px-3.5 tm:py-1.5 tm:transition-colors
-                                tm:hover:bg-one-bg2
+                                tm:hover:bg-hover
                               "
                             >
                               <Checkbox
                                 id={checkboxId}
                                 checked={isChecked}
                                 onCheckedChange={(checked) => handleToolToggle(tool.id, checked === true)}
-                                className={cn(`
-                                  tm:mt-0.5 tm:size-3.5 tm:rounded-sm tm:border-border
+                                className="
+                                  tm:mt-0.5 tm:size-3.5
                                   tm:[&_svg]:size-2.5
-                                `, {
-                                  'tm:data-[state=checked]:border-blue tm:data-[state=checked]:bg-blue': isChecked,
-                                })}
+                                "
                               />
 
                               <div className="tm:min-w-0 tm:flex-1">
@@ -403,7 +401,7 @@ export function ChatToolSelector() {
               <div
                 className={cn(`
                   tm:flex tm:w-full tm:flex-1 tm:text-fg tm:outline-hidden tm:transition-colors
-                  tm:hover:bg-one-bg2
+                  tm:hover:bg-hover
                 `)}
               >
                 <div
@@ -417,10 +415,7 @@ export function ChatToolSelector() {
                     {localeService.t('agent-ui.chat.tools-connected-servers')}
                   </span>
                   <span
-                    className="
-                      tm:inline-flex tm:h-3 tm:items-center tm:justify-center tm:rounded-full tm:bg-blue tm:p-1
-                      tm:text-caption tm:text-on-blue
-                    "
+                    className="tm:text-caption tm:text-fg-subtle tm:tabular-nums"
                   >
                     {enabledServerCountLabel}
                   </span>
@@ -431,7 +426,7 @@ export function ChatToolSelector() {
                   size="icon-xs"
                   className="
                     tm:flex tm:rounded-md tm:text-fg
-                    tm:hover:bg-one-bg3
+                    tm:hover:bg-hover
                   "
                   onClick={(event) => {
                     event.stopPropagation();
@@ -455,7 +450,7 @@ export function ChatToolSelector() {
                 {servers.length === 0
                   ? (
                     <div
-                      className="tm:rounded-md tm:bg-black tm:px-3.5 tm:py-3 tm:text-caption tm:text-fg-muted"
+                      className="tm:rounded-md tm:bg-fill tm:px-3.5 tm:py-3 tm:text-caption tm:text-fg-muted"
                     >
                       {localeService.t('agent-ui.chat.tools-connected-servers-empty')}
                     </div>
@@ -477,10 +472,10 @@ export function ChatToolSelector() {
                         className={cn(
                           'tm:flex tm:size-3 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-full',
                           {
-                            'tm:bg-[#e4f4ea] tm:text-[#3d9b63]': server.status === 'connected',
-                            'tm:bg-[#fff0d8] tm:text-[#c88b07]': server.status === 'connecting',
-                            'tm:bg-[#f8e3e0] tm:text-[#cb5e4b]': server.status === 'error',
-                            'tm:bg-[#e8e8e3] tm:text-[#9a9b95]': server.status === 'disconnected',
+                            'tm:bg-green/15 tm:text-green': server.status === 'connected',
+                            'tm:bg-yellow/15 tm:text-yellow': server.status === 'connecting',
+                            'tm:bg-red/15 tm:text-red': server.status === 'error',
+                            'tm:bg-fill tm:text-fg-subtle': server.status === 'disconnected',
                           }
                         )}
                       >
@@ -493,12 +488,12 @@ export function ChatToolSelector() {
                         key={server.id}
                         className={cn(
                           `
-                            tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:px-3.5 tm:py-0.5
+                            tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:px-2.5 tm:py-1
                             tm:transition-colors
                           `,
                           {
-                            'tm:border-blue/20 tm:bg-blue/5': server.enabled,
-                            'tm:border-border': !server.enabled,
+                            'tm:border-border': server.enabled,
+                            'tm:border-divider': !server.enabled,
                           }
                         )}
                       >
@@ -506,11 +501,7 @@ export function ChatToolSelector() {
                           checked={server.enabled}
                           onCheckedChange={(checked) => void handleServerToggle(server.id, checked)}
                           disabled={isPending}
-                          className="
-                            tm:hover:border-transparent
-                            tm:focus-visible:ring-blue/25
-                            tm:data-[state=checked]:bg-blue
-                          "
+                          size="sm"
                         />
 
                         <div className="tm:flex tm:min-w-0 tm:flex-1 tm:items-center tm:gap-2">
@@ -535,10 +526,7 @@ export function ChatToolSelector() {
                                   side="top"
                                   align="end"
                                   style={{ width: 'max-content', maxWidth: '18rem' }}
-                                  className="
-                                    tm:rounded-md tm:bg-black tm:p-2 tm:text-caption/4 tm:wrap-break-word tm:text-fg
-                                    tm:shadow-lg tm:ring-1 tm:ring-black/20
-                                  "
+                                  className="tm:p-2 tm:text-caption/4 tm:wrap-break-word"
                                 >
                                   {server.lastError}
                                 </HoverCardContent>

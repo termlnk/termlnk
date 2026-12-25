@@ -118,12 +118,12 @@ export const PieChartWidget = memo(function PieChartWidget({
       )}
       {isEmpty
         ? (
-          <div className="tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:p-4 tm:text-small tm:text-fg-subtle">
+          <div className="tm:rounded-lg tm:border tm:border-border tm:p-4 tm:text-small tm:text-fg-subtle">
             {isStreaming ? '正在生成图表数据…' : '暂无数据'}
           </div>
         )
         : (
-          <div className="tm:flex tm:items-center tm:gap-4 tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:p-4">
+          <div className="tm:flex tm:items-center tm:gap-4 tm:rounded-lg tm:border tm:border-border tm:p-4">
             <svg width={240} height={240} viewBox="0 0 240 240" role="img">
               {arcs.map((a, i) => (
                 <path
@@ -136,7 +136,7 @@ export const PieChartWidget = memo(function PieChartWidget({
                   style={{ transition: 'opacity 120ms ease' }}
                 />
               ))}
-              <circle cx={cx} cy={cy} r={r * 0.55} fill="var(--tm-one-bg)" />
+              <circle cx={cx} cy={cy} r={r * 0.55} fill="var(--tm-surface)" />
               {hoverIdx != null && arcs[hoverIdx] && (
                 <g>
                   <text x={cx} y={cy - 4} textAnchor="middle" fontSize={14} fill="var(--tm-fg)">
@@ -159,7 +159,7 @@ export const PieChartWidget = memo(function PieChartWidget({
                   className="
                     tm:flex tm:items-center tm:gap-2 tm:rounded-sm tm:bg-transparent tm:px-2 tm:py-1 tm:text-left
                     tm:text-small tm:text-fg-muted tm:transition-colors
-                    tm:hover:bg-one-bg2
+                    tm:hover:bg-hover
                   "
                   onMouseEnter={() => setHoverIdx(i)}
                   onMouseLeave={() => setHoverIdx(null)}

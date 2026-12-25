@@ -15,9 +15,6 @@
 
 import { cn, Field, FieldContent, FieldLabel, Input } from '@termlnk/design';
 
-export const SYNC_FIELD_LABEL_CLASS = 'tm:text-small tm:font-medium tm:text-fg';
-export const SYNC_CONTROL_CLASS = 'tm:h-8 tm:px-2 tm:py-1 tm:text-small';
-
 interface ISyncInputProps {
   id: string;
   label: string;
@@ -32,13 +29,12 @@ interface ISyncInputProps {
 export function SyncInput({ id, label, value, onChange, placeholder, secret = false, wide = false }: ISyncInputProps) {
   return (
     <Field className={cn({ 'tm:sm:col-span-2': wide })}>
-      <FieldLabel htmlFor={id} className={SYNC_FIELD_LABEL_CLASS}>
+      <FieldLabel htmlFor={id}>
         {label}
       </FieldLabel>
       <FieldContent>
         <Input
           id={id}
-          className={SYNC_CONTROL_CLASS}
           type={secret ? 'password' : 'text'}
           value={value}
           onChange={(e) => onChange(e.target.value)}

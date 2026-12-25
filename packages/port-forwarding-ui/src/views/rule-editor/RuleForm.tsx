@@ -136,7 +136,6 @@ export function RuleForm({ values, onChange }: IRuleFormProps) {
           <Input
             value={values.label}
             onChange={(e) => patch({ label: e.target.value })}
-            placeholder="Label"
           />
         </FieldContent>
       </Field>

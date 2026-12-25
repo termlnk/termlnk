@@ -18,7 +18,7 @@
 | DI | @wendellhu/redi 1.1.1                   |
 | Reactive | RxJS (peer dependency for all packages) |
 | UI | Radix UI                                |
-| Themes | Base46 (base_30 + base_16), 71 presets  |
+| Themes | Base46 (base_30 + base_16), 71 presets, separate shell palette |
 | IPC | tRPC + @janwirth/electron-trpc-link     |
 | Database | Drizzle ORM + SQLite (better-sqlite3)   |
 
@@ -258,7 +258,7 @@ Static class names (no conditions) go in a template literal wrapped with `cn()`:
 // ✅ Correct
 className={cn(`
   tm:flex tm:h-[28px] tm:w-[28px] tm:items-center tm:justify-center
-  tm:rounded-md tm:text-fg tm:transition-colors tm:hover:bg-one-bg
+  tm:rounded-md tm:text-fg-muted tm:transition-colors tm:hover:bg-hover
 `)}
 ```
 
@@ -384,53 +384,67 @@ const stored = await this._configRepository.getField<IMainWindowState>(
 
 ---
 
-## Theme System (Base46)
+## Theme System
 
-71 preset themes (56 dark + 15 light) based on [NvChad/base46](https://github.com/NvChad/base46). See `docs/termlnk-base46-theme-specification.md`.
+The app shell (title bar, sidebars, dialogs, menus, controls) and the terminal are colored separately. See `docs/termlnk-base46-theme-specification.md`.
 
-### Background Color Gradient (based on `black`)
+- **Terminal**: 71 preset themes (56 dark + 15 light) based on [NvChad/base46](https://github.com/NvChad/base46), used unchanged through `base46ToXterm()`.
+- **Shell**: one light and one dark palette in `deriveShellColors()` (`@termlnk/themes`). Lightness is fixed; the active theme only lends the hue of its background. base46's backgrounds and grey ramp are not available as classes.
 
-```
-darker_black  ← black - 6%   (deep accent)
-black         ← baseline 0%  (main background)
-black2        ← black + 6%   (secondary background)
-one_bg        ← black + 10%  (card/panel background) ⭐ common
-one_bg2       ← black + 16%  (hover state)
-one_bg3       ← black + 22%  (active/focus state)
-```
+### Shell Colors
 
-### Text & Border Colors (derived)
+| Token | Class | Used for |
+|-------|-------|----------|
+| `terminal` | `tm:bg-terminal` | Terminal, focused pane header, areas that border the terminal |
+| `chrome` | `tm:bg-chrome` | Title bar, sidebars, AI panel, toolbars, status bars, settings nav |
+| `surface` | `tm:bg-surface` | Pages, dialogs, inputs |
+| `popover` | `tm:bg-popover` + `tm:shadow-popover` | Menus, popovers, select lists, tooltips (the shadow draws the outline, no border) |
+| `fill` | `tm:bg-fill` | Segmented control track, badges, code headers, user messages |
+| `hover` / `selected` | `tm:bg-hover` / `tm:bg-selected` | Hover and menu highlight / persistent selection |
+| `segment` / `track` | `tm:bg-segment` / `tm:bg-track` | Active segment / unchecked switch, scrollbar |
+| `fg` | `tm:text-fg` | Primary text (≥ 7:1) |
+| `fg-muted` | `tm:text-fg-muted` | Needed to understand the item: descriptions, labels, inactive icons (≥ 5.5:1) |
+| `fg-subtle` | `tm:text-fg-subtle` | Removable extras: timestamps, counts, placeholders, section titles (≥ 4.5:1) |
+| `border` | `tm:border-border` | Outlines of controls and cards |
+| `divider` | `tm:border-divider` | Lines between regions and between rows |
+| `primary` | `tm:bg-primary` + `tm:text-on-primary` | The one main action, checked controls |
+| `accent` | `tm:border-accent` / `tm:text-accent` | Focus, links, progress |
+| `scrim` | `tm:bg-scrim` | Modal backdrop |
 
-base46's grey ramp (`grey`, `grey_fg`, `grey_fg2`, `light_grey`) and `line` are editor chrome colors far below WCAG AA in every theme. UI text and borders must use the tokens that `deriveSemanticColors()` (`@termlnk/themes`) derives per theme; see `docs/termlnk-base46-theme-specification.md`.
+Theme accents (`red`, `green`, `yellow`, `blue`, `purple`, …) carry status only: `tm:text-red`, `tm:bg-red/10`. Text on a solid accent fill uses `tm:text-on-<accent>`, never `tm:text-fg` or `#fff`.
 
-```
-fg         ≥ 7:1    primary text, titles, active icons
-fg-muted   ≥ 6:1    content needed to understand the item: descriptions, command previews, labels, inactive icons/tabs
-fg-subtle  ≥ 4.5:1  removable extras: timestamps, shortcut hints, counts, placeholders, empty states, section headers
-border     ≥ 1.3:1  control and container outlines (inputs, checkboxes, outline buttons, card/popover edges), lines inside raised surfaces
-divider    ≥ 1.25:1 lines between layout regions (sidebar/AI panel edges, resize handles, header rules, tab gaps); black/black2 only
-on-<accent>        content on a solid accent fill: tm:bg-blue + tm:text-on-blue, tm:bg-red + tm:text-on-red
-                   white by default; pale accents where white is below 2:1 (e.g. Aquarium) get the darker of the theme fg/black
-```
+### Layout Rules
 
-Text targets hold on every resting surface (`darker_black`, `black`, `black2`, `one_bg`, `statusline_bg`); `border` holds on `black`, `black2` and `one_bg`; `divider` only on `black` and `black2`, so lines inside `one_bg` cards, menus and popovers must use `border` (a divider nearly vanishes there). `one_bg2`/`one_bg3` are transient hover/active fills; persistent selected rows on them should raise text one level. Never use `one_bg*` as a border color. Text on an accent fill always uses `text-on-<accent>`, never a hard-coded `fg` or `#fff`. Switch/Slider thumbs are fixed `tm:bg-[#fff] tm:shadow-sm`.
+- **Do not group with grey cards.** Settings are flat rows divided by `divider`; lists are full-bleed rows; cards, where needed, have an outline and no fill.
+- **Every region edge has a 1px `divider`**, and lines of neighbouring regions meet. Paint each region's background once: with window transparency on, stacked backgrounds become opaque.
+- **Use the named heights**, which are whole pixels at the default 14px UI font (the generic 0.25rem step is 3.5px):
 
-Disabled controls use `tm:opacity-50`, not a grey text color.
+| Token | px | Use |
+|-------|----|-----|
+| `control` | 24 | Small and icon buttons |
+| `segment` | 26 | Segments, tab pills, dialog footer buttons |
+| `row` | 28 | Tree rows, default buttons |
+| `field` | 30 | Inputs, selects, nav items |
+| `subbar` | 32 | Sidebar, pane, AI and SFTP headers |
+| `bar` | 36 | Title bar, dialog header, connection status bar |
+| `footer` | 40 | Dialog footer |
+| `item` | 48 | Two-line list rows |
+| `gutter` | 12 | Horizontal padding of bars, lists and dialogs |
 
-### Surface Roles
+- **Radii**: `rounded-md` (4px) for controls, `rounded-lg` (6px) for cards, menus and dialogs. Terminal tabs are pills.
+- **Focus**: inputs recolor their border to `accent`; everything else gets the global 1px outline. No rings or glows.
+- **Disabled** controls use `tm:opacity-50`, not a grey text color.
 
-| Role | Class | Used for |
-|------|-------|----------|
-| Base | `tm:bg-black` | Main area, dialogs, sheets |
-| Sidebar | `tm:bg-black2` | Explorers, settings nav, AI panel |
-| Raised | `tm:bg-one-bg` | Cards, grouped sections, menus, popovers, select/combobox/command dropdowns, tooltips |
-| Inset | `tm:bg-black` | Inputs, inline rename, code blocks (on a raised surface) |
-| Hover / menu highlight | `tm:bg-one-bg2` | Transient |
-| Pressed / blurred selection | `tm:bg-one-bg3` | Transient |
-| Persistent selection | `tm:bg-blue/15` + `tm:text-fg` | Current session, current settings tab, selected rule |
-| Scrim | `tm:bg-scrim` | Modal backdrop (always translucent black, so light themes don't get a white veil) |
+### Shared Building Blocks
 
-No translucent `tm:bg-black/N` overlays (a light theme's black is white, so the result is unpredictable). Hover and selection must not share a color.
+| Need | Component |
+|------|-----------|
+| Dialog | `Dialog` with `title`, `description`, `footer`, or `DialogHeader` / `DialogBody` / `DialogFooter` |
+| Destructive action | `IConfirmService.confirm()` with `confirmVariant: 'destructive'` |
+| Settings page | `SettingsPage` / `SettingsSection` / `SettingsRow` |
+| Sidebar list | `ExplorerHeader` / `ExplorerItem` / `ExplorerEmpty` (`@termlnk/ui`) |
+| Activity rail button | `RailButton` (`@termlnk/ui`) |
+| Two to four exclusive options | `Tabs` or `ToggleGroup` (segmented control) |
 
 ### Type Scale
 
@@ -438,52 +452,23 @@ The root font size is the user's UI font size setting (default 14px). All size t
 
 | Class | At 14px | Use |
 |-------|---------|-----|
-| `tm:text-caption` | 11px | Timestamps, shortcuts, counts, inline badges, group headings (the floor for text) |
+| `tm:text-caption` | 11px | Timestamps, shortcuts, counts, inline badges (the floor for text) |
 | `tm:text-badge` | 8px | Only for count dots on icon corners; not bold |
-| `tm:text-small` | 12px | Descriptions, subtitles, tooltips, meta |
-| `tm:text-body` | 13px | Default UI text: list items, buttons, inputs, menu items |
-| `tm:text-title` | 15px | Dialog and page titles |
+| `tm:text-small` | 12px | Descriptions, section titles, tooltips, meta, sidebar headers |
+| `tm:text-body` | 13px | Default UI text: list items, buttons, inputs, menu items, dialog titles |
+| `tm:text-title` | 15px | Page titles |
 | `tm:text-heading` | 17px | Empty-state headlines, about page |
 
-Hierarchy comes from size, weight and color together: panel headers `text-body font-semibold`, descriptions `text-small text-fg-muted`. Plain CSS uses `var(--text-body)` etc.
+Hierarchy comes from size, weight and color together. Plain CSS uses `var(--text-body)` etc.
 
 ### Tailwind CSS Classes
 
-Use `tm:` prefix (Tailwind v4 colon syntax), underscores become hyphens:
+Use the `tm:` prefix (Tailwind v4 colon syntax). Never hardcode colors or use `dark:`; the tokens follow the theme.
 
 ```tsx
-// ✅ Correct: use base46 colors
-<div className="tm:bg-black">           {/* page background */}
-<div className="tm:bg-one-bg">          {/* card background */}
-<div className="tm:bg-one-bg2">         {/* hover */}
-<span className="tm:text-fg">           {/* primary text */}
-<span className="tm:text-fg-muted">     {/* secondary text */}
-<div className="tm:border-border">      {/* border */}
-
-// ❌ Wrong: hardcoded colors or dark: prefix
-<div className="bg-gray-800 text-white">
-<div className="dark:bg-gray-800">
+<div className="tm:flex tm:h-subbar tm:items-center tm:border-b tm:border-divider tm:bg-chrome tm:px-gutter">
+<span className="tm:text-small tm:text-fg-muted">
 ```
-
-### Common Semantic Colors
-
-| Purpose | Tailwind Class | Base46 Variable |
-|---------|---------------|-----------------|
-| Page background | `tm:bg-black` | `black` |
-| Card/panel | `tm:bg-one-bg` | `one_bg` |
-| Hover background | `tm:bg-one-bg2` | `one_bg2` |
-| Active background | `tm:bg-one-bg3` | `one_bg3` |
-| Primary text | `tm:text-fg` | `fg` (derived) |
-| Secondary text | `tm:text-fg-muted` | `fg-muted` (derived) |
-| Tertiary text / placeholder | `tm:text-fg-subtle` | `fg-subtle` (derived) |
-| Disabled | `tm:opacity-50` | - |
-| Border | `tm:border-border` | `border` (derived) |
-| Region divider | `tm:border-divider` / `tm:bg-divider` | `divider` (derived) |
-| Accent | `tm:bg-nord-blue` / `tm:text-blue` | `nord_blue` / `blue` |
-| Text on accent fill | `tm:text-on-blue` / `tm:text-on-red` … | `on-<accent>` (derived) |
-| Success | `tm:text-green` | `green` |
-| Warning | `tm:text-yellow` | `yellow` |
-| Error | `tm:text-red` | `red` |
 
 ---
 

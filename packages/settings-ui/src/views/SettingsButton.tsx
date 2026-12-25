@@ -13,14 +13,15 @@
  * governing permissions and limitations under the License.
  */
 
-import { ICommandService } from '@termlnk/core';
+import { ICommandService, LocaleService } from '@termlnk/core';
 import { useDependency } from '@termlnk/design';
-import { TooltipWrapper } from '@termlnk/ui';
+import { RailButton, TooltipWrapper } from '@termlnk/ui';
 import { Settings } from 'lucide-react';
 import { ToggleSettingsCommand } from '../commands/toggle-settings.command';
 
 export function SettingsButton() {
   const commandService = useDependency(ICommandService);
+  const localeService = useDependency(LocaleService);
 
   const openSettingsDialog = () => commandService.executeCommand(ToggleSettingsCommand.id);
 
@@ -30,19 +31,9 @@ export function SettingsButton() {
       commandId={ToggleSettingsCommand.id}
       labelKey="settings-ui.title"
     >
-      <div
-        className={`
-          tm:grid tm:h-[2.8rem] tm:w-full tm:grid-cols-[2px_1fr_2px] tm:items-center tm:overflow-hidden tm:text-center
-          tm:hover:text-fg
-        `}
-        onClick={openSettingsDialog}
-      >
-        <span aria-hidden />
-        <span className="tm:flex tm:items-center tm:justify-center">
-          <Settings size="1.2rem" />
-        </span>
-        <span aria-hidden />
-      </div>
+      <RailButton aria-label={localeService.t('settings-ui.title')} onClick={openSettingsDialog}>
+        <Settings />
+      </RailButton>
     </TooltipWrapper>
   );
 }

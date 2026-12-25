@@ -25,7 +25,7 @@ export type SFTPPageConnectionState =
   | { phase: 'idle' }
   | { phase: 'connecting'; status: SFTPSessionStatus }
   | { phase: 'password'; prompts: Array<{ prompt: string; echo: boolean }> }
-  | { phase: 'ready'; backendSessionId: string }
+  | { phase: 'ready'; backendSessionId: string; hostId: string }
   | { phase: 'error'; message: string }
   | { phase: 'closed' };
 
@@ -54,7 +54,7 @@ export function useSFTPPageConnection(hostId: string | null) {
           return;
         }
         if (status === 'ready') {
-          setState({ phase: 'ready', backendSessionId: bsId });
+          setState({ phase: 'ready', backendSessionId: bsId, hostId });
         } else if (status === 'closed') {
           setState({ phase: 'closed' });
         } else if (status === 'auth_failed' || status === 'error') {

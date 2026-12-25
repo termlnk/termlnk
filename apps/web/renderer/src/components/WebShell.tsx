@@ -54,7 +54,7 @@ const CARD_ENTRANCE = 'tm:animate-in tm:fade-in tm:slide-in-from-bottom-1 tm:dur
 
 // Glass card chrome shared by every gate view.
 const CARD_CHROME = `
-  tm:relative tm:flex tm:flex-col tm:rounded-2xl
+  tm:relative tm:flex tm:flex-col tm:rounded-lg
   tm:border tm:border-[rgba(255,255,255,0.07)]
   tm:backdrop-blur-xl
   tm:shadow-[0_30px_60px_-20px_rgba(0,0,0,0.65),inset_0_0_0_1px_rgba(255,255,255,0.03)]

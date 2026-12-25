@@ -17,6 +17,7 @@ import { ICommandService, Inject, Injector, RxDisposable } from '@termlnk/core';
 import { BotIcon, BotIconKey, connectInjector } from '@termlnk/design';
 import { BuiltInUIPart, ComponentManagerService, IMenuManagerService, IShortcutService, IUIPartsService, KeyCode, MetaKeys, ToggleRightSidebarCommand } from '@termlnk/ui';
 import { AllowAlwaysCommand } from '../commands/approval/allow-always.command';
+import { AskAICommand } from '../commands/ask-ai.command';
 import { CopyMessageCommand } from '../commands/copy-message.command';
 import { EditUserMessageCommand } from '../commands/edit-user-message.command';
 import { RetryMessageCommand } from '../commands/retry-message.command';
@@ -61,6 +62,7 @@ export class ChatPanelController extends RxDisposable {
   }
 
   private _initCommands(): void {
+    this.disposeWithMe(this._commandService.registerCommand(AskAICommand));
     this.disposeWithMe(this._commandService.registerCommand(CopyMessageCommand));
     this.disposeWithMe(this._commandService.registerCommand(RetryMessageCommand));
     this.disposeWithMe(this._commandService.registerCommand(EditUserMessageCommand));

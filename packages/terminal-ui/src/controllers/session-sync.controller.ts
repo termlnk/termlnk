@@ -47,13 +47,9 @@ export class SessionSyncController extends Disposable {
       })
     );
 
-    // Keep error/auth_failed tabs open so users can see the message and retry.
+    // A failed session is not closed: its tab stays open for a retry.
     this.disposeWithMe(
       this._sshService.sessionClosed$.subscribe((event) => {
-        if (event.reason) {
-          return;
-        }
-
         const existing = this._terminalUIService.getSession(event.sessionId);
         if (existing) {
           this._terminalUIService.removeSession(event.sessionId);

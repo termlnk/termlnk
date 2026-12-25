@@ -538,11 +538,9 @@ export function TerminalTabs(props: ITerminalTabsProps) {
                   style={{ width: dragState?.width ?? 120 }}
                 >
                   <div
-                    className={cn(
-                      'tm:h-[calc(100%-6px)] tm:w-full tm:rounded-lg tm:border tm:border-border tm:bg-one-bg2/50',
-                      'tm:opacity-80 tm:transition-all tm:duration-180',
-                      'tm:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--tm-blue)_25%,transparent)]'
-                    )}
+                    className="
+                      tm:h-segment tm:w-full tm:rounded-[7px] tm:border tm:border-dashed tm:border-border tm:bg-fill
+                    "
                   />
                 </div>
               );
@@ -616,7 +614,7 @@ export function TerminalTabs(props: ITerminalTabsProps) {
 
       {isOverflowing && (
         <div
-          className="electron-no-drag tm:flex tm:h-full tm:min-w-17 tm:items-center tm:gap-0.5 tm:bg-black tm:px-1"
+          className="electron-no-drag tm:flex tm:h-full tm:min-w-17 tm:items-center tm:gap-0.5 tm:bg-chrome tm:px-1"
         >
           <TooltipWrapper
             side="bottom"

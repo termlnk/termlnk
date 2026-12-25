@@ -15,7 +15,7 @@
 
 import type { IRuleFormValues } from './rule-editor/RuleForm';
 import { LocaleService } from '@termlnk/core';
-import { Button, cn, useDependency, useObservable } from '@termlnk/design';
+import { Button, DialogBody, DialogFooter, FieldGroup, useDependency, useObservable } from '@termlnk/design';
 import { IPortForwardingService, PortForwardingType } from '@termlnk/rpc';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IRuleDialogService } from '../services/rule-dialog/rule-dialog.service';
@@ -110,22 +110,25 @@ export function RuleDialog() {
   );
 
   return (
-    <div className="tm:flex tm:flex-col tm:gap-4">
-      <TypeSwitcher value={activeType} onChange={setActiveType} />
+    <>
+      <DialogBody>
+        <FieldGroup>
+          <TypeSwitcher value={activeType} onChange={setActiveType} />
 
-      <DiagramFigure type={activeType} />
+          <DiagramFigure type={activeType} />
 
-      <RuleForm values={current} onChange={handleChange} />
+          <RuleForm values={current} onChange={handleChange} />
 
-      {error && <div className={cn('tm:text-small tm:text-red')}>{error}</div>}
+          {error && <div className="tm:text-small tm:text-red">{error}</div>}
 
-      <div className="tm:flex tm:justify-end tm:gap-2 tm:pt-1">
-        <Button variant="outline" size="sm" onClick={handleClose}>
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
+        <Button variant="outline" onClick={handleClose}>
           {localeService.t('port-forwarding-ui.action.cancel')}
         </Button>
         <Button
           variant="primary"
-          size="sm"
           onClick={handleSubmit}
           disabled={!canSave || busy}
         >
@@ -133,7 +136,7 @@ export function RuleDialog() {
             ? 'port-forwarding-ui.action.create'
             : 'port-forwarding-ui.action.save')}
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }

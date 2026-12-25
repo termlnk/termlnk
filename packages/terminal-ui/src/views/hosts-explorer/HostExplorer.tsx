@@ -23,7 +23,7 @@ import { ICommandService, IContextService, LocaleService } from '@termlnk/core';
 import { Button, useDependency } from '@termlnk/design';
 import { IHostManagerService } from '@termlnk/rpc-client';
 import { DEFAULT_HOST_ROOT, HostType } from '@termlnk/terminal';
-import { IContextMenuService, TooltipWrapper } from '@termlnk/ui';
+import { ExplorerHeader, IContextMenuService, TooltipWrapper } from '@termlnk/ui';
 import { CirclePlus, FolderPlus, RotateCw } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { buffer, debounceTime, filter, share } from 'rxjs';
@@ -382,64 +382,49 @@ export function HostExplorer() {
     <div
       key="hosts-explorer"
       ref={containerRef}
-      className="tm:flex tm:size-full tm:flex-col tm:bg-black2"
+      className="tm:flex tm:size-full tm:flex-col tm:bg-chrome"
       onBlur={handleContainerBlur}
       onFocus={handleContainerFocus}
     >
-      <div
-        key="hosts-explorer-header"
-        className={`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
-          tm:select-none
-        `}
-      >
-        <div
-          className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden"
+      <ExplorerHeader key="hosts-explorer-header" title={localeService.t('terminal-ui.hosts-explorer.title')}>
+        <TooltipWrapper
+          side="bottom"
+          labelKey="terminal-ui.hosts-explorer.add-host"
+          commandId={ToggleHostDialogCommand.id}
         >
-          {localeService.t('terminal-ui.hosts-explorer.title')}
-        </div>
-        <div
-          className="tm:flex tm:h-full tm:min-w-17 tm:items-center"
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => addHost()}
+          >
+            <CirclePlus strokeWidth={1.5} />
+          </Button>
+        </TooltipWrapper>
+        <TooltipWrapper
+          side="bottom"
+          labelKey="terminal-ui.hosts-explorer.add-group"
         >
-          <TooltipWrapper
-            side="bottom"
-            labelKey="terminal-ui.hosts-explorer.add-host"
-            commandId={ToggleHostDialogCommand.id}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => addGroup()}
           >
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={() => addHost()}
-            >
-              <CirclePlus strokeWidth={1.5} />
-            </Button>
-          </TooltipWrapper>
-          <TooltipWrapper
-            side="bottom"
-            labelKey="terminal-ui.hosts-explorer.add-group"
+            <FolderPlus strokeWidth={1.5} />
+          </Button>
+        </TooltipWrapper>
+        <TooltipWrapper
+          side="bottom"
+          labelKey="terminal-ui.hosts-explorer.refresh"
+        >
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => refresh()}
           >
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={() => addGroup()}
-            >
-              <FolderPlus strokeWidth={1.5} />
-            </Button>
-          </TooltipWrapper>
-          <TooltipWrapper
-            side="bottom"
-            labelKey="terminal-ui.hosts-explorer.refresh"
-          >
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={() => refresh()}
-            >
-              <RotateCw strokeWidth={1.5} />
-            </Button>
-          </TooltipWrapper>
-        </div>
-      </div>
+            <RotateCw strokeWidth={1.5} />
+          </Button>
+        </TooltipWrapper>
+      </ExplorerHeader>
 
       <div
         key="hosts-explorer-body"
@@ -449,7 +434,7 @@ export function HostExplorer() {
           handleTreeBodyMouseDown(e);
         }}
         onContextMenu={handleBodyContextMenu}
-        className="tm:flex tm:size-full tm:flex-col tm:overflow-visible tm:select-none"
+        className="tm:flex tm:min-h-0 tm:flex-1 tm:flex-col tm:overflow-y-auto tm:px-1.5 tm:pt-1.5 tm:select-none"
       >
         <AssistiveTreeDescription key="hosts-explorer-desc" tree={tree} />
 
@@ -481,7 +466,7 @@ export function HostExplorer() {
 
         <div
           key="hosts-explorer-dragline"
-          className="tm:-mt-px tm:h-0.5 tm:rounded-full tm:bg-blue"
+          className="tm:-mt-px tm:h-0.5 tm:rounded-full tm:bg-accent"
           style={tree.getDragLineStyle()}
         />
       </div>

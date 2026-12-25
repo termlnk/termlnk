@@ -15,7 +15,8 @@
 
 import type { IFileListEntry } from '../file-browser/FileList';
 import type { LocalFileBrowser } from '../hooks/use-local-file-browser';
-import { Button } from '@termlnk/design';
+import { LocaleService } from '@termlnk/core';
+import { Button, cn, useDependency } from '@termlnk/design';
 import { ArrowUp, Download, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { LOCAL_PATH } from '../../common/path';
@@ -29,6 +30,7 @@ interface ILocalFilePaneProps {
 }
 
 export function LocalFilePane({ browser, onDownload }: ILocalFilePaneProps) {
+  const localeService = useDependency(LocaleService);
   const [showHiddenFiles, setShowHiddenFiles] = useState(false);
 
   const { isDragOver, dropHandlers } = usePanelDrop({
@@ -72,20 +74,25 @@ export function LocalFilePane({ browser, onDownload }: ILocalFilePaneProps) {
         <div
           className={`
             tm:pointer-events-none tm:absolute tm:inset-0 tm:z-50 tm:flex tm:flex-col tm:items-center tm:justify-center
-            tm:gap-2 tm:rounded-sm tm:border-2 tm:border-dashed tm:border-green tm:bg-green/10
+            tm:gap-2 tm:rounded-sm tm:border-2 tm:border-dashed tm:border-accent tm:bg-selected/80
           `}
         >
-          <Download size={32} className="tm:text-green" />
-          <span className="tm:text-body tm:font-medium tm:text-green">
-            Drop to download to
-            {' '}
-            {browser.currentPath}
+          <Download size={32} className="tm:text-accent" />
+          <span className="tm:text-body tm:font-medium tm:text-accent">
+            {localeService.t('sftp-ui.browser.dropDownload', browser.currentPath)}
           </span>
         </div>
       )}
 
-      <div className="tm:flex tm:items-center tm:gap-1 tm:border-b tm:border-divider tm:px-2 tm:py-1.5 tm:text-fg">
-        <span className="tm:mr-1 tm:text-caption tm:font-medium tm:uppercase">Local</span>
+      <div
+        className="
+          tm:flex tm:h-subbar tm:shrink-0 tm:items-center tm:gap-0.5 tm:border-b tm:border-divider tm:pr-1.5
+          tm:pl-gutter
+        "
+      >
+        <span className="tm:mr-1.5 tm:shrink-0 tm:text-small tm:font-medium tm:text-fg-subtle">
+          {localeService.t('sftp-ui.browser.local')}
+        </span>
         <div className="tm:flex-1 tm:overflow-hidden">
           <BreadcrumbNav
             path={browser.currentPath}
@@ -94,47 +101,31 @@ export function LocalFilePane({ browser, onDownload }: ILocalFilePaneProps) {
           />
         </div>
         <Button
-          className={`
-            ${showHiddenFiles
-      ? `
-        tm:text-blue
-        tm:hover:text-blue
-      `
-      : `
-        tm:text-fg
-        tm:hover:text-fg
-      `}
-          `}
+          className={cn({ 'tm:text-fg': showHiddenFiles })}
           variant="ghost"
           size="icon-sm"
           onClick={() => setShowHiddenFiles((prev) => !prev)}
-          title={showHiddenFiles ? 'Hide hidden files' : 'Show hidden files'}
+          title={localeService.t(showHiddenFiles ? 'sftp-ui.browser.hideHidden' : 'sftp-ui.browser.showHidden')}
         >
-          {showHiddenFiles ? <Eye size={12} /> : <EyeOff size={12} />}
+          {showHiddenFiles ? <Eye size={14} /> : <EyeOff size={14} />}
         </Button>
         <Button
-          className="
-            tm:text-fg
-            tm:hover:text-fg
-          "
+          className="tm:text-fg-muted"
           variant="ghost"
           size="icon-sm"
           onClick={browser.goUp}
-          title="Go up"
+          title={localeService.t('sftp-ui.browser.goUp')}
         >
-          <ArrowUp size={12} />
+          <ArrowUp size={14} />
         </Button>
         <Button
-          className="
-            tm:text-fg
-            tm:hover:text-fg
-          "
+          className="tm:text-fg-muted"
           variant="ghost"
           size="icon-sm"
           onClick={browser.refresh}
-          title="Refresh"
+          title={localeService.t('sftp-ui.action.refresh')}
         >
-          <RefreshCw size={12} />
+          <RefreshCw size={14} />
         </Button>
       </div>
 
@@ -160,22 +151,14 @@ export function LocalFilePane({ browser, onDownload }: ILocalFilePaneProps) {
       </div>
 
       <div
-        className={`
-          tm:flex tm:items-center tm:justify-between tm:border-t tm:border-divider tm:px-3 tm:py-1 tm:text-caption
-          tm:text-fg-subtle tm:select-none
-        `}
+        className="
+          tm:flex tm:h-row tm:shrink-0 tm:items-center tm:justify-between tm:border-t tm:border-divider tm:px-gutter
+          tm:text-caption tm:text-fg-subtle tm:select-none
+        "
       >
-        <span>
-          {entries.length}
-          {' '}
-          items
-        </span>
+        <span>{localeService.t('sftp-ui.browser.items', String(entries.length))}</span>
         {selectedVisibleCount > 0 && (
-          <span>
-            {selectedVisibleCount}
-            {' '}
-            selected
-          </span>
+          <span>{localeService.t('sftp-ui.browser.selected', String(selectedVisibleCount))}</span>
         )}
       </div>
     </div>

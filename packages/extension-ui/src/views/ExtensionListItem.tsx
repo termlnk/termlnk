@@ -42,10 +42,10 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
     <div>
       <div
         className={cn(
-          'tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:px-2 tm:py-1.5',
+          'tm:flex tm:items-center tm:gap-2 tm:py-2 tm:pr-1.5 tm:pl-gutter',
           `
             tm:transition-colors tm:duration-100
-            tm:hover:bg-one-bg2
+            tm:hover:bg-hover
           `,
           { 'tm:opacity-50': isDisabled }
         )}
@@ -93,15 +93,15 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
           )}
         </div>
 
-        <div className="tm:flex tm:shrink-0 tm:items-center tm:gap-0.5">
+        <div className="tm:flex tm:shrink-0 tm:items-center">
           {permissions.length > 0 && (
             <button
               className={cn(
                 `
-                  tm:rounded-sm tm:p-1 tm:text-fg-subtle
-                  tm:hover:bg-one-bg3 tm:hover:text-fg-muted
+                  tm:flex tm:size-control tm:items-center tm:justify-center tm:rounded-md tm:text-fg-muted
+                  tm:hover:bg-hover tm:hover:text-fg
                 `,
-                { 'tm:text-blue': showPermissions }
+                { 'tm:bg-selected tm:text-fg': showPermissions }
               )}
               onClick={() => setShowPermissions((v) => !v)}
               title={localeService.t('extension-ui.permissions.title')}
@@ -112,11 +112,11 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
           {isDev && (
             <button
               className="
-                tm:rounded-sm tm:p-1 tm:text-fg-subtle
-                tm:hover:bg-one-bg3 tm:hover:text-fg-muted
+                tm:flex tm:size-control tm:items-center tm:justify-center tm:rounded-md tm:text-fg-muted
+                tm:hover:bg-hover tm:hover:text-fg
               "
               onClick={() => onReload(id)}
-              title="Reload"
+              title={localeService.t('extension-ui.action.reload')}
             >
               <RefreshCw size={14} />
             </button>
@@ -126,11 +126,11 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
             ? (
               <button
                 className="
-                  tm:rounded-sm tm:p-1 tm:text-fg-subtle
-                  tm:hover:bg-one-bg3 tm:hover:text-green
+                  tm:flex tm:size-control tm:items-center tm:justify-center tm:rounded-md tm:text-fg-muted
+                  tm:hover:bg-hover tm:hover:text-green
                 "
                 onClick={() => onEnable(id)}
-                title="Enable"
+                title={localeService.t('extension-ui.action.enable')}
               >
                 <Power size={14} />
               </button>
@@ -138,11 +138,11 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
             : (
               <button
                 className="
-                  tm:rounded-sm tm:p-1 tm:text-fg-subtle
-                  tm:hover:bg-one-bg3 tm:hover:text-yellow
+                  tm:flex tm:size-control tm:items-center tm:justify-center tm:rounded-md tm:text-fg-muted
+                  tm:hover:bg-hover tm:hover:text-yellow
                 "
                 onClick={() => onDisable(id)}
-                title="Disable"
+                title={localeService.t('extension-ui.action.disable')}
               >
                 <PowerOff size={14} />
               </button>
@@ -150,11 +150,11 @@ export function ExtensionListItem({ extension, onEnable, onDisable, onUninstall,
 
           <button
             className="
-              tm:rounded-sm tm:p-1 tm:text-fg-subtle
-              tm:hover:bg-one-bg3 tm:hover:text-red
+              tm:flex tm:size-control tm:items-center tm:justify-center tm:rounded-md tm:text-fg-muted
+              tm:hover:bg-hover tm:hover:text-red
             "
-            onClick={() => onUninstall(isDev ? id : id)}
-            title={isDev ? 'Remove' : 'Uninstall'}
+            onClick={() => onUninstall(id)}
+            title={localeService.t(isDev ? 'extension-ui.action.remove' : 'extension-ui.action.uninstall')}
           >
             <Trash2 size={14} />
           </button>
@@ -185,7 +185,7 @@ function ExtensionPermissions({ extensionId, permissions }: { extensionId: strin
   };
 
   return (
-    <div className="tm:mx-2 tm:mb-1.5 tm:flex tm:flex-col tm:gap-1 tm:rounded-md tm:bg-one-bg tm:p-2">
+    <div className="tm:mx-gutter tm:mb-2 tm:flex tm:flex-col tm:gap-1 tm:rounded-md tm:bg-fill tm:p-2">
       <span className="tm:text-caption tm:text-fg-subtle">
         {localeService.t('extension-ui.permissions.title')}
       </span>

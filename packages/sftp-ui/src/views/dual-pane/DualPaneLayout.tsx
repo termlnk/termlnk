@@ -21,13 +21,14 @@ import { RemoteFilePane } from './RemoteFilePane';
 
 interface IDualPaneLayoutProps {
   sessionId: string | null;
+  hostId: string | null;
   onUpload: (localPaths: string[], remoteDir: string) => void;
   onDownload: (remotePaths: string[], localDir: string) => void;
   remoteRefreshTrigger: number;
   localRefreshTrigger: number;
 }
 
-export function DualPaneLayout({ sessionId, onUpload, onDownload, remoteRefreshTrigger, localRefreshTrigger }: IDualPaneLayoutProps) {
+export function DualPaneLayout({ sessionId, hostId, onUpload, onDownload, remoteRefreshTrigger, localRefreshTrigger }: IDualPaneLayoutProps) {
   const [splitRatio, setSplitRatio] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -83,16 +84,17 @@ export function DualPaneLayout({ sessionId, onUpload, onDownload, remoteRefreshT
       </div>
 
       <div
-        className={`
-          tm:flex tm:h-full tm:w-1 tm:shrink-0 tm:cursor-col-resize tm:items-center tm:justify-center
-          tm:hover:bg-blue/30
-        `}
+        className="
+          tm:relative tm:z-10 tm:-mx-1 tm:h-full tm:w-2 tm:shrink-0 tm:cursor-col-resize tm:transition-colors
+          tm:hover:bg-track
+        "
         onMouseDown={handleMouseDown}
       />
 
       <div style={{ width: `${100 - splitRatio}%` }} className="tm:h-full tm:overflow-hidden">
         <RemoteFilePane
           sessionId={sessionId}
+          hostId={hostId}
           onUpload={onUpload}
           onDownload={handleDownload}
           refreshTrigger={remoteRefreshTrigger}

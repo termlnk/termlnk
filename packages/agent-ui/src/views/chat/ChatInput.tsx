@@ -22,6 +22,7 @@ import { IAIAgentMessagingService, IProviderConfigService } from '@termlnk/rpc-c
 import { Gauge, Paperclip, Send } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { map } from 'rxjs';
+import { IChatDraftService } from '../../services/chat-draft/chat-draft.service';
 import { ChatFilePreview } from './ChatFilePreview';
 import { ChatModelSelector } from './ChatModelSelector';
 import { ChatPermissionModeSelector } from './ChatPermissionModeSelector';
@@ -65,8 +66,10 @@ export function ChatInput() {
   const logService = useDependency(ILogService);
   const providerConfigService = useDependency(IProviderConfigService);
   const localeService = useDependency(LocaleService);
+  const chatDraftService = useDependency(IChatDraftService);
+  const pendingDraft = useObservable(chatDraftService.pending$, null);
   const activeModel = useObservable(providerConfigService.activeModel$, null);
-  const messages = useObservable(aiAgentService.messages$, []);
+  const contextTokens = useObservable(aiAgentService.contextTokens$, 0);
   const isStreaming = useObservable(
     useMemo(() => aiAgentService.status$.pipe(map((s) => s === 'streaming' || s === 'thinking' || s === 'tool_calling')), [aiAgentService]),
     false
@@ -154,6 +157,23 @@ export function ChatInput() {
     const nextHeight = Math.min(AUTO_MAX_TEXTAREA_HEIGHT, Math.max(textarea.scrollHeight, MIN_TEXTAREA_HEIGHT));
     textarea.style.height = `${nextHeight}px`;
   }, [manualHeight]);
+
+  useEffect(() => {
+    if (pendingDraft === null) {
+      return;
+    }
+    chatDraftService.clear();
+    setValue((prev) => `${prev.trim() ? `${prev.trimEnd()}\n\n` : ''}${pendingDraft}\n`);
+    requestAnimationFrame(() => {
+      const textarea = textareaRef.current;
+      if (textarea) {
+        adjustHeight();
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        textarea.scrollTop = textarea.scrollHeight;
+      }
+    });
+  }, [pendingDraft, chatDraftService, adjustHeight]);
 
   const updateResizeHeight = useCallback((clientY: number) => {
     const textarea = textareaRef.current;
@@ -361,18 +381,7 @@ export function ChatInput() {
     ? activeModel.contextWindow
     : DEFAULT_CONTEXT_WINDOW;
   const draftTokens = useMemo(() => Math.ceil(value.length / 3.8), [value.length]);
-  // The next request's input ≈ the previous request's totalTokens (full history is
-  // resent); matches the auto-compact trigger (getLatestContextTokens in agent-core/compact-token).
-  const latestContextTokens = useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-      const totalTokens = messages[i]?.usage?.totalTokens;
-      if (typeof totalTokens === 'number' && totalTokens > 0) {
-        return totalTokens;
-      }
-    }
-    return 0;
-  }, [messages]);
-  const usedContextTokens = latestContextTokens + draftTokens;
+  const usedContextTokens = contextTokens + draftTokens;
   const contextUsagePercent = useMemo(() => {
     if (contextWindowTokens <= 0) {
       return 0;
@@ -387,16 +396,15 @@ export function ChatInput() {
   const contextUsageHint = localeService.t('agent-ui.chat.context-usage-hint');
 
   return (
-    <div className="tm:px-2 tm:pt-1 tm:pb-2">
+    <div className="tm:p-gutter tm:pt-2">
       <div
         className={cn(
           `
-            tm:relative tm:rounded-2xl tm:border tm:border-blue/30 tm:bg-linear-to-b tm:from-blue/5 tm:to-black tm:p-1
-            tm:transition-colors
-            tm:focus-within:border-blue/55
+            tm:relative tm:rounded-lg tm:border tm:border-border tm:bg-surface tm:p-1.5 tm:transition-colors
+            tm:focus-within:border-accent
           `,
           {
-            'tm:border-blue/60 tm:bg-blue/5': isDragOver,
+            'tm:border-accent tm:bg-fill': isDragOver,
           }
         )}
         onDragOver={handleDragOver}
@@ -408,7 +416,7 @@ export function ChatInput() {
           size="sm"
           className={cn(`
             tm:absolute tm:inset-x-2 tm:top-0 tm:z-10 tm:flex tm:h-2 tm:cursor-row-resize tm:items-start
-            tm:justify-center tm:rounded-t-2xl
+            tm:justify-center tm:rounded-t-lg
           `)}
           onPointerDown={handleResizePointerDown}
           onPointerMove={handleResizePointerMove}
@@ -416,16 +424,15 @@ export function ChatInput() {
           onPointerCancel={handleResizePointerUp}
           onPointerEnter={() => setIsResizeHover(true)}
           onPointerLeave={() => setIsResizeHover(false)}
-          aria-label="Resize input area"
-          title="Resize input area"
+          aria-label={localeService.t('agent-ui.chat.resize-input')}
+          title={localeService.t('agent-ui.chat.resize-input')}
         >
           <span
             className={cn(
-              'tm:mt-px tm:h-0.5 tm:w-10 tm:rounded-full tm:bg-white/35 tm:transition-all tm:duration-150',
+              'tm:mt-px tm:h-0.5 tm:w-10 tm:rounded-full tm:bg-track tm:transition-opacity tm:duration-150',
               {
                 'tm:opacity-100': isResizeHover || isResizing,
                 'tm:opacity-0': !isResizeHover && !isResizing,
-                'tm:bg-blue/60': isResizing,
               }
             )}
           />
@@ -455,10 +462,7 @@ export function ChatInput() {
           className={`
             tm:min-h-[3.8rem] tm:w-full tm:resize-none tm:overflow-y-auto tm:bg-transparent tm:p-1 tm:text-body/5
             tm:text-fg tm:outline-hidden
-            tm:selection:bg-blue/30
-            tm:placeholder:text-caption tm:placeholder:font-medium tm:placeholder:text-fg-subtle
-            tm:sm:placeholder:text-caption
-            tm:lg:placeholder:text-caption
+            tm:placeholder:text-fg-subtle
           `}
         />
         <input
@@ -470,14 +474,11 @@ export function ChatInput() {
           onChange={handleFileInputChange}
         />
         <div className="tm:@container/chat-toolbar tm:mt-1 tm:flex tm:items-center tm:justify-between">
-          <div className="tm:flex tm:min-w-0 tm:flex-1 tm:items-center tm:gap-1">
+          <div className="tm:flex tm:min-w-0 tm:flex-1 tm:items-center tm:gap-0.5">
             <Button
               variant="ghost"
-              size="icon-xs"
-              className={`
-                tm:flex tm:size-7 tm:shrink-0 tm:text-fg-muted
-                tm:hover:text-fg
-              `}
+              size="icon-sm"
+              className="tm:text-fg-muted"
               onClick={handleAttachClick}
               title={localeService.t('agent-ui.chat.attach')}
             >
@@ -490,10 +491,10 @@ export function ChatInput() {
             <ChatModelSelector
               className="tm:inline-flex tm:max-w-full tm:min-w-0"
               triggerClassName={`
-                tm:h-7 tm:w-full tm:gap-1 tm:rounded-md tm:border-0 tm:bg-transparent tm:px-1.5 tm:pr-1
+                tm:h-control tm:w-full tm:gap-1 tm:rounded-md tm:border-0 tm:bg-transparent tm:px-1.5 tm:pr-1
                 tm:text-caption tm:text-fg-muted
-                tm:hover:bg-one-bg2/45
-                tm:aria-expanded:bg-one-bg2/45 tm:aria-expanded:text-fg
+                tm:hover:bg-hover
+                tm:aria-expanded:bg-hover tm:aria-expanded:text-fg
               `}
               showModelTag
             />
@@ -504,8 +505,8 @@ export function ChatInput() {
                     variant="ghost"
                     size="xs"
                     className={`
-                      tm:inline-flex tm:h-7 tm:shrink-0 tm:gap-1 tm:rounded-md tm:px-1.5 tm:text-fg-muted
-                      tm:hover:bg-one-bg2/45 tm:hover:text-fg
+                      tm:inline-flex tm:h-control tm:shrink-0 tm:gap-1 tm:rounded-md tm:px-1.5 tm:text-fg-muted
+                      tm:hover:bg-hover tm:hover:text-fg
                       tm:@max-[260px]/chat-toolbar:hidden
                     `}
                     aria-label={contextUsageTitle}
@@ -533,7 +534,7 @@ export function ChatInput() {
                 variant="ghost"
                 size="icon-xs"
                 className={`
-                  tm:group tm:flex tm:size-7 tm:shrink-0 tm:items-center tm:justify-center tm:transition-colors
+                  tm:group tm:flex tm:size-control tm:shrink-0 tm:items-center tm:justify-center tm:transition-colors
                   tm:hover:bg-transparent
                 `}
                 onClick={handleStop}
@@ -546,7 +547,7 @@ export function ChatInput() {
                     tm:group-hover:bg-red/90
                   `}
                 >
-                  <span className="tm:size-2 tm:rounded-[2px] tm:bg-on-red" />
+                  <span className="tm:size-2 tm:rounded-xs tm:bg-on-red" />
                 </span>
               </Button>
             )}
@@ -555,7 +556,7 @@ export function ChatInput() {
               size="icon-xs"
               className={cn(
                 `
-                  tm:flex tm:size-7 tm:shrink-0 tm:text-fg-muted tm:transition-colors
+                  tm:flex tm:size-control tm:shrink-0 tm:text-fg-muted tm:transition-colors
                   tm:hover:text-fg
                   tm:disabled:cursor-default
                   tm:disabled:hover:bg-transparent tm:disabled:hover:text-fg-muted

@@ -48,9 +48,6 @@ function flattenGroups(trees: HostTree[], depth = 0): IGroupOption[] {
   return result;
 }
 
-const compactInputCls = 'tm:h-8 tm:px-2 tm:py-1 tm:text-small';
-const credentialTabTriggerCls = 'tm:px-2.5 tm:py-1 tm:text-small tm:text-fg tm:hover:text-blue';
-
 export function BasicInfoTab(props: IBasicInfoTabProps) {
   const { data, mode, onChange, getError } = props;
   const localeService = useDependency(LocaleService);
@@ -122,17 +119,13 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
   };
 
   return (
-    <FieldGroup className="tm:gap-3">
+    <FieldGroup>
       <Field>
         <FieldLabel>{localeService.t('terminal-ui.host-dialog.field.parentGroup')}</FieldLabel>
         <FieldContent>
           <Select value={data.pid ?? DEFAULT_HOST_ROOT} onValueChange={(v) => onChange({ pid: v })}>
             <SelectTrigger
-              className={`
-                ${compactInputCls}
-                tm:w-full
-              `}
-              size="sm"
+              className="tm:w-full"
             >
               <SelectValue />
             </SelectTrigger>
@@ -155,7 +148,6 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
         <FieldContent>
           <Input
             id="host-label"
-            className={compactInputCls}
             value={data.label ?? ''}
             onChange={(e) => onChange({ label: e.target.value })}
             placeholder={localeService.t('terminal-ui.host-dialog.field.label')}
@@ -170,7 +162,6 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
           <FieldContent>
             <Input
               id="host-addr"
-              className={compactInputCls}
               value={data.addr ?? ''}
               onChange={(e) => onChange({ addr: e.target.value })}
               placeholder="127.0.0.1"
@@ -184,7 +175,6 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
           <FieldContent>
             <Input
               id="host-port"
-              className={compactInputCls}
               type="number"
               value={data.port ?? 22}
               onChange={(e) => onChange({ port: Number.parseInt(e.target.value) || 22 })}
@@ -195,42 +185,37 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
         </Field>
       </div>
 
-      <Tabs value={credentialType} onValueChange={handleTypeChange}>
-        <TabsList className="tm:h-8 tm:p-0.5">
+      <Tabs value={credentialType} onValueChange={handleTypeChange} className="tm:gap-gutter">
+        <TabsList>
           <TabsTrigger
             value="password"
-            className={credentialTabTriggerCls}
           >
             {localeService.t('terminal-ui.host-dialog.credential.password')}
           </TabsTrigger>
           <TabsTrigger
             value="rsa"
-            className={credentialTabTriggerCls}
           >
             {localeService.t('terminal-ui.host-dialog.credential.rsa')}
           </TabsTrigger>
           <TabsTrigger
             value="key"
-            className={credentialTabTriggerCls}
           >
             {localeService.t('terminal-ui.host-dialog.credential.key')}
           </TabsTrigger>
           <TabsTrigger
             value="identity"
-            className={credentialTabTriggerCls}
           >
             {localeService.t('terminal-ui.host-dialog.credential.identity')}
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="password" className="tm:mt-3">
-          <FieldGroup className="tm:gap-3">
+        <TabsContent value="password">
+          <FieldGroup>
             <Field data-invalid={!!getError('credential.username')}>
               <FieldLabel htmlFor="host-username-pwd">{localeService.t('terminal-ui.host-dialog.field.username')}</FieldLabel>
               <FieldContent>
                 <Input
                   id="host-username-pwd"
-                  className={compactInputCls}
                   value={getCredentialUsername(data.credential)}
                   onChange={(e) => onChange({
                     credential: { ...data.credential, username: e.target.value } as ICredential,
@@ -246,7 +231,6 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
               <FieldContent>
                 <Input
                   id="host-password"
-                  className={compactInputCls}
                   type="password"
                   value={(data.credential as { password?: string })?.password ?? ''}
                   onChange={(e) => onChange({
@@ -260,14 +244,13 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
           </FieldGroup>
         </TabsContent>
 
-        <TabsContent value="rsa" className="tm:mt-3">
-          <FieldGroup className="tm:gap-3">
+        <TabsContent value="rsa">
+          <FieldGroup>
             <Field data-invalid={!!getError('credential.username')}>
               <FieldLabel htmlFor="host-username-rsa">{localeService.t('terminal-ui.host-dialog.field.username')}</FieldLabel>
               <FieldContent>
                 <Input
                   id="host-username-rsa"
-                  className={compactInputCls}
                   value={getCredentialUsername(data.credential)}
                   onChange={(e) => onChange({
                     credential: { ...data.credential, username: e.target.value } as ICredential,
@@ -283,7 +266,7 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
               <FieldContent>
                 <Textarea
                   id="host-privatekey"
-                  className="tm:min-h-12 tm:px-2 tm:py-1 tm:text-small"
+                  className="tm:min-h-12"
                   value={(data.credential as { privateKey?: string })?.privateKey ?? ''}
                   onChange={(e) => onChange({
                     credential: { ...data.credential, type: 'rsa', privateKey: e.target.value } as ICredential,
@@ -297,14 +280,13 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
           </FieldGroup>
         </TabsContent>
 
-        <TabsContent value="key" className="tm:mt-3">
-          <FieldGroup className="tm:gap-3">
+        <TabsContent value="key">
+          <FieldGroup>
             <Field data-invalid={!!getError('credential.username')}>
               <FieldLabel htmlFor="host-username-key">{localeService.t('terminal-ui.host-dialog.field.username')}</FieldLabel>
               <FieldContent>
                 <Input
                   id="host-username-key"
-                  className={compactInputCls}
                   value={getCredentialUsername(data.credential)}
                   onChange={(e) => onChange({
                     credential: { type: 'key', username: e.target.value, keyId: data.credential?.type === 'key' ? data.credential.keyId : '' },
@@ -325,11 +307,7 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
                   })}
                 >
                   <SelectTrigger
-                    className={`
-                      ${compactInputCls}
-                      tm:w-full
-                    `}
-                    size="sm"
+                    className="tm:w-full"
                   >
                     <SelectValue placeholder={localeService.t('terminal-ui.keychain.field.key')} />
                   </SelectTrigger>
@@ -348,8 +326,8 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
           </FieldGroup>
         </TabsContent>
 
-        <TabsContent value="identity" className="tm:mt-3">
-          <FieldGroup className="tm:gap-3">
+        <TabsContent value="identity">
+          <FieldGroup>
             <Field data-invalid={!!getError('credential.identityId')}>
               <FieldLabel>{localeService.t('terminal-ui.keychain.tab.identities')}</FieldLabel>
               <FieldContent>
@@ -358,11 +336,7 @@ export function BasicInfoTab(props: IBasicInfoTabProps) {
                   onValueChange={(identityId) => onChange({ credential: { type: 'identity', identityId } })}
                 >
                   <SelectTrigger
-                    className={`
-                      ${compactInputCls}
-                      tm:w-full
-                    `}
-                    size="sm"
+                    className="tm:w-full"
                   >
                     <SelectValue placeholder={localeService.t('terminal-ui.keychain.tab.identities')} />
                   </SelectTrigger>

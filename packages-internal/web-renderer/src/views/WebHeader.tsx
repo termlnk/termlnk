@@ -94,9 +94,7 @@ export function WebHeader() {
 
   return (
     <div
-      className={`
-        tm:flex tm:h-8.75 tm:min-h-8.75 tm:w-full tm:border-b tm:border-divider tm:bg-darker-black tm:select-none
-      `}
+      className="tm:flex tm:h-bar tm:w-full tm:shrink-0 tm:border-b tm:border-divider tm:bg-chrome tm:select-none"
     >
       <div
         className="tm:relative tm:flex tm:shrink-0 tm:items-stretch"
@@ -113,7 +111,7 @@ export function WebHeader() {
             <ComponentContainer components={headerActionComponents} />
           </div>
         )}
-        <div className="tm:absolute tm:top-[25%] tm:right-0 tm:h-[50%] tm:w-px tm:bg-divider" />
+        <div className="tm:absolute tm:inset-y-0 tm:left-full tm:w-px tm:bg-divider" />
       </div>
 
       <div className="tm:flex tm:h-full tm:min-w-0 tm:flex-1 tm:overflow-hidden">

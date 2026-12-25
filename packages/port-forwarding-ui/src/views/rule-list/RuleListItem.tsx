@@ -14,10 +14,11 @@
  */
 
 import type { IPortForwardingRule } from '@termlnk/rpc';
+import type { ReactNode } from 'react';
 import { ICommandService, LocaleService } from '@termlnk/core';
-import { Button, cn, useDependency } from '@termlnk/design';
+import { Button, useDependency } from '@termlnk/design';
 import { PortForwardingTunnelStatus, PortForwardingType } from '@termlnk/rpc';
-import { IContextMenuService } from '@termlnk/ui';
+import { ExplorerItem, IContextMenuService } from '@termlnk/ui';
 import { Play, Square } from 'lucide-react';
 import { StartRuleCommand } from '../../commands/start-rule.command';
 import { StopRuleCommand } from '../../commands/stop-rule.command';
@@ -76,67 +77,40 @@ export function RuleListItem({ rule, selected, onSelect }: IRuleListItemProps) {
     contextMenuService.triggerContextMenu(e.nativeEvent, PORT_FORWARDING_RULE_CONTEXT_MENU);
   };
 
+  let subtitle: ReactNode = formatRuleFlow(rule);
+  if (state?.error && status === PortForwardingTunnelStatus.FAILED) {
+    subtitle = <span className="tm:text-red" title={state.error}>{state.error}</span>;
+  } else if (state && status === PortForwardingTunnelStatus.ACTIVE) {
+    subtitle = (
+      <TrafficStats
+        bytesIn={state.bytesIn}
+        bytesOut={state.bytesOut}
+        activeConnections={state.activeConnections}
+      />
+    );
+  }
+
   return (
-    <div
+    <ExplorerItem
+      icon={LETTER_BY_TYPE[rule.type]}
+      title={rule.label || localeService.t(FALLBACK_LABEL_BY_TYPE[rule.type])}
+      subtitle={subtitle}
+      selected={selected}
       onClick={() => onSelect(rule.id)}
       onContextMenu={handleContextMenu}
-      className={cn(`
-        tm:group tm:flex tm:flex-col tm:gap-2 tm:rounded-md tm:border tm:border-border/70 tm:bg-black tm:px-2.5 tm:py-2
-        tm:transition-[background-color,border-color,box-shadow]
-        tm:hover:border-border tm:hover:bg-one-bg2 tm:hover:shadow-xs
-      `, {
-        'tm:border-blue/45 tm:bg-blue/15 tm:shadow-xs': selected,
-      })}
     >
-      <div className={cn('tm:flex tm:items-start tm:gap-2')}>
-        <div
-          className={cn(`
-            tm:flex tm:size-8 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-md tm:bg-blue tm:text-body
-            tm:font-semibold tm:text-on-blue
-          `)}
-        >
-          {LETTER_BY_TYPE[rule.type]}
-        </div>
-        <div className={cn('tm:flex tm:min-w-0 tm:flex-1 tm:flex-col tm:gap-0.5')}>
-          <span className={cn('tm:truncate tm:text-body/5 tm:font-medium tm:text-fg')}>
-            {rule.label || localeService.t(FALLBACK_LABEL_BY_TYPE[rule.type])}
-          </span>
-          <span className={cn('tm:truncate tm:text-caption/4 tm:text-fg-muted')}>
-            {formatRuleFlow(rule)}
-          </span>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          type="button"
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={toggle}
-          className={cn(`
-            tm:-mr-1 tm:shrink-0 tm:text-fg-subtle tm:opacity-65
-            tm:group-hover:opacity-100
-            tm:hover:bg-one-bg3 tm:hover:text-fg tm:hover:opacity-100
-          `, {
-            'tm:text-green': running,
-            'tm:opacity-100': selected,
-          })}
-          title={localeService.t(running ? 'port-forwarding-ui.action.stop' : 'port-forwarding-ui.action.start')}
-        >
-          {running ? <Square className="tm:size-3.5" /> : <Play className="tm:size-3.5" />}
-        </Button>
-      </div>
-      <div className={cn('tm:flex tm:min-w-0 tm:items-center tm:justify-between tm:gap-2 tm:pl-10')}>
-        <StatusBadge status={status} />
-        {state && status === PortForwardingTunnelStatus.ACTIVE && (
-          <TrafficStats
-            bytesIn={state.bytesIn}
-            bytesOut={state.bytesOut}
-            activeConnections={state.activeConnections}
-          />
-        )}
-        {state?.error && status === PortForwardingTunnelStatus.FAILED && (
-          <span className={cn('tm:truncate tm:text-caption tm:text-red')}>{state.error}</span>
-        )}
-      </div>
-    </div>
+      <StatusBadge status={status} />
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        type="button"
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={toggle}
+        className="tm:text-fg-muted"
+        title={localeService.t(running ? 'port-forwarding-ui.action.stop' : 'port-forwarding-ui.action.start')}
+      >
+        {running ? <Square className="tm:size-3.5" /> : <Play className="tm:size-3.5" />}
+      </Button>
+    </ExplorerItem>
   );
 }

@@ -13,5 +13,5 @@
  * governing permissions and limitations under the License.
  */
 
-/** Sidebar width in rem (40px at default 15px root font-size). */
-export const SIDE_TAB_BAR_WIDTH_REM = 2.667;
+/** 39px at the default 14px UI font: 30px items, 4px margins and the 1px divider. */
+export const SIDE_TAB_BAR_WIDTH_REM = 39 / 14;

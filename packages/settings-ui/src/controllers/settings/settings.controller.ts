@@ -172,7 +172,6 @@ export class SettingsController extends Disposable {
       id: SETTINGS_DIALOG_ID,
       draggable: true,
       width: 840,
-      className: 'tm:overflow-hidden tm:gap-0 tm:p-0',
       mask: true,
       modal: false,
       closable: false,

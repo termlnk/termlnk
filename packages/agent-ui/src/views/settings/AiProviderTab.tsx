@@ -16,20 +16,15 @@
 import type { IModelOption } from '@termlnk/agent';
 import { compareProviders, getDefaultProviderBaseUrl } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
-import { Button, cn, Input, Popover, PopoverContent, PopoverTrigger, Switch, useDependency, useObservable } from '@termlnk/design';
+import { Badge, Button, cn, Input, InputGroup, InputGroupAddon, InputGroupInput, Label, Popover, PopoverContent, PopoverTrigger, Switch, useDependency, useObservable } from '@termlnk/design';
 import { IProviderConfigService } from '@termlnk/rpc-client';
-import { ChevronDown, ChevronRight, Loader2, RefreshCw, Search, Zap } from 'lucide-react';
+import { ChevronDown, Loader2, RefreshCw, Search, Zap } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AddCustomModelDialog } from './AddCustomModelDialog';
 import { AddProviderDialog } from './AddProviderDialog';
 import { ModelConfigPanel } from './ModelConfigPanel';
 import { ModelListItem } from './ModelListItem';
 import { ProviderLogo } from './provider-logo';
-
-const panelCls = 'tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/70';
-const sectionCls = 'tm:rounded-xl tm:border tm:border-border tm:bg-one-bg tm:p-4';
-const labelCls = 'tm:text-small tm:font-medium tm:text-fg';
-const inputCls = 'tm:h-8 tm:text-small';
 
 interface IProviderListItem {
   id: string;
@@ -292,41 +287,33 @@ export function AiProviderTab() {
 
   return (
     <div
-      className="
-        tm:flex tm:h-full tm:min-h-0 tm:flex-col tm:gap-4
-        tm:md:flex-row! tm:md:items-stretch
-      "
+      className="tm:flex tm:h-full tm:min-h-0"
     >
-      <section
-        className={cn(panelCls, `
-          tm:flex tm:min-h-0 tm:flex-col tm:overflow-hidden
-          tm:md:h-full tm:md:w-[220px] tm:md:shrink-0
-        `)}
-      >
-        <div className="tm:border-b tm:border-border tm:p-3">
-          <div className="tm:flex tm:items-center tm:justify-between tm:gap-2 tm:px-1">
+      <section className="tm:flex tm:w-61 tm:shrink-0 tm:flex-col tm:border-r tm:border-divider">
+        <div
+          className="
+            tm:flex tm:h-20 tm:shrink-0 tm:flex-col tm:justify-center tm:gap-2 tm:border-b tm:border-divider tm:px-4
+          "
+        >
+          <div className="tm:flex tm:items-baseline tm:justify-between">
             <h3 className="tm:text-body tm:font-semibold tm:text-fg">
               {localeService.t('agent-ui.provider.title')}
             </h3>
-            <div className="tm:shrink-0 tm:text-caption tm:text-fg-muted">
-              {providerList.length}
-            </div>
+            <span className="tm:text-caption tm:text-fg-subtle tm:tabular-nums">{providerList.length}</span>
           </div>
-          <div className="tm:relative tm:mt-2">
-            <Search
-              size={12}
-              className="tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2.5 tm:-translate-y-1/2 tm:text-fg-muted"
-            />
-            <Input
-              className={cn(inputCls, 'tm:pl-7')}
+          <InputGroup className="tm:h-row">
+            <InputGroupInput
               value={providerQuery}
               onChange={(e) => setProviderQuery(e.target.value)}
               placeholder={localeService.t('agent-ui.provider.search-provider')}
             />
-          </div>
+            <InputGroupAddon>
+              <Search className="tm:size-3.5" />
+            </InputGroupAddon>
+          </InputGroup>
         </div>
 
-        <div className="tm:flex-1 tm:space-y-1 tm:overflow-y-auto tm:p-2">
+        <div className="tm:flex tm:min-h-0 tm:flex-1 tm:flex-col tm:gap-px tm:overflow-y-auto tm:p-2">
           {providerList.length > 0
             ? providerList.map((provider) => (
               <button
@@ -334,21 +321,18 @@ export function AiProviderTab() {
                 type="button"
                 onClick={() => handleSelectProvider(provider.id)}
                 className={cn(
-                  `
-                    tm:group tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent
-                    tm:p-2 tm:text-left tm:transition-all tm:duration-150
-                  `,
+                  'tm:flex tm:w-full tm:shrink-0 tm:items-center tm:gap-2 tm:rounded-md tm:p-2 tm:text-left',
                   {
-                    'tm:border-blue/30 tm:bg-blue/10': selectedProviderId === provider.id,
-                    'tm:hover:border-border tm:hover:bg-one-bg2/45': selectedProviderId !== provider.id,
+                    'tm:bg-selected': selectedProviderId === provider.id,
+                    'tm:hover:bg-hover': selectedProviderId !== provider.id,
                   }
                 )}
               >
-                <span className="tm:flex tm:size-7 tm:shrink-0 tm:items-center tm:justify-center">
+                <span className="tm:flex tm:size-6 tm:shrink-0 tm:items-center tm:justify-center">
                   <ProviderLogo
                     providerId={provider.id}
-                    className={cn('tm:size-6 tm:text-fg-muted', {
-                      'tm:text-blue': selectedProviderId === provider.id,
+                    className={cn('tm:size-5 tm:text-fg-muted', {
+                      'tm:text-fg': selectedProviderId === provider.id,
                     })}
                   />
                 </span>
@@ -366,21 +350,12 @@ export function AiProviderTab() {
                   </span>
                 </span>
 
-                <span className="tm:flex tm:items-center tm:gap-1.5">
+                <span className="tm:flex tm:items-center tm:pr-1">
                   <span
-                    className={cn('tm:size-2 tm:rounded-full', {
-                      'tm:bg-blue': provider.isEnabled,
-                      'tm:bg-grey': !provider.isEnabled,
+                    className={cn('tm:size-1.5 tm:rounded-full', {
+                      'tm:bg-green': provider.isEnabled,
+                      'tm:bg-track': !provider.isEnabled,
                     })}
-                  />
-                  <ChevronRight
-                    size={12}
-                    className={cn(
-                      'tm:text-fg-muted tm:transition-transform tm:duration-150',
-                      {
-                        'tm:translate-x-0.5 tm:text-blue': selectedProviderId === provider.id,
-                      }
-                    )}
                   />
                 </span>
               </button>
@@ -396,51 +371,35 @@ export function AiProviderTab() {
             )}
         </div>
 
-        <div className="tm:border-t tm:border-border tm:p-2">
+        <div className="tm:flex tm:h-11 tm:shrink-0 tm:items-center tm:border-t tm:border-divider tm:px-2">
           <AddProviderDialog />
         </div>
       </section>
 
-      <section
-        className={cn(panelCls, `
-          tm:flex tm:min-h-0 tm:flex-1 tm:flex-col tm:overflow-hidden
-          tm:md:h-full
-        `)}
-      >
+      <section className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col">
         {selectedProvider
           ? (
             <>
-              <header className="tm:border-b tm:border-border tm:p-4">
-                <div className="tm:flex tm:flex-wrap tm:items-start tm:justify-between tm:gap-3">
+              <header
+                className="
+                  tm:flex tm:h-20 tm:shrink-0 tm:flex-col tm:justify-center tm:border-b tm:border-divider tm:px-6
+                "
+              >
+                <div className="tm:flex tm:items-center tm:justify-between tm:gap-3">
                   <div className="tm:min-w-0">
                     <div className="tm:flex tm:items-center tm:gap-2">
-                      <h3 className="tm:truncate tm:text-title tm:font-semibold tm:text-fg">
+                      <h3 className="tm:truncate tm:text-body tm:font-semibold tm:text-fg">
                         {selectedProvider.name}
                       </h3>
-                      {selectedProvider.enabled && (
-                        <span
-                          className={`
-                            tm:rounded-full tm:bg-blue tm:px-2.5 tm:py-0.5 tm:text-caption tm:font-semibold
-                            tm:text-on-blue
-                          `}
-                        >
-                          Active
-                        </span>
-                      )}
                       {!selectedProvider.builtin && (
-                        <span
-                          className={`
-                            tm:rounded-full tm:bg-purple/20 tm:px-2 tm:py-0.5 tm:text-caption tm:font-medium
-                            tm:text-purple
-                          `}
-                        >
+                        <Badge variant="secondary" className="tm:text-caption">
                           {selectedProvider.extensionId
                             ? localeService.t('agent-ui.provider.extension-badge')
-                            : 'Custom'}
-                        </span>
+                            : localeService.t('agent-ui.provider.custom-badge')}
+                        </Badge>
                       )}
                     </div>
-                    <p className="tm:mt-1 tm:text-small tm:text-fg-muted">{selectedProvider.id}</p>
+                    <p className="tm:mt-0.5 tm:truncate tm:text-small tm:text-fg-muted">{selectedProvider.id}</p>
                   </div>
 
                   <div className="tm:flex tm:items-center tm:gap-2">
@@ -460,17 +419,14 @@ export function AiProviderTab() {
                         <Button
                           variant="ghost"
                           size="xs"
-                          className="
-                            tm:h-7 tm:gap-1 tm:px-2 tm:text-fg
-                            tm:disabled:opacity-50
-                          "
+                          className="tm:text-fg-muted"
                           disabled={!selectedProvider.enabled}
                           title={selectedProvider.enabled
                             ? localeService.t('agent-ui.provider.test-model')
                             : localeService.t('agent-ui.provider.test-model-disabled')}
                         >
                           {isTesting
-                            ? <Loader2 size={13} className="tm:animate-spin tm:text-blue" />
+                            ? <Loader2 size={13} className="tm:animate-spin" />
                             : <Zap size={13} />}
                           <ChevronDown size={11} />
                         </Button>
@@ -479,22 +435,17 @@ export function AiProviderTab() {
                         align="end"
                         className="tm:w-65 tm:p-2"
                       >
-                        <div className="tm:relative">
-                          <Search
-                            size={12}
-                            className={`
-                              tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2 tm:-translate-y-1/2
-                              tm:text-fg-muted
-                            `}
-                          />
-                          <Input
+                        <InputGroup>
+                          <InputGroupInput
                             autoFocus
-                            className={cn(inputCls, 'tm:pl-7')}
                             value={testModelQuery}
                             onChange={(e) => setTestModelQuery(e.target.value)}
                             placeholder={localeService.t('agent-ui.provider.test-model-search')}
                           />
-                        </div>
+                          <InputGroupAddon>
+                            <Search className="tm:size-3.5" />
+                          </InputGroupAddon>
+                        </InputGroup>
                         <div className="tm:mt-2 tm:max-h-65 tm:space-y-0.5 tm:overflow-y-auto">
                           {filteredTestModels.length > 0
                             ? filteredTestModels.map((model) => (
@@ -506,9 +457,9 @@ export function AiProviderTab() {
                                   `
                                     tm:flex tm:w-full tm:items-center tm:rounded-sm tm:px-2 tm:py-1.5 tm:text-left
                                     tm:text-small tm:text-fg
-                                    tm:hover:bg-one-bg2
+                                    tm:hover:bg-hover
                                   `,
-                                  { 'tm:bg-one-bg2': testingModelId === model.id }
+                                  { 'tm:bg-selected': testingModelId === model.id }
                                 )}
                               >
                                 <span className="tm:truncate">{model.name}</span>
@@ -532,7 +483,7 @@ export function AiProviderTab() {
 
                 {syncFeedback?.providerId === selectedProvider.id && (
                   <p
-                    className={cn('tm:mt-2 tm:text-small', {
+                    className={cn('tm:mt-1 tm:truncate tm:text-small', {
                       'tm:text-green': syncFeedback.type === 'success',
                       'tm:text-yellow': syncFeedback.type !== 'success',
                     })}
@@ -542,17 +493,17 @@ export function AiProviderTab() {
                 )}
               </header>
 
-              <div className="tm:flex-1 tm:overflow-y-auto tm:px-4 tm:pt-4 tm:pb-2">
-                <div className="tm:flex tm:min-h-full tm:flex-col tm:gap-4">
+              <div className="tm:min-h-0 tm:flex-1 tm:overflow-y-auto tm:px-6">
+                <div className="tm:flex tm:flex-col tm:divide-y tm:divide-divider">
                   {!selectedProvider.extensionId && (
                     <>
-                      <div className={sectionCls}>
-                        <label className={labelCls}>
+                      <div className="tm:py-5">
+                        <Label className="tm:text-small tm:font-medium">
                           {localeService.t('agent-ui.provider.api-key')}
-                        </label>
+                        </Label>
                         <Input
                           type="password"
-                          className={cn(inputCls, 'tm:mt-2')}
+                          className="tm:mt-2"
                           placeholder="sk-..."
                           value={apiKeyInputs[selectedProvider.id] ?? ''}
                           onChange={(e) => handleApiKeyChange(selectedProvider.id, e.target.value)}
@@ -560,19 +511,16 @@ export function AiProviderTab() {
                         />
                       </div>
 
-                      <div className={sectionCls}>
+                      <div className="tm:py-5">
                         <div className="tm:flex tm:items-center tm:justify-between tm:gap-2">
-                          <label className={labelCls}>
+                          <Label className="tm:text-small tm:font-medium">
                             {localeService.t('agent-ui.provider.base-url')}
-                          </label>
+                          </Label>
                           {defaultBaseUrl && (
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="
-                                tm:h-6 tm:px-2 tm:text-caption tm:text-fg-muted
-                                tm:hover:text-fg
-                              "
+                              className="tm:text-fg-muted"
                               onClick={() => void handleApplyDefaultBaseUrl(selectedProvider.id)}
                             >
                               {localeService.t('agent-ui.provider.base-url-apply-default')}
@@ -580,7 +528,7 @@ export function AiProviderTab() {
                           )}
                         </div>
                         <Input
-                          className={cn(inputCls, 'tm:mt-2')}
+                          className="tm:mt-2"
                           placeholder={defaultBaseUrl ?? 'https://api.openai.com/v1'}
                           value={baseUrlInputs[selectedProvider.id] ?? ''}
                           onChange={(e) => handleBaseUrlChange(selectedProvider.id, e.target.value)}
@@ -597,12 +545,12 @@ export function AiProviderTab() {
                     </>
                   )}
 
-                  <div className={cn(sectionCls, 'tm:flex-1')}>
+                  <div className="tm:py-5">
                     <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-between tm:gap-2">
                       <div className="tm:flex tm:items-center tm:gap-2">
-                        <label className={labelCls}>
+                        <Label className="tm:text-small tm:font-medium">
                           {localeService.t('agent-ui.provider.models')}
-                        </label>
+                        </Label>
                         <span className="tm:text-caption tm:text-fg-subtle">
                           {enabledModelCount}
                           {' / '}
@@ -617,33 +565,29 @@ export function AiProviderTab() {
                           <Button
                             variant="ghost"
                             size="xs"
-                            className="tm:h-6 tm:gap-1 tm:text-fg"
+                            className="tm:text-fg-muted"
                             onClick={() => void handleRefreshModels(selectedProvider.id)}
                             disabled={!!isProviderSyncing}
                           >
                             <RefreshCw size={11} className={cn({ 'tm:animate-spin': isProviderSyncing })} />
-                            fetch
+                            {localeService.t('agent-ui.provider.fetch-models')}
                           </Button>
                         </div>
                       )}
                     </div>
 
-                    <div className="tm:relative tm:mt-3">
-                      <Search
-                        size={12}
-                        className={`
-                          tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2.5 tm:-translate-y-1/2 tm:text-fg-muted
-                        `}
-                      />
-                      <Input
-                        className={cn(inputCls, 'tm:pl-7')}
+                    <InputGroup className="tm:mt-3">
+                      <InputGroupInput
                         value={modelQuery}
                         onChange={(e) => setModelQuery(e.target.value)}
                         placeholder={localeService.t('agent-ui.provider.search-model')}
                       />
-                    </div>
+                      <InputGroupAddon>
+                        <Search className="tm:size-3.5" />
+                      </InputGroupAddon>
+                    </InputGroup>
 
-                    <div className="tm:mt-3 tm:max-h-100 tm:space-y-1.5 tm:overflow-y-auto">
+                    <div className="tm:mt-2 tm:divide-y tm:divide-divider">
                       {filteredModels.length > 0
                         ? filteredModels.map((model) => (
                           <div key={model.id}>

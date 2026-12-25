@@ -66,3 +66,10 @@ export function escapePathForShell(filePath: string, shellType: ShellType): stri
 export function escapePathsForShell(paths: string[], shellType: ShellType): string {
   return paths.map((p) => escapePathForShell(p, shellType)).join(' ');
 }
+
+const PLAIN_PATH_RE = /^[\w@%+=:.,/-]+$/;
+
+/** Like {@link escapePathForShell}, but leaves paths alone when no shell would reinterpret them. */
+export function quotePathForShell(filePath: string, shellType: ShellType): string {
+  return PLAIN_PATH_RE.test(filePath) ? filePath : escapePathForShell(filePath, shellType);
+}

@@ -61,7 +61,6 @@ const locale = {
     confirm: {
       deletePackageDesc: '确定删除分组「{0}」吗？该分组中的所有代码片段也将一并删除。',
       delete: '删除',
-      cancel: '取消',
     },
   },
 };

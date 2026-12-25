@@ -15,7 +15,7 @@
 
 import type { IExtensionInputPrompt, IExtensionQuickPickPrompt } from '../services/extension-prompt.service';
 import { LocaleService } from '@termlnk/core';
-import { Button, Checkbox, cn, Command, CommandEmpty, CommandInput, CommandItem, CommandList, Input, useDependency, useObservable } from '@termlnk/design';
+import { Button, Checkbox, Command, CommandEmpty, CommandInput, CommandItem, CommandList, DialogBody, DialogFooter, Input, useDependency, useObservable } from '@termlnk/design';
 import { useState } from 'react';
 import { ExtensionPromptService } from '../services/extension-prompt.service';
 
@@ -51,11 +51,11 @@ function QuickPick({ prompt, settle }: { prompt: IExtensionQuickPickPrompt; sett
   };
 
   return (
-    <div className={cn('tm:flex tm:flex-col tm:gap-3')}>
-      <Command className={cn('tm:bg-black')}>
+    <>
+      <Command className="tm:bg-surface">
         <CommandInput autoFocus placeholder={prompt.placeholder} />
         <CommandList>
-          <CommandEmpty className={cn('tm:text-fg-subtle')}>
+          <CommandEmpty className="tm:text-fg-subtle">
             {localeService.t('extension-ui.prompt.noMatches')}
           </CommandEmpty>
           {prompt.items.map((item, index) => (
@@ -65,14 +65,14 @@ function QuickPick({ prompt, settle }: { prompt: IExtensionQuickPickPrompt; sett
               onSelect={() => (prompt.canPickMany ? toggle(index) : settle([index]))}
             >
               {prompt.canPickMany && <Checkbox checked={picked.has(index)} tabIndex={-1} />}
-              <div className={cn('tm:flex tm:min-w-0 tm:flex-col')}>
-                <span className={cn('tm:truncate tm:text-body tm:text-fg')}>
+              <div className="tm:flex tm:min-w-0 tm:flex-col">
+                <span className="tm:truncate tm:text-body tm:text-fg">
                   {item.label}
                   {item.description && (
-                    <span className={cn('tm:ml-2 tm:text-small tm:text-fg-muted')}>{item.description}</span>
+                    <span className="tm:ml-2 tm:text-small tm:text-fg-muted">{item.description}</span>
                   )}
                 </span>
-                {item.detail && <span className={cn('tm:truncate tm:text-small tm:text-fg-subtle')}>{item.detail}</span>}
+                {item.detail && <span className="tm:truncate tm:text-small tm:text-fg-subtle">{item.detail}</span>}
               </div>
             </CommandItem>
           ))}
@@ -84,7 +84,7 @@ function QuickPick({ prompt, settle }: { prompt: IExtensionQuickPickPrompt; sett
           onConfirm={() => settle([...picked].sort((a, b) => a - b))}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -102,39 +102,41 @@ function InputBox({ prompt, settle }: { prompt: IExtensionInputPrompt; settle: S
   };
 
   return (
-    <div className={cn('tm:flex tm:flex-col tm:gap-3')}>
-      {prompt.prompt && <p className={cn('tm:text-small tm:text-fg-muted')}>{prompt.prompt}</p>}
-      <Input
-        autoFocus
-        type={prompt.password ? 'password' : 'text'}
-        value={value}
-        placeholder={prompt.placeholder}
-        onChange={(e) => {
-          setValue(e.target.value);
-          setError(null);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            submit();
-          }
-        }}
-      />
-      {error && <p className={cn('tm:text-small tm:text-red')}>{error}</p>}
+    <>
+      <DialogBody className="tm:flex tm:flex-col tm:gap-2">
+        {prompt.prompt && <p className="tm:text-small tm:text-fg-muted">{prompt.prompt}</p>}
+        <Input
+          autoFocus
+          type={prompt.password ? 'password' : 'text'}
+          value={value}
+          placeholder={prompt.placeholder}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setError(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              submit();
+            }
+          }}
+        />
+        {error && <p className="tm:text-small tm:text-red">{error}</p>}
+      </DialogBody>
       <PromptActions onCancel={() => settle(undefined)} onConfirm={submit} />
-    </div>
+    </>
   );
 }
 
 function PromptActions({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
   const localeService = useDependency(LocaleService);
   return (
-    <div className={cn('tm:flex tm:justify-end tm:gap-2')}>
-      <Button variant="outline" size="sm" onClick={onCancel}>
+    <DialogFooter>
+      <Button variant="outline" onClick={onCancel}>
         {localeService.t('extension-ui.prompt.cancel')}
       </Button>
-      <Button variant="primary" size="sm" onClick={onConfirm}>
+      <Button variant="primary" onClick={onConfirm}>
         {localeService.t('extension-ui.prompt.ok')}
       </Button>
-    </div>
+    </DialogFooter>
   );
 }

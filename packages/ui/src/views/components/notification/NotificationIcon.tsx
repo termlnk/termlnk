@@ -14,7 +14,7 @@
  */
 
 import { INotificationService } from '@termlnk/core';
-import { Button, useDependency, useObservable } from '@termlnk/design';
+import { Button, cn, useDependency, useObservable } from '@termlnk/design';
 import { Bell, BellRing } from 'lucide-react';
 import { useCallback } from 'react';
 import { TooltipWrapper } from '../tooltip/TooltipWrapper';
@@ -40,14 +40,14 @@ export function NotificationIcon() {
         variant="ghost"
         size="icon-sm"
         onClick={handleClick}
-        className="tm:relative"
+        className={cn('tm:relative', { 'tm:bg-selected tm:text-fg': isPanelOpen })}
       >
         {hasUnread
           ? (
             <BellRing size={14} strokeWidth={1.5} className="tm:text-yellow" />
           )
           : (
-            <Bell size={14} strokeWidth={1.5} className="tm:text-fg" />
+            <Bell size={14} strokeWidth={1.5} />
           )}
 
         {hasUnread && (
@@ -59,14 +59,6 @@ export function NotificationIcon() {
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
-        )}
-
-        {isPanelOpen && (
-          <span
-            className="
-              tm:absolute tm:-bottom-px tm:left-1/2 tm:size-1 tm:-translate-x-1/2 tm:rounded-full tm:bg-nord-blue
-            "
-          />
         )}
       </Button>
     </TooltipWrapper>

@@ -15,11 +15,11 @@
 
 import type { IS3SyncTarget, ISyncError, ISyncSettings, ISyncSettingsInput, ISyncState, ISyncTarget, IWebDAVSyncTarget, SyncProvider } from '@termlnk/sync';
 import { LocaleService } from '@termlnk/core';
-import { Badge, Button, Card, CardContent, CardFooter, CardHeader, cn, FieldLabel, Switch, Tabs, TabsList, TabsTrigger, useDependency, useObservable } from '@termlnk/design';
+import { Badge, Button, cn, Field, FieldTitle, SettingsPage, SettingsRow, SettingsSection, Switch, Tabs, TabsList, TabsTrigger, useDependency, useObservable } from '@termlnk/design';
 import { DEFAULT_S3_SYNC_TARGET, DEFAULT_WEBDAV_SYNC_TARGET, isSyncTargetComplete, ISyncService, SyncStatus } from '@termlnk/sync';
 import { useCallback, useEffect, useState } from 'react';
 import { S3Fields } from './sync/S3Fields';
-import { SYNC_FIELD_LABEL_CLASS, SyncInput } from './sync/SyncInput';
+import { SyncInput } from './sync/SyncInput';
 import { WebDavFields } from './sync/WebDavFields';
 
 interface IFormState {
@@ -172,85 +172,73 @@ export function SyncTab() {
   };
 
   return (
-    <Card className="tm:gap-0 tm:py-0">
-      <CardHeader className="tm:border-b tm:border-border tm:py-3">
-        <div className="tm:flex tm:items-center tm:justify-between tm:gap-4">
-          <FieldLabel htmlFor="settings-sync-enabled" className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('settings-ui.sync.title')}
-          </FieldLabel>
+    <SettingsPage>
+      <SettingsSection>
+        <SettingsRow htmlFor="settings-sync-enabled" label={localeService.t('settings-ui.sync.title')}>
           <Switch
             id="settings-sync-enabled"
             checked={enabled}
             disabled={!settings || (!enabled && !complete)}
             onCheckedChange={(checked) => void handleToggle(checked)}
           />
-        </div>
-      </CardHeader>
+        </SettingsRow>
 
-      <CardContent
-        className="
-          tm:grid tm:grid-cols-1 tm:gap-4 tm:py-4
-          tm:sm:grid-cols-2
-        "
-      >
-        <div className="tm:flex tm:flex-col tm:gap-3">
-          <span className={SYNC_FIELD_LABEL_CLASS}>{localeService.t('settings-ui.sync.protocol')}</span>
-          <Tabs value={form.provider} onValueChange={(provider) => updateForm({ provider: provider as SyncProvider })}>
-            <TabsList className="tm:h-8 tm:w-full tm:border tm:border-border tm:bg-black tm:p-0.5">
-              {PROVIDERS.map(({ value, label }) => (
-                <TabsTrigger
-                  key={value}
-                  value={value}
-                  className={cn(`
-                    tm:flex-1 tm:py-0 tm:text-small tm:text-fg-muted
-                    tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-fg tm:data-[state=active]:shadow-none
-                  `)}
-                >
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+        <div
+          className="
+            tm:grid tm:grid-cols-1 tm:gap-x-4 tm:gap-y-gutter tm:py-4
+            tm:sm:grid-cols-2
+          "
+        >
+          <Field>
+            <FieldTitle>{localeService.t('settings-ui.sync.protocol')}</FieldTitle>
+            <Tabs value={form.provider} onValueChange={(provider) => updateForm({ provider: provider as SyncProvider })}>
+              <TabsList className="tm:w-full">
+                {PROVIDERS.map(({ value, label }) => (
+                  <TabsTrigger key={value} value={value} className="tm:flex-1">
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </Field>
+          {form.provider === 's3'
+            ? <S3Fields value={form.s3} onChange={(patch) => updateForm({ s3: { ...form.s3, ...patch } })} />
+            : <WebDavFields value={form.webdav} onChange={(patch) => updateForm({ webdav: { ...form.webdav, ...patch } })} />}
         </div>
-        {form.provider === 's3'
-          ? <S3Fields value={form.s3} onChange={(patch) => updateForm({ s3: { ...form.s3, ...patch } })} />
-          : <WebDavFields value={form.webdav} onChange={(patch) => updateForm({ webdav: { ...form.webdav, ...patch } })} />}
-      </CardContent>
 
-      <CardContent className="tm:border-t tm:border-border tm:py-4">
-        <SyncInput
-          id="settings-sync-passphrase"
-          label={localeService.t('settings-ui.sync.passphrase')}
-          value={form.passphrase}
-          onChange={(passphrase) => updateForm({ passphrase })}
-          placeholder={localeService.t('settings-ui.sync.passphrase-placeholder')}
-          secret
-        />
-      </CardContent>
-
-      <CardFooter className="tm:flex-wrap tm:justify-between tm:gap-3 tm:py-3">
-        <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-3">
-          <Button
-            variant="primary"
-            className="tm:h-8 tm:px-3 tm:text-small"
-            disabled={!dirty || !complete || busy}
-            onClick={() => void handleSave()}
-          >
-            {localeService.t('settings-ui.sync.save')}
-          </Button>
-          <Button
-            variant="outline"
-            className="tm:h-8 tm:px-3 tm:text-small"
-            disabled={!complete || busy}
-            onClick={() => void handleTest()}
-          >
-            {localeService.t('settings-ui.sync.test')}
-          </Button>
-          <ActionMessage status={actionStatus} />
+        <div className="tm:py-4">
+          <SyncInput
+            id="settings-sync-passphrase"
+            label={localeService.t('settings-ui.sync.passphrase')}
+            value={form.passphrase}
+            onChange={(passphrase) => updateForm({ passphrase })}
+            placeholder={localeService.t('settings-ui.sync.passphrase-placeholder')}
+            secret
+          />
         </div>
-        {enabled && state && <SyncStatusBar state={state} />}
-      </CardFooter>
-    </Card>
+
+        <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-between tm:gap-3 tm:py-4">
+          <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-2">
+            <Button
+              variant="primary"
+              disabled={!dirty || !complete || busy}
+              onClick={() => void handleSave()}
+            >
+              {localeService.t('settings-ui.sync.save')}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!complete || busy}
+              onClick={() => void handleTest()}
+            >
+              {localeService.t('settings-ui.sync.test')}
+            </Button>
+            <ActionMessage status={actionStatus} />
+          </div>
+          {enabled && state && <SyncStatusBar state={state} />}
+        </div>
+      </SettingsSection>
+    </SettingsPage>
   );
 }
 
@@ -295,7 +283,7 @@ function SyncStatusBar({ state }: { state: ISyncState }) {
       {!locked && (
         <Button
           variant="outline"
-          className="tm:h-8 tm:shrink-0 tm:px-3 tm:text-small"
+          className="tm:shrink-0"
           disabled={syncing}
           onClick={() => void syncService.syncNow()}
         >

@@ -34,21 +34,15 @@ export function TypeSwitcher({ value, onChange }: ITypeSwitcherProps) {
     <ToggleGroup
       type="single"
       value={value}
-      spacing={2}
       // Ignore empty value so a segment is always selected.
       onValueChange={(next) => next && onChange(next as PortForwardingType)}
-      className="tm:w-full tm:border tm:border-border tm:bg-one-bg tm:p-0.5"
+      className="tm:w-full"
     >
       {OPTIONS.map((opt) => (
         <ToggleGroupItem
           key={opt.value}
           value={opt.value}
-          size="sm"
-          className={`
-            tm:h-8 tm:flex-1 tm:rounded-md tm:text-small tm:text-fg-muted
-            tm:hover:bg-one-bg2 tm:hover:text-fg-muted
-            tm:data-[state=on]:bg-blue tm:data-[state=on]:text-on-blue
-          `}
+          className="tm:flex-1"
         >
           {localeService.t(opt.i18nKey)}
         </ToggleGroupItem>

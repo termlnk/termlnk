@@ -47,7 +47,6 @@ export const DeletePackageCommand: ICommand = {
       description: { title: localeService.t('snippet-ui.confirm.deletePackageDesc', pkg.label) },
       confirmText: localeService.t('snippet-ui.confirm.delete'),
       confirmVariant: 'destructive',
-      cancelText: localeService.t('snippet-ui.confirm.cancel'),
     });
     if (!confirmed) {
       return false;

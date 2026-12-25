@@ -55,8 +55,8 @@ export function ChatPermissionModeSelector() {
       <HoverPanelTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-xs"
-          className="tm:relative tm:flex tm:size-7 tm:text-fg-muted tm:transition-colors"
+          size="icon-sm"
+          className="tm:relative tm:text-fg-muted"
           title={localeService.t('agent-ui.permission.mode')}
           aria-label={localeService.t('agent-ui.permission.mode')}
         >
@@ -67,7 +67,7 @@ export function ChatPermissionModeSelector() {
       <HoverPanelContent
         side="top"
         align="start"
-        className="tm:w-62 tm:min-w-62 tm:border-border tm:p-0 tm:shadow-md"
+        className="tm:w-62 tm:min-w-62 tm:p-0"
       >
         <HoverPanelHeader
           className="
@@ -105,15 +105,15 @@ export function ChatPermissionModeSelector() {
                   className={cn(
                     `
                       tm:flex tm:w-full tm:items-center tm:gap-2.5 tm:px-3 tm:py-2 tm:text-left tm:transition-colors
-                      tm:hover:bg-one-bg2
+                      tm:hover:bg-hover
                     `,
-                    { 'tm:bg-blue/15': isSelected }
+                    { 'tm:bg-selected': isSelected }
                   )}
                 >
                   <div
                     className={cn(
                       'tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center',
-                      { 'tm:text-blue': isSelected, 'tm:text-fg-muted': !isSelected }
+                      { 'tm:text-fg': isSelected, 'tm:text-fg-muted': !isSelected }
                     )}
                   >
                     <Icon className="tm:size-3.5" />
@@ -127,7 +127,7 @@ export function ChatPermissionModeSelector() {
                     </div>
                   </div>
                   {isSelected && (
-                    <Check className="tm:size-3.5 tm:shrink-0 tm:text-blue" />
+                    <Check className="tm:size-3.5 tm:shrink-0 tm:text-fg" />
                   )}
                 </button>
               );

@@ -56,7 +56,7 @@ export const ThinkingIndicator = memo(function ThinkingIndicator({ startedAt, on
       )}
     >
       <span
-        className="tm-thinking-pulse tm:inline-block tm:size-1.5 tm:shrink-0 tm:rounded-full tm:bg-nord-blue"
+        className="tm-thinking-pulse tm:inline-block tm:size-1.5 tm:shrink-0 tm:rounded-full tm:bg-accent"
         aria-hidden
       />
       <span className="tm-shimmer-text tm:font-medium">
@@ -69,7 +69,7 @@ export const ThinkingIndicator = memo(function ThinkingIndicator({ startedAt, on
           className="
             tm:ml-1 tm:inline-flex tm:items-center tm:gap-1 tm:rounded-sm tm:px-1.5 tm:py-0.5 tm:text-caption
             tm:text-fg-muted tm:transition-colors
-            tm:hover:bg-one-bg tm:hover:text-fg
+            tm:hover:bg-hover tm:hover:text-fg
           "
           aria-label={localeService.t('agent-ui.chat.action-stop')}
         >

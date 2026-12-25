@@ -52,9 +52,8 @@ export function ChatFilePreview({ files, onRemove }: IChatFilePreviewProps) {
           key={f.id}
           className={cn(
             `
-              tm:group
-              tm:relative tm:flex tm:shrink-0 tm:items-center tm:gap-2 tm:rounded-lg tm:border tm:border-border
-              tm:bg-one-bg tm:px-2 tm:py-1
+              tm:group tm:relative tm:flex tm:shrink-0 tm:items-center tm:gap-2 tm:rounded-lg tm:border tm:border-border
+              tm:bg-fill tm:px-2 tm:py-1
             `
           )}
         >
@@ -73,7 +72,7 @@ export function ChatFilePreview({ files, onRemove }: IChatFilePreviewProps) {
             className={cn(
               `
                 tm:flex tm:size-5 tm:text-fg-muted
-                tm:hover:bg-one-bg3 tm:hover:text-fg
+                tm:hover:bg-hover tm:hover:text-fg
               `
             )}
             onClick={() => onRemove(f.id)}

@@ -21,13 +21,10 @@ import { ChevronDown, ChevronRight, Trash2, Wand2 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { getSkillRepositoryForPath } from './utils';
 
-const cardCls = `
-  tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/65 tm:p-5 tm:transition-all
-  tm:hover:border-blue/30 tm:hover:bg-one-bg/80
-`;
+const cardCls = 'tm:rounded-lg tm:border tm:border-divider tm:p-3.5';
 
 const SOURCE_ACCENTS: Record<string, string> = {
-  builtin: 'tm:bg-blue/10 tm:text-blue',
+  builtin: 'tm:bg-fill tm:text-fg-muted',
   user: 'tm:bg-green/10 tm:text-green',
   project: 'tm:bg-yellow/10 tm:text-yellow',
   marketplace: 'tm:bg-purple/10 tm:text-purple',
@@ -147,9 +144,7 @@ export function SkillInstalled(props: ISkillInstalledProps) {
       <section className={cardCls}>
         <div className="tm:flex tm:flex-col tm:items-center tm:gap-3 tm:py-4 tm:text-center">
           <div
-            className="
-              tm:flex tm:size-12 tm:items-center tm:justify-center tm:rounded-2xl tm:bg-one-bg2/90 tm:text-blue
-            "
+            className="tm:flex tm:size-12 tm:items-center tm:justify-center tm:rounded-lg tm:bg-fill tm:text-fg-muted"
           >
             <Wand2 className="tm:size-5" />
           </div>
@@ -171,9 +166,7 @@ export function SkillInstalled(props: ISkillInstalledProps) {
       <section className={cardCls}>
         <div className="tm:flex tm:flex-col tm:items-center tm:gap-3 tm:py-4 tm:text-center">
           <div
-            className="
-              tm:flex tm:size-12 tm:items-center tm:justify-center tm:rounded-2xl tm:bg-one-bg2/90 tm:text-blue
-            "
+            className="tm:flex tm:size-12 tm:items-center tm:justify-center tm:rounded-lg tm:bg-fill tm:text-fg-muted"
           >
             <Wand2 className="tm:size-5" />
           </div>
@@ -191,7 +184,7 @@ export function SkillInstalled(props: ISkillInstalledProps) {
   }
 
   return (
-    <div className="tm:flex tm:flex-col tm:gap-5">
+    <div className="tm:flex tm:flex-col tm:gap-2">
       {groupedSkills.map(({ source, skills: groupSkills }) => (
         <div key={source} className="tm:flex tm:flex-col tm:gap-3">
           <span className="tm:text-caption tm:font-medium tm:tracking-wider tm:text-fg-subtle tm:uppercase">
@@ -274,7 +267,7 @@ export function SkillInstalled(props: ISkillInstalledProps) {
                 </div>
 
                 {isExpanded && (
-                  <div className="tm:mt-4 tm:rounded-xl tm:border tm:border-border/70 tm:bg-darker-black/70 tm:p-4">
+                  <div className="tm:mt-4 tm:rounded-lg tm:border tm:border-divider tm:bg-chrome tm:p-4">
                     <div className="tm:mb-2 tm:flex tm:items-center tm:justify-between tm:gap-3">
                       <span className="tm:text-caption tm:font-medium tm:tracking-wider tm:text-fg-subtle tm:uppercase">
                         SKILL.md

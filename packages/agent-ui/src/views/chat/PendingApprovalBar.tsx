@@ -96,14 +96,7 @@ export const PendingApprovalBar = memo(function PendingApprovalBar() {
 
   return (
     <div
-      className={cn(
-        'tm:flex tm:flex-col tm:gap-2 tm:border-t-2 tm:bg-one-bg tm:px-3 tm:py-2.5',
-        {
-          'tm:border-t-red/70': request.riskLevel === 'dangerous',
-          'tm:border-t-yellow/70': request.riskLevel === 'caution',
-          'tm:border-t-green/60': request.riskLevel === 'safe',
-        }
-      )}
+      className="tm:flex tm:flex-col tm:gap-2 tm:border-t tm:border-divider tm:px-gutter tm:py-2.5"
     >
       <div className="tm:flex tm:items-center tm:gap-2 tm:text-caption">
         {riskIcon(request.riskLevel)}
@@ -124,7 +117,7 @@ export const PendingApprovalBar = memo(function PendingApprovalBar() {
         </span>
         {remaining > 0 && (
           <span
-            className="tm:shrink-0 tm:rounded-sm tm:bg-black tm:px-1.5 tm:py-px tm:text-caption tm:text-fg-subtle"
+            className="tm:shrink-0 tm:rounded-sm tm:bg-fill tm:px-1.5 tm:py-px tm:text-caption tm:text-fg-subtle"
           >
             {t('more-pending', String(remaining))}
           </span>
@@ -134,7 +127,7 @@ export const PendingApprovalBar = memo(function PendingApprovalBar() {
       {highlight && (
         <pre
           className={`
-            tm:max-h-24 tm:overflow-auto tm:rounded-md tm:border tm:border-border tm:bg-black tm:px-2 tm:py-1.5
+            tm:max-h-24 tm:overflow-auto tm:rounded-md tm:border tm:border-border tm:bg-surface tm:px-2 tm:py-1.5
             tm:font-mono tm:text-caption tm:break-all tm:whitespace-pre-wrap tm:text-fg-muted
           `}
         >

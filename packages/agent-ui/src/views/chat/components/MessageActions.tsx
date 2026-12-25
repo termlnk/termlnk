@@ -35,18 +35,20 @@ interface IActionButtonProps {
 }
 
 function ActionButton({ labelKey, icon, onClick, disabled }: IActionButtonProps) {
+  const localeService = useDependency(LocaleService);
+
   return (
     <TooltipWrapper side="top" labelKey={labelKey}>
       <button
         type="button"
-        aria-label={labelKey}
+        aria-label={localeService.t(labelKey)}
         onClick={onClick}
         disabled={disabled}
         className={cn(
           `
-            tm:inline-flex tm:items-center tm:justify-center tm:rounded-sm tm:p-1 tm:text-fg tm:transition-colors
-            tm:hover:bg-one-bg
-            tm:focus-visible:bg-one-bg tm:focus-visible:outline-none
+            tm:inline-flex tm:size-control tm:items-center tm:justify-center tm:rounded-md tm:text-fg-muted
+            tm:transition-colors
+            tm:hover:bg-hover tm:hover:text-fg
           `,
           { 'tm:cursor-not-allowed tm:opacity-50': disabled }
         )}
@@ -108,7 +110,7 @@ export const MessageActions = memo(function MessageActions({ copyText, onRetry, 
       {copyText !== undefined && (
         <ActionButton
           labelKey={copied ? 'agent-ui.chat.copied' : 'agent-ui.chat.action-copy'}
-          icon={copied ? <Check size={12} /> : <Copy size={12} />}
+          icon={copied ? <Check size={14} /> : <Copy size={14} />}
           onClick={handleCopy}
           disabled={!copyText}
         />
@@ -116,14 +118,14 @@ export const MessageActions = memo(function MessageActions({ copyText, onRetry, 
       {onRetry && (
         <ActionButton
           labelKey="agent-ui.chat.action-retry"
-          icon={<RefreshCw size={12} />}
+          icon={<RefreshCw size={14} />}
           onClick={onRetry}
         />
       )}
       {onEdit && (
         <ActionButton
           labelKey="agent-ui.chat.action-edit"
-          icon={<Pencil size={12} />}
+          icon={<Pencil size={14} />}
           onClick={onEdit}
         />
       )}

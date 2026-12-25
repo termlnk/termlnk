@@ -91,7 +91,7 @@ export function SkillMarketplace(props: ISkillMarketplaceProps) {
   if (filteredMarketplaceItems.length === 0) {
     return (
       <section
-        className={cn('tm:p-5 tm:transition-all')}
+        className="tm:p-5"
       >
         <div className="tm:flex tm:flex-col tm:items-center tm:gap-3 tm:py-4 tm:text-center">
           <div className="tm:flex tm:flex-col tm:gap-1">
@@ -116,10 +116,7 @@ export function SkillMarketplace(props: ISkillMarketplaceProps) {
         return (
           <section
             key={item.id}
-            className={cn(`
-              tm:rounded-2xl tm:border tm:border-border tm:p-5 tm:transition-all
-              tm:hover:border-blue tm:hover:bg-one-bg
-            `)}
+            className="tm:rounded-lg tm:border tm:border-divider tm:p-3.5"
           >
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
               <div className="tm:min-w-0 tm:flex-1">
@@ -127,7 +124,7 @@ export function SkillMarketplace(props: ISkillMarketplaceProps) {
                   <span className="tm:text-body tm:font-semibold tm:text-fg">
                     {item.name}
                   </span>
-                  <Badge variant="secondary" className="tm:border-transparent tm:bg-purple/10 tm:text-purple">
+                  <Badge variant="secondary" className="tm:text-caption">
                     {item.repositoryName}
                   </Badge>
                   {item.version && (
@@ -174,7 +171,7 @@ export function SkillMarketplace(props: ISkillMarketplaceProps) {
                   {item.tags.slice(0, 4).map((tag) => (
                     <span
                       key={tag}
-                      className="tm:rounded-full tm:bg-one-bg2 tm:px-2 tm:py-0.5 tm:text-caption tm:text-fg"
+                      className="tm:rounded-full tm:bg-fill tm:px-2 tm:py-0.5 tm:text-caption tm:text-fg"
                     >
                       {tag}
                     </span>

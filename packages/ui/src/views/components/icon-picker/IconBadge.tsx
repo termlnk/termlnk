@@ -34,7 +34,7 @@ export function IconBadge({ icon, fallback = null, size = DEFAULT_BADGE_SIZE }: 
 
   return (
     <div
-      className={cn('tm:flex tm:shrink-0 tm:items-center tm:justify-center tm:rounded-[4px]')}
+      className={cn('tm:flex tm:shrink-0 tm:items-center tm:justify-center tm:rounded-md')}
       style={{
         width: size,
         height: size,

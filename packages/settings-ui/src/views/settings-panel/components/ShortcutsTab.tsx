@@ -14,7 +14,7 @@
  */
 
 import { LocaleService } from '@termlnk/core';
-import { Kbd, KbdGroup, useDependency } from '@termlnk/design';
+import { Kbd, KbdGroup, SettingsPage, SettingsSection, useDependency } from '@termlnk/design';
 import { IShortcutService } from '@termlnk/ui';
 import { useMemo } from 'react';
 
@@ -64,18 +64,15 @@ export function ShortcutsTab() {
   }, [shortcutService]);
 
   return (
-    <div className="tm:flex tm:flex-col tm:gap-4">
+    <SettingsPage>
       {Array.from(groups.entries(), ([group, rows]) => (
-        <div key={group} className="tm:flex tm:flex-col tm:gap-1">
+        <SettingsSection key={group} className="tm:py-2">
           {rows.map((row) => (
             <div
               key={row.key}
-              className="
-                tm:flex tm:items-center tm:justify-between tm:gap-4 tm:rounded-sm tm:px-2 tm:py-1.5
-                tm:hover:bg-one-bg
-              "
+              className="tm:flex tm:min-h-9 tm:items-center tm:justify-between tm:gap-4 tm:py-1.5"
             >
-              <span className="tm:text-small tm:text-fg">
+              <span className="tm:text-body tm:text-fg">
                 {localeService.t(row.label)}
               </span>
               <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-end tm:gap-1.5">
@@ -91,7 +88,7 @@ export function ShortcutsTab() {
               </div>
             </div>
           ))}
-        </div>
+        </SettingsSection>
       ))}
 
       {groups.size === 0 && (
@@ -99,6 +96,6 @@ export function ShortcutsTab() {
           {localeService.t('settings-ui.shortcuts.empty')}
         </div>
       )}
-    </div>
+    </SettingsPage>
   );
 }

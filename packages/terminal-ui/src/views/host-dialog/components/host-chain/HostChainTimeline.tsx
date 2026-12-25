@@ -96,8 +96,8 @@ export function HostChainTimeline(props: IHostChainTimelineProps) {
         <span
           className={cn(
             `
-              tm:rounded-full tm:border tm:border-border tm:bg-one-bg tm:px-2 tm:py-0.5 tm:text-caption tm:font-medium
-              tm:text-fg
+              tm:rounded-full tm:border tm:border-transparent tm:bg-fill tm:px-2 tm:py-0.5 tm:text-caption
+              tm:font-medium tm:text-fg-muted
             `,
             {
               'tm:border-yellow/40 tm:bg-yellow/10 tm:text-yellow': reachedLimit,
@@ -113,7 +113,7 @@ export function HostChainTimeline(props: IHostChainTimelineProps) {
       </div>
 
       <div
-        className="tm:rounded-md tm:border tm:border-border/60 tm:bg-black2/40 tm:px-3 tm:py-2"
+        className="tm:rounded-lg tm:border tm:border-divider tm:px-3 tm:py-2"
       >
         <TimelineNode variant="local" showTopConnector={false}>
           <div className="tm:flex tm:items-center tm:gap-2 tm:py-0.5 tm:text-small">
@@ -164,13 +164,13 @@ export function HostChainTimeline(props: IHostChainTimelineProps) {
 
         <TimelineNode variant="target" showBottomConnector={false}>
           <div className="tm:flex tm:items-center tm:gap-2 tm:py-0.5 tm:text-small">
-            <span className="tm:font-medium tm:text-blue">
+            <span className="tm:font-medium tm:text-fg">
               {targetLabel}
             </span>
             {targetAddr && (
               <span className="tm:text-fg-muted">{targetAddr}</span>
             )}
-            <span className="tm:ml-auto tm:rounded-sm tm:bg-blue/15 tm:px-1.5 tm:py-0.5 tm:text-caption tm:text-blue">
+            <span className="tm:ml-auto tm:rounded-sm tm:bg-fill tm:px-1.5 tm:py-0.5 tm:text-caption tm:text-fg-muted">
               {localeService.t('terminal-ui.host-dialog.hostChain.targetNode')}
             </span>
           </div>

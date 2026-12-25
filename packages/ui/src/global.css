@@ -1,2 +1,8 @@
 @import 'tailwindcss/utilities' prefix(tm);
 @import '@termlnk/shared/tailwind/theme.css';
+
+[data-menu-group]:not(:empty) ~ [data-menu-group]:not(:empty) {
+  margin: 0.25rem -0.25rem 0;
+  padding: 0.25rem 0.25rem 0;
+  border-top: 1px solid var(--tm-border);
+}

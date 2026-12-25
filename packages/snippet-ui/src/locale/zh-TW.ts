@@ -45,6 +45,8 @@ const locale = {
       cancel: '取消',
       save: '儲存',
       create: '建立',
+      searchHost: '搜尋主機...',
+      noHosts: '沒有可用主機',
     },
     contextMenu: {
       run: '執行',
@@ -59,7 +61,6 @@ const locale = {
     confirm: {
       deletePackageDesc: '確定刪除分組「{0}」嗎？該分組中的所有程式碼片段也將一併刪除。',
       delete: '刪除',
-      cancel: '取消',
     },
   },
 };

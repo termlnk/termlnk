@@ -22,12 +22,15 @@ import { IHostManagerService, ISSHService } from '@termlnk/rpc-client';
 import { getCredentialUsername, HostType } from '@termlnk/terminal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ITerminalUIService } from '../../services/terminal/terminal-ui.service';
+import { quotePathForShell } from '../../utils/shell-path-escape';
 import { useSubscriptionManager } from '../hooks';
 import { useTerminalSession } from '../use-terminal-session';
 import { FileTransferOverlay } from './FileTransferOverlay';
 import { SSHConnectionOverlay } from './SSHConnectionOverlay';
+import { SSHDisconnectBar, SSHRecoveryBar } from './SSHDisconnectBar';
 import { TerminalSessionOverlays } from './TerminalSessionOverlays';
 import { useFileTransfer } from './use-file-transfer';
+import { useSessionRecovery } from './use-session-recovery';
 import { useSSHConnection } from './use-ssh-connection';
 import { useTerminalDrop } from './use-terminal-drop';
 
@@ -40,9 +43,12 @@ export function TerminalView(props: ITerminalViewProps) {
   const terminalUIService = useDependency(ITerminalUIService);
   const fileTransferService = useDependency(IFileTransferService);
   const connectedRef = useRef(false);
-  const passwordOverrideRef = useRef<string | null>(null);
+  const reconnectRef = useRef<() => void>(() => {});
+  const canReconnectRef = useRef(false);
+  const disconnectBarRef = useRef<HTMLDivElement>(null);
+  const dismissRecoveryRef = useRef<() => void>(() => {});
+  const [isUserRetry, setIsUserRetry] = useState(false);
   const [hostInfo, setHostInfo] = useState<IHost | null>(null);
-  const [requiresPassword, setRequiresPassword] = useState(false);
 
   const hostLabel = hostInfo?.label ?? hostName;
   const hostAddress = hostInfo?.addr ? `${hostInfo.addr}:${hostInfo.port || 22}` : '';
@@ -57,8 +63,20 @@ export function TerminalView(props: ITerminalViewProps) {
     allowTransparency,
     fontFamily: hostInfo?.settings?.fontFamily,
     fontSize: hostInfo?.settings?.fontSize,
+    reconnect: () => reconnectRef.current(),
+    onUserInput: () => dismissRecoveryRef.current(),
+    onDisconnectedInput: (data) => {
+      if (data === '\r' && canReconnectRef.current) {
+        reconnectRef.current();
+        return;
+      }
+      disconnectBarRef.current?.animate(
+        [{ transform: 'none' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }],
+        { duration: 280 }
+      );
+    },
   });
-  const { isReady, terminalRef, write, getSize, resetProgress } = session;
+  const { isReady, terminalRef, write, getSize, resetProgress, commandTrackerRef, writeInput, focus } = session;
 
   const connection = useSSHConnection({
     sessionId,
@@ -70,6 +88,42 @@ export function TerminalView(props: ITerminalViewProps) {
     onData: write,
     getSize,
   });
+  const reconnect = (password: string): void => {
+    setIsUserRetry(true);
+    void connection.retry(password);
+  };
+  reconnectRef.current = () => reconnect('');
+
+  const { loss } = connection;
+  const isLost = loss !== null;
+  useEffect(() => {
+    if (!isLost) {
+      setIsUserRetry(false);
+    }
+  }, [isLost]);
+
+  const { recovery, dismiss: dismissRecovery, markCwdRestored } = useSessionRecovery({
+    isLost,
+    isReady: connection.status === 'ready',
+    commandTrackerRef,
+  });
+  dismissRecoveryRef.current = dismissRecovery;
+
+  const handleRestoreCwd = (): void => {
+    if (recovery) {
+      markCwdRestored();
+      writeInput(`cd ${quotePathForShell(recovery.cwd, 'posix')}\r`);
+      focus();
+    }
+  };
+
+  const handleInsertCommand = (): void => {
+    if (recovery) {
+      dismissRecovery();
+      writeInput(recovery.command);
+      focus();
+    }
+  };
 
   // Retrying reuses this xterm instance, so the progress addon would still hold
   // its pre-disconnect state and swallow the next identical report.
@@ -102,11 +156,7 @@ export function TerminalView(props: ITerminalViewProps) {
           return;
         }
         if (host?.type === HostType.HOST) {
-          const normalized = host as IHost;
-          setHostInfo(normalized);
-          const cred = normalized.credential;
-          const needsPassword = cred?.type === 'password' && !cred.password;
-          setRequiresPassword(needsPassword);
+          setHostInfo(host as IHost);
         }
       })
       .catch((err) => {
@@ -139,8 +189,6 @@ export function TerminalView(props: ITerminalViewProps) {
     : null;
 
   const handlePasswordSubmit = useCallback(async (password: string, shouldSavePassword: boolean) => {
-    passwordOverrideRef.current = password;
-
     if (keyboardPromptEvent) {
       const responses = keyboardPromptEvent.prompts.map(() => password);
       await connection.respondKeyboardInteractive(responses, keyboardPromptEvent.viaHopId);
@@ -168,13 +216,6 @@ export function TerminalView(props: ITerminalViewProps) {
       }
     }
 
-    if (connection.status === 'auth_failed') {
-      await connection.retry(password);
-      return;
-    }
-
-    // First-time password entry: the session already exists.
-    setRequiresPassword(false);
     await connection.retry(password);
   }, [keyboardPromptEvent, connection, hostInfo, hostManagerService, logService]);
 
@@ -189,7 +230,11 @@ export function TerminalView(props: ITerminalViewProps) {
     };
   }, [connection.disconnect]);
 
-  const showConnectionPanel = requiresPassword || connection.status !== 'ready';
+  const isDisconnected = connection.status !== 'ready';
+  const needsPrompt = hostKeyEvent !== null || hasKeyboardPrompt;
+  const showConnectionPanel = isDisconnected && (!loss || needsPrompt);
+  const acceptsPassword = hostInfo?.credential?.type === 'password' || hostInfo?.credential?.type === 'identity';
+  canReconnectRef.current = connection.status === 'error' || (connection.status === 'auth_failed' && !acceptsPassword);
 
   const hopFailed = connection.hopStates.some((hop) => hop.status === 'failed');
   const overlayMode = useMemo(() => {
@@ -199,17 +244,14 @@ export function TerminalView(props: ITerminalViewProps) {
     if (hasKeyboardPrompt) {
       return 'password';
     }
-    if (requiresPassword && !connection.connectRequestedRef.current) {
-      return 'password';
-    }
     if (connection.status === 'auth_failed') {
-      return 'password';
+      return acceptsPassword ? 'password' : 'error';
     }
     if (connection.status === 'error' || connection.status === 'closed' || hopFailed) {
       return 'error';
     }
     return 'progress';
-  }, [hostKeyEvent, hasKeyboardPrompt, requiresPassword, connection.status, hopFailed]);
+  }, [hostKeyEvent, hasKeyboardPrompt, acceptsPassword, connection.status, hopFailed]);
 
   const fingerprintProps = useMemo(() => {
     if (!hostKeyEvent) {
@@ -258,7 +300,7 @@ export function TerminalView(props: ITerminalViewProps) {
       <div className="tm:relative tm:flex-1 tm:overflow-hidden" {...dropHandlers}>
         <div
           ref={terminalRef}
-          className={cn('tm-terminal-view tm:absolute tm:inset-0 tm:size-full tm:overflow-hidden tm:bg-black', {
+          className={cn('tm-terminal-view tm:absolute tm:inset-0 tm:size-full tm:overflow-hidden', {
             'tm:pointer-events-none tm:opacity-0': showConnectionPanel,
           })}
         />
@@ -293,6 +335,27 @@ export function TerminalView(props: ITerminalViewProps) {
           progressClassName={transferEvent ? 'tm:bottom-28' : undefined}
         />
       </div>
+      {isDisconnected && loss && !needsPrompt && (
+        <SSHDisconnectBar
+          barRef={disconnectBarRef}
+          loss={loss}
+          status={connection.status}
+          attemptError={connection.hasRetried ? connection.error : ''}
+          acceptsPassword={acceptsPassword}
+          shouldFocusPassword={isUserRetry}
+          onReconnect={reconnect}
+          onCancel={connection.cancelReconnect}
+          onClose={handleClose}
+        />
+      )}
+      {recovery && (
+        <SSHRecoveryBar
+          recovery={recovery}
+          onRestoreCwd={handleRestoreCwd}
+          onInsertCommand={handleInsertCommand}
+          onDismiss={dismissRecovery}
+        />
+      )}
     </div>
   );
 }

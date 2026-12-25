@@ -40,6 +40,7 @@ export function TerminalSessionOverlays({ session, isDragOver, theme, showSessio
       {showSessionUI && (
         <TerminalSearch
           isOpen={search.isSearchOpen}
+          request={search.searchRequest}
           isActive={search.isSessionActive}
           resultCount={searchResult.resultCount}
           theme={theme}

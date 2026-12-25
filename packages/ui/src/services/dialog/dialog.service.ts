@@ -18,7 +18,7 @@ import type { Observable } from 'rxjs';
 import type { IDialogPartOptions } from '../../views/components/dialog-part/DialogPart';
 import { createIdentifier, Disposable, Inject, Injector, toDisposable } from '@termlnk/core';
 import { connectInjector } from '@termlnk/design';
-import { Subject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { DialogPart } from '../../views/components/dialog-part/DialogPart';
 import { BuiltInUIPart, IUIPartsService } from '../parts/parts.service';
 
@@ -34,7 +34,7 @@ export const IDialogService = createIdentifier<IDialogService>('ui.dialog-servic
 export class DialogService extends Disposable implements IDialogService {
   protected _dialogOptions: IDialogPartOptions[] = [];
 
-  protected readonly _dialogOptions$ = new Subject<IDialogPartOptions[]>();
+  protected readonly _dialogOptions$ = new BehaviorSubject<IDialogPartOptions[]>([]);
   readonly dialogOptions$ = this._dialogOptions$.asObservable();
 
   constructor(
@@ -66,10 +66,7 @@ export class DialogService extends Disposable implements IDialogService {
         open: item.id === option.id ? true : item.open,
       }));
     } else {
-      this._dialogOptions.push({
-        ...option,
-        open: true,
-      });
+      this._dialogOptions = [...this._dialogOptions, { ...option, open: true }];
     }
 
     this._dialogOptions$.next(this._dialogOptions);

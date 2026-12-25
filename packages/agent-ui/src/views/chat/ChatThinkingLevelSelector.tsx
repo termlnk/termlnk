@@ -15,12 +15,11 @@
 
 import type { ThinkingLevel } from '@termlnk/agent';
 import type { LucideIcon } from 'lucide-react';
-import { DEFAULT_THINKING_LEVEL } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
 import { Button, cn, HoverPanel, HoverPanelBody, HoverPanelContent, HoverPanelHeader, HoverPanelTrigger, useDependency, useObservable } from '@termlnk/design';
 import { IAIAgentMessagingService, IProviderConfigService } from '@termlnk/rpc-client';
 import { Ban, Check, Lightbulb } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
 interface IThinkingLevelOption {
   value: ThinkingLevel;
@@ -37,6 +36,7 @@ const THINKING_LEVEL_OPTIONS: IThinkingLevelOption[] = [
   { value: 'medium', labelKey: 'agent-ui.chat.thinking-level-medium', descriptionKey: 'agent-ui.chat.thinking-level-medium-desc', icon: Lightbulb, badge: 'M' },
   { value: 'high', labelKey: 'agent-ui.chat.thinking-level-high', descriptionKey: 'agent-ui.chat.thinking-level-high-desc', icon: Lightbulb, badge: 'H' },
   { value: 'xhigh', labelKey: 'agent-ui.chat.thinking-level-xhigh', descriptionKey: 'agent-ui.chat.thinking-level-xhigh-desc', icon: Lightbulb, badge: 'XH' },
+  { value: 'max', labelKey: 'agent-ui.chat.thinking-level-max', descriptionKey: 'agent-ui.chat.thinking-level-max-desc', icon: Lightbulb, badge: 'MX' },
 ];
 
 export function ChatThinkingLevelSelector() {
@@ -45,7 +45,7 @@ export function ChatThinkingLevelSelector() {
   const localeService = useDependency(LocaleService);
   const activeModel = useObservable(providerConfigService.activeModel$, null);
 
-  const [selectedLevel, setSelectedLevel] = useState<ThinkingLevel>(DEFAULT_THINKING_LEVEL as ThinkingLevel);
+  const selectedLevel = useObservable(aiAgentService.thinkingLevel$, null);
 
   const supportsReasoning = activeModel?.reasoning === true;
   const activeBadge = THINKING_LEVEL_OPTIONS.find((o) => o.value === selectedLevel)?.badge ?? '';
@@ -54,7 +54,6 @@ export function ChatThinkingLevelSelector() {
     if (!supportsReasoning) {
       return;
     }
-    setSelectedLevel(level);
     void aiAgentService.setThinkingLevel(level);
   }, [aiAgentService, supportsReasoning]);
 
@@ -65,7 +64,7 @@ export function ChatThinkingLevelSelector() {
           variant="ghost"
           size="icon-xs"
           className={cn(
-            'tm:relative tm:flex tm:size-7 tm:text-fg-muted tm:transition-colors',
+            'tm:relative tm:flex tm:size-control tm:text-fg-muted',
             { 'tm:opacity-50': !supportsReasoning }
           )}
           title={localeService.t('agent-ui.chat.thinking-level')}
@@ -76,7 +75,7 @@ export function ChatThinkingLevelSelector() {
             <span
               className="
                 tm:absolute tm:-top-1 tm:-right-1.5 tm:flex tm:h-3 tm:min-w-3 tm:items-center tm:justify-center
-                tm:rounded-full tm:bg-blue tm:px-0.5 tm:text-badge tm:text-on-blue
+                tm:rounded-full tm:bg-track tm:px-0.5 tm:text-badge tm:text-fg
               "
             >
               {activeBadge}
@@ -88,7 +87,7 @@ export function ChatThinkingLevelSelector() {
       <HoverPanelContent
         side="top"
         align="start"
-        className="tm:w-62 tm:min-w-62 tm:border-border tm:p-0 tm:shadow-md"
+        className="tm:w-62 tm:min-w-62 tm:p-0"
       >
         <HoverPanelHeader
           className="
@@ -128,7 +127,7 @@ export function ChatThinkingLevelSelector() {
             )
             : (
               <div className="tm:flex tm:flex-col tm:py-1" role="radiogroup">
-                {THINKING_LEVEL_OPTIONS.map((option) => {
+                {THINKING_LEVEL_OPTIONS.filter((option) => activeModel.thinkingLevels.includes(option.value)).map((option) => {
                   const Icon = option.icon;
                   const isSelected = selectedLevel === option.value;
                   return (
@@ -141,15 +140,15 @@ export function ChatThinkingLevelSelector() {
                       className={cn(
                         `
                           tm:flex tm:w-full tm:items-center tm:gap-2.5 tm:px-3 tm:py-2 tm:text-left tm:transition-colors
-                          tm:hover:bg-one-bg2
+                          tm:hover:bg-hover
                         `,
-                        { 'tm:bg-blue/15': isSelected }
+                        { 'tm:bg-selected': isSelected }
                       )}
                     >
                       <div
                         className={cn(
                           'tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center',
-                          { 'tm:text-blue': isSelected, 'tm:text-fg-muted': !isSelected }
+                          { 'tm:text-fg': isSelected, 'tm:text-fg-muted': !isSelected }
                         )}
                       >
                         <Icon className="tm:size-3.5" />
@@ -163,7 +162,7 @@ export function ChatThinkingLevelSelector() {
                         </div>
                       </div>
                       {isSelected && (
-                        <Check className="tm:size-3.5 tm:shrink-0 tm:text-blue" />
+                        <Check className="tm:size-3.5 tm:shrink-0 tm:text-fg" />
                       )}
                     </button>
                   );

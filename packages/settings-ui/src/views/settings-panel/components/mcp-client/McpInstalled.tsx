@@ -96,10 +96,10 @@ export function McpInstalled({ servers, onServersChanged, onAddServerClick, onEd
   }, [mcpClientService, onServersChanged, runServerAction]);
 
   return (
-    <div className="tm:flex tm:flex-col tm:gap-5">
+    <div className="tm:flex tm:flex-col tm:gap-2">
       {servers.length === 0 && (
         <section
-          className={cn('tm:rounded-2xl tm:p-5 tm:transition-all')}
+          className="tm:p-5"
         >
           <div className="tm:flex tm:flex-col tm:items-center tm:gap-3 tm:text-center">
             <p className="tm:text-body tm:text-fg-subtle">
@@ -120,10 +120,7 @@ export function McpInstalled({ servers, onServersChanged, onAddServerClick, onEd
         return (
           <section
             key={server.id}
-            className={cn(`
-              tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/65 tm:p-5 tm:transition-all
-              tm:hover:border-blue/30 tm:hover:bg-one-bg/80
-            `)}
+            className="tm:rounded-lg tm:border tm:border-divider tm:p-3.5"
           >
             <div className="tm:flex tm:items-start tm:justify-between">
               <div className="tm:min-w-0 tm:flex-1">

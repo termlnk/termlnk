@@ -25,6 +25,7 @@ import { AIAgentController } from './controllers/ai-agent.controller';
 import { ChatPanelController } from './controllers/chat-panel.controller';
 import { AGENT_UI_PLUGIN_CONFIG_KEY, defaultPluginConfig } from './controllers/config.schema';
 import { ApprovalMenuService } from './services/approval/approval-menu.service';
+import { ChatDraftService, IChatDraftService } from './services/chat-draft/chat-draft.service';
 import { GenerativeUIRegistryService, IGenerativeUIRegistryService } from './services/generative-ui/generative-ui-registry.service';
 import { AgentTab } from './views/settings/AgentTab';
 import { AiProviderTab } from './views/settings/AiProviderTab';
@@ -72,6 +73,7 @@ export class AgentUIPlugin extends Plugin {
         descriptionKey: 'settings-ui.tab-description.ai-provider',
         icon: Sparkles,
         component: AiProviderTab,
+        fullBleed: true,
         order: 70,
       })
     );
@@ -90,6 +92,7 @@ export class AgentUIPlugin extends Plugin {
   private _initDependencies(): void {
     const dependencies: Dependency[] = [
       [IGenerativeUIRegistryService, { useClass: GenerativeUIRegistryService }],
+      [IChatDraftService, { useClass: ChatDraftService }],
       [ApprovalMenuService],
       [AIAgentController],
       [ChatPanelController],

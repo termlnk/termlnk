@@ -24,7 +24,7 @@ const buttonGroupVariants = cva(
     tm:flex tm:w-fit tm:items-stretch
     tm:*:focus-visible:relative tm:*:focus-visible:z-10
     tm:has-[>[data-slot=button-group]]:gap-2
-    tm:has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-lg
+    tm:has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-md
     tm:[&>[data-slot=select-trigger]:not([class*='tm:w-'])]:w-fit
     tm:[&>input]:flex-1
   `,
@@ -35,14 +35,14 @@ const buttonGroupVariants = cva(
           `
             tm:[&>*:not(:first-child)]:rounded-l-none tm:[&>*:not(:first-child)]:border-l-0
             tm:[&>*:not(:last-child)]:rounded-r-none
-            tm:[&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-lg!
+            tm:[&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-md!
           `,
         vertical:
           `
             tm:flex-col
             tm:[&>*:not(:first-child)]:rounded-t-none tm:[&>*:not(:first-child)]:border-t-0
             tm:[&>*:not(:last-child)]:rounded-b-none
-            tm:[&>[data-slot]:not(:has(~[data-slot]))]:rounded-b-lg!
+            tm:[&>[data-slot]:not(:has(~[data-slot]))]:rounded-b-md!
           `,
       },
     },
@@ -81,7 +81,7 @@ function ButtonGroupText({
     <Comp
       className={cn(
         `
-          tm:flex tm:h-8 tm:items-center tm:gap-2 tm:rounded-lg tm:border tm:border-border tm:bg-one-bg/30 tm:px-2.5
+          tm:flex tm:h-row tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-border tm:bg-fill tm:px-2.5
           tm:text-body tm:font-medium tm:text-fg-muted
           tm:[&_svg]:pointer-events-none
           tm:[&_svg:not([class*='size-'])]:size-4

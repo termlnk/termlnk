@@ -29,12 +29,12 @@ export function BreadcrumbNav({ path, pathApi, onNavigate }: IBreadcrumbNavProps
   const parts = path.slice(parsedRoot.length).split(pathApi.sep).filter(Boolean);
 
   return (
-    <div className="tm:flex tm:items-center tm:gap-0.5 tm:overflow-hidden tm:text-small tm:text-fg">
+    <div className="tm:flex tm:items-center tm:gap-0.5 tm:overflow-hidden tm:text-small tm:text-fg-muted">
       <button
         type="button"
         className="
           tm:flex tm:shrink-0 tm:items-center tm:rounded-sm tm:p-1
-          tm:hover:bg-one-bg2
+          tm:hover:bg-hover
         "
         onClick={() => onNavigate(root)}
       >
@@ -47,12 +47,12 @@ export function BreadcrumbNav({ path, pathApi, onNavigate }: IBreadcrumbNavProps
 
         return (
           <div key={fullPath} className="tm:flex tm:min-w-0 tm:items-center tm:gap-0.5">
-            <ChevronRight size={12} className="tm:shrink-0" />
+            <ChevronRight size={12} className="tm:shrink-0 tm:text-fg-subtle" />
             <button
               type="button"
               className={cn('tm:truncate tm:rounded-sm tm:px-1 tm:py-0.5', {
                 'tm:font-medium tm:text-fg': isLast,
-                'tm:text-fg tm:hover:bg-one-bg2': !isLast,
+                'tm:hover:bg-hover tm:hover:text-fg': !isLast,
               })}
               onClick={() => !isLast && onNavigate(fullPath)}
               disabled={isLast}

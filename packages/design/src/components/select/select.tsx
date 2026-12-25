@@ -51,16 +51,14 @@ function SelectTrigger({
       className={cn(
         `
           tm:flex tm:w-fit tm:items-center tm:justify-between tm:gap-2 tm:rounded-md tm:border tm:border-border
-          tm:bg-black tm:p-3 tm:text-body tm:whitespace-nowrap tm:text-fg tm:shadow-xs tm:outline-hidden
-          tm:transition-[color,box-shadow]
-          tm:hover:border-blue tm:hover:bg-black
-          tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
+          tm:bg-surface tm:px-2.5 tm:text-body tm:whitespace-nowrap tm:text-fg tm:transition-colors
+          tm:focus-visible:border-accent tm:focus-visible:outline-none
           tm:disabled:cursor-not-allowed tm:disabled:opacity-50
-          tm:aria-invalid:border-red tm:aria-invalid:ring-red/20
+          tm:aria-invalid:border-red
           tm:data-placeholder:text-fg-subtle
-          tm:data-[size=default]:h-9
-          tm:data-[size=sm]:h-8
-          tm:data-[size=xs]:h-7
+          tm:data-[size=default]:h-field
+          tm:data-[size=sm]:h-row
+          tm:data-[size=xs]:h-control
           tm:*:data-[slot=select-value]:line-clamp-1 tm:*:data-[slot=select-value]:flex
           tm:*:data-[slot=select-value]:items-center tm:*:data-[slot=select-value]:gap-2
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
@@ -93,8 +91,8 @@ function SelectContent({
         className={cn(
           `
             tm:relative tm:z-50 tm:max-h-(--radix-select-content-available-height) tm:min-w-32
-            tm:origin-(--radix-select-content-transform-origin) tm:overflow-x-hidden tm:overflow-y-auto tm:rounded-md
-            tm:border tm:border-border tm:bg-one-bg tm:text-fg tm:shadow-md
+            tm:origin-(--radix-select-content-transform-origin) tm:overflow-x-hidden tm:overflow-y-auto tm:rounded-lg
+            tm:bg-popover tm:text-fg tm:shadow-popover
             tm:data-[side=bottom]:slide-in-from-top-2
             tm:data-[side=left]:slide-in-from-right-2
             tm:data-[side=right]:slide-in-from-left-2
@@ -156,9 +154,9 @@ function SelectItem({
         `
           tm:relative tm:flex tm:w-full tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:py-1.5 tm:pr-8
           tm:pl-2 tm:text-body tm:outline-hidden tm:select-none
-          tm:focus:bg-one-bg2 tm:focus:text-fg
+          tm:focus:bg-hover tm:focus:text-fg
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
-          tm:data-highlighted:bg-one-bg2 tm:data-highlighted:text-fg
+          tm:data-highlighted:bg-hover tm:data-highlighted:text-fg
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
           tm:[&_svg:not([class*='size-'])]:size-4
           tm:[&_svg:not([class*='text-'])]:text-fg-subtle

@@ -14,7 +14,7 @@
  */
 
 import { LocaleService } from '@termlnk/core';
-import { Button, cn, Input, useDependency } from '@termlnk/design';
+import { Button, DialogBody, DialogFooter, Field, FieldGroup, FieldLabel, Input, useDependency } from '@termlnk/design';
 import { useCallback, useState } from 'react';
 import { AuthEventController } from '../../controllers/auth-event.controller';
 import { useAuthEvent } from '../hooks/use-auth-event';
@@ -72,78 +72,74 @@ export function KeyboardInteractiveDialog() {
   }
 
   return (
-    <div className={cn('tm:space-y-4 tm:p-1')}>
-      {kbEvent && kbEvent.instructions && (
-        <div className={cn('tm:text-small tm:text-fg-muted')}>
-          {kbEvent.instructions}
-        </div>
-      )}
-      {cpEvent && cpEvent.message && (
-        <div className={cn('tm:text-small tm:text-fg-muted')}>
-          {cpEvent.message}
-        </div>
-      )}
+    <>
+      <DialogBody>
+        <FieldGroup>
+          {kbEvent && kbEvent.instructions && (
+            <div className="tm:text-small tm:text-fg-muted">
+              {kbEvent.instructions}
+            </div>
+          )}
+          {cpEvent && cpEvent.message && (
+            <div className="tm:text-small tm:text-fg-muted">
+              {cpEvent.message}
+            </div>
+          )}
 
-      {kbEvent && kbEvent.prompts.map((prompt, index) => (
-        <div key={index} className={cn('tm:space-y-1')}>
-          <label className={cn('tm:text-small tm:text-fg-muted')}>
-            {prompt.prompt}
-          </label>
-          <Input
-            type={prompt.echo ? 'text' : 'password'}
-            value={responses[index] ?? ''}
-            onChange={(e) => handleChange(index, e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                handleSubmit();
-              }
-            }}
-            autoFocus={index === 0}
-          />
-        </div>
-      ))}
+          {kbEvent && kbEvent.prompts.map((prompt, index) => (
+            <Field key={index}>
+              <FieldLabel>
+                {prompt.prompt}
+              </FieldLabel>
+              <Input
+                type={prompt.echo ? 'text' : 'password'}
+                value={responses[index] ?? ''}
+                onChange={(e) => handleChange(index, e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    handleSubmit();
+                  }
+                }}
+                autoFocus={index === 0}
+              />
+            </Field>
+          ))}
 
-      {cpEvent && (
-        <div className={cn('tm:space-y-1')}>
-          <Input
-            type="password"
-            value={newPassword}
-            placeholder={localeService.t('port-forwarding-ui.auth.changePassword.placeholder')}
-            onChange={(e) => setNewPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                handleSubmit();
-              }
-            }}
-            autoFocus
-          />
-        </div>
-      )}
+          {cpEvent && (
+            <Input
+              type="password"
+              value={newPassword}
+              placeholder={localeService.t('port-forwarding-ui.auth.changePassword.placeholder')}
+              onChange={(e) => setNewPassword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleSubmit();
+                }
+              }}
+              autoFocus
+            />
+          )}
 
-      {connectionFailed && (
-        <div className={cn('tm:rounded-xl tm:border tm:border-red/40 tm:bg-red/10 tm:p-3 tm:text-small tm:text-red')}>
-          {connectionError || localeService.t('port-forwarding-ui.auth.connectionFailed')}
-        </div>
-      )}
-
-      <div className={cn('tm:flex tm:items-center tm:gap-2')}>
+          {connectionFailed && (
+            <div className="tm:rounded-md tm:border tm:border-red/40 tm:bg-red/10 tm:p-3 tm:text-small tm:text-red">
+              {connectionError || localeService.t('port-forwarding-ui.auth.connectionFailed')}
+            </div>
+          )}
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
         {!connectionFailed && (
-          <Button variant="primary" size="sm" onClick={handleSubmit}>
+          <Button variant="primary" onClick={handleSubmit}>
             {localeService.t('port-forwarding-ui.auth.keyboardInteractive.submit')}
           </Button>
         )}
         <Button
           variant="outline"
-          size="sm"
-          className={cn(`
-            tm:border-border tm:text-fg-muted tm:shadow-none
-            tm:hover:border-blue tm:hover:text-blue
-          `)}
           onClick={handleCancel}
         >
           {localeService.t('port-forwarding-ui.auth.keyboardInteractive.cancel')}
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }

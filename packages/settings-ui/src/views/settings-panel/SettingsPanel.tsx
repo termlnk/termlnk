@@ -71,7 +71,7 @@ export function SettingsPanel() {
     <div
       className="tm:relative tm:flex tm:h-[min(680px,calc(100vh-150px))] tm:w-full tm:overflow-hidden"
     >
-      <DialogDragHandle height={30} />
+      <DialogDragHandle height={36} />
 
       <Tabs
         orientation="vertical"
@@ -81,23 +81,22 @@ export function SettingsPanel() {
       >
         <div
           className="
-            tm:flex tm:min-h-0 tm:w-40 tm:shrink-0 tm:basis-40 tm:flex-col tm:border-r tm:border-divider
-            tm:bg-black2
+            tm:flex tm:min-h-0 tm:w-40 tm:shrink-0 tm:basis-40 tm:flex-col tm:border-r tm:border-divider tm:bg-chrome
           "
         >
           <div
-            className="tm:flex tm:h-12 tm:shrink-0 tm:items-center tm:gap-2 tm:px-3 tm:select-none"
+            className="
+              tm:flex tm:h-bar tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-divider tm:px-4 tm:select-none
+            "
           >
-            <LogoIcon className="tm:size-6 tm:shrink-0" />
+            <LogoIcon className="tm:size-4.5 tm:shrink-0" />
             <span className="tm:text-body tm:font-semibold tm:text-fg">
               Termlnk
             </span>
           </div>
           <TabsList
             orientation="vertical"
-            className="
-              tm:min-h-0 tm:w-full tm:flex-1 tm:gap-0 tm:overflow-x-hidden tm:overflow-y-auto tm:bg-transparent tm:p-0
-            "
+            className="tm:min-h-0 tm:w-full tm:flex-1 tm:overflow-x-hidden tm:overflow-y-auto tm:p-2"
           >
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -106,26 +105,8 @@ export function SettingsPanel() {
                   key={tab.id}
                   value={tab.id}
                   orientation="vertical"
-                  className={cn(
-                    `
-                      tm:group
-                      tm:relative tm:h-10 tm:w-full tm:justify-start tm:gap-2 tm:rounded-none tm:border-0
-                      tm:bg-transparent tm:px-3.5 tm:text-body tm:font-normal tm:text-fg-muted tm:transition-colors
-                      tm:duration-200 tm:select-none
-                      tm:hover:bg-one-bg2 tm:hover:text-fg
-                      tm:focus-visible:ring-0 tm:focus-visible:outline-none
-                      tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:font-medium tm:data-[state=active]:text-fg
-                      tm:data-[state=active]:shadow-none
-                      tm:data-[state=active]:after:absolute tm:data-[state=active]:after:top-0
-                      tm:data-[state=active]:after:right-0 tm:data-[state=active]:after:z-10
-                      tm:data-[state=active]:after:h-full tm:data-[state=active]:after:w-0.5
-                      tm:data-[state=active]:after:rounded-none tm:data-[state=active]:after:bg-blue
-                      tm:data-[state=active]:after:content-[""]
-                      tm:data-[state=active]:hover:bg-blue/15 tm:data-[state=active]:hover:text-fg
-                    `
-                  )}
                 >
-                  <Icon className="tm:size-4 tm:shrink-0 tm:text-inherit" />
+                  <Icon />
                   <span className="tm:truncate">{localeService.t(tab.labelKey)}</span>
                 </TabsTrigger>
               );
@@ -135,26 +116,24 @@ export function SettingsPanel() {
 
         <div className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col tm:overflow-hidden">
           <div
-            className="tm:flex tm:items-start tm:justify-between tm:gap-3 tm:border-b tm:border-divider tm:px-6 tm:py-3"
+            className="
+              tm:flex tm:h-bar tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-divider tm:pr-1.5 tm:pl-6
+            "
           >
-            <div className="tm:min-w-0 tm:flex-1">
-              <div className="tm:flex tm:items-center tm:gap-2">
-                <ActiveIcon className="tm:size-4 tm:text-blue" />
-                <h2 className="tm:text-title tm:font-semibold tm:text-fg">
-                  {localeService.t(activeTab.labelKey)}
-                </h2>
-              </div>
-              {activeTab.descriptionKey && (
-                <p className="tm:mt-0.5 tm:text-small tm:text-fg-subtle">
-                  {localeService.t(activeTab.descriptionKey)}
-                </p>
-              )}
-            </div>
+            <ActiveIcon className="tm:size-4 tm:shrink-0 tm:text-fg-muted" />
+            <h2 className="tm:shrink-0 tm:text-body tm:font-semibold tm:text-fg">
+              {localeService.t(activeTab.labelKey)}
+            </h2>
+            {activeTab.descriptionKey && (
+              <p className="tm:ml-0.5 tm:truncate tm:text-small tm:text-fg-muted">
+                {localeService.t(activeTab.descriptionKey)}
+              </p>
+            )}
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={handleClose}
-              className={cn('tm:z-10')}
+              className="tm:z-10 tm:ml-auto tm:text-fg-muted"
               aria-label="Close"
             >
               <XIcon className="tm:size-4" />
@@ -168,7 +147,7 @@ export function SettingsPanel() {
                 <TabsContent
                   key={tab.id}
                   value={tab.id}
-                  className="tm:m-0 tm:min-h-0 tm:overflow-y-auto tm:px-6 tm:py-5"
+                  className={cn('tm:min-h-0', { 'tm:overflow-y-auto tm:px-6 tm:pb-6': !tab.fullBleed })}
                 >
                   <TabComponent />
                 </TabsContent>

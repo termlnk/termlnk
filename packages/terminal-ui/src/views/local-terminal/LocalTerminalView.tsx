@@ -177,7 +177,7 @@ export function LocalTerminalView(props: ITerminalViewProps) {
     <div ref={session.scopeRef} className="tm:relative tm:size-full" {...dropHandlers}>
       <div
         ref={terminalRef}
-        className="tm-terminal-view tm:size-full tm:overflow-hidden tm:bg-black"
+        className="tm-terminal-view tm:size-full tm:overflow-hidden"
       />
       <TerminalSessionOverlays session={session} isDragOver={isDragOver} theme={theme} />
     </div>

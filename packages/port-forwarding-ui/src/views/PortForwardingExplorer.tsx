@@ -14,8 +14,8 @@
  */
 
 import { LocaleService } from '@termlnk/core';
-import { Button, cn, useDependency, useObservable } from '@termlnk/design';
-import { IContextMenuService } from '@termlnk/ui';
+import { Button, useDependency, useObservable } from '@termlnk/design';
+import { ExplorerEmpty, ExplorerHeader, IContextMenuService } from '@termlnk/ui';
 import { ArrowRightLeft, CirclePlus } from 'lucide-react';
 import { useCallback } from 'react';
 import { PORT_FORWARDING_NEW_RULE_MENU } from '../controllers/new-rule.menu';
@@ -42,39 +42,17 @@ export function PortForwardingExplorer() {
   const highlightedId = dialogState.open && dialogState.mode === 'edit' ? dialogState.ruleId : null;
 
   return (
-    <div className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-fg-muted">
-      <div
-        className={cn(`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
-          tm:select-none
-        `)}
-      >
-        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-fg">
-          {t('port-forwarding-ui.menu.title')}
-        </div>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          onClick={openAddMenu}
-        >
+    <div className="tm:flex tm:size-full tm:flex-col tm:bg-chrome tm:text-fg-muted">
+      <ExplorerHeader title={t('port-forwarding-ui.menu.title')}>
+        <Button variant="ghost" size="icon-sm" onClick={openAddMenu}>
           <CirclePlus strokeWidth={1.5} />
         </Button>
-      </div>
+      </ExplorerHeader>
 
       {rules.length === 0
-        ? (
-          <div
-            className={cn(`
-              tm:flex tm:flex-1 tm:flex-col tm:items-center tm:justify-center tm:gap-2 tm:p-6 tm:text-center
-              tm:text-fg-subtle
-            `)}
-          >
-            <ArrowRightLeft className="tm:size-10 tm:opacity-40" />
-            <span className="tm:text-body">{t('port-forwarding-ui.list.empty')}</span>
-          </div>
-        )
+        ? <ExplorerEmpty icon={<ArrowRightLeft size={26} strokeWidth={1.4} />} text={t('port-forwarding-ui.list.empty')} />
         : (
-          <div className={cn('tm:flex tm:min-h-0 tm:flex-1 tm:flex-col tm:gap-1.5 tm:overflow-y-auto tm:px-2 tm:pb-2')}>
+          <div className="tm:min-h-0 tm:flex-1 tm:overflow-y-auto">
             {rules.map((rule) => (
               <RuleListItem
                 key={rule.id}

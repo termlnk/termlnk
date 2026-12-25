@@ -41,8 +41,7 @@ export function NotificationPopover() {
       </PopoverAnchor>
       <PopoverContent
         align="end"
-        collisionPadding={8}
-        className="tm:h-80 tm:w-70 tm:overflow-hidden tm:rounded-xl tm:p-0 tm:shadow-2xl tm:shadow-black/50"
+        className="tm:h-96 tm:w-84 tm:overflow-hidden tm:p-0"
         // The panel also opens on incoming notifications; it must not steal focus from the terminal.
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}

@@ -16,17 +16,11 @@
 import type { ThemeMode } from '@termlnk/core';
 import type { ITheme } from '@termlnk/themes';
 import { LocaleService } from '@termlnk/core';
-import { Card, CardAction, CardContent, CardDescription, CardHeader, ToggleGroup, ToggleGroupItem, useDependency, useObservable } from '@termlnk/design';
+import { SettingsPage, SettingsRow, SettingsSection, ToggleGroup, ToggleGroupItem, useDependency, useObservable } from '@termlnk/design';
 import { ThemePicker } from '@termlnk/themes-ui';
 import { IThemeModeService, IThemeRegistryService } from '@termlnk/ui';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
-
-const MODE_TOGGLE_ITEM_CLASS = `
-  tm:gap-2 tm:text-fg
-  tm:data-[state=off]:hover:bg-one-bg2 tm:data-[state=off]:hover:text-fg
-  tm:data-[state=on]:bg-blue tm:data-[state=on]:text-on-blue tm:data-[state=on]:hover:text-on-blue
-`;
 
 export function ColorSchemeTab() {
   const themeModeService = useDependency(IThemeModeService);
@@ -76,80 +70,54 @@ export function ColorSchemeTab() {
   );
 
   return (
-    <div className="tm:flex tm:flex-col tm:gap-6">
-      <Card>
-        <CardHeader>
-          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('settings-ui.color-scheme.mode-title')}
-          </h3>
-          <CardDescription className="tm:mt-2 tm:text-small/5">
-            {localeService.t('settings-ui.color-scheme.mode-description')}
-          </CardDescription>
-          <CardAction className="tm:self-center">
-            <ToggleGroup
-              type="single"
-              value={mode ?? 'auto'}
-              onValueChange={handleModeChange}
-              spacing={4}
-            >
-              <ToggleGroupItem value="auto" className={MODE_TOGGLE_ITEM_CLASS}>
-                <Monitor className="tm:size-4" />
-                {localeService.t('settings-ui.color-scheme.mode-auto')}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="light" className={MODE_TOGGLE_ITEM_CLASS}>
-                <Sun className="tm:size-4" />
-                {localeService.t('settings-ui.color-scheme.mode-light')}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="dark" className={MODE_TOGGLE_ITEM_CLASS}>
-                <Moon className="tm:size-4" />
-                {localeService.t('settings-ui.color-scheme.mode-dark')}
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </CardAction>
-        </CardHeader>
-      </Card>
+    <SettingsPage>
+      <SettingsSection>
+        <SettingsRow
+          label={localeService.t('settings-ui.color-scheme.mode-title')}
+          description={localeService.t('settings-ui.color-scheme.mode-description')}
+        >
+          <ToggleGroup type="single" value={mode ?? 'auto'} onValueChange={handleModeChange}>
+            <ToggleGroupItem value="auto">
+              <Monitor />
+              {localeService.t('settings-ui.color-scheme.mode-auto')}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="light">
+              <Sun />
+              {localeService.t('settings-ui.color-scheme.mode-light')}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="dark">
+              <Moon />
+              {localeService.t('settings-ui.color-scheme.mode-dark')}
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </SettingsRow>
+      </SettingsSection>
 
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <div className="tm:flex tm:items-center tm:gap-2">
-            <Moon className="tm:size-4 tm:text-fg-muted" />
-            <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-              {localeService.t('settings-ui.color-scheme.dark-theme-title')}
-            </h3>
-          </div>
-          <CardDescription className="tm:mt-2 tm:text-small/5">
-            {localeService.t('settings-ui.color-scheme.dark-theme-description')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="tm:py-4">
+      <SettingsSection
+        title={localeService.t('settings-ui.color-scheme.dark-theme-title')}
+        description={localeService.t('settings-ui.color-scheme.dark-theme-description')}
+      >
+        <div className="tm:py-4">
           <ThemePicker
             themes={darkThemes}
             currentTheme={darkTheme}
             onThemeChange={handleDarkChange}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <div className="tm:flex tm:items-center tm:gap-2">
-            <Sun className="tm:size-4 tm:text-fg-muted" />
-            <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-              {localeService.t('settings-ui.color-scheme.light-theme-title')}
-            </h3>
-          </div>
-          <CardDescription className="tm:mt-2 tm:text-small/5">
-            {localeService.t('settings-ui.color-scheme.light-theme-description')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="tm:py-4">
+      <SettingsSection
+        title={localeService.t('settings-ui.color-scheme.light-theme-title')}
+        description={localeService.t('settings-ui.color-scheme.light-theme-description')}
+      >
+        <div className="tm:py-4">
           <ThemePicker
             themes={lightThemes}
             currentTheme={lightTheme}
             onThemeChange={handleLightChange}
           />
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </SettingsSection>
+    </SettingsPage>
   );
 }

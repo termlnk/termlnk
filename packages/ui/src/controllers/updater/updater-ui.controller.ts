@@ -67,7 +67,6 @@ export class UpdaterUIController extends Disposable {
         id: UPDATE_DIALOG_ID,
         draggable: true,
         width: 480,
-        className: 'tm:overflow-hidden',
         disableAutoFocus: true,
         title: { title: 'ui.updater.dialog-title' },
         children: { componentId: UPDATE_DIALOG_COMPONENT_NAME },

@@ -17,14 +17,13 @@ import type { IConfirmService, IDisposable } from '@termlnk/core';
 import type { IConfirmPartOptions } from '../../views/components/confirm-part/interface';
 import { Disposable, Inject, Injector, toDisposable } from '@termlnk/core';
 import { connectInjector } from '@termlnk/design';
-import { Subject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { ConfirmPart } from '../../views/components/confirm-part/ConfirmPart';
 import { BuiltInUIPart, IUIPartsService } from '../parts/parts.service';
 
 export class DesktopConfirmService extends Disposable implements IConfirmService<IConfirmPartOptions> {
-  private _confirmOptions: IConfirmPartOptions[] = [];
-
-  private readonly _confirmOptions$ = new Subject<IConfirmPartOptions[]>();
+  // ConfirmPart mounts after the first confirm(), so it needs the current value.
+  private readonly _confirmOptions$ = new BehaviorSubject<IConfirmPartOptions[]>([]);
   readonly confirmOptions$ = this._confirmOptions$.asObservable();
 
   constructor(
@@ -39,28 +38,20 @@ export class DesktopConfirmService extends Disposable implements IConfirmService
   override dispose(): void {
     super.dispose();
 
-    this._confirmOptions = [];
     this._confirmOptions$.complete();
   }
 
   open(option: IConfirmPartOptions): IDisposable {
-    if (this._confirmOptions.some((item) => item.id === option.id)) {
-      this._confirmOptions = this._confirmOptions.map((item) => ({
-        ...(item.id === option.id ? option : item),
-        visible: item.id === option.id ? true : item.visible,
-      }));
-    } else {
-      this._confirmOptions.push({
-        ...option,
-        visible: true,
-      });
-    }
-
-    this._confirmOptions$.next(this._confirmOptions);
+    const next = { ...option, visible: true };
+    const options = this._confirmOptions$.getValue();
+    this._confirmOptions$.next(
+      options.some((item) => item.id === option.id)
+        ? options.map((item) => (item.id === option.id ? next : item))
+        : [...options, next]
+    );
 
     return toDisposable(() => {
-      this._confirmOptions = this._confirmOptions.filter((item) => item.id !== option.id);
-      this._confirmOptions$.next([...this._confirmOptions]);
+      this._confirmOptions$.next(this._confirmOptions$.getValue().filter((item) => item.id !== option.id));
     });
   }
 
@@ -81,12 +72,9 @@ export class DesktopConfirmService extends Disposable implements IConfirmService
   }
 
   close(id: string): void {
-    this._confirmOptions = this._confirmOptions.map((item) => ({
-      ...item,
-      visible: item.id === id ? false : item.visible,
-    }));
-
-    this._confirmOptions$.next([...this._confirmOptions]);
+    this._confirmOptions$.next(
+      this._confirmOptions$.getValue().map((item) => (item.id === id ? { ...item, visible: false } : item))
+    );
   }
 
   private _init(): void {

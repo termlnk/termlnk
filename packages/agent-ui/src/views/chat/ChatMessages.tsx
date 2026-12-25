@@ -76,11 +76,7 @@ export function ChatMessages() {
   const shouldAutoScrollRef = useRef(true);
 
   const allMessages: IChatMessage[] = useMemo(() => {
-    const visible = messages.filter((m) => !m.hiddenInUI);
-    if (currentMessage) {
-      return [...visible, currentMessage];
-    }
-    return visible;
+    return currentMessage ? [...messages, currentMessage] : messages;
   }, [messages, currentMessage]);
 
   const showThinkingIndicator = isStreaming
@@ -120,13 +116,13 @@ export function ChatMessages() {
   return (
     <div
       ref={scrollRef}
-      className="tm:min-w-0 tm:flex-1 tm:overflow-y-auto tm:p-3"
+      className="tm:min-w-0 tm:flex-1 tm:overflow-y-auto tm:p-gutter"
       onScroll={handleScroll}
     >
       {allMessages.length === 0
         ? (
           <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-small tm:text-fg-subtle">
-            <span>Start a conversation</span>
+            <span>{localeService.t('agent-ui.chat.empty')}</span>
           </div>
         )
         : (
@@ -145,7 +141,7 @@ export function ChatMessages() {
         <ThinkingIndicator startedAt={streamStartedAt} onStop={handleStop} />
       )}
       {isCompacting && (
-        <div className="tm:mt-3 tm:flex tm:items-center tm:gap-2 tm:text-small tm:text-blue">
+        <div className="tm:mt-3 tm:flex tm:items-center tm:gap-2 tm:text-small tm:text-fg-muted">
           <DotmatrixLoader size={5} cellPx={3} gapPx={1} pattern="wave" />
           <span>{localeService.t('agent-ui.chat.compacting')}</span>
         </div>

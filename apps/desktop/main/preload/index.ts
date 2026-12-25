@@ -43,6 +43,7 @@ const nativeFileUtils = {
 
 const nativeShell = {
   openExternal: (url: string) => shell.openExternal(url),
+  showItemInFolder: (path: string) => shell.showItemInFolder(path),
 };
 
 // Lets the renderer pick the persisted theme before Core exists (no flash on cold start).

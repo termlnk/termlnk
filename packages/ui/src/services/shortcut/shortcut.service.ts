@@ -16,7 +16,7 @@
 import type { IDisposable } from '@termlnk/core';
 import type { Observable } from 'rxjs';
 import type { KeyCode } from './keycode';
-import { createIdentifier, Disposable, ICommandService, IContextService, Optional, toDisposable } from '@termlnk/core';
+import { createIdentifier, Disposable, ICommandService, IContextService, isEqual, Optional, toDisposable } from '@termlnk/core';
 import { Subject } from 'rxjs';
 import { fromGlobalEvent } from '../../common/event';
 import { ILayoutService } from '../layout/layout.service';
@@ -69,7 +69,8 @@ export interface IShortcutService {
   /** For example `Ctrl+Enter`. */
   getShortcutDisplay(shortcut: IShortcutItem): string | null;
 
-  getShortcutDisplayOfCommand(id: string): string | null;
+  /** With `params`, a shortcut bound to different static parameters is not a match. */
+  getShortcutDisplayOfCommand(id: string, params?: object): string | null;
 
   getAllShortcuts(): IShortcutItem[];
 }
@@ -144,18 +145,10 @@ export class ShortcutService extends Disposable implements IShortcutService {
     });
   }
 
-  getShortcutDisplayOfCommand(id: string): string | null {
-    const set = this._commandIDMapping.get(id);
-    if (!set) {
-      return null;
-    }
-
-    const shortcut = set.values().next().value;
-    if (shortcut) {
-      return this.getShortcutDisplay(shortcut);
-    }
-
-    return null;
+  getShortcutDisplayOfCommand(id: string, params?: object): string | null {
+    const shortcut = [...this._commandIDMapping.get(id) ?? []]
+      .find((item) => !params || !item.staticParameters || isEqual(item.staticParameters, params));
+    return shortcut ? this.getShortcutDisplay(shortcut) : null;
   }
 
   getShortcutDisplay(shortcut: IShortcutItem): string | null {

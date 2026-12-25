@@ -25,6 +25,8 @@ export interface IVirtualListProps<T> {
   height: number | string;
   /** Extra rows rendered above/below the viewport. */
   overscan?: number;
+  /** Centers this row when the index changes; negative means none. */
+  scrollToIndex?: number;
   className?: string;
   style?: CSSProperties;
   getItemKey?: (item: T, index: number) => string | number;
@@ -37,6 +39,7 @@ export function VirtualList<T>({
   itemHeight,
   height,
   overscan = 6,
+  scrollToIndex = -1,
   className,
   style,
   getItemKey,
@@ -73,6 +76,14 @@ export function VirtualList<T>({
   }, [onScroll]);
 
   const viewportHeight = typeof height === 'number' ? height : measuredHeight;
+
+  const isMeasured = viewportHeight > 0;
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (el && isMeasured && scrollToIndex >= 0) {
+      el.scrollTop = scrollToIndex * itemHeight - (el.clientHeight - itemHeight) / 2;
+    }
+  }, [scrollToIndex, itemHeight, isMeasured]);
 
   const { start, end, offsetY, totalHeight } = useMemo(() => {
     const total = items.length * itemHeight;

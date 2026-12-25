@@ -14,10 +14,14 @@
  */
 
 import type { ISFTPTransferTask } from '@termlnk/rpc';
-import { Quantity } from '@termlnk/core';
-import { Button, useDependency } from '@termlnk/design';
+import type { IHost } from '@termlnk/terminal';
+import { ILogService, LocaleService, Quantity } from '@termlnk/core';
+import { Button, useDependency, useObservable } from '@termlnk/design';
+import { IHostManagerService } from '@termlnk/rpc-client';
+import { HostType } from '@termlnk/terminal';
 import { FolderSync, Unplug } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { ISFTPRevealService } from '../services/reveal/sftp-reveal.service';
 import { IBrowserFileTransferService } from '../services/transfer/browser-file-transfer.service';
 import { DualPaneLayout } from './dual-pane/DualPaneLayout';
 import { RemoteFilePane } from './dual-pane/RemoteFilePane';
@@ -41,6 +45,31 @@ export function SFTPPage() {
 
   const [selectedHost, setSelectedHost] = useState<ISelectedHost | null>(null);
   const connection = useSFTPPageConnection(selectedHost?.id ?? null);
+
+  const localeService = useDependency(LocaleService);
+  const logService = useDependency(ILogService);
+  const hostManagerService = useDependency(IHostManagerService);
+  const revealService = useDependency(ISFTPRevealService);
+  const revealHostId = useObservable(revealService.request$, null)?.hostId;
+
+  useEffect(() => {
+    if (!revealHostId) {
+      return;
+    }
+    let cancelled = false;
+    hostManagerService.getInfo(revealHostId).then((host) => {
+      if (!cancelled && host.type === HostType.HOST) {
+        const { id, label, addr } = host as IHost;
+        setSelectedHost((prev) => (prev?.id === id ? prev : { id, name: label, address: addr }));
+      }
+    }).catch((err) => {
+      revealService.clear();
+      logService.error('[SFTPPage]', 'Failed to load the host to reveal:', err);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [revealHostId, hostManagerService, revealService, logService]);
 
   const [completedTransfers, setCompletedTransfers] = useState({ upload: 0, download: 0 });
   const handleTransferComplete = useCallback((task: ISFTPTransferTask) => {
@@ -71,18 +100,20 @@ export function SFTPPage() {
   const { uploadFiles, downloadFiles } = transfers;
 
   const isConnected = connection.state.phase === 'ready';
+  const connectedHostId = connection.state.phase === 'ready' ? connection.state.hostId : null;
   const isConnecting = connection.state.phase !== 'idle' && connection.state.phase !== 'ready';
 
   return (
-    <div className="tm:relative tm:flex tm:size-full tm:flex-col tm:overflow-hidden tm:bg-black">
+    <div className="tm:relative tm:flex tm:size-full tm:flex-col tm:overflow-hidden tm:bg-surface">
       <div
-        className={`
-          tm:flex tm:h-9 tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-divider tm:bg-statusline-bg tm:px-3
-        `}
+        className="
+          tm:flex tm:h-subbar tm:shrink-0 tm:items-center tm:gap-1.5 tm:border-b tm:border-divider tm:bg-chrome
+          tm:pr-1.5 tm:pl-gutter
+        "
       >
-        <FolderSync size={16} strokeWidth={1.6} className="tm:text-fg" />
-        <span className="tm:text-body tm:font-semibold tm:text-fg tm:select-none">SFTP</span>
-        <div className="tm:mx-1 tm:h-4 tm:w-px tm:bg-divider" />
+        <FolderSync size={16} strokeWidth={1.6} className="tm:text-fg-muted" />
+        <span className="tm:text-small tm:font-medium tm:text-fg-muted tm:select-none">SFTP</span>
+        <div className="tm:mx-0.5 tm:h-3.5 tm:w-px tm:bg-divider" />
         <HostSelector
           selectedHostId={selectedHost?.id ?? null}
           selectedHostName={selectedHost?.name ?? ''}
@@ -95,14 +126,11 @@ export function SFTPPage() {
             <Button
               variant="ghost"
               size="sm"
-              className="
-                tm:gap-1 tm:text-fg-muted
-                tm:hover:text-red
-              "
+              className="tm:text-fg-muted"
               onClick={handleDisconnect}
             >
               <Unplug size={14} strokeWidth={1.6} />
-              Disconnect
+              {localeService.t('sftp-ui.page.disconnect')}
             </Button>
           </>
         )}
@@ -112,9 +140,9 @@ export function SFTPPage() {
         {!selectedHost && (
           <div className="tm:flex tm:h-full tm:items-center tm:justify-center">
             <div className="tm:text-center">
-              <FolderSync size={48} strokeWidth={1} className="tm:mx-auto tm:text-one-bg3" />
-              <div className="tm:mt-3 tm:text-body tm:text-fg-subtle tm:select-none">
-                Select a host to start SFTP session
+              <FolderSync size={40} strokeWidth={1} className="tm:mx-auto tm:text-fg-subtle" />
+              <div className="tm:mt-3 tm:text-body tm:text-fg-muted tm:select-none">
+                {localeService.t('sftp-ui.page.selectHostHint')}
               </div>
             </div>
           </div>
@@ -137,6 +165,7 @@ export function SFTPPage() {
               ? (
                 <RemoteFilePane
                   sessionId={connection.backendSessionId}
+                  hostId={connectedHostId}
                   onUpload={uploadFiles}
                   refreshTrigger={completedTransfers.upload}
                 />
@@ -144,6 +173,7 @@ export function SFTPPage() {
               : (
                 <DualPaneLayout
                   sessionId={connection.backendSessionId}
+                  hostId={connectedHostId}
                   onUpload={uploadFiles}
                   onDownload={downloadFiles}
                   remoteRefreshTrigger={completedTransfers.upload}

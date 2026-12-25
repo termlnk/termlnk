@@ -14,14 +14,15 @@
  */
 
 import type { DragEvent, MouseEvent } from 'react';
-import { cn, VirtualList } from '@termlnk/design';
+import { LocaleService } from '@termlnk/core';
+import { cn, useDependency, VirtualList } from '@termlnk/design';
 import { ArrowDown, ArrowUp, File, Folder, Link2 } from 'lucide-react';
 
 export interface IFileListColumn {
   key: string;
-  label: string;
+  labelKey: string;
   sortable?: boolean;
-  width?: string;
+  className: string;
 }
 
 export interface IFileListEntry {
@@ -36,6 +37,8 @@ export interface IFileListEntry {
 interface IFileListProps {
   entries: IFileListEntry[];
   selectedFiles: Set<string>;
+  /** Scrolled into view when it changes. */
+  revealedFile?: string | null;
   sortField: string;
   sortDirection: 'asc' | 'desc';
   loading: boolean;
@@ -47,11 +50,14 @@ interface IFileListProps {
   onDragStart?: (e: DragEvent, entries: IFileListEntry[]) => void;
 }
 
+const MODIFIED_COLUMN_CLASS = 'tm:hidden tm:w-36 tm:shrink-0 tm:pl-3 tm:@xs:flex';
+const MODE_COLUMN_CLASS = 'tm:hidden tm:w-22 tm:shrink-0 tm:@md:flex';
+
 const columns: IFileListColumn[] = [
-  { key: 'filename', label: 'Name', sortable: true, width: 'tm:flex-1' },
-  { key: 'size', label: 'Size', sortable: true, width: 'tm:w-24' },
-  { key: 'mtime', label: 'Modified', sortable: true, width: 'tm:w-36' },
-  { key: 'mode', label: 'Perms', width: 'tm:w-24' },
+  { key: 'filename', labelKey: 'sftp-ui.file.name', sortable: true, className: 'tm:min-w-0 tm:flex-1' },
+  { key: 'size', labelKey: 'sftp-ui.file.size', sortable: true, className: 'tm:w-20 tm:shrink-0 tm:justify-end' },
+  { key: 'mtime', labelKey: 'sftp-ui.file.modified', sortable: true, className: MODIFIED_COLUMN_CLASS },
+  { key: 'mode', labelKey: 'sftp-ui.file.permissions', className: MODE_COLUMN_CLASS },
 ];
 
 /** Row height must stay in sync with the VirtualList itemHeight below. */
@@ -61,6 +67,7 @@ export function FileList(props: IFileListProps) {
   const {
     entries,
     selectedFiles,
+    revealedFile,
     sortField,
     sortDirection,
     loading,
@@ -71,11 +78,12 @@ export function FileList(props: IFileListProps) {
     onContextMenu,
     onDragStart,
   } = props;
+  const localeService = useDependency(LocaleService);
 
   if (loading) {
     return (
       <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-fg-subtle tm:select-none">
-        Loading...
+        {localeService.t('sftp-ui.browser.loading')}
       </div>
     );
   }
@@ -83,7 +91,7 @@ export function FileList(props: IFileListProps) {
   if (entries.length === 0) {
     return (
       <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-fg-subtle tm:select-none">
-        Empty directory
+        {localeService.t('sftp-ui.browser.empty')}
       </div>
     );
   }
@@ -101,22 +109,23 @@ export function FileList(props: IFileListProps) {
   };
 
   return (
-    <div className="tm:flex tm:h-full tm:flex-col tm:overflow-hidden">
+    <div className="tm:@container tm:flex tm:h-full tm:flex-col tm:overflow-hidden">
       <div
-        className={`
-          tm:flex tm:shrink-0 tm:items-center tm:border-b tm:border-divider tm:px-2 tm:py-1 tm:text-caption tm:text-fg
-        `}
+        className="
+          tm:flex tm:h-row tm:shrink-0 tm:items-center tm:border-b tm:border-divider tm:px-2 tm:text-caption
+          tm:text-fg-muted
+        "
       >
         {columns.map((col) => (
           <div
             key={col.key}
             className={cn(
-              'tm:flex tm:items-center tm:gap-1 tm:px-1 tm:select-none',
-              col.width
+              'tm:flex tm:items-center tm:gap-1 tm:px-1 tm:whitespace-nowrap tm:select-none',
+              col.className
             )}
             onClick={() => col.sortable && onSort(col.key)}
           >
-            {col.label}
+            {localeService.t(col.labelKey)}
             {sortField === col.key && (
               sortDirection === 'asc'
                 ? <ArrowUp size={10} />
@@ -131,6 +140,7 @@ export function FileList(props: IFileListProps) {
           items={entries}
           itemHeight={ROW_HEIGHT}
           height="100%"
+          scrollToIndex={revealedFile ? entries.findIndex((entry) => entry.filename === revealedFile) : -1}
           className="tm:h-full"
           getItemKey={(entry) => entry.filename}
           renderItem={(entry) => {
@@ -138,10 +148,10 @@ export function FileList(props: IFileListProps) {
             return (
               <div
                 className={cn(
-                  'tm:flex tm:h-full tm:items-center tm:px-2 tm:text-small',
+                  'tm:flex tm:h-full tm:items-center tm:px-2 tm:text-small tm:whitespace-nowrap tm:text-fg-muted',
                   {
-                    'tm:bg-blue/20 tm:text-fg-muted': isSelected,
-                    'tm:text-fg-muted tm:hover:bg-one-bg': !isSelected,
+                    'tm:bg-selected': isSelected,
+                    'tm:hover:bg-hover': !isSelected,
                   }
                 )}
                 draggable={draggable}
@@ -156,17 +166,17 @@ export function FileList(props: IFileListProps) {
                   onContextMenu?.(e, entry);
                 }}
               >
-                <div className="tm:flex tm:flex-1 tm:items-center tm:gap-2 tm:truncate tm:px-1">
+                <div className="tm:flex tm:min-w-0 tm:flex-1 tm:items-center tm:gap-2 tm:px-1">
                   {getFileIcon(entry)}
                   <span className="tm:truncate tm:text-fg">{entry.filename}</span>
                 </div>
-                <div className="tm:w-24 tm:px-1 tm:text-right tm:tabular-nums">
+                <div className="tm:w-20 tm:shrink-0 tm:px-1 tm:text-right tm:tabular-nums">
                   {entry.isDirectory ? '--' : formatSize(entry.size)}
                 </div>
-                <div className="tm:w-36 tm:px-1 tm:tabular-nums">
+                <div className={cn(MODIFIED_COLUMN_CLASS, 'tm:pr-1 tm:tabular-nums')}>
                   {formatDate(entry.mtime)}
                 </div>
-                <div className="tm:w-24 tm:px-1 tm:font-mono tm:text-caption">
+                <div className={cn(MODE_COLUMN_CLASS, 'tm:px-1 tm:font-mono tm:text-caption')}>
                   {formatPermissions(entry.mode)}
                 </div>
               </div>
@@ -180,10 +190,10 @@ export function FileList(props: IFileListProps) {
 
 function getFileIcon(entry: IFileListEntry) {
   if (entry.isSymlink) {
-    return <Link2 size={14} className="tm:shrink-0 tm:text-cyan" />;
+    return <Link2 size={14} className="tm:shrink-0 tm:text-fg-muted" />;
   }
   if (entry.isDirectory) {
-    return <Folder size={14} className="tm:shrink-0 tm:text-yellow" />;
+    return <Folder size={14} className="tm:shrink-0 tm:text-fg-muted" />;
   }
   return <File size={14} className="tm:shrink-0 tm:text-fg-subtle" />;
 }

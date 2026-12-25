@@ -144,7 +144,7 @@ html, body {
   padding: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 13px;
-  color: var(--tm-fg, #ffffff);
+  color: var(--tm-fg);
   background: transparent;
 }
 body { padding: 12px; }
@@ -152,31 +152,31 @@ body { padding: 12px; }
 button {
   font-family: inherit;
   cursor: pointer;
-  border: 1px solid var(--tm-border, #464852);
-  background: var(--tm-one-bg, #21252b);
-  color: var(--tm-fg, #ffffff);
+  border: 1px solid var(--tm-border);
+  background: var(--tm-surface);
+  color: var(--tm-fg);
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: 4px;
   font-size: 12px;
   transition: background 120ms ease, border-color 120ms ease;
 }
-button:hover { background: var(--tm-one-bg2, #2c313a); }
-button:active { background: var(--tm-one-bg3, #353b45); }
-button[aria-pressed="true"] { background: var(--tm-blue, #61afef); color: var(--tm-on-blue, #ffffff); }
+button:hover { background: var(--tm-hover); }
+button:active { background: var(--tm-selected); }
+button[aria-pressed="true"] { background: var(--tm-primary); color: var(--tm-on-primary); }
 input, textarea, select {
   font-family: inherit;
-  background: var(--tm-darker-black, #1e222a);
-  color: var(--tm-fg, #ffffff);
-  border: 1px solid var(--tm-border, #464852);
-  border-radius: 6px;
+  background: var(--tm-surface);
+  color: var(--tm-fg);
+  border: 1px solid var(--tm-border);
+  border-radius: 4px;
   padding: 6px 8px;
   font-size: 12px;
   outline: none;
 }
-input:focus, textarea:focus, select:focus { border-color: var(--tm-blue, #61afef); }
-a { color: var(--tm-blue, #61afef); text-decoration: none; }
+input:focus, textarea:focus, select:focus { border-color: var(--tm-accent); }
+a { color: var(--tm-accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
-hr { border: none; border-top: 1px solid var(--tm-border, #464852); margin: 12px 0; }
+hr { border: none; border-top: 1px solid var(--tm-border); margin: 12px 0; }
 @keyframes _tmFadeIn {
   from { opacity: 0; transform: translateY(2px); }
   to { opacity: 1; transform: translateY(0); }

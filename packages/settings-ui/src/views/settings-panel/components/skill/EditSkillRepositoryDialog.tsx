@@ -16,11 +16,8 @@
 import type { ISkillRepository } from '@termlnk/agent';
 import { ISkillService } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldContent, FieldGroup, FieldLabel, Input, useDependency } from '@termlnk/design';
+import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldContent, FieldGroup, FieldLabel, Input, useDependency } from '@termlnk/design';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-const compactInputCls = 'tm:h-8 tm:px-2 tm:py-1 tm:text-small';
-const inputLabelCls = 'tm:text-small tm:font-medium tm:text-fg';
 
 interface IEditSkillRepositoryDialogProps {
   open: boolean;
@@ -91,78 +88,75 @@ export function EditSkillRepositoryDialog(props: IEditSkillRepositoryDialogProps
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
-        <DialogHeader className="tm:gap-1">
-          <DialogTitle className="tm:text-title">
+        <DialogHeader>
+          <DialogTitle>
             {localeService.t('settings-ui.skill.edit-repository')}
           </DialogTitle>
-          <DialogDescription className="tm:text-small/relaxed tm:text-fg-muted">
+          <DialogDescription>
             {localeService.t('settings-ui.skill.edit-repository-description')}
           </DialogDescription>
         </DialogHeader>
+        <DialogBody>
+          <FieldGroup>
+            <Field>
+              <FieldLabel>
+                {localeService.t('settings-ui.skill.repository')}
+              </FieldLabel>
+              <FieldContent>
+                <Input
+                  value={repositoryValue}
+                  onChange={(event) => setRepositoryValue(event.target.value)}
+                  placeholder={localeService.t('settings-ui.skill.repository-placeholder')}
+                />
+              </FieldContent>
+            </Field>
 
-        <FieldGroup className="tm:gap-4">
-          <Field>
-            <FieldLabel className={inputLabelCls}>
-              {localeService.t('settings-ui.skill.repository')}
-            </FieldLabel>
-            <FieldContent>
-              <Input
-                className={compactInputCls}
-                value={repositoryValue}
-                onChange={(event) => setRepositoryValue(event.target.value)}
-                placeholder={localeService.t('settings-ui.skill.repository-placeholder')}
-              />
-            </FieldContent>
-          </Field>
+            <Field>
+              <FieldLabel>
+                {localeService.t('settings-ui.skill.repository-branch')}
+              </FieldLabel>
+              <FieldContent>
+                <Input
+                  value={branch}
+                  onChange={(event) => setBranch(event.target.value)}
+                  placeholder={localeService.t('settings-ui.skill.repository-branch-placeholder')}
+                />
+              </FieldContent>
+            </Field>
 
-          <Field>
-            <FieldLabel className={inputLabelCls}>
-              {localeService.t('settings-ui.skill.repository-branch')}
-            </FieldLabel>
-            <FieldContent>
-              <Input
-                className={compactInputCls}
-                value={branch}
-                onChange={(event) => setBranch(event.target.value)}
-                placeholder={localeService.t('settings-ui.skill.repository-branch-placeholder')}
-              />
-            </FieldContent>
-          </Field>
+            <Field>
+              <FieldLabel>
+                {localeService.t('settings-ui.skill.repository-subdirectory')}
+              </FieldLabel>
+              <FieldContent>
+                <Input
+                  value={subdirectory}
+                  onChange={(event) => setSubdirectory(event.target.value)}
+                  placeholder={localeService.t('settings-ui.skill.repository-subdirectory-placeholder')}
+                />
+              </FieldContent>
+            </Field>
 
-          <Field>
-            <FieldLabel className={inputLabelCls}>
-              {localeService.t('settings-ui.skill.repository-subdirectory')}
-            </FieldLabel>
-            <FieldContent>
-              <Input
-                className={compactInputCls}
-                value={subdirectory}
-                onChange={(event) => setSubdirectory(event.target.value)}
-                placeholder={localeService.t('settings-ui.skill.repository-subdirectory-placeholder')}
-              />
-            </FieldContent>
-          </Field>
-
-          {error && (
-            <div
-              className="tm:rounded-xl tm:border tm:border-red/25 tm:bg-red/10 tm:px-3 tm:py-2 tm:text-small tm:text-red"
-            >
-              {error}
-            </div>
-          )}
-        </FieldGroup>
-
+            {error && (
+              <div
+                className="
+                  tm:rounded-lg tm:border tm:border-red/25 tm:bg-red/10 tm:px-3 tm:py-2 tm:text-small tm:text-red
+                "
+              >
+                {error}
+              </div>
+            )}
+          </FieldGroup>
+        </DialogBody>
         <DialogFooter>
           <Button
-            variant="ghost"
-            size="sm"
+            variant="outline"
             onClick={() => handleOpenChange(false)}
           >
             {localeService.t('settings-ui.skill.cancel')}
           </Button>
           <Button
             variant="primary"
-            size="sm"
             disabled={!canSubmit || saving}
             onClick={() => handleUpdateRepository()}
           >

@@ -41,10 +41,6 @@ interface IChatSlashCommandPanelProps {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
 }
 
-const BUILTIN_COMMANDS: ISlashCommandItem[] = [
-  { id: 'cmd:compact', name: '/compact', description: '压缩对话历史以节省 token', type: 'command' },
-];
-
 const FRONTMATTER_RE = /^---\s*\n([\s\S]*?)\n---/;
 const DESCRIPTION_RE = /^description:\s*(.+)$/m;
 
@@ -108,8 +104,11 @@ export const ChatSlashCommandPanel = forwardRef<IChatSlashCommandPanelHandle, IC
     }, [skillService]);
 
     const allItems = useMemo<ISlashCommandItem[]>(
-      () => [...BUILTIN_COMMANDS, ...skillItems],
-      [skillItems]
+      () => [
+        { id: 'cmd:compact', name: '/compact', description: localeService.t('agent-ui.chat.slash-compact-description'), type: 'command' },
+        ...skillItems,
+      ],
+      [skillItems, localeService]
     );
 
     const filteredItems = useMemo(() => {
@@ -198,21 +197,21 @@ export const ChatSlashCommandPanel = forwardRef<IChatSlashCommandPanelHandle, IC
       <div
         ref={panelRef}
         className={cn(`
-          tm:absolute tm:bottom-full tm:left-0 tm:z-20 tm:mb-2 tm:flex tm:max-h-66.25 tm:min-h-22 tm:w-[320px]
-          tm:flex-col tm:overflow-hidden tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:pb-2 tm:shadow-md
+          tm:absolute tm:inset-x-0 tm:bottom-full tm:z-20 tm:mb-2 tm:flex tm:max-h-66 tm:flex-col tm:overflow-hidden
+          tm:rounded-lg tm:bg-popover tm:p-1 tm:shadow-popover
         `)}
       >
         <div
-          className="tm:w-full tm:shrink-0 tm:p-2 tm:text-caption tm:font-medium tm:text-fg-muted tm:select-none"
+          className="tm:shrink-0 tm:px-2 tm:py-1.5 tm:text-small tm:text-fg-subtle tm:select-none"
         >
           {localeService.t('agent-ui.chat.slash-panel-title')}
         </div>
 
-        <div ref={listRef} className="tm:flex-1 tm:overflow-y-auto tm:px-1">
+        <div ref={listRef} className="tm:min-h-0 tm:flex-1 tm:overflow-y-auto">
           {filteredItems.length === 0
             ? (
               <div
-                className="tm:flex tm:size-full tm:items-center tm:justify-center tm:text-caption tm:text-fg"
+                className="tm:px-2 tm:py-3 tm:text-center tm:text-small tm:text-fg-subtle"
               >
                 {localeService.t('agent-ui.chat.slash-panel-empty')}
               </div>
@@ -222,11 +221,10 @@ export const ChatSlashCommandPanel = forwardRef<IChatSlashCommandPanelHandle, IC
                 <Button
                   key={item.id}
                   variant="ghost"
-                  size="lg"
                   className={cn(
-                    'tm:flex tm:h-10 tm:w-full tm:gap-2 tm:text-left',
+                    'tm:h-auto tm:w-full tm:gap-2.5 tm:px-2 tm:py-1 tm:text-left',
                     {
-                      'tm:bg-one-bg2': index === highlightIndex,
+                      'tm:bg-hover tm:text-fg': index === highlightIndex,
                     }
                   )}
                   onMouseEnter={() => setHighlightIndex(index)}
@@ -235,24 +233,14 @@ export const ChatSlashCommandPanel = forwardRef<IChatSlashCommandPanelHandle, IC
                     onSelect(item);
                   }}
                 >
-                  <div
-                    className={cn(
-                      'tm:flex tm:size-3.5 tm:shrink-0 tm:items-center tm:justify-center',
-                      {
-                        'tm:text-cyan': item.type === 'command',
-                        'tm:text-purple': item.type === 'skill',
-                      }
-                    )}
-                  >
-                    {item.type === 'command'
-                      ? <TerminalSquare size={12} />
-                      : <Wand2 size={12} />}
-                  </div>
+                  {item.type === 'command'
+                    ? <TerminalSquare className="tm:text-fg-muted" />
+                    : <Wand2 className="tm:text-fg-muted" />}
                   <div className="tm:min-w-0 tm:flex-1">
-                    <div className={cn('tm:text-caption/5 tm:text-blue')}>
+                    <div className="tm:truncate tm:text-body tm:text-fg">
                       {item.name}
                     </div>
-                    <div className="tm:truncate tm:text-caption tm:text-fg-muted">
+                    <div className="tm:truncate tm:text-small tm:font-normal tm:text-fg-muted">
                       {item.description}
                     </div>
                   </div>

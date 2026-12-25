@@ -40,8 +40,8 @@ function ExternalLink({ href, children }: { href?: string; children?: ReactNode 
         }
       }}
       className="
-        tm:text-blue tm:underline tm:underline-offset-2
-        tm:hover:text-nord-blue
+        tm:text-accent tm:underline tm:underline-offset-2
+        tm:hover:text-fg
       "
     >
       {children}
@@ -101,7 +101,7 @@ const COMPONENTS: Components = {
   a: ({ href, children }) => <ExternalLink href={href}>{children}</ExternalLink>,
   code: ({ children }) => (
     <code
-      className="tm:rounded-sm tm:bg-one-bg2 tm:px-1 tm:py-0.5 tm:font-mono tm:text-[0.85em] tm:text-fg"
+      className="tm:rounded-sm tm:bg-fill tm:px-1 tm:py-0.5 tm:font-mono tm:text-[0.85em] tm:text-fg"
     >
       {children}
     </code>

@@ -54,10 +54,9 @@ export function SortableBastionNode(props: ISortableBastionNodeProps) {
       <div
         className={cn(
           `
-            tm:group
-            tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:px-2 tm:py-1.5
-            tm:text-small tm:transition-colors
-            tm:hover:bg-one-bg2
+            tm:group tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-border tm:bg-fill tm:px-2
+            tm:py-1.5 tm:text-small tm:transition-colors
+            tm:hover:bg-hover
           `,
           {
             'tm:border-red/40 tm:bg-red/5': missing,
@@ -72,7 +71,7 @@ export function SortableBastionNode(props: ISortableBastionNodeProps) {
           className={cn(
             `
               tm:flex tm:size-5 tm:flex-none tm:items-center tm:justify-center tm:rounded-sm tm:text-fg
-              tm:hover:bg-one-bg
+              tm:hover:bg-hover
             `,
             {
               'tm:cursor-grabbing': isDragging,

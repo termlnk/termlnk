@@ -14,7 +14,9 @@
  */
 
 import type { IAccessor, ICommand } from '@termlnk/core';
+import { IConfirmService, LocaleService } from '@termlnk/core';
 import { IHostManagerService } from '@termlnk/rpc-client';
+import { HostType } from '@termlnk/terminal';
 import { IHostExplorerService } from '../services/hosts-explorer/hosts-explorer.service';
 
 export const DeleteHostCommand: ICommand = {
@@ -25,7 +27,22 @@ export const DeleteHostCommand: ICommand = {
       return false;
     }
 
-    await accessor.get(IHostManagerService).delete(focused.id);
+    const hostManagerService = accessor.get(IHostManagerService);
+    const localeService = accessor.get(LocaleService);
+    const confirmService = accessor.get(IConfirmService);
+    const isGroup = focused.type === HostType.GROUP;
+    const confirmed = await confirmService.confirm({
+      id: `delete-host-${focused.id}`,
+      title: { title: isGroup ? 'terminal-ui.host-dialog.delete.groupTitle' : 'terminal-ui.host-dialog.delete.title' },
+      description: { title: localeService.t(isGroup ? 'terminal-ui.host-dialog.delete.groupMessage' : 'terminal-ui.host-dialog.delete.message', focused.label) },
+      confirmText: localeService.t('terminal-ui.host-dialog.delete.confirm'),
+      confirmVariant: 'destructive',
+    });
+    if (!confirmed) {
+      return false;
+    }
+
+    await hostManagerService.delete(focused.id);
     return true;
   },
 };
