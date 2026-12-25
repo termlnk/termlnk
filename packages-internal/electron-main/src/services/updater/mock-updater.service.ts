@@ -92,12 +92,10 @@ export class MockUpdaterService extends Disposable implements IUpdaterService {
     await this._delay(CHECK_DELAY_MS);
 
     if (this._scenario === 'check-error') {
+      const message = 'Mock: failed to check for updates (network unreachable)';
       this._status$.next(UpdateStatus.ERROR);
-      this._error$.next({
-        message: 'Mock: failed to check for updates (network unreachable)',
-        stack: 'MockUpdaterService.checkForUpdates',
-      });
-      return null;
+      this._error$.next({ message, stack: 'MockUpdaterService.checkForUpdates' });
+      throw new Error(message);
     }
 
     if (this._scenario === 'no-update') {

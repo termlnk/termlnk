@@ -104,7 +104,7 @@ describe('WebUpdaterService', () => {
 
     const svc = createService(baseConfig);
     const errorPromise = firstValueFrom(svc.error$);
-    await svc.checkForUpdates();
+    await expect(svc.checkForUpdates()).rejects.toThrow('403');
     expect(await svc.getStatus()).toBe(UpdateStatus.ERROR);
     const err = await errorPromise;
     expect(err.message).toContain('403');
