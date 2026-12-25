@@ -58,7 +58,7 @@ export interface IHostChainHandle extends IDisposable {
 }
 
 export interface IHostSocketConnectOptions extends Omit<ISSHConnectConfigOverrides, 'chainTunnel'> {
-  /** Checked once the chain is built; returning true skips the connect because the owner went away. */
+  /** Returning true skips the connect because the owner went away. */
   isCancelled?: () => boolean;
 }
 
@@ -83,6 +83,13 @@ export interface ISSHHostChainService {
 }
 
 export const ISSHHostChainService = createIdentifier<ISSHHostChainService>('rpc-server.ssh-host-chain-service');
+
+interface IConnectTarget {
+  hostId: string;
+  host: string;
+  port: number;
+  username: string;
+}
 
 interface IHopRuntime {
   host: IHost;
@@ -144,7 +151,7 @@ export class SSHHostChainService extends Disposable implements ISSHHostChainServ
       disposed = true;
       for (const runtime of runtimes) {
         runtime.disposables.dispose();
-        this._sshSocketService.releaseSocket(runtime.multiplexerKey);
+        this._sshSocketService.releaseSocket(runtime.socket);
       }
       runtimes.length = 0;
       hopEvent$.complete();
@@ -156,7 +163,7 @@ export class SSHHostChainService extends Disposable implements ISSHHostChainServ
         // Keep subjects open until dispose() so subscribers still observe the `failed` event.
         for (const runtime of runtimes) {
           runtime.disposables.dispose();
-          this._sshSocketService.releaseSocket(runtime.multiplexerKey);
+          this._sshSocketService.releaseSocket(runtime.socket);
         }
         runtimes.length = 0;
         throw err;
@@ -187,8 +194,19 @@ export class SSHHostChainService extends Disposable implements ISSHHostChainServ
           return null;
         }
         const config = await this._sshSocketService.createConnectConfig(host, { ...overrides, chainTunnel });
-        await this._notifyConnecting(host, socket, config);
-        socket.connect(config);
+        const target = { hostId: host.id, host: host.addr, port: host.port, username: config.username ?? '' };
+        try {
+          await this._confirmConnect(host, target);
+        } catch (error) {
+          config.sock?.destroy();
+          throw error;
+        }
+        // The owner may have left, or a multiplexed peer connected the socket, while the config was prepared.
+        if (isCancelled?.() || !socket.connect(config)) {
+          config.sock?.destroy();
+          return null;
+        }
+        this._reportLifecycle(socket, target);
         return config;
       },
       release: () => {
@@ -196,25 +214,27 @@ export class SSHHostChainService extends Disposable implements ISSHHostChainServ
           return;
         }
         released = true;
-        this._sshSocketService.releaseSocket(socket.id);
+        this._sshSocketService.releaseSocket(socket);
         chain?.dispose();
       },
     };
   }
 
-  /** Throws when an extension cancels the connection; reports establish/disconnect for the target host. */
-  private async _notifyConnecting(host: IHost, socket: ISSHSocket, config: ConnectConfig): Promise<void> {
+  /** Throws when an extension cancels the connection. */
+  private async _confirmConnect(host: IHost, target: IConnectTarget): Promise<void> {
+    if (!this._extensionHookService?.hasListeners('ssh.connection.willEstablish')) {
+      return;
+    }
+    const output = await this._extensionHookService.intercept('ssh.connection.willEstablish', target, {});
+    if (output.cancel === true) {
+      throw new Error(`Connection to ${host.label} was cancelled by an extension`);
+    }
+  }
+
+  private _reportLifecycle(socket: ISSHSocket, target: IConnectTarget): void {
     const hooks = this._extensionHookService;
     if (!hooks) {
       return;
-    }
-
-    const target = { hostId: host.id, host: host.addr, port: host.port, username: config.username ?? '' };
-    if (hooks.hasListeners('ssh.connection.willEstablish')) {
-      const output = await hooks.intercept('ssh.connection.willEstablish', target, {});
-      if (output.cancel === true) {
-        throw new Error(`Connection to ${host.label} was cancelled by an extension`);
-      }
     }
 
     socket.ready$.pipe(take(1), takeUntil(socket.close$)).subscribe(() => {
@@ -224,7 +244,7 @@ export class SSHHostChainService extends Disposable implements ISSHHostChainServ
     });
     socket.close$.pipe(take(1)).subscribe(() => {
       if (hooks.hasListeners('ssh.connection.didDisconnect')) {
-        hooks.notify('ssh.connection.didDisconnect', { hostId: host.id });
+        hooks.notify('ssh.connection.didDisconnect', { hostId: target.hostId });
       }
     });
   }
@@ -279,7 +299,13 @@ export class SSHHostChainService extends Disposable implements ISSHHostChainServ
             hopHost,
             prevSock ? { chainTunnel: prevSock } : undefined
           );
-          socket.connect(config);
+          if (isDisposed()) {
+            config.sock?.destroy();
+            throw new Error('Host chain build aborted');
+          }
+          if (!socket.connect(config)) {
+            config.sock?.destroy();
+          }
         }
 
         progress$.next({

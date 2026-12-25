@@ -61,8 +61,9 @@ async function resolveSftpSessionId(sessionId: string, injector: Injector, cache
     throw new Error(`Failed to resolve SFTP session for "${sessionId}". Retry the file operation.`);
   }
 
-  if (!sftpService.getSession(sftpSessionId)) {
+  if (sftpService.getSession(sftpSessionId)?.status !== SFTPSessionStatus.READY) {
     cache.delete(sessionId);
+    await sftpService.closeSession(sftpSessionId);
     throw new Error('Auto-created SFTP session is no longer active. Retry the file operation.');
   }
 

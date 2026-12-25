@@ -17,6 +17,7 @@ import type { ILogService } from '@termlnk/core';
 import type { HostRepository } from '@termlnk/database';
 import type { IHost } from '@termlnk/terminal';
 import type { Duplex } from 'node:stream';
+import type { ConnectConfig } from 'ssh2';
 import type { IHostChainHandle } from './ssh-host-chain.service';
 import type { ISSHSocket } from './ssh-socket';
 import type { ISSHSocketService } from './ssh-socket.service';
@@ -28,7 +29,7 @@ import { SSHHostChainService } from './ssh-host-chain.service';
 const HOST = { id: 'host-1', addr: '10.0.0.1', port: 22 } as IHost;
 
 function createTestBed(chain: IHostChainHandle | null, socketStatus = SSHSocketStatus.IDLE) {
-  const socket = { id: 'mux-key', status: socketStatus, connect: vi.fn() } as unknown as ISSHSocket;
+  const socket = { id: 'mux-key', status: socketStatus, connect: vi.fn(() => true) } as unknown as ISSHSocket;
   const sshSocketService = {
     createSocket: vi.fn(() => socket),
     releaseSocket: vi.fn(),
@@ -75,16 +76,44 @@ describe('SSHHostChainService.acquireSocket', () => {
     expect(socket.connect).not.toHaveBeenCalled();
   });
 
+  it('does not connect when the owner leaves while the config is prepared', async () => {
+    const { service, socket, sshSocketService } = createTestBed(null);
+    const sock = { destroy: vi.fn() };
+    let isCancelled = false;
+    vi.mocked(sshSocketService.createConnectConfig).mockImplementation(async () => {
+      isCancelled = true;
+      return { sock } as unknown as ConnectConfig;
+    });
+
+    const handle = await service.acquireSocket(HOST);
+
+    expect(await handle.connect({ isCancelled: () => isCancelled })).toBeNull();
+    expect(socket.connect).not.toHaveBeenCalled();
+    expect(sock.destroy).toHaveBeenCalledOnce();
+  });
+
+  it('drops its tunnel when a multiplexed peer connected the socket first', async () => {
+    const { service, socket, sshSocketService } = createTestBed(null);
+    const sock = { destroy: vi.fn() };
+    vi.mocked(sshSocketService.createConnectConfig).mockResolvedValue({ sock } as unknown as ConnectConfig);
+    vi.mocked(socket.connect).mockReturnValue(false);
+
+    const handle = await service.acquireSocket(HOST);
+
+    expect(await handle.connect()).toBeNull();
+    expect(sock.destroy).toHaveBeenCalledOnce();
+  });
+
   it('releases the socket and the chain exactly once', async () => {
     const chain = createChain(new Promise(() => {}));
-    const { service, sshSocketService } = createTestBed(chain);
+    const { service, socket, sshSocketService } = createTestBed(chain);
 
     const handle = await service.acquireSocket(HOST);
     handle.release();
     handle.release();
 
     expect(sshSocketService.releaseSocket).toHaveBeenCalledTimes(1);
-    expect(sshSocketService.releaseSocket).toHaveBeenCalledWith('mux-key');
+    expect(sshSocketService.releaseSocket).toHaveBeenCalledWith(socket);
     expect(chain.dispose).toHaveBeenCalledTimes(1);
   });
 });

@@ -65,23 +65,43 @@ export class SFTPSession extends Disposable implements IDisposable {
     return this._socket.id;
   }
 
+  isBoundTo(socket: ISSHSocket): boolean {
+    return this._socket === socket;
+  }
+
   private _init() {
+    // A rejection here is already surfaced through status$ and event$.
     if (this._socket.status === SSHSocketStatus.READY) {
-      this._ensureSFTP();
+      this._ensureSFTP().catch(() => {});
     }
-    this._socketDisposables.add(toDisposable(this._socket.ready$.subscribe(async () => {
-      this._ensureSFTP();
+    this._socketDisposables.add(toDisposable(this._socket.ready$.subscribe(() => {
+      this._ensureSFTP().catch(() => {});
     })));
     this._ensureSocketDiagnostics();
   }
 
   async close(): Promise<void> {
-    if (this._sftp) {
-      this._sftp.end();
-      this._sftp = null;
-    }
+    this._socketDisposables.dispose();
+    this._endSFTP();
     this.releaseSocketRef();
     this._status$.next(SFTPSessionStatus.CLOSED);
+  }
+
+  /** Any disconnect other than close() is a failure; the session stays open so it can be retried. */
+  private _handleDisconnected(): void {
+    this._sftp = null;
+    this.releaseSocketRef();
+    if (this.status === SFTPSessionStatus.ERROR || this.status === SFTPSessionStatus.AUTH_FAILED) {
+      return;
+    }
+    this._status$.next(SFTPSessionStatus.ERROR);
+    this._event$.next({ type: 'error', message: 'Connection closed by remote host' });
+  }
+
+  private _endSFTP(): void {
+    const sftp = this._sftp;
+    this._sftp = null;
+    sftp?.end();
   }
 
   /**
@@ -93,15 +113,25 @@ export class SFTPSession extends Disposable implements IDisposable {
       return;
     }
     this._socketRefReleased = true;
-    this._sshSocketService.releaseSocket(this._socket.id);
+    this._sshSocketService.releaseSocket(this._socket);
+  }
+
+  /** Drops the current connection without ending the session. Idempotent. */
+  unbindSocket(): void {
+    this._socketDisposables.dispose();
+    this._socketDisposables = new DisposableCollection();
+    this._endSFTP();
+    this._chainDisposables.dispose();
+    this._hostChain?.dispose();
+    this._hostChain = null;
+    this.releaseSocketRef();
+    this._status$.next(SFTPSessionStatus.CONNECTING);
   }
 
   rebindSocket(socket: ISSHSocket): void {
-    this._socketDisposables.dispose();
-    this._socketDisposables = new DisposableCollection();
+    this.unbindSocket();
     this._socket = socket;
     this._socketRefReleased = false;
-    this._sftp = null;
     this._ensureSocketStatusEvent();
     this._ensureInteractiveEvents();
     this._init();
@@ -109,10 +139,6 @@ export class SFTPSession extends Disposable implements IDisposable {
 
   /** Takes ownership of the chain. */
   attachHostChain(chain: IHostChainHandle): void {
-    if (this._hostChain) {
-      this._chainDisposables.dispose();
-      this._hostChain.dispose();
-    }
     this._hostChain = chain;
     this._chainDisposables = new DisposableCollection();
     this._chainDisposables.add(toDisposable(chain.hopEvent$.subscribe((hopEvent) => {
@@ -127,11 +153,12 @@ export class SFTPSession extends Disposable implements IDisposable {
     this._status$.next(SFTPSessionStatus.CONNECTING);
   }
 
-  markChainFailed(err: Error): void {
+  markConnectFailed(err: Error): void {
     const message = formatSocketError(err as Error & { code?: string; level?: string });
     this._status$.next(SFTPSessionStatus.ERROR);
     this._event$.next({ type: 'error', message });
-    this._logService.error('[SFTPSession] Host chain failed', err);
+    this._logService.error('[SFTPSession] Connect failed', err);
+    this.releaseSocketRef();
   }
 
   setPassword(password?: string): void {
@@ -340,16 +367,26 @@ export class SFTPSession extends Disposable implements IDisposable {
       throw new Error('SSH socket is not ready');
     }
 
+    const binding = this._socketDisposables;
     this._status$.next(SFTPSessionStatus.OPENING_SFTP);
     try {
-      this._sftp = await this._socket.sftp();
-      this._sftp.on('close', () => {
-        this._sftp = null;
-        this._status$.next(SFTPSessionStatus.CLOSED);
+      const sftp = await this._socket.sftp();
+      if (this._socketDisposables !== binding || this.status === SFTPSessionStatus.CLOSED) {
+        sftp.end();
+        throw new Error('SFTP connection was replaced or closed');
+      }
+      this._sftp = sftp;
+      sftp.on('close', () => {
+        if (this._sftp === sftp) {
+          this._handleDisconnected();
+        }
       });
       this._status$.next(SFTPSessionStatus.READY);
-      return this._sftp;
+      return sftp;
     } catch (err) {
+      if (this._socketDisposables !== binding) {
+        throw err;
+      }
       this._status$.next(SFTPSessionStatus.ERROR);
       this._event$.next({ type: 'error', message: err instanceof Error ? err.message : String(err) });
       throw err;
@@ -364,6 +401,10 @@ export class SFTPSession extends Disposable implements IDisposable {
     ).pipe(takeAfter((e) => e === SSHSocketStatus.CLOSED));
 
     this._socketDisposables.add(toDisposable(status$.subscribe((status) => {
+      if (status === SSHSocketStatus.CLOSED) {
+        this._handleDisconnected();
+        return;
+      }
       this._status$.next(mapSocketStatusToSFTPStatus(status));
     })));
 
@@ -512,7 +553,7 @@ function getStatusAndBefore(socketStatus: SSHSocketStatus): Observable<SSHSocket
   }
 }
 
-function mapSocketStatusToSFTPStatus(status: SSHSocketStatus): SFTPSessionStatus {
+function mapSocketStatusToSFTPStatus(status: Exclude<SSHSocketStatus, SSHSocketStatus.CLOSED>): SFTPSessionStatus {
   switch (status) {
     case SSHSocketStatus.CONNECTING:
       return SFTPSessionStatus.CONNECTING;
@@ -520,8 +561,6 @@ function mapSocketStatusToSFTPStatus(status: SSHSocketStatus): SFTPSessionStatus
       return SFTPSessionStatus.AUTHENTICATING;
     case SSHSocketStatus.READY:
       return SFTPSessionStatus.OPENING_SFTP;
-    case SSHSocketStatus.CLOSED:
-      return SFTPSessionStatus.CLOSED;
     default:
       return SFTPSessionStatus.IDLE;
   }

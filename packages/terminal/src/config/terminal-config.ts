@@ -14,10 +14,12 @@
  */
 
 import type { ILocalTerminalConfig, ITerminalAppearanceConfig, IWindowTransparencyConfig } from './config';
+import type { ITerminalConnectionConfig } from './connection-config';
 import type { ITerminalInputConfig } from './input-config';
 import type { IShellIntegrationConfig } from './shell-integration-config';
 import type { ITerminalIdentityConfig } from './terminal-identity-config';
 import { normalizeLocalTerminalConfig, normalizeTerminalAppearanceConfig, normalizeWindowTransparencyConfig } from './config';
+import { normalizeTerminalConnectionConfig } from './connection-config';
 import { normalizeTerminalInputConfig } from './input-config';
 import { normalizeShellIntegrationConfig } from './shell-integration-config';
 import { normalizeTerminalIdentityConfig } from './terminal-identity-config';
@@ -30,6 +32,7 @@ export interface ITerminalConfigFields {
   shellIntegration: IShellIntegrationConfig;
   identity: ITerminalIdentityConfig;
   input: ITerminalInputConfig;
+  connection: ITerminalConnectionConfig;
 }
 
 export type TerminalConfigField = keyof ITerminalConfigFields;
@@ -43,6 +46,7 @@ const TERMINAL_CONFIG_NORMALIZERS: FieldNormalizers = {
   shellIntegration: normalizeShellIntegrationConfig,
   identity: normalizeTerminalIdentityConfig,
   input: normalizeTerminalInputConfig,
+  connection: normalizeTerminalConnectionConfig,
 };
 
 export function normalizeTerminalConfigField<K extends TerminalConfigField>(field: K, value: unknown): ITerminalConfigFields[K] {
@@ -57,4 +61,5 @@ export const DEFAULT_TERMINAL_CONFIG: Readonly<ITerminalConfigFields> = {
   shellIntegration: normalizeTerminalConfigField('shellIntegration', null),
   identity: normalizeTerminalConfigField('identity', null),
   input: normalizeTerminalConfigField('input', null),
+  connection: normalizeTerminalConfigField('connection', null),
 };

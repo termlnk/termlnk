@@ -19,7 +19,7 @@ import type { ISSHChannel } from '../ssh/ssh-channel';
 import type { ISSHSocket } from '../ssh/ssh-socket';
 import type { ISSHSocketService } from '../ssh/ssh-socket.service';
 import { SSHSessionStatus, SSHSocketStatus } from '@termlnk/rpc';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { SSHSession } from './ssh-session';
 
@@ -73,6 +73,7 @@ function createFakeSocket(id: string, initialStatus: SSHSocketStatus) {
 
 function createFakeChannel() {
   const close$ = new Subject<void>();
+  const exit$ = new Subject<{ code: number | null; signal?: string }>();
   const close = vi.fn(() => close$.next());
   const channel = {
     write: vi.fn(),
@@ -81,8 +82,9 @@ function createFakeChannel() {
     data$: new Subject<Uint8Array>(),
     error$: new Subject<Uint8Array>(),
     close$: close$.asObservable(),
+    exit$: exit$.asObservable(),
   };
-  return { channel: channel as unknown as ISSHChannel, close, close$ };
+  return { channel: channel as unknown as ISSHChannel, close, close$, exit$ };
 }
 
 const FAKE_HOST = {
@@ -125,7 +127,7 @@ describe('SSHSession close lifecycle', () => {
 
     expect(session.status).toBe(SSHSessionStatus.CLOSED);
     expect(socketService.releaseSocket).toHaveBeenCalledTimes(1);
-    expect(socketService.releaseSocket).toHaveBeenCalledWith('key-1');
+    expect(socketService.releaseSocket).toHaveBeenCalledWith(socket);
 
     session.dispose();
   });
@@ -224,6 +226,159 @@ describe('SSHSession channel open failure', () => {
   });
 });
 
+describe('SSHSession failure', () => {
+  it.each([
+    ['client-socket', SSHSessionStatus.ERROR],
+    ['client-authentication', SSHSessionStatus.AUTH_FAILED],
+  ])('keeps its status after a %s error closes the socket', (level, expected) => {
+    const { socket, status$ } = createFakeSocket('key-1', SSHSocketStatus.CONNECTING);
+    const socketService = createFakeSocketService();
+    const session = createSession(socket, socketService);
+
+    (socket.error$ as Subject<{ err: Error }>).next({ err: Object.assign(new Error('failed'), { level }) });
+    status$.next(SSHSocketStatus.CLOSED);
+
+    expect(session.status).toBe(expected);
+    expect(socketService.releaseSocket).toHaveBeenCalledTimes(1);
+
+    session.dispose();
+  });
+
+  it('reports a socket that closes without an error before the shell opens', async () => {
+    const { socket, status$ } = createFakeSocket('key-1', SSHSocketStatus.CONNECTED);
+    const session = createSession(socket, createFakeSocketService());
+
+    status$.next(SSHSocketStatus.CLOSED);
+
+    expect(session.status).toBe(SSHSessionStatus.ERROR);
+    expect(await firstValueFrom(session.error$)).toBe('Connection closed by remote host');
+
+    session.dispose();
+  });
+
+  it('keeps ERROR when an open connection drops, and reaches CLOSED on close()', async () => {
+    const { socket, status$, shell } = createFakeSocket('key-1', SSHSocketStatus.READY);
+    const { channel, close$ } = createFakeChannel();
+    shell.mockResolvedValue(channel);
+    const session = createSession(socket, createFakeSocketService());
+    await flushMicrotasks();
+
+    (socket.error$ as Subject<{ err: Error }>).next({ err: new Error('read ECONNRESET') });
+    close$.next();
+    status$.next(SSHSocketStatus.CLOSED);
+    expect(session.status).toBe(SSHSessionStatus.ERROR);
+
+    await session.close();
+    expect(session.status).toBe(SSHSessionStatus.CLOSED);
+
+    session.dispose();
+  });
+
+  it('opens a shell on the new socket after a failure', async () => {
+    const { socket: socketA, status$ } = createFakeSocket('key-1', SSHSocketStatus.CONNECTING);
+    const { socket: socketB, ready$, shell } = createFakeSocket('key-1', SSHSocketStatus.CONNECTING);
+    const { channel } = createFakeChannel();
+    shell.mockResolvedValue(channel);
+    const session = createSession(socketA, createFakeSocketService());
+    (socketA.error$ as Subject<{ err: Error }>).next({ err: new Error('connect ECONNREFUSED') });
+    status$.next(SSHSocketStatus.CLOSED);
+
+    session.rebindSocket(socketB);
+    ready$.next();
+    await flushMicrotasks();
+    expect(session.status).toBe(SSHSessionStatus.READY);
+
+    await session.write('ls');
+    expect(channel.write).toHaveBeenCalledTimes(1);
+
+    session.dispose();
+  });
+
+  it('closes a channel whose connection was replaced while it was opening', async () => {
+    const { socket: socketA, shell } = createFakeSocket('key-1', SSHSocketStatus.READY);
+    const { socket: socketB } = createFakeSocket('key-1', SSHSocketStatus.CONNECTING);
+    let resolveShell: (channel: ISSHChannel) => void = () => {};
+    shell.mockReturnValue(new Promise<ISSHChannel>((resolve) => {
+      resolveShell = resolve;
+    }));
+    const session = createSession(socketA, createFakeSocketService());
+
+    session.rebindSocket(socketB);
+    const { channel, close } = createFakeChannel();
+    resolveShell(channel);
+    await flushMicrotasks();
+
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(session.status).toBe(SSHSessionStatus.CONNECTING);
+
+    session.dispose();
+  });
+});
+
+describe('SSHSession end of an established shell', () => {
+  async function createReadySession() {
+    const { socket, status$, shell } = createFakeSocket('key-1', SSHSocketStatus.READY);
+    const { channel, close$, exit$ } = createFakeChannel();
+    shell.mockResolvedValue(channel);
+    const session = createSession(socket, createFakeSocketService());
+    await flushMicrotasks();
+    expect(session.status).toBe(SSHSessionStatus.READY);
+    return { session, status$, close$, exit$, error$: socket.error$ as Subject<{ err: Error }> };
+  }
+
+  it('closes when the shell exits, whatever its exit code', async () => {
+    const { session, close$, exit$ } = await createReadySession();
+    exit$.next({ code: 130 });
+    close$.next();
+
+    expect(session.status).toBe(SSHSessionStatus.CLOSED);
+    expect(session.connectionLoss).toBeNull();
+    session.dispose();
+  });
+
+  it('closes when the server hangs up right after the shell exited', async () => {
+    const { session, status$, exit$ } = await createReadySession();
+    exit$.next({ code: 0 });
+    status$.next(SSHSocketStatus.CLOSED);
+
+    expect(session.status).toBe(SSHSessionStatus.CLOSED);
+    session.dispose();
+  });
+
+  it('is lost to the server when the shell is killed by a signal', async () => {
+    const { session, close$, exit$ } = await createReadySession();
+    exit$.next({ code: null, signal: 'SIGHUP' });
+    close$.next();
+
+    expect(session.status).toBe(SSHSessionStatus.ERROR);
+    expect(session.connectionLoss).toEqual({ cause: 'server', reconnect: null });
+    session.dispose();
+  });
+
+  it.each([
+    ['network', Object.assign(new Error('read ETIMEDOUT'), { level: 'client-socket' })],
+    ['network', Object.assign(new Error('Keepalive timeout'), { level: 'client-timeout' })],
+    ['server', Object.assign(new Error('Idle timeout'), { code: 11 })],
+  ])('is lost to the %s on: %s', async (cause, err) => {
+    const { session, status$, error$ } = await createReadySession();
+    error$.next({ err });
+    status$.next(SSHSocketStatus.CLOSED);
+
+    expect(session.status).toBe(SSHSessionStatus.ERROR);
+    expect(session.connectionLoss?.cause).toBe(cause);
+    session.dispose();
+  });
+
+  it('is not lost when it was closed on purpose', async () => {
+    const { session } = await createReadySession();
+    await session.close();
+
+    expect(session.status).toBe(SSHSessionStatus.CLOSED);
+    expect(session.connectionLoss).toBeNull();
+    session.dispose();
+  });
+});
+
 describe('SSHSession rebindSocket', () => {
   it('re-arms releaseSocketRef for the new socket binding', async () => {
     const { socket: socketA } = createFakeSocket('key-a', SSHSocketStatus.CONNECTING);
@@ -234,12 +389,12 @@ describe('SSHSession rebindSocket', () => {
     session.releaseSocketRef();
     session.releaseSocketRef();
     expect(socketService.releaseSocket).toHaveBeenCalledTimes(1);
-    expect(socketService.releaseSocket).toHaveBeenLastCalledWith('key-a');
+    expect(socketService.releaseSocket).toHaveBeenLastCalledWith(socketA);
 
     session.rebindSocket(socketB);
     session.releaseSocketRef();
     expect(socketService.releaseSocket).toHaveBeenCalledTimes(2);
-    expect(socketService.releaseSocket).toHaveBeenLastCalledWith('key-b');
+    expect(socketService.releaseSocket).toHaveBeenLastCalledWith(socketB);
 
     session.dispose();
   });
@@ -262,7 +417,8 @@ describe('SSHSession rebindSocket', () => {
     // or release the new socket's reference.
     close$.next();
     expect(session.status).not.toBe(SSHSessionStatus.CLOSED);
-    expect(socketService.releaseSocket).not.toHaveBeenCalled();
+    expect(socketService.releaseSocket).toHaveBeenCalledTimes(1);
+    expect(socketService.releaseSocket).toHaveBeenCalledWith(socketA);
 
     session.dispose();
   });

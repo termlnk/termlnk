@@ -13,7 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { HostKeyVerifyAction, ITerminalSessionClosedEvent, ITerminalSessionCreatedEvent, SSHSessionEvent, SSHSessionStatus } from '@termlnk/rpc';
+import type { HostKeyVerifyAction, ISSHConnectionLoss, ITerminalSessionClosedEvent, ITerminalSessionCreatedEvent, SSHSessionEvent, SSHSessionStatus } from '@termlnk/rpc';
 import type { ITerminalOutputChunk } from '@termlnk/terminal';
 import type { Observable } from 'rxjs';
 import { createIdentifier, Disposable, Optional } from '@termlnk/core';
@@ -45,12 +45,15 @@ export interface ISSHService {
   createSession(hostId: string, cols?: number, rows?: number, password?: string, sessionId?: string): Promise<string>;
   closeSession(sessionId: string): Promise<void>;
   retrySession(sessionId: string, password: string): Promise<void>;
+  /** Stops automatic reconnecting and aborts the attempt in progress; the session stays open for a manual retry. */
+  cancelReconnect(sessionId: string): Promise<void>;
   resize(sessionId: string, rows: number, cols: number): Promise<void>;
   write(sessionId: string, data: string): Promise<void>;
   data$(sessionId: string): Observable<ITerminalOutputChunk>;
   status$(sessionId: string): Observable<SSHSessionStatus>;
   event$(sessionId: string): Observable<SSHSessionEvent>;
   error$(sessionId: string): Observable<string>;
+  connectionLoss$(sessionId: string): Observable<ISSHConnectionLoss | null>;
   respondKeyboardInteractive(sessionId: string, responses: string[], viaHopId?: string): Promise<void>;
   respondChangePassword(sessionId: string, newPassword: string, viaHopId?: string): Promise<void>;
   respondHostKeyVerify(sessionId: string, action: HostKeyVerifyAction): Promise<void>;
@@ -84,6 +87,10 @@ export class SSHService extends Disposable implements ISSHService {
     await this._client.retrySession.mutate({ sessionId, password });
   }
 
+  async cancelReconnect(sessionId: string): Promise<void> {
+    await this._client.cancelReconnect.mutate(sessionId);
+  }
+
   async resize(sessionId: string, rows: number, cols: number): Promise<void> {
     await this._client.resize.mutate({ sessionId, rows, cols });
   }
@@ -111,6 +118,12 @@ export class SSHService extends Disposable implements ISSHService {
   error$(sessionId: string): Observable<string> {
     return trpcSubscriptionToObservable((opts) =>
       this._client.error$.subscribe(sessionId, opts)
+    );
+  }
+
+  connectionLoss$(sessionId: string): Observable<ISSHConnectionLoss | null> {
+    return trpcSubscriptionToObservable((opts) =>
+      this._client.connectionLoss$.subscribe(sessionId, opts)
     );
   }
 

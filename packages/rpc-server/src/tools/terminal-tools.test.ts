@@ -48,6 +48,8 @@ function createFakeSshToolService(): ISSHToolService {
     writeToSession: vi.fn(),
     getSessionData$: vi.fn().mockReturnValue(null),
     getSessionStatus: vi.fn().mockReturnValue(null),
+    isReconnecting: vi.fn().mockReturnValue(false),
+    reconnectSession: vi.fn(),
   } as unknown as ISSHToolService;
 }
 
@@ -56,6 +58,7 @@ interface ITestHarness {
   dataStream: Subject<Buffer>;
   commandBlockService: CommandBlockService;
   writeCalls: string[];
+  sshToolService: ISSHToolService;
 }
 
 function createHarness(sessionId: string): ITestHarness {
@@ -98,9 +101,10 @@ function createHarness(sessionId: string): ITestHarness {
     getToolByName: vi.fn(),
   } as unknown as IAgentToolRegistryService;
 
+  const sshToolService = createFakeSshToolService();
   registerTerminalTools(
     {
-      sshToolService: createFakeSshToolService(),
+      sshToolService,
       logService,
       ptySessionService,
       commandBlockService,
@@ -108,7 +112,7 @@ function createHarness(sessionId: string): ITestHarness {
     registry
   );
 
-  return { tools, dataStream, commandBlockService, writeCalls };
+  return { tools, dataStream, commandBlockService, writeCalls, sshToolService };
 }
 
 function emitBytes(stream: Subject<Buffer>, text: string): void {
@@ -427,5 +431,80 @@ describe('termlnk_terminal_list_blocks / read_block / poll_block', () => {
     expect(done.status).toBe('completed');
     expect(done.exitCode).toBe(0);
     expect(done.isRunning).toBe(false);
+  });
+});
+
+describe('terminal tools when the shell goes away', () => {
+  it('run returns at once with the partial output and an unknown outcome', async () => {
+    const { tools, dataStream, commandBlockService, sshToolService } = createHarness('s-1');
+    atPrompt(dataStream);
+    const running = tools.termlnk_terminal_run.handler({ sessionId: 's-1', command: 'npm run build', timeoutMs: 120000 });
+    await tick();
+    emitBytes(dataStream, `${osc633('E;npm run build')}${osc633('C')}building\r\n`);
+
+    vi.mocked(sshToolService.getSessionStatus).mockReturnValue('error');
+    commandBlockService.interruptSession('s-1');
+
+    const result = resultOf(await running);
+    expect(result).toMatchObject({ status: 'disconnected', command: 'npm run build', exitCode: null });
+    expect(result.output).toContain('building');
+
+    const polled = resultOf(await tools.termlnk_terminal_poll_block.handler({ sessionId: 's-1', blockId: result.blockId }));
+    expect(polled).toMatchObject({ status: 'disconnected', exitCode: null });
+  });
+
+  it('run returns at once when the drop comes before the command started', async () => {
+    const { tools, dataStream, commandBlockService, sshToolService } = createHarness('s-1');
+    atPrompt(dataStream);
+    const running = tools.termlnk_terminal_run.handler({ sessionId: 's-1', command: 'ls', timeoutMs: 120000 });
+    await tick();
+    vi.mocked(sshToolService.getSessionStatus).mockReturnValue('error');
+    commandBlockService.interruptSession('s-1');
+
+    expect(resultOf(await running)).toMatchObject({ status: 'disconnected', blockId: null });
+  });
+
+  it('run reports a closed session when the command ended the shell', async () => {
+    const { tools, dataStream, commandBlockService } = createHarness('s-1');
+    atPrompt(dataStream);
+    const running = tools.termlnk_terminal_run.handler({ sessionId: 's-1', command: 'exit', timeoutMs: 120000 });
+    await tick();
+    commandBlockService.detachSession('s-1');
+
+    expect(resultOf(await running)).toMatchObject({ status: 'session_closed' });
+  });
+
+  it('a wrapped run is interrupted too, and the next shell tracks commands again', async () => {
+    const { tools, dataStream, commandBlockService, writeCalls, sshToolService } = createHarness('s-1');
+    const running = tools.termlnk_terminal_run.handler({ sessionId: 's-1', command: 'make', timeoutMs: 120000 });
+    await tick();
+    emitBytes(dataStream, `${writeCalls[0]}\r\ncompiling\r\n`);
+    vi.mocked(sshToolService.getSessionStatus).mockReturnValue('error');
+    commandBlockService.interruptSession('s-1');
+    expect(resultOf(await running)).toMatchObject({ status: 'disconnected', output: expect.stringContaining('compiling') });
+
+    vi.mocked(sshToolService.getSessionStatus).mockReturnValue(null);
+    atPrompt(dataStream);
+    const next = tools.termlnk_terminal_run.handler({ sessionId: 's-1', command: 'pwd' });
+    await tick();
+    emitBytes(dataStream, `${osc633('E;pwd')}${osc633('C')}/root\r\n${osc633('D;0')}`);
+    expect(resultOf(await next)).toMatchObject({ status: 'completed', exitCode: 0 });
+  });
+
+  it('reconnect asks for the user when credentials are needed', async () => {
+    const { tools, sshToolService } = createHarness('s-1');
+    vi.mocked(sshToolService.reconnectSession).mockResolvedValue({ status: 'auth_failed', needsUser: true, error: 'denied' });
+    expect(resultOf(await tools.termlnk_terminal_reconnect.handler({ sessionId: 's-1' })))
+      .toMatchObject({ status: 'not_connected', error: 'denied', hint: expect.stringContaining('user') });
+
+    vi.mocked(sshToolService.reconnectSession).mockResolvedValue({ status: 'ready' });
+    expect(resultOf(await tools.termlnk_terminal_reconnect.handler({ sessionId: 's-1' }))).toMatchObject({ status: 'reconnected' });
+  });
+
+  it('reconnect needs no approval only while the app is reconnecting anyway', () => {
+    const { tools, sshToolService } = createHarness('s-1');
+    expect(tools.termlnk_terminal_reconnect.resolveMetadata?.({ sessionId: 's-1' })).toBeUndefined();
+    vi.mocked(sshToolService.isReconnecting).mockReturnValue(true);
+    expect(tools.termlnk_terminal_reconnect.resolveMetadata?.({ sessionId: 's-1' })).toEqual({ isReadOnly: true });
   });
 });

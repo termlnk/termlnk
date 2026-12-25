@@ -26,7 +26,7 @@ export { ProxySocketStatus } from './models/proxy';
 export { SFTPSessionStatus, TransferDirection, TransferStatus } from './models/sftp';
 export type { ISFTPFileAttrs, ISFTPFileEntry, ISFTPTransferTask, SFTPSessionEvent } from './models/sftp';
 export { SSHSessionStatus, SSHSocketStatus } from './models/ssh';
-export type { HostKeyVerifyAction, ISSHHopContext, SSHHopProgressStatus, SSHSessionEvent } from './models/ssh';
+export type { HostKeyVerifyAction, ISSHConnectionLoss, ISSHHopContext, ISSHReconnectAttempt, SSHConnectionLossCause, SSHHopProgressStatus, SSHSessionEvent } from './models/ssh';
 export type { ITerminalSessionClosedEvent, ITerminalSessionCreatedEvent, ITerminalSessionStatusChangedEvent } from './models/terminal-session';
 export { RPC_PLUGIN_NAME, RPCPlugin } from './plugin';
 export { IFileTransferService } from './services/file-transfer/file-transfer.service';
@@ -35,7 +35,7 @@ export { IPortForwardingService } from './services/port-forwarding/port-forwardi
 export { ISSHSessionService } from './services/ssh-session';
 export type { ISSHSessionHandle } from './services/ssh-session';
 export { ISSHToolService } from './services/ssh-tool.service';
-export type { IToolHostInfo, IToolSessionInfo } from './services/ssh-tool.service';
+export type { IToolHostInfo, IToolReconnectResult, IToolSessionInfo } from './services/ssh-tool.service';
 export type { ITerminalMiddleware, ITerminalMiddlewareStack, TerminalMiddlewareState } from './services/terminal-middleware';
 export { ITerminalSessionNotifyService } from './services/terminal-session-notify';
 export type { AnyRouter, IRPCContext } from './type';

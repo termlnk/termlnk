@@ -13,13 +13,17 @@
  * governing permissions and limitations under the License.
  */
 
-import type { ISSHToolService, IToolHostInfo, IToolSessionInfo } from '@termlnk/rpc';
+import type { ISSHToolService, IToolHostInfo, IToolReconnectResult, IToolSessionInfo } from '@termlnk/rpc';
 import type { HostTree } from '@termlnk/terminal';
 import type { Observable } from 'rxjs';
 import { Disposable, Inject } from '@termlnk/core';
 import { HostRepository } from '@termlnk/database';
 import { ISSHSessionService, SSHSessionStatus } from '@termlnk/rpc';
 import { getCredentialUsername, HostType } from '@termlnk/terminal';
+import { filter, firstValueFrom, fromEvent, map, merge, NEVER, skipUntil, timer } from 'rxjs';
+
+const FAILED_STATUSES = new Set([SSHSessionStatus.ERROR, SSHSessionStatus.AUTH_FAILED]);
+const USER_PROMPT_EVENTS = new Set(['keyboard_interactive', 'change_password', 'host_key_verify']);
 
 export class SSHToolService extends Disposable implements ISSHToolService {
   constructor(
@@ -127,6 +131,44 @@ export class SSHToolService extends Disposable implements ISSHToolService {
       return null;
     }
     return session.status;
+  }
+
+  isReconnecting(sessionId: string): boolean {
+    return !!this._sshSessionService.getSession(sessionId)?.connectionLoss?.reconnect;
+  }
+
+  async reconnectSession(sessionId: string, timeoutMs: number, signal?: AbortSignal): Promise<IToolReconnectResult> {
+    const session = this._sshSessionService.getSession(sessionId);
+    if (!session) {
+      throw new Error(`SSH session "${sessionId}" not found.`);
+    }
+    if (session.status === SSHSessionStatus.READY) {
+      return { status: session.status };
+    }
+    if (FAILED_STATUSES.has(session.status)) {
+      void this._sshSessionService.retrySession(sessionId, '');
+    }
+
+    const error = async (): Promise<string> => firstValueFrom(session.error$, { defaultValue: '' });
+    return firstValueFrom(merge(
+      session.status$.pipe(
+        filter((status) => status === SSHSessionStatus.READY
+          || status === SSHSessionStatus.CLOSED
+          || (FAILED_STATUSES.has(status) && !this.isReconnecting(sessionId))),
+        map((status) => ({ status, needsUser: status === SSHSessionStatus.AUTH_FAILED }))
+      ),
+      // event$ replays earlier prompts synchronously; only new ones matter.
+      session.event$.pipe(
+        skipUntil(timer(0)),
+        filter((event) => USER_PROMPT_EVENTS.has(event.type)),
+        map(() => ({ status: session.status, needsUser: true }))
+      ),
+      timer(timeoutMs).pipe(map(() => ({ status: session.status, needsUser: false }))),
+      (signal ? fromEvent(signal, 'abort') : NEVER).pipe(map(() => ({ status: session.status, needsUser: false })))
+    ), { defaultValue: { status: SSHSessionStatus.CLOSED, needsUser: false } }).then(async (result) => ({
+      ...result,
+      error: result.status === SSHSessionStatus.READY ? undefined : await error() || undefined,
+    }));
   }
 }
 

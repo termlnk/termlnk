@@ -34,6 +34,14 @@ export interface IToolHostInfo {
   children?: IToolHostInfo[];
 }
 
+export interface IToolReconnectResult {
+  status: string;
+  /** Why the session is still not ready. */
+  error?: string;
+  /** Reconnecting is blocked on a password, a prompt or a host key only the user can answer. */
+  needsUser?: boolean;
+}
+
 export interface ISSHToolService {
   listHosts(parentId?: string, flat?: boolean): Promise<IToolHostInfo[]>;
   connectHost(hostId: string, cols?: number, rows?: number): Promise<{ sessionId: string; hostId: string; hostLabel: string }>;
@@ -42,5 +50,9 @@ export interface ISSHToolService {
   writeToSession(sessionId: string, data: string): Promise<void>;
   getSessionData$(sessionId: string): Observable<Uint8Array | string> | null;
   getSessionStatus(sessionId: string): string | null;
+  /** Whether an automatic reconnect is already scheduled or running. */
+  isReconnecting(sessionId: string): boolean;
+  /** Reconnects a dropped session, joining an automatic reconnect if there is one, and waits for the outcome. */
+  reconnectSession(sessionId: string, timeoutMs: number, signal?: AbortSignal): Promise<IToolReconnectResult>;
 }
 export const ISSHToolService = createIdentifier<ISSHToolService>('rpc.ssh-tool-service');

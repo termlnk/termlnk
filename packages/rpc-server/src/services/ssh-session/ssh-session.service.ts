@@ -17,14 +17,14 @@ import type { Injector } from '@termlnk/core';
 import type { ISSHSessionService } from '@termlnk/rpc';
 import type { IHost, IShellIntegrationConfig } from '@termlnk/terminal';
 import type { IHostSocketHandle } from '../ssh/ssh-host-chain.service';
-import { Disposable, IConfigService, ILogService, Inject, InjectSelf, Optional } from '@termlnk/core';
+import { Disposable, IConfigService, ILogService, Inject, InjectSelf, LocaleService, Optional } from '@termlnk/core';
 import { HostRepository, SnippetRepository } from '@termlnk/database';
 import { IExtensionHookService } from '@termlnk/extension';
 import { INetworkConfigService } from '@termlnk/network';
 import { IFileTransferService, ITerminalSessionNotifyService, SSHSessionStatus } from '@termlnk/rpc';
 import { SnippetType } from '@termlnk/snippet';
-import { getCredentialUsername, ITerminalConfigService } from '@termlnk/terminal';
-import { filter, take } from 'rxjs';
+import { DEFAULT_TERMINAL_CONFIG, getCredentialUsername, getSavedPassword, ITerminalConfigService } from '@termlnk/terminal';
+import { distinctUntilChanged, filter, map, take } from 'rxjs';
 import { v4 } from 'uuid';
 import { resolveHostWithProxy } from '../proxy/resolve-effective-proxy';
 import { ICommandBlockService } from '../shell-integration/command-block.service';
@@ -32,10 +32,14 @@ import { buildSshBootstrapCommand } from '../shell-integration/scripts';
 import { ISSHHostChainService } from '../ssh/ssh-host-chain.service';
 import { resolveSessionIdentityEnv } from '../terminal-identity-env';
 import { confirmTerminalSessionOpen } from '../terminal-session-open-hook';
+import { SSHAutoReconnect } from './ssh-auto-reconnect';
+import { buildConnectionMarker } from './ssh-connection-marker';
 import { SSHSession } from './ssh-session';
 
 export class SSHSessionService extends Disposable implements ISSHSessionService {
   private _sessions = new Map<string, SSHSession>();
+  private readonly _autoReconnects = new Map<string, SSHAutoReconnect>();
+  private _connectionConfig = DEFAULT_TERMINAL_CONFIG.connection;
 
   constructor(
     @InjectSelf() private readonly _injector: Injector,
@@ -46,11 +50,16 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     @ICommandBlockService private readonly _commandBlockService: ICommandBlockService,
     @ITerminalConfigService private readonly _terminalConfigService: ITerminalConfigService,
     @IConfigService private readonly _configService: IConfigService,
+    @Inject(LocaleService) private readonly _localeService: LocaleService,
     @ILogService private readonly _logService: ILogService,
     @Optional(SnippetRepository) private readonly _snippetRepository?: SnippetRepository,
     @Optional(IExtensionHookService) private readonly _extensionHookService?: IExtensionHookService
   ) {
     super();
+
+    this.disposeWithMe(this._terminalConfigService.watch('connection').subscribe((config) => {
+      this._connectionConfig = config;
+    }));
   }
 
   override dispose(): void {
@@ -58,6 +67,10 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
       session.close().catch(this._logService.error);
     }
     this._sessions.clear();
+    for (const autoReconnect of this._autoReconnects.values()) {
+      autoReconnect.dispose();
+    }
+    this._autoReconnects.clear();
     super.dispose();
   }
 
@@ -96,7 +109,7 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     const hostSocket = await this._sshHostChainService.acquireSocket(resolvedHost);
 
     let session: SSHSession;
-    const initialPassword = password ?? (host.credential?.type === 'password' ? host.credential.password : undefined);
+    const initialPassword = password ?? getSavedPassword(host as IHost);
     try {
       session = this._injector.createInstance(
         SSHSession,
@@ -138,24 +151,40 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
           take(1)
         )
         .subscribe(() => {
-          this._notifyService.notifySessionClosed({ sessionId, reason: session.closeReason });
+          this._notifyService.notifySessionClosed({ sessionId });
           const fileTransferService = this._injector.get(IFileTransferService);
           fileTransferService?.disposeSession(sessionId);
           this._commandBlockService.detachSession(sessionId);
           this._sessions.delete(sessionId);
+          this._autoReconnects.get(sessionId)?.dispose();
+          this._autoReconnects.delete(sessionId);
           session.dispose();
         })
     );
 
+    // A running command and a file transfer belong to one shell, so both end with its connection.
     // The bootstrap command already provisioned OSC 633 hooks; this only wires data$ to the tracker.
     this.disposeWithMe(
       session.status$
         .pipe(
-          filter((status) => status === SSHSessionStatus.READY),
-          take(1)
+          map((status) => status === SSHSessionStatus.READY),
+          distinctUntilChanged()
         )
-        .subscribe(() => {
-          this._attachCommandTracker(sessionId, session, shellIntegrationConfig);
+        .subscribe((isReady) => {
+          if (isReady) {
+            this._attachCommandTracker(sessionId, session, shellIntegrationConfig);
+            if (session.connectionLoss) {
+              this._writeMarker(session, 'reconnected', false);
+            }
+            return;
+          }
+          this._commandBlockService.interruptSession(sessionId);
+          if (session.connectionLoss) {
+            this._writeMarker(session, `lost-${session.connectionLoss.cause}`, true);
+          }
+          if (session.middlewareStack.hasActiveMiddleware) {
+            void this._injector.get(IFileTransferService)?.cancelTransfer(sessionId);
+          }
         })
     );
 
@@ -164,6 +193,11 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
         this._notifyService.notifySessionStatusChanged({ sessionId, status });
       })
     );
+
+    this._autoReconnects.set(sessionId, new SSHAutoReconnect(session, {
+      isEnabled: () => this._connectionConfig.autoReconnect,
+      reconnect: () => void this.retrySession(sessionId, ''),
+    }));
 
     const fileTransferService = this._injector.get(IFileTransferService);
     fileTransferService?.initSession(sessionId);
@@ -181,32 +215,55 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     return sessionId;
   }
 
+  /** Connection failures surface through the session's status$ and error$, not as a rejection. */
   async retrySession(sessionId: string, password: string): Promise<void> {
     const session = this._sessions.get(sessionId);
     if (!session) {
       throw new Error(`Session ${sessionId} not found`);
     }
 
-    const host = await this._hostRepository.getInfoById(session.hostId);
-    if (!host) {
-      throw new Error('Host not found');
+    this._autoReconnects.get(sessionId)?.beginAttempt();
+    let binding = session.unbindSocket();
+
+    try {
+      const host = await this._hostRepository.getInfoById(session.hostId);
+      if (host?.type !== 'host') {
+        throw new Error(`Host ${session.hostId} not found`);
+      }
+
+      const savedPassword = getSavedPassword(host as IHost);
+      const sessionPassword = password || session.resolvePassword(savedPassword);
+      session.setPassword(sessionPassword, savedPassword);
+
+      const resolvedHost = await resolveHostWithProxy(host as IHost, this._networkConfigService);
+      const hostSocket = await this._sshHostChainService.acquireSocket(resolvedHost);
+      if (session.status === SSHSessionStatus.CLOSED || session.binding !== binding) {
+        hostSocket.release();
+        return;
+      }
+
+      session.rebindSocket(hostSocket.socket);
+      binding = session.binding;
+      if (hostSocket.chain) {
+        session.attachHostChain(hostSocket.chain);
+      }
+      await this._connect(session, hostSocket, sessionPassword);
+    } catch (error) {
+      if (session.binding === binding) {
+        session.markConnectFailed(error instanceof Error ? error : new Error(String(error)));
+      }
     }
+  }
 
-    const resolvedHost = await resolveHostWithProxy(host as IHost, this._networkConfigService);
-
-    // Idempotent per binding: a chain failure may have already released this reference.
-    session.releaseSocketRef();
-
-    if (password.length > 0) {
-      session.setPassword(password);
+  cancelReconnect(sessionId: string): void {
+    const session = this._sessions.get(sessionId);
+    if (!session) {
+      return;
     }
-
-    const hostSocket = await this._sshHostChainService.acquireSocket(resolvedHost);
-    session.rebindSocket(hostSocket.socket);
-    if (hostSocket.chain) {
-      session.attachHostChain(hostSocket.chain);
+    this._autoReconnects.get(sessionId)?.stop();
+    if (![SSHSessionStatus.READY, SSHSessionStatus.ERROR, SSHSessionStatus.AUTH_FAILED].includes(session.status)) {
+      session.abortConnect();
     }
-    await this._connect(session, hostSocket, password);
   }
 
   async closeSession(sessionId: string): Promise<void> {
@@ -247,6 +304,11 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     return session.resize(rows, cols);
   }
 
+  /** Written into the session's own stream so it always follows the last output of the lost shell. */
+  private _writeMarker(session: SSHSession, key: string, resetModes: boolean): void {
+    session.pushData(buildConnectionMarker(this._localeService.t(`rpc-server.ssh-marker.${key}`), { resetModes }));
+  }
+
   private _attachCommandTracker(
     sessionId: string,
     session: SSHSession,
@@ -271,14 +333,15 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
   }
 
   /**
-   * Chain builds are fire-and-forget and surface failures via `session.markChainFailed`; a direct
+   * Chain builds are fire-and-forget and surface failures via `session.markConnectFailed`; a direct
    * connect rejects so the caller can roll back.
    */
   private async _connect(session: SSHSession, hostSocket: IHostSocketHandle, password: string | undefined): Promise<void> {
+    const binding = session.binding;
     const connecting = hostSocket.connect({
       password,
       onHostKeyPrompt: (info) => session.promptHostKey(info),
-      isCancelled: () => session.status === SSHSessionStatus.CLOSED,
+      isCancelled: () => session.status === SSHSessionStatus.CLOSED || session.binding !== binding,
     }).then((config) => {
       if (config) {
         session.log(`Socket connect requested (timeout=${config.readyTimeout}ms).`);
@@ -291,8 +354,10 @@ export class SSHSessionService extends Disposable implements ISSHSessionService 
     }
 
     connecting.catch((err) => {
-      session.markChainFailed(err instanceof Error ? err : new Error(String(err)));
-      session.releaseSocketRef();
+      if (session.binding !== binding) {
+        return;
+      }
+      session.markConnectFailed(err instanceof Error ? err : new Error(String(err)));
     });
   }
 
