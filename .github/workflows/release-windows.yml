@@ -86,7 +86,7 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
-        run: pnpm run stage -- --platform win32 --arch ${{ matrix.arch }} && npx electron-builder --win --${{ matrix.arch }} --publish never
+        run: pnpm run stage -- --platform win32 --arch ${{ matrix.arch }} && pnpm exec electron-builder --win --${{ matrix.arch }} --publish never
 
       - name: Upload update manifest as artifact
         uses: actions/upload-artifact@v7
