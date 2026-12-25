@@ -16,6 +16,8 @@
 import type { ITheme } from '../types';
 import type { IShellColors } from './shell-colors';
 import { describe, expect, it } from 'vitest';
+import { ayuDark } from '../themes/dark/ayu-dark';
+import { nord } from '../themes/dark/nord';
 import { termlnkDark } from '../themes/dark/termlnk-dark';
 import { termlnkLight } from '../themes/light/termlnk-light';
 import { generateCSSVariables } from './css-generator';
@@ -85,6 +87,24 @@ describe('deriveShellColors', () => {
     const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
     expect(channels(blue)[2]).toBeGreaterThan(channels(blue)[0]);
     expect(new Set(channels(neutral)).size).toBeLessThanOrEqual(2);
+  });
+
+  it.each([['termlnkDark', termlnkDark], ['nord', nord]] as const)('raises the shell to just below the lighter terminal of %s', (_, theme) => {
+    const base = deriveShellColors(ayuDark);
+    const colors = deriveShellColors(theme);
+    expect(lightness(colors.chrome)).toBeGreaterThan(lightness(base.chrome));
+    expect(lightness(colors.chrome)).toBeLessThan(lightness(colors.terminal));
+    expect(getContrastRatio(colors.chrome, colors.terminal)).toBeLessThan(1.2);
+    expect(lightness(colors.surface)).toBeLessThan(lightness(colors.chrome));
+    expect(lightness(colors.fgMuted)).toBeGreaterThan(lightness(base.fgMuted));
+  });
+
+  it('keeps the base palette when the terminal is darker than the shell', () => {
+    const black = deriveShellColors({ ...termlnkDark, base_30: { ...termlnkDark.base_30, black: '#000000' } });
+    expect(black.chrome).toBe('#1a1a1c');
+    expect(black.surface).toBe('#141416');
+    expect(black.fgMuted).toBe('#acacb5');
+    expect(lightness(deriveShellColors(ayuDark).chrome)).toBeGreaterThan(lightness(ayuDark.base_30.black));
   });
 
   it('keeps light pages pure white', () => {

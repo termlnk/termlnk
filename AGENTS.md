@@ -389,7 +389,7 @@ const stored = await this._configRepository.getField<IMainWindowState>(
 The app shell (title bar, sidebars, dialogs, menus, controls) and the terminal are colored separately. See `docs/termlnk-base46-theme-specification.md`.
 
 - **Terminal**: 71 preset themes (56 dark + 15 light) based on [NvChad/base46](https://github.com/NvChad/base46), used unchanged through `base46ToXterm()`.
-- **Shell**: one light and one dark palette in `deriveShellColors()` (`@termlnk/themes`). Lightness is fixed; the active theme only lends the hue of its background. base46's backgrounds and grey ramp are not available as classes.
+- **Shell**: one light and one dark palette in `deriveShellColors()` (`@termlnk/themes`). The active theme lends the hue of its background, and a dark terminal lighter than the palette raises the shell to just below it. base46's backgrounds and grey ramp are not available as classes.
 
 ### Shell Colors
 

@@ -36,8 +36,9 @@ export type AccentColorKey = typeof ACCENT_COLOR_KEYS[number];
 
 /**
  * Colors of the application shell (title bar, sidebars, dialogs, menus, controls).
- * Lightness is fixed per theme type; the terminal theme only lends its hue, so every theme gets the
- * same elevation order and text contrast. The terminal itself keeps the full base46 palette.
+ * Each theme type has one base palette, tinted with the hue of the terminal background. When a dark
+ * terminal is lighter than that palette, the shell rises with it and stays `TERMINAL_GAP` below.
+ * The terminal itself keeps the full base46 palette.
  */
 export interface IShellColors {
   /** Background of the terminal and everything drawn directly on it. */
@@ -119,9 +120,31 @@ const PALETTES: Record<ThemeType, ShellPalette> = {
 
 const TINTED_KEYS = ['chrome', 'surface', 'popover', 'fill', 'hover', 'selected', 'segment', 'track'] as const satisfies ReadonlyArray<keyof ShellPalette>;
 
+const SECONDARY_TEXT_KEYS = ['fgMuted', 'fgSubtle'] as const satisfies ReadonlyArray<keyof ShellPalette>;
+
+/** OKLab lightness the chrome keeps below a terminal that is lighter than the base palette. */
+const TERMINAL_GAP = 0.035;
+
+/** Share of the lift each color takes: raised controls less, so `fg` stays readable on them; secondary text more. */
+const LIFT_SHARE = {
+  chrome: 1,
+  surface: 1,
+  popover: 1,
+  fill: 1,
+  hover: 1,
+  selected: 1,
+  segment: 0.5,
+  track: 0.5,
+  fgMuted: 1.15,
+  fgSubtle: 1.15,
+} as const satisfies Record<typeof TINTED_KEYS[number] | typeof SECONDARY_TEXT_KEYS[number], number>;
+
 /** Share of the terminal background's chroma the shell takes over, and its OKLab ceiling. */
-const TINT_STRENGTH = 0.4;
-const TINT_MAX_CHROMA = 0.012;
+const BASE_TINT = { strength: 0.4, maxChroma: 0.012 };
+const LIFTED_TINT = { strength: 0.8, maxChroma: 0.026 };
+
+/** Lift at which the tint has fully moved from `BASE_TINT` to `LIFTED_TINT`. */
+const FULL_TINT_LIFT = 0.03;
 
 /** White is the default on accent fills; below this contrast it is unreadable. */
 export const ON_ACCENT_WHITE_MIN = 2;
@@ -189,7 +212,16 @@ function oklabToRgb([L, a, b]: Lab): Rgb {
   ].map((v) => fromLinear(Math.min(1, Math.max(0, v)))) as Rgb;
 }
 
-function resolveTint(background: Rgb | null): [number, number] {
+function resolveLift(type: ThemeType, background: Rgb | null): number {
+  if (type === 'light' || !background) {
+    return 0;
+  }
+  const [terminal] = rgbToOklab(background);
+  const [chrome] = rgbToOklab(parseHex(PALETTES[type].chrome)!);
+  return Math.max(0, terminal - TERMINAL_GAP - chrome);
+}
+
+function resolveTint(background: Rgb | null, lift: number): [number, number] {
   if (!background) {
     return [0, 0];
   }
@@ -198,18 +230,21 @@ function resolveTint(background: Rgb | null): [number, number] {
   if (chroma === 0) {
     return [0, 0];
   }
-  const scale = Math.min(chroma * TINT_STRENGTH, TINT_MAX_CHROMA) / chroma;
+  const progress = Math.min(1, lift / FULL_TINT_LIFT);
+  const strength = BASE_TINT.strength + (LIFTED_TINT.strength - BASE_TINT.strength) * progress;
+  const maxChroma = BASE_TINT.maxChroma + (LIFTED_TINT.maxChroma - BASE_TINT.maxChroma) * progress;
+  const scale = Math.min(chroma * strength, maxChroma) / chroma;
   return [a * scale, b * scale];
 }
 
 /** Pure white stays white: a tint there would only dim it. */
-function applyTint(color: string, [a, b]: [number, number]): string {
+function shiftColor(color: string, lift: number, [a, b]: [number, number]): string {
   const rgb = parseHex(color)!;
   if (rgb.every((v) => v === 1)) {
     return color;
   }
   const lab = rgbToOklab(rgb);
-  return formatHex(oklabToRgb([lab[0], lab[1] + a, lab[2] + b]));
+  return formatHex(oklabToRgb([lab[0] + lift, lab[1] + a, lab[2] + b]));
 }
 
 function pickOnColor(fill: Rgb, candidates: Rgb[]): Rgb {
@@ -222,9 +257,13 @@ function pickOnColor(fill: Rgb, candidates: Rgb[]): Rgb {
 function derive(theme: ITheme): IShellColors {
   const background = parseHex(theme.base_30.black);
   const palette = { ...PALETTES[theme.type] };
-  const tint = resolveTint(background);
+  const lift = resolveLift(theme.type, background);
+  const tint = resolveTint(background, lift);
   for (const key of TINTED_KEYS) {
-    palette[key] = applyTint(palette[key], tint);
+    palette[key] = shiftColor(palette[key], lift * LIFT_SHARE[key], tint);
+  }
+  for (const key of SECONDARY_TEXT_KEYS) {
+    palette[key] = shiftColor(palette[key], lift * LIFT_SHARE[key], [0, 0]);
   }
 
   const candidates = [background, parseHex(theme.base_30.white)].filter((color): color is Rgb => color !== null);

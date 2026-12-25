@@ -20,7 +20,7 @@ base46 是编辑器配色，它的背景梯度和灰阶不适合做桌面应用�
         │
         ├──► 终端：base46ToXterm()                完整使用，71 款各不相同
         ├──► 状态色：red / green / yellow …       直接使用，只表达状态
-        └──► 外壳：deriveShellColors()            明度固定，只借用终端背景的色相
+        └──► 外壳：deriveShellColors()            借用终端背景的色相；暗色终端偏亮时随之提亮
 ```
 
 ---
@@ -151,16 +151,17 @@ Base_16 遵循 [Base16 标准](https://github.com/chriskempson/base16/blob/maste
 
 ### 2. 算法
 
-1. 亮色、暗色各有一套固定的中性色板（`PALETTES`），所有主题共用，明度不变。
-2. 取终端背景 `base_30.black` 在 OKLab 中的色相，按 `TINT_STRENGTH = 0.4` 混入背景类 token，彩度上限 `0.012`。蓝灰主题的界面略偏蓝，暖色主题略偏暖，中性主题保持中性；纯白不着色。
-3. `terminal` 直接等于 `base_30.black`。
-4. 每个强调色配一个 `on-<accent>` 前景：默认白字；白字对比度低于 2 时（浅色强调色，如 aquarium 的 `blue`）改用主题 `black` / `white` 中对比更强的一个。
+1. 亮色、暗色各有一套中性色板（`PALETTES`），所有主题共用。
+2. 暗色主题的终端背景比色板亮时，外壳随之提亮：`chrome` 的 OKLab 明度保持在终端以下 `TERMINAL_GAP = 0.035`。其余 token 按 `LIFT_SHARE` 跟随，`segment`、`track` 只取一半，`fg-muted`、`fg-subtle` 取 1.15 倍，以满足对比度要求。终端本来就暗的主题和亮色主题不变。
+3. 取终端背景 `base_30.black` 在 OKLab 中的色相，按 `BASE_TINT`（强度 0.4，彩度上限 0.012）混入背景类 token；提亮后逐渐过渡到 `LIFTED_TINT`（0.8，0.026），避免外壳比终端灰。蓝灰主题的界面略偏蓝，暖色主题略偏暖，中性主题保持中性；纯白不着色。
+4. `terminal` 直接等于 `base_30.black`。
+5. 每个强调色配一个 `on-<accent>` 前景：默认白字；白字对比度低于 2 时（浅色强调色，如 aquarium 的 `blue`）改用主题 `black` / `white` 中对比更强的一个。
 
 派生发生在注入阶段（`generateCSSVariables()`），扩展提供的主题自动适用。背景色不是 hex 时外壳保持中性。
 
 ### 3. Token
 
-表中是着色前的基准值。
+表中是提亮和着色前的基准值。
 
 | Token | 亮色 | 暗色 | 用途 |
 |-------|------|------|------|
