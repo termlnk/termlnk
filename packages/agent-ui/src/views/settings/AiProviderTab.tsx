@@ -13,10 +13,10 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IModelOption } from '@termlnk/agent';
-import { compareProviders, getDefaultProviderBaseUrl } from '@termlnk/agent';
-import { LocaleService } from '@termlnk/core';
-import { Badge, Button, cn, Input, InputGroup, InputGroupAddon, InputGroupInput, Label, Popover, PopoverContent, PopoverTrigger, Switch, useDependency, useObservable } from '@termlnk/design';
+import type { IModelOption, ProviderRegion } from '@termlnk/agent';
+import { getDefaultProviderBaseUrl } from '@termlnk/agent';
+import { LocaleService, LocaleType } from '@termlnk/core';
+import { Badge, Button, cn, Input, InputGroup, InputGroupAddon, InputGroupInput, Label, Popover, PopoverContent, PopoverTrigger, Switch, Tabs, TabsList, TabsTrigger, useDependency, useObservable } from '@termlnk/design';
 import { IProviderConfigService } from '@termlnk/rpc-client';
 import { ChevronDown, Loader2, RefreshCw, Search, Zap } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -24,17 +24,15 @@ import { AddCustomModelDialog } from './AddCustomModelDialog';
 import { AddProviderDialog } from './AddProviderDialog';
 import { ModelConfigPanel } from './ModelConfigPanel';
 import { ModelListItem } from './ModelListItem';
+import { buildProviderList, matchesProviderQuery } from './provider-list';
 import { ProviderLogo } from './provider-logo';
 
-interface IProviderListItem {
-  id: string;
-  name: string;
-  modelCount: number;
-  enabledModelCount: number;
-  isEnabled: boolean;
-  hasApiKey: boolean;
-  isBuiltin: boolean;
-}
+const REGION_LABEL_KEYS: Record<ProviderRegion, string> = {
+  cn: 'agent-ui.provider.region-cn',
+  global: 'agent-ui.provider.region-global',
+  sgp: 'agent-ui.provider.region-sgp',
+  ams: 'agent-ui.provider.region-ams',
+};
 
 function matchesModelQuery(model: IModelOption, query: string): boolean {
   return model.name.toLowerCase().includes(query) || model.id.toLowerCase().includes(query);
@@ -100,47 +98,31 @@ export function AiProviderTab() {
     };
   }, [providers, providerConfigService]);
 
-  useEffect(() => {
-    const orderedProviders = providers.toSorted(compareProviders);
+  const allProviders = useMemo(() => buildProviderList(providers, {
+    selectedProviderId,
+    preferredRegion: localeService.getCurrentLocale() === LocaleType.ZH_CN ? 'cn' : 'global',
+    hasApiKey: (providerId) => !!apiKeyInputs[providerId],
+  }), [providers, selectedProviderId, apiKeyInputs, localeService]);
 
+  useEffect(() => {
     setSelectedProviderId((prev) => {
-      if (prev && orderedProviders.some((p) => p.id === prev)) {
+      if (prev && providers.some((p) => p.id === prev)) {
         return prev;
       }
-      return orderedProviders[0]?.id ?? null;
+      return allProviders[0]?.current.id ?? null;
     });
-  }, [providers]);
+  }, [providers, allProviders]);
 
-  const providerList = useMemo<IProviderListItem[]>(() => {
+  const providerList = useMemo(() => {
     const query = providerQuery.trim().toLowerCase();
-
-    return providers
-      .map((provider) => ({
-        id: provider.id,
-        name: provider.name,
-        modelCount: provider.models.length,
-        enabledModelCount: provider.models.filter((m) => m.enabled).length,
-        isEnabled: provider.enabled,
-        hasApiKey: !!apiKeyInputs[provider.id],
-        isBuiltin: provider.builtin,
-      }))
-      .filter((provider) => {
-        if (!query) {
-          return true;
-        }
-        return provider.name.toLowerCase().includes(query) || provider.id.toLowerCase().includes(query);
-      })
-      .sort((a, b) => {
-        if (a.isEnabled !== b.isEnabled) {
-          return a.isEnabled ? -1 : 1;
-        }
-        return compareProviders(a, b);
-      });
-  }, [providers, providerQuery, apiKeyInputs]);
+    return query ? allProviders.filter((item) => matchesProviderQuery(item, query)) : allProviders;
+  }, [allProviders, providerQuery]);
 
   const selectedProvider = useMemo(() => {
     return providers.find((p) => p.id === selectedProviderId) ?? null;
   }, [providers, selectedProviderId]);
+
+  const selectedItem = allProviders.find((item) => item.current.id === selectedProviderId);
 
   const filteredModels = useMemo<IModelOption[]>(() => {
     if (!selectedProvider) {
@@ -319,12 +301,12 @@ export function AiProviderTab() {
               <button
                 key={provider.id}
                 type="button"
-                onClick={() => handleSelectProvider(provider.id)}
+                onClick={() => handleSelectProvider(provider.current.id)}
                 className={cn(
                   'tm:flex tm:w-full tm:shrink-0 tm:items-center tm:gap-2 tm:rounded-md tm:p-2 tm:text-left',
                   {
-                    'tm:bg-selected': selectedProviderId === provider.id,
-                    'tm:hover:bg-hover': selectedProviderId !== provider.id,
+                    'tm:bg-selected': selectedItem === provider,
+                    'tm:hover:bg-hover': selectedItem !== provider,
                   }
                 )}
               >
@@ -332,7 +314,7 @@ export function AiProviderTab() {
                   <ProviderLogo
                     providerId={provider.id}
                     className={cn('tm:size-5 tm:text-fg-muted', {
-                      'tm:text-fg': selectedProviderId === provider.id,
+                      'tm:text-fg': selectedItem === provider,
                     })}
                   />
                 </span>
@@ -342,9 +324,9 @@ export function AiProviderTab() {
                     {provider.name}
                   </span>
                   <span className="tm:block tm:truncate tm:text-caption tm:text-fg-muted">
-                    {provider.enabledModelCount}
+                    {provider.current.models.filter((model) => model.enabled).length}
                     /
-                    {provider.modelCount}
+                    {provider.current.models.length}
                     {' '}
                     {localeService.t('agent-ui.provider.models')}
                   </span>
@@ -353,8 +335,8 @@ export function AiProviderTab() {
                 <span className="tm:flex tm:items-center tm:pr-1">
                   <span
                     className={cn('tm:size-1.5 tm:rounded-full', {
-                      'tm:bg-green': provider.isEnabled,
-                      'tm:bg-track': !provider.isEnabled,
+                      'tm:bg-green': provider.enabled,
+                      'tm:bg-track': !provider.enabled,
                     })}
                   />
                 </span>
@@ -389,7 +371,7 @@ export function AiProviderTab() {
                   <div className="tm:min-w-0">
                     <div className="tm:flex tm:items-center tm:gap-2">
                       <h3 className="tm:truncate tm:text-body tm:font-semibold tm:text-fg">
-                        {selectedProvider.name}
+                        {selectedItem?.name ?? selectedProvider.name}
                       </h3>
                       {!selectedProvider.builtin && (
                         <Badge variant="secondary" className="tm:text-caption">
@@ -495,6 +477,23 @@ export function AiProviderTab() {
 
               <div className="tm:min-h-0 tm:flex-1 tm:overflow-y-auto tm:px-6">
                 <div className="tm:flex tm:flex-col tm:divide-y tm:divide-divider">
+                  {selectedItem && selectedItem.regions.length > 1 && (
+                    <div className="tm:flex tm:items-center tm:justify-between tm:gap-3 tm:py-4">
+                      <Label className="tm:text-small tm:font-medium">
+                        {localeService.t('agent-ui.provider.region')}
+                      </Label>
+                      <Tabs value={selectedProvider.id} onValueChange={handleSelectProvider}>
+                        <TabsList aria-label={localeService.t('agent-ui.provider.region')}>
+                          {selectedItem.regions.map(({ region, provider }) => (
+                            <TabsTrigger key={region} value={provider.id}>
+                              {localeService.t(REGION_LABEL_KEYS[region])}
+                            </TabsTrigger>
+                          ))}
+                        </TabsList>
+                      </Tabs>
+                    </div>
+                  )}
+
                   {!selectedProvider.extensionId && (
                     <>
                       <div className="tm:py-5">

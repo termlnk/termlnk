@@ -25,6 +25,11 @@ const locale: typeof enUS = {
     },
     provider: {
       title: 'プロバイダー',
+      region: 'リージョン',
+      'region-cn': '中国',
+      'region-global': 'グローバル',
+      'region-sgp': 'シンガポール',
+      'region-ams': 'ヨーロッパ',
       'api-key': 'APIキー',
       'api-key-hint': 'このプロバイダーのモデル同期とリクエストに使用。',
       'base-url': 'ベースURL（任意）',

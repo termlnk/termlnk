@@ -17,6 +17,7 @@
 
 import type { AddressInfo } from 'node:net';
 import { createServer } from 'node:http';
+import { PROVIDER_FAMILIES } from '@termlnk/agent';
 import { of, Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createBuiltinChatProviders } from './chat-providers';
@@ -96,6 +97,11 @@ describe('LLMProviderService catalog', () => {
     }
     const service = await createService();
     expect(service.getProviders()).toHaveLength(providers.length);
+  });
+
+  it('offers every region of the provider families', () => {
+    const ids = createBuiltinChatProviders().map((provider) => provider.id);
+    expect(ids).toEqual(expect.arrayContaining(PROVIDER_FAMILIES.flatMap((family) => family.regions.map((entry) => entry.providerId))));
   });
 
   it('exposes the reasoning levels each model supports', async () => {

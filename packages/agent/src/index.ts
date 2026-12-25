@@ -16,7 +16,8 @@
 export { AI_PLUGIN_NAME, DEFAULT_THINKING_LEVEL } from './common/constants';
 export { PROMPT_DYNAMIC_BOUNDARY, PROMPT_PRIORITY, PROMPT_SECTION } from './common/prompt-constants';
 export { PLATFORM_SSH_SECTION } from './common/prompt-sections';
-export { compareProviders, DEFAULT_PROVIDER_BASE_URL, DEFAULT_PROVIDER_SORT, formatProviderDisplayName, getDefaultProviderBaseUrl, getDefaultProviderSort, PROVIDER_DISPLAY_NAME, UNSUPPORTED_MODEL_SYNC_PROVIDERS } from './common/provider-metadata';
+export { compareProviders, DEFAULT_PROVIDER_BASE_URL, DEFAULT_PROVIDER_SORT, formatProviderDisplayName, getDefaultProviderBaseUrl, getDefaultProviderSort, getProviderFamily, PROVIDER_DISPLAY_NAME, PROVIDER_FAMILIES, UNSUPPORTED_MODEL_SYNC_PROVIDERS } from './common/provider-metadata';
+export type { IProviderFamily, ProviderRegion } from './common/provider-metadata';
 export { SKILL_BUNDLED_DIR, SKILL_CONFIG_KEY, SKILL_PLUGIN_NAME, SKILL_PROJECT_DIR, SKILL_REPOSITORY_CLONE_DIR, SKILL_USER_DIR } from './common/skill-constants';
 export { DEFAULT_AGENT_SETTINGS, normalizeAgentSettingsField } from './config/agent-settings';
 export type { AgentSettingsField, IAgentSettingsFields } from './config/agent-settings';

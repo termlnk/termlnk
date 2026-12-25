@@ -25,6 +25,11 @@ const locale: typeof enUS = {
     },
     provider: {
       title: '프로바이더',
+      region: '지역',
+      'region-cn': '중국',
+      'region-global': '글로벌',
+      'region-sgp': '싱가포르',
+      'region-ams': '유럽',
       'api-key': 'API 키',
       'api-key-hint': '이 프로바이더의 모델 동기화 및 요청 인증에 사용.',
       'base-url': '기본 URL (선택)',

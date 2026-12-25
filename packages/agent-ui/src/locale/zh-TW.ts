@@ -25,6 +25,11 @@ const locale: typeof enUS = {
     },
     provider: {
       title: '供應商',
+      region: '地區',
+      'region-cn': '中國',
+      'region-global': '國際',
+      'region-sgp': '新加坡',
+      'region-ams': '歐洲',
       'api-key': 'API 金鑰',
       'api-key-hint': '用於該供應商的模型同步和請求驗證。',
       'base-url': '基礎 URL（選填）',

@@ -24,6 +24,7 @@ export const DEFAULT_PROVIDER_SORT: Record<string, number> = {
   moonshotai: 6,
   'moonshotai-cn': 7,
   zai: 8,
+  'zai-coding-cn': 8,
   xai: 9,
   groq: 10,
   cerebras: 11,
@@ -54,6 +55,7 @@ export const PROVIDER_DISPLAY_NAME: Record<string, string> = {
   moonshotai: 'Moonshot AI',
   'moonshotai-cn': 'Moonshot AI 中国版',
   zai: 'Z.AI Coding Plan',
+  'zai-coding-cn': 'Z.AI Coding Plan 中国版',
   xai: 'xAI',
   groq: 'Groq',
   cerebras: 'Cerebras',
@@ -66,6 +68,10 @@ export const PROVIDER_DISPLAY_NAME: Record<string, string> = {
   huggingface: 'Hugging Face',
   minimax: 'MiniMax',
   'minimax-cn': 'MiniMax 中国版',
+  'qwen-token-plan': 'Qwen Token Plan Team',
+  'qwen-token-plan-cn': 'Qwen Token Plan Team 中国版',
+  'qwen-token-plan-individual': 'Qwen Token Plan Individual',
+  'qwen-token-plan-individual-cn': 'Qwen Token Plan Individual 中国版',
   azure: 'Azure OpenAI',
   'amazon-bedrock': 'Amazon Bedrock',
   'google-vertex': 'Google Vertex AI',
@@ -75,6 +81,55 @@ export const PROVIDER_DISPLAY_NAME: Record<string, string> = {
   'opencode-go': 'OpenCode Go',
   aihubmix: 'AiHubMix',
 };
+
+export type ProviderRegion = 'cn' | 'global' | 'sgp' | 'ams';
+
+export interface IProviderFamily {
+  id: string;
+  name: string;
+  regions: ReadonlyArray<{ region: ProviderRegion; providerId: string }>;
+}
+
+/** Built-in providers that are one service with a separate endpoint and account per region. */
+export const PROVIDER_FAMILIES: ReadonlyArray<IProviderFamily> = [
+  {
+    id: 'moonshotai',
+    name: 'Moonshot AI',
+    regions: [{ region: 'cn', providerId: 'moonshotai-cn' }, { region: 'global', providerId: 'moonshotai' }],
+  },
+  {
+    id: 'minimax',
+    name: 'MiniMax',
+    regions: [{ region: 'cn', providerId: 'minimax-cn' }, { region: 'global', providerId: 'minimax' }],
+  },
+  {
+    id: 'zai',
+    name: 'Z.AI Coding Plan',
+    regions: [{ region: 'cn', providerId: 'zai-coding-cn' }, { region: 'global', providerId: 'zai' }],
+  },
+  {
+    id: 'qwen-token-plan',
+    name: 'Qwen Token Plan Team',
+    regions: [{ region: 'cn', providerId: 'qwen-token-plan-cn' }, { region: 'global', providerId: 'qwen-token-plan' }],
+  },
+  {
+    id: 'qwen-token-plan-individual',
+    name: 'Qwen Token Plan Individual',
+    regions: [
+      { region: 'cn', providerId: 'qwen-token-plan-individual-cn' },
+      { region: 'global', providerId: 'qwen-token-plan-individual' },
+    ],
+  },
+  {
+    id: 'xiaomi-token-plan',
+    name: 'Xiaomi Token Plan',
+    regions: [
+      { region: 'cn', providerId: 'xiaomi-token-plan-cn' },
+      { region: 'sgp', providerId: 'xiaomi-token-plan-sgp' },
+      { region: 'ams', providerId: 'xiaomi-token-plan-ams' },
+    ],
+  },
+];
 
 export const DEFAULT_PROVIDER_BASE_URL: Record<string, string> = {
   openai: 'https://api.openai.com/v1',
@@ -121,6 +176,10 @@ export function formatProviderDisplayName(providerId: string): string {
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
+}
+
+export function getProviderFamily(providerId: string): IProviderFamily | undefined {
+  return PROVIDER_FAMILIES.find((family) => family.regions.some((entry) => entry.providerId === providerId));
 }
 
 export function getDefaultProviderBaseUrl(providerId: string): string | undefined {

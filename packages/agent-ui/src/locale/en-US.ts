@@ -23,6 +23,11 @@ const locale = {
     },
     provider: {
       title: 'Providers',
+      region: 'Region',
+      'region-cn': 'China',
+      'region-global': 'International',
+      'region-sgp': 'Singapore',
+      'region-ams': 'Europe',
       'api-key': 'API Key',
       'api-key-hint': 'Used for model sync and requests to this provider.',
       'base-url': 'Base URL (Optional)',
