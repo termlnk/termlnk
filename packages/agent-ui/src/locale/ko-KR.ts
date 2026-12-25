@@ -190,7 +190,7 @@ const locale: typeof enUS = {
         termlnk_terminal_poll_block: { label: '명령 블록 폴링', description: '실행 중인 명령 블록의 현재 출력을 폴링합니다.' },
         termlnk_host_list: { label: '호스트 목록', description: '구성된 모든 SSH 호스트를 나열합니다.' },
       },
-      'resize-input': '입력창 높이 조절',
+      'resize-input': '드래그하여 높이 조절, 더블 클릭하여 초기화',
       empty: '대화를 시작하세요',
       'tool-input': '입력',
       'tool-output': '출력',

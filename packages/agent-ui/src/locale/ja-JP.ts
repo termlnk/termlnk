@@ -190,7 +190,7 @@ const locale: typeof enUS = {
         termlnk_terminal_poll_block: { label: 'コマンドブロックポーリング', description: '実行中のコマンドブロックの現在の出力をポーリングします。' },
         termlnk_host_list: { label: 'ホスト一覧', description: '設定済みのすべてのSSHホストを一覧表示します。' },
       },
-      'resize-input': '入力欄の高さを変更',
+      'resize-input': 'ドラッグで高さを調整、ダブルクリックで元に戻す',
       empty: '会話を始めましょう',
       'tool-input': '入力',
       'tool-output': '出力',

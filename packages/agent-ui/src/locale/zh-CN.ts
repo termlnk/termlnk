@@ -190,7 +190,7 @@ const locale: typeof enUS = {
         termlnk_terminal_poll_block: { label: '轮询命令块', description: '轮询运行中命令块的当前输出。' },
         termlnk_host_list: { label: '主机列表', description: '列出所有已配置的 SSH 主机。' },
       },
-      'resize-input': '调整输入框高度',
+      'resize-input': '拖动调整高度，双击恢复',
       empty: '开始对话',
       'tool-input': '输入',
       'tool-output': '输出',

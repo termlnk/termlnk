@@ -190,7 +190,7 @@ const locale: typeof enUS = {
         termlnk_terminal_poll_block: { label: '輪詢命令區塊', description: '輪詢執行中命令區塊的目前輸出。' },
         termlnk_host_list: { label: '主機列表', description: '列出所有已設定的 SSH 主機。' },
       },
-      'resize-input': '調整輸入框高度',
+      'resize-input': '拖曳調整高度，按兩下還原',
       empty: '開始對話',
       'tool-input': '輸入',
       'tool-output': '輸出',

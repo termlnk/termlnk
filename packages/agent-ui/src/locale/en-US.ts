@@ -188,7 +188,7 @@ const locale = {
         termlnk_terminal_poll_block: { label: 'Poll Command Block', description: 'Poll the current output of a running command block.' },
         termlnk_host_list: { label: 'Host List', description: 'List all configured SSH hosts.' },
       },
-      'resize-input': 'Resize input area',
+      'resize-input': 'Drag to resize, double-click to reset',
       empty: 'Start a conversation',
       'tool-input': 'Input',
       'tool-output': 'Output',

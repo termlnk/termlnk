@@ -80,7 +80,7 @@ export function ChatInput() {
   const [cursorPosition, setCursorPosition] = useState(0);
   const [manualHeight, setManualHeight] = useState<number | null>(null);
   const [isResizing, setIsResizing] = useState(false);
-  const [isResizeHover, setIsResizeHover] = useState(false);
+  const [isResizeTooltipOpen, setIsResizeTooltipOpen] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState<IAttachedFile[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -144,19 +144,25 @@ export function ChatInput() {
     e.target.value = '';
   }, [processFiles]);
 
-  const adjustHeight = useCallback(() => {
+  const fitHeightToContent = useCallback(() => {
     const textarea = textareaRef.current;
     if (!textarea) {
-      return;
-    }
-    if (manualHeight !== null) {
-      textarea.style.height = `${clampHeight(manualHeight)}px`;
       return;
     }
     textarea.style.height = '0px';
     const nextHeight = Math.min(AUTO_MAX_TEXTAREA_HEIGHT, Math.max(textarea.scrollHeight, MIN_TEXTAREA_HEIGHT));
     textarea.style.height = `${nextHeight}px`;
-  }, [manualHeight]);
+  }, []);
+
+  const adjustHeight = useCallback(() => {
+    if (manualHeight === null) {
+      fitHeightToContent();
+      return;
+    }
+    if (textareaRef.current) {
+      textareaRef.current.style.height = `${clampHeight(manualHeight)}px`;
+    }
+  }, [manualHeight, fitHeightToContent]);
 
   useEffect(() => {
     if (pendingDraft === null) {
@@ -337,7 +343,7 @@ export function ChatInput() {
     }
   }, [processFiles]);
 
-  const handleResizePointerDown = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
+  const handleResizePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const textarea = textareaRef.current;
     if (!textarea) {
       return;
@@ -345,13 +351,14 @@ export function ChatInput() {
     e.preventDefault();
     isResizingRef.current = true;
     setIsResizing(true);
+    setIsResizeTooltipOpen(false);
     resizeStartYRef.current = e.clientY;
     resizeStartHeightRef.current = textarea.getBoundingClientRect().height;
     e.currentTarget.setPointerCapture(e.pointerId);
   }, []);
 
   const handleResizePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLButtonElement>) => {
+    (e: React.PointerEvent<HTMLDivElement>) => {
       if (!isResizingRef.current) {
         return;
       }
@@ -362,7 +369,7 @@ export function ChatInput() {
   );
 
   const handleResizePointerUp = useCallback(
-    (e: React.PointerEvent<HTMLButtonElement>) => {
+    (e: React.PointerEvent<HTMLDivElement>) => {
       if (!isResizingRef.current) {
         return;
       }
@@ -375,6 +382,15 @@ export function ChatInput() {
     },
     []
   );
+
+  const handleResizeDoubleClick = useCallback(() => {
+    setManualHeight(null);
+    fitHeightToContent();
+  }, [fitHeightToContent]);
+
+  const handleResizeTooltipOpenChange = useCallback((open: boolean) => {
+    setIsResizeTooltipOpen(open && !isResizingRef.current);
+  }, []);
 
   const canSend = (value.trim().length > 0 || attachedFiles.length > 0) && !isCompacting;
   const contextWindowTokens = activeModel?.contextWindow && activeModel.contextWindow > 0
@@ -411,32 +427,40 @@ export function ChatInput() {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn(`
-            tm:absolute tm:inset-x-2 tm:top-0 tm:z-10 tm:flex tm:h-2 tm:cursor-row-resize tm:items-start
-            tm:justify-center tm:rounded-t-lg
-          `)}
-          onPointerDown={handleResizePointerDown}
-          onPointerMove={handleResizePointerMove}
-          onPointerUp={handleResizePointerUp}
-          onPointerCancel={handleResizePointerUp}
-          onPointerEnter={() => setIsResizeHover(true)}
-          onPointerLeave={() => setIsResizeHover(false)}
-          aria-label={localeService.t('agent-ui.chat.resize-input')}
-          title={localeService.t('agent-ui.chat.resize-input')}
-        >
-          <span
-            className={cn(
-              'tm:mt-px tm:h-0.5 tm:w-10 tm:rounded-full tm:bg-track tm:transition-opacity tm:duration-150',
-              {
-                'tm:opacity-100': isResizeHover || isResizing,
-                'tm:opacity-0': !isResizeHover && !isResizing,
-              }
-            )}
-          />
-        </Button>
+        <Tooltip open={isResizeTooltipOpen} onOpenChange={handleResizeTooltipOpenChange}>
+          <TooltipTrigger asChild>
+            <div
+              role="separator"
+              aria-orientation="horizontal"
+              aria-label={localeService.t('agent-ui.chat.resize-input')}
+              className="
+                tm:group/resize tm:absolute tm:inset-x-2 tm:top-[-5px] tm:z-10 tm:flex tm:h-[10px] tm:cursor-row-resize
+                tm:touch-none tm:items-center tm:justify-center
+              "
+              onPointerDown={handleResizePointerDown}
+              onPointerMove={handleResizePointerMove}
+              onPointerUp={handleResizePointerUp}
+              onPointerCancel={handleResizePointerUp}
+              onDoubleClick={handleResizeDoubleClick}
+            >
+              <span
+                className={cn(
+                  `
+                    tm:h-[4px] tm:w-[36px] tm:rounded-full tm:bg-track tm:opacity-0 tm:transition-opacity
+                    tm:duration-150
+                    tm:group-hover/resize:opacity-100
+                  `,
+                  {
+                    'tm:opacity-100': isResizing,
+                  }
+                )}
+              />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={4}>
+            {localeService.t('agent-ui.chat.resize-input')}
+          </TooltipContent>
+        </Tooltip>
         <ChatFilePreview files={attachedFiles} onRemove={handleRemoveFile} />
         <ChatSlashCommandPanel
           ref={slashPanelRef}
