@@ -1,27 +1,22 @@
-# [0.6.0](https://github.com/termlnk/termlnk/compare/v0.5.1...v0.6.0) (2026-12-10)
-
-### BREAKING CHANGES
-
-* Updates are now served from GitHub Releases. 0.5.x cannot update in-app; download 0.6.0 manually from https://github.com/termlnk/termlnk/releases. On macOS the app is now signed by a new developer team, so the first launch may ask for keychain access to "Termlnk Safe Storage"; choose "Always Allow"
-* Cloud sync, account login and shared terminals are removed. Settings now sync through your own WebDAV server (Settings > Sync), with optional end-to-end encryption ([1f90bcf](https://github.com/termlnk/termlnk/commit/1f90bcfc1e8b2a0301cab0fec0d3cd16aabbfa76), [5ca0248](https://github.com/termlnk/termlnk/commit/5ca024817141de3e28383c36a2f8367740e0d41a))
-* The mobile app is discontinued ([e1c2ee0](https://github.com/termlnk/termlnk/commit/e1c2ee03c155f02543455cd799c9c763d24d9fb7))
-* ACP agents, the built-in browser and the Git/Files side panels are removed; the right sidebar now hosts only the AI assistant ([3b1c9ce](https://github.com/termlnk/termlnk/commit/3b1c9ced1e16e9f131adf30da4ee77f9f6a4896a))
+# [0.7.0](https://github.com/termlnk/termlnk/compare/v0.6.0...v0.7.0) (2026-12-25)
 
 ### Bug Fixes
 
-* bump vulnerable transitive dependencies ([455948c](https://github.com/termlnk/termlnk/commit/455948c48351d021ba1cb2a18a7ce9506026e23b))
-* complete termlnk_run on command exit and harden shell integration ([ff913a5](https://github.com/termlnk/termlnk/commit/ff913a54b115407ec2931d64d4365f13dba4cb24))
-* correct misleading docs and stale eslint directives ([d7b13f3](https://github.com/termlnk/termlnk/commit/d7b13f306148c03d5daca5df366c3bb583fccfb2))
-* exclude unpacked windows files from release upload ([35e2f94](https://github.com/termlnk/termlnk/commit/35e2f94036d7f0132b7983fadc0edf3458de8b17))
-* **i18n:** add missing translations for search and AI panel shortcuts ([5fee4df](https://github.com/termlnk/termlnk/commit/5fee4df763283458626b7547e368622ddf9429ed))
-* ignore detached stdio stream errors in main ([4e69d09](https://github.com/termlnk/termlnk/commit/4e69d0942cabab41a5fe56846b3803477398647a))
-* own SSH socket lifecycle independently of subscriptions ([716b4df](https://github.com/termlnk/termlnk/commit/716b4dfe17aa311411adf18b98d4e9c77d768a06))
-* **settings-ui:** remove focus ring from settings nav tabs ([8db3994](https://github.com/termlnk/termlnk/commit/8db399426991c2fe1ea5ada7261da230c261e7ab))
+* **deps:** patch parse5 and semver vulnerabilities and sync lockfile ([ecbd1f7](https://github.com/termlnk/termlnk/commit/ecbd1f791a35a5e24ff31c5f2758c6da6f880097))
+* **electron-main:** align window focus sync spec with current ISyncService ([8df8f2c](https://github.com/termlnk/termlnk/commit/8df8f2c6f317c02a2b06e13f43c96b845a966def))
+* **electron-main:** keep Dock running indicator when closing to tray on macOS ([a8a8f99](https://github.com/termlnk/termlnk/commit/a8a8f9997e3c94accb2eb30b1d856a60f4c23ef7))
+* **settings-ui:** increase settings dialog header height ([2ac55e0](https://github.com/termlnk/termlnk/commit/2ac55e0cb01d9a57049455767fb4cf1457310fa6))
+* **settings-ui:** use primary variant for sync save button ([0680768](https://github.com/termlnk/termlnk/commit/06807689c42e471653e4ca2dfbe5867711d6ec59))
+* **shared:** write package.json atomically during library builds ([1a12ca3](https://github.com/termlnk/termlnk/commit/1a12ca3d022ed52f6d4288adfe64a55b2b6bc52e))
+* **ui:** unify focus ring with the design-system blue ring ([123ebba](https://github.com/termlnk/termlnk/commit/123ebba71c25c3e3814b981cfa7a03e624b5f824))
+* **updater:** follow the configured proxy and report every failure ([3f3e8c9](https://github.com/termlnk/termlnk/commit/3f3e8c9b958d5f2e9db61b04218b19ce5180045a))
 
 ### Features
 
-* run snippets in the active terminal or on target hosts ([324f9bd](https://github.com/termlnk/termlnk/commit/324f9bd87488f141855dac5da2fe8d56055689a5))
-* **sync:** add WebDAV sync ([5ca0248](https://github.com/termlnk/termlnk/commit/5ca024817141de3e28383c36a2f8367740e0d41a))
-* **sync:** move encryption key into the WebDAV settings form ([1b5ae65](https://github.com/termlnk/termlnk/commit/1b5ae6538e59d08e1dbcf26ffb07842883081a68))
-* **themes:** derive semantic UI colors and unify type scale and surfaces ([2bd9574](https://github.com/termlnk/termlnk/commit/2bd95746eb941a899ade8a1ab1baf9a91980ce5b))
-* wire extension runtime end to end and enforce config ownership ([671402f](https://github.com/termlnk/termlnk/commit/671402f09a131b88bba4929820565ecfe746a559))
+* **agent-ui:** merge regional providers into one entry with a region switch ([2a4fb67](https://github.com/termlnk/termlnk/commit/2a4fb673b0b393255919fa59a64e4d3af8b538da))
+* **agent-ui:** restyle chat input resize handle and reset height on double click ([a21c92e](https://github.com/termlnk/termlnk/commit/a21c92ee70a8ee4ecbd8ff1b36112e2d2968c238))
+* **ssh:** keep lost sessions and reconnect after network failures ([ed47c07](https://github.com/termlnk/termlnk/commit/ed47c07b3cfeba7497f5a3bb272f0822e79567f4))
+* **sync:** add S3 as a sync backend alongside WebDAV ([c6d5c4d](https://github.com/termlnk/termlnk/commit/c6d5c4d4b42b7bc846c70969613abe7147656c37))
+* **themes:** raise dark shell lightness to follow the terminal background ([0283dbf](https://github.com/termlnk/termlnk/commit/0283dbf10410e612a2a9561b0bf1c754f901c9f6))
+* **ui:** mark the active rail button with an accent bar ([8e73792](https://github.com/termlnk/termlnk/commit/8e737923b6973e834f10017240bcf0e33bbfbc8c))
+* **ui:** native app shell, terminal context menu and delete confirmations ([c9aeb18](https://github.com/termlnk/termlnk/commit/c9aeb18c9cd2a641fd5522019de292ca16c3107e))
