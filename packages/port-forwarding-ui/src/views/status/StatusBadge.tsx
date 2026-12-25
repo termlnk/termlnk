@@ -22,13 +22,13 @@ export interface IStatusBadgeProps {
 }
 
 const COLOR_BY_STATUS: Record<PortForwardingTunnelStatus, string> = {
-  [PortForwardingTunnelStatus.IDLE]: 'tm:bg-grey',
+  [PortForwardingTunnelStatus.IDLE]: 'tm:bg-track',
   [PortForwardingTunnelStatus.STARTING]: 'tm:bg-yellow',
   [PortForwardingTunnelStatus.AUTHENTICATING]: 'tm:bg-yellow',
   [PortForwardingTunnelStatus.ACTIVE]: 'tm:bg-green',
   [PortForwardingTunnelStatus.FAILED]: 'tm:bg-red',
   [PortForwardingTunnelStatus.STOPPING]: 'tm:bg-yellow',
-  [PortForwardingTunnelStatus.CLOSED]: 'tm:bg-grey',
+  [PortForwardingTunnelStatus.CLOSED]: 'tm:bg-track',
 };
 
 const I18N_KEY_BY_STATUS: Record<PortForwardingTunnelStatus, string> = {
@@ -43,17 +43,14 @@ const I18N_KEY_BY_STATUS: Record<PortForwardingTunnelStatus, string> = {
 
 export function StatusBadge({ status }: IStatusBadgeProps) {
   const localeService = useDependency(LocaleService);
+  const label = localeService.t(I18N_KEY_BY_STATUS[status]);
+
   return (
     <span
-      className={cn(
-        `
-          tm:inline-flex tm:min-w-0 tm:items-center tm:gap-1.5 tm:rounded-sm tm:bg-black2/55 tm:px-1.5 tm:py-0.5
-          tm:text-caption/4 tm:text-fg-muted
-        `
-      )}
-    >
-      <span className={cn('tm:inline-block tm:size-1.5 tm:shrink-0 tm:rounded-full', COLOR_BY_STATUS[status])} />
-      {localeService.t(I18N_KEY_BY_STATUS[status])}
-    </span>
+      role="img"
+      aria-label={label}
+      title={label}
+      className={cn('tm:size-1.5 tm:shrink-0 tm:rounded-full', COLOR_BY_STATUS[status])}
+    />
   );
 }

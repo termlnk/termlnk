@@ -28,15 +28,11 @@ function InputGroup({ className, ...props }: React.ComponentProps<'div'>) {
       role="group"
       className={cn(
         `
-          tm:group/input-group
-          tm:relative tm:flex tm:h-8 tm:w-full tm:min-w-0 tm:items-center tm:rounded-lg tm:border tm:border-border
-          tm:bg-black tm:outline-hidden tm:transition-colors
+          tm:group/input-group tm:relative tm:flex tm:h-field tm:w-full tm:min-w-0 tm:items-center tm:rounded-md
+          tm:border tm:border-border tm:bg-surface tm:transition-colors
           tm:has-disabled:opacity-50
-          tm:has-[[data-slot=input-group-control]:focus-visible]:border-blue
-          tm:has-[[data-slot=input-group-control]:focus-visible]:ring-[3px]
-          tm:has-[[data-slot=input-group-control]:focus-visible]:ring-blue/50
-          tm:has-[[data-slot][aria-invalid=true]]:border-red tm:has-[[data-slot][aria-invalid=true]]:ring-[3px]
-          tm:has-[[data-slot][aria-invalid=true]]:ring-red/20
+          tm:has-[[data-slot=input-group-control]:focus]:border-accent
+          tm:has-[[data-slot][aria-invalid=true]]:border-red
           tm:has-[>[data-align=block-end]]:h-auto tm:has-[>[data-align=block-end]]:flex-col
           tm:has-[>[data-align=block-start]]:h-auto tm:has-[>[data-align=block-start]]:flex-col
           tm:has-[>textarea]:h-auto
@@ -57,7 +53,7 @@ const inputGroupAddonVariants = cva(
     tm:flex tm:h-auto tm:cursor-text tm:items-center tm:justify-center tm:gap-2 tm:py-1.5 tm:text-body tm:font-medium
     tm:text-fg-subtle tm:select-none
     tm:group-data-[disabled=true]/input-group:opacity-50
-    tm:[&>kbd]:rounded-[calc(var(--radius)-5px)]
+    tm:[&>kbd]:rounded-xs
     tm:[&>svg:not([class*='size-'])]:size-4
   `,
   {
@@ -119,16 +115,16 @@ const inputGroupButtonVariants = cva(
     variants: {
       size: {
         xs: `
-          tm:h-6 tm:gap-1 tm:rounded-[calc(var(--radius)-3px)] tm:px-1.5
+          tm:h-6 tm:gap-1 tm:rounded-sm tm:px-1.5
           tm:[&>svg:not([class*=\'size-\'])]:size-3.5
         `,
         sm: '',
         'icon-xs': `
-          tm:size-6 tm:rounded-[calc(var(--radius)-3px)] tm:p-0
+          tm:size-6 tm:rounded-sm tm:p-0
           tm:has-[>svg]:p-0
         `,
         'icon-sm': `
-          tm:size-8 tm:p-0
+          tm:size-control tm:p-0
           tm:has-[>svg]:p-0
         `,
       },
@@ -183,9 +179,7 @@ function InputGroupInput({
       data-slot="input-group-control"
       className={cn(`
         tm:flex-1 tm:rounded-none tm:border-0 tm:bg-transparent tm:shadow-none tm:ring-0
-        tm:focus-visible:ring-0
         tm:disabled:bg-transparent
-        tm:aria-invalid:ring-0
       `, className)}
       {...props}
     />
@@ -201,9 +195,7 @@ function InputGroupTextarea({
       data-slot="input-group-control"
       className={cn(`
         tm:flex-1 tm:resize-none tm:rounded-none tm:border-0 tm:bg-transparent tm:py-2 tm:shadow-none tm:ring-0
-        tm:focus-visible:ring-0
         tm:disabled:bg-transparent
-        tm:aria-invalid:ring-0
       `, className)}
       {...props}
     />

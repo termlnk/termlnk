@@ -18,7 +18,8 @@ export interface ITerminalCommand {
   command: string;
   /** ANSI-stripped when produced by the main-process CommandBlockTracker. */
   output: string;
-  exitCode: number;
+  /** Null when the shell went away before the command finished. */
+  exitCode: number | null;
   cwd: string;
   startLine: number | null;
   endLine: number | null;

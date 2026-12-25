@@ -147,6 +147,15 @@ export function parseOsc633(data: string): Osc633Event | null {
   }
 }
 
+/**
+ * OSC 633 `E` payloads escape `\` as `\\` and any other byte as `\xNN`
+ * (VS Code spec). Reverse that so consumers see the command as typed.
+ */
+export function decodeOsc633CommandLine(encoded: string): string {
+  return encoded.replace(/\\(?:\\|x([0-9a-f]{2}))/gi, (_match, hex: string | undefined) =>
+    hex ? String.fromCharCode(Number.parseInt(hex, 16)) : '\\');
+}
+
 /** Avoids Buffer so it works in both Node and browser environments. */
 function decodeBase64Utf8(encoded: string): string | null {
   try {

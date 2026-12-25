@@ -14,7 +14,8 @@
  */
 
 import type { IThinkingPart } from '@termlnk/agent';
-import { cn } from '@termlnk/design';
+import { LocaleService } from '@termlnk/core';
+import { cn, useDependency } from '@termlnk/design';
 import { ChevronDown } from 'lucide-react';
 import { memo, useState } from 'react';
 
@@ -23,6 +24,7 @@ interface IThinkingPartProps {
 }
 
 export const ThinkingPart = memo(function ThinkingPart({ part }: IThinkingPartProps) {
+  const localeService = useDependency(LocaleService);
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -31,7 +33,7 @@ export const ThinkingPart = memo(function ThinkingPart({ part }: IThinkingPartPr
         type="button"
         className="
           tm:flex tm:items-center tm:gap-1 tm:text-small tm:text-fg-subtle
-          tm:hover:text-fg-subtle
+          tm:hover:text-fg-muted
         "
         onClick={() => setExpanded(!expanded)}
       >
@@ -39,10 +41,10 @@ export const ThinkingPart = memo(function ThinkingPart({ part }: IThinkingPartPr
           size={12}
           className={cn('tm:transition-transform tm:duration-150', { 'tm:rotate-180': expanded })}
         />
-        <span>Thinking</span>
+        <span>{localeService.t('agent-ui.chat.thinking-process')}</span>
       </button>
       {expanded && (
-        <div className="tm:mt-1 tm:rounded-sm tm:bg-one-bg tm:p-2 tm:text-small/relaxed tm:text-fg-subtle tm:select-text">
+        <div className="tm:mt-1 tm:rounded-lg tm:bg-fill tm:p-2 tm:text-small/relaxed tm:text-fg-subtle tm:select-text">
           {part.thinking}
         </div>
       )}

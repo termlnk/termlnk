@@ -36,6 +36,8 @@ import { IKeychainDialogService, KeychainDialogService } from './services/keycha
 import { IKnownHostDetailDialogService, KnownHostDetailDialogService } from './services/known-hosts/known-host-detail-dialog.service';
 import { ILastCwdService, LastCwdService } from './services/local-terminal/last-cwd.service';
 import { ITabListDropdownService, TabListDropdownService } from './services/tab-list-dropdown/tab-list-dropdown.service';
+import { ITerminalContextMenuService, TerminalContextMenuService } from './services/terminal-context-menu/terminal-context-menu.service';
+import { ITerminalPathResolverService, TerminalPathResolverService } from './services/terminal-context-menu/terminal-path-resolver.service';
 import { ITerminalInputService, TerminalInputService } from './services/terminal-input/terminal-input.service';
 import { ITerminalPersistenceService, TerminalPersistenceService } from './services/terminal/terminal-persistence.service';
 import { ITerminalProgressService, TerminalProgressService } from './services/terminal/terminal-progress.service';
@@ -100,6 +102,8 @@ export class TerminalUIPlugin extends Plugin {
       [IWorkspaceService, { useClass: WorkspaceService }],
       [ITerminalPersistenceService, { useClass: TerminalPersistenceService }],
       [ITerminalInputService, { useClass: TerminalInputService }],
+      [ITerminalContextMenuService, { useClass: TerminalContextMenuService }],
+      [ITerminalPathResolverService, { useClass: TerminalPathResolverService }],
       [ILastCwdService, { useClass: LastCwdService }],
 
       [HostDialogController],

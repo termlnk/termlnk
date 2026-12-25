@@ -118,22 +118,9 @@ export function WorkspaceContainer({ workspaceId }: IWorkspaceContainerProps) {
   return (
     <WorkspaceDragContext.Provider value={dragContext}>
       <div
-        className={cn(
-          'tm:relative tm:size-full tm:overflow-hidden tm:p-0',
-          {
-            'tm:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--tm-black)_94%,transparent),color-mix(in_srgb,var(--tm-black)_98%,transparent))]': !isTransparent,
-          }
-        )}
+        className={cn('tm:relative tm:size-full tm:overflow-hidden', { 'tm:bg-terminal': !isTransparent })}
         style={{ transform: 'translateZ(0)' }}
       >
-        <div
-          className={`
-            tm:pointer-events-none tm:absolute tm:inset-0
-            tm:bg-[linear-gradient(to_right,color-mix(in_srgb,var(--tm-line)_20%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_srgb,var(--tm-line)_20%,transparent)_1px,transparent_1px)]
-            tm:bg-size-[24px_24px] tm:opacity-20
-          `}
-        />
-
         <WorkspaceLayoutRenderer
           workspaceId={workspaceId}
           node={workspace.layout}
@@ -145,10 +132,7 @@ export function WorkspaceContainer({ workspaceId }: IWorkspaceContainerProps) {
         {shouldRenderBackdrop && (
           <div
             className={cn(
-              `
-                tm:absolute tm:inset-0 tm:z-40 tm:bg-scrim tm:backdrop-blur-[1.5px] tm:transition-opacity
-                tm:duration-200 tm:ease-out
-              `,
+              'tm:absolute tm:inset-0 tm:z-40 tm:bg-scrim tm:transition-opacity tm:duration-200 tm:ease-out',
               {
                 'tm:opacity-100': isMagnified,
                 'tm:pointer-events-none tm:opacity-0': !isMagnified,

@@ -127,12 +127,9 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({ mes
 
   return (
     <div
-      className="
-        tm:group
-        tm:flex tm:min-w-0 tm:justify-start
-      "
+      className="tm:group tm:flex tm:min-w-0 tm:justify-start"
     >
-      <div className="tm:max-w-[95%] tm:min-w-0">
+      <div className="tm:w-full tm:min-w-0">
         {groups.map((group, gi): ReactNode => {
           if (group.kind === 'tool') {
             const toolParts = group.parts.map(({ part }) => part as IToolPart);

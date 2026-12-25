@@ -15,11 +15,12 @@
 
 import type { IDisplayMenuItem, IMenuItem } from '../../../services/menu/menu';
 import { ICommandService, LocaleService } from '@termlnk/core';
-import { cn, Tooltip, TooltipContent, TooltipTrigger, useDependency, useObservable } from '@termlnk/design';
+import { Tooltip, TooltipContent, TooltipTrigger, useDependency, useObservable } from '@termlnk/design';
 import { useMemo } from 'react';
 import { isObservable, Observable } from 'rxjs';
 import { ComponentManagerService } from '../../../services/component/component-manager.service';
 import { ResizableService } from '../../../services/resizable/resizable.service';
+import { RailButton } from './RailButton';
 
 export function TabItem(props: IDisplayMenuItem<IMenuItem>) {
   const { id, commandId, activated$, tooltip, icon, shortcut } = props;
@@ -48,32 +49,17 @@ export function TabItem(props: IDisplayMenuItem<IMenuItem>) {
     commandService.executeCommand(commandId, params);
   };
 
+  const isActive = activated && expand;
+
   const renderButtonItem = () => (
-    <div
-      className={cn(`
-        tm:grid tm:h-[2.8rem] tm:w-full tm:grid-cols-[2px_1fr_2px] tm:items-center tm:overflow-hidden tm:text-center
-        tm:hover:text-fg
-      `, {
-        'tm:text-fg': activated && expand,
-      })}
+    <RailButton
+      active={isActive}
+      aria-label={tooltipTitle}
+      aria-pressed={isActive}
       onClick={() => executeCommand(commandId ?? id)}
     >
-      <span
-        aria-hidden
-        className={cn('tm:h-full tm:w-0.5 tm:self-stretch tm:bg-transparent tm:transition-all', {
-          'tm:bg-blue': activated && expand,
-        })}
-      />
-      {iconReal && (
-        <span className="tm:flex tm:items-center tm:justify-center">
-          <Icon
-            className={cn('tm:flex tm:size-[1.333rem] tm:items-center tm:text-center')}
-          />
-        </span>
-      )}
-      {!iconReal && <span />}
-      <span aria-hidden />
-    </div>
+      {iconReal && <Icon />}
+    </RailButton>
   );
   if (!tooltip) {
     return renderButtonItem();

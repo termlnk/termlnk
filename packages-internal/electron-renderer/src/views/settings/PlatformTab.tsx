@@ -15,11 +15,9 @@
 
 import type { IAppSettings } from '@termlnk/electron';
 import { LocaleService } from '@termlnk/core';
-import { Card, CardContent, CardDescription, CardHeader, cn, Field, FieldContent, FieldGroup, FieldLabel, Switch, useDependency } from '@termlnk/design';
+import { SettingsPage, SettingsRow, SettingsSection, Switch, useDependency } from '@termlnk/design';
 import { DEFAULT_APP_SETTINGS, IAppSettingsService } from '@termlnk/electron';
 import { useConfigField } from '@termlnk/ui';
-
-const horizontalFieldLabelCls = 'tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg';
 
 /** Desktop-only: registered by ElectronRendererPlugin, which the web shell never mounts. */
 export function PlatformTab() {
@@ -30,103 +28,56 @@ export function PlatformTab() {
   const updateAppSettings = (updates: Partial<IAppSettings>) => setAppSettings({ ...appSettings, ...updates });
 
   return (
-    <FieldGroup className="tm:gap-5">
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader
-          className={cn('tm:py-3', {
-            'tm:border-b tm:border-border tm:pb-3': appSettings.trayEnabled,
-          })}
-        >
-          <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <FieldLabel htmlFor="settings-tray-enabled" className="tm:text-body tm:font-semibold tm:text-fg">
-                {localeService.t('electron-renderer.platform-tab.tray-enable')}
-              </FieldLabel>
-              <Switch
-                id="settings-tray-enabled"
-                checked={appSettings.trayEnabled}
-                onCheckedChange={(checked) => updateAppSettings({ trayEnabled: checked })}
-              />
-            </div>
-            <CardDescription>
-              {localeService.t('electron-renderer.platform-tab.tray-enable-description')}
-            </CardDescription>
-          </div>
-        </CardHeader>
+    <SettingsPage>
+      <SettingsSection>
+        <SettingsRow htmlFor="settings-tray-enabled" label={localeService.t('electron-renderer.platform-tab.tray-enable')} description={localeService.t('electron-renderer.platform-tab.tray-enable-description')}>
+          <Switch
+            id="settings-tray-enabled"
+            checked={appSettings.trayEnabled}
+            onCheckedChange={(checked) => updateAppSettings({ trayEnabled: checked })}
+          />
+        </SettingsRow>
 
         {appSettings.trayEnabled && (
-          <CardContent>
-            <FieldGroup className="tm:my-4 tm:gap-4">
-              <Field orientation="horizontal" className="tm:items-start">
-                <FieldLabel htmlFor="settings-close-to-tray" className={horizontalFieldLabelCls}>
-                  <span className="tm:text-body tm:font-normal">
-                    {localeService.t('electron-renderer.platform-tab.close-to-tray')}
-                  </span>
-                  <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                    {localeService.t('electron-renderer.platform-tab.close-to-tray-description')}
-                  </span>
-                </FieldLabel>
-                <FieldContent className="tm:flex-none tm:items-end">
-                  <Switch
-                    id="settings-close-to-tray"
-                    checked={appSettings.closeToTray}
-                    onCheckedChange={(checked) => updateAppSettings({ closeToTray: checked })}
-                  />
-                </FieldContent>
-              </Field>
-            </FieldGroup>
-          </CardContent>
-        )}
-      </Card>
-
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('electron-renderer.platform-tab.startup-title')}
-          </h3>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup className="tm:my-4 tm:gap-4">
-            <Field orientation="horizontal" className="tm:items-start">
-              <FieldLabel htmlFor="settings-auto-launch" className={horizontalFieldLabelCls}>
-                <span className="tm:text-body tm:font-normal">
-                  {localeService.t('electron-renderer.platform-tab.auto-launch')}
-                </span>
-                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                  {localeService.t('electron-renderer.platform-tab.auto-launch-description')}
-                </span>
-              </FieldLabel>
-              <FieldContent className="tm:flex-none tm:items-end">
-                <Switch
-                  id="settings-auto-launch"
-                  checked={appSettings.autoLaunchEnabled}
-                  onCheckedChange={(checked) => updateAppSettings({ autoLaunchEnabled: checked })}
-                />
-              </FieldContent>
-            </Field>
-          </FieldGroup>
-        </CardContent>
-      </Card>
-
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:py-3">
-          <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <FieldLabel htmlFor="settings-keep-awake" className="tm:text-body tm:font-semibold tm:text-fg">
-                {localeService.t('electron-renderer.platform-tab.keep-awake-title')}
-              </FieldLabel>
+          <>
+            <SettingsRow
+              htmlFor="settings-close-to-tray"
+              label={localeService.t('electron-renderer.platform-tab.close-to-tray')}
+              description={localeService.t('electron-renderer.platform-tab.close-to-tray-description')}
+            >
               <Switch
-                id="settings-keep-awake"
-                checked={appSettings.keepAwakeWhileAgentActive}
-                onCheckedChange={(checked) => updateAppSettings({ keepAwakeWhileAgentActive: checked })}
+                id="settings-close-to-tray"
+                checked={appSettings.closeToTray}
+                onCheckedChange={(checked) => updateAppSettings({ closeToTray: checked })}
               />
-            </div>
-            <CardDescription>
-              {localeService.t('electron-renderer.platform-tab.keep-awake-description')}
-            </CardDescription>
-          </div>
-        </CardHeader>
-      </Card>
-    </FieldGroup>
+            </SettingsRow>
+          </>
+        )}
+      </SettingsSection>
+
+      <SettingsSection title={localeService.t('electron-renderer.platform-tab.startup-title')}>
+        <SettingsRow
+          htmlFor="settings-auto-launch"
+          label={localeService.t('electron-renderer.platform-tab.auto-launch')}
+          description={localeService.t('electron-renderer.platform-tab.auto-launch-description')}
+        >
+          <Switch
+            id="settings-auto-launch"
+            checked={appSettings.autoLaunchEnabled}
+            onCheckedChange={(checked) => updateAppSettings({ autoLaunchEnabled: checked })}
+          />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection>
+        <SettingsRow htmlFor="settings-keep-awake" label={localeService.t('electron-renderer.platform-tab.keep-awake-title')} description={localeService.t('electron-renderer.platform-tab.keep-awake-description')}>
+          <Switch
+            id="settings-keep-awake"
+            checked={appSettings.keepAwakeWhileAgentActive}
+            onCheckedChange={(checked) => updateAppSettings({ keepAwakeWhileAgentActive: checked })}
+          />
+        </SettingsRow>
+      </SettingsSection>
+    </SettingsPage>
   );
 }

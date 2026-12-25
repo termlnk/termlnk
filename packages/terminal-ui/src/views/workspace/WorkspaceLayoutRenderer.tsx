@@ -110,32 +110,24 @@ function WorkspacePanelEntry(props: IWorkspacePanelEntryProps) {
     <>
       {index > 0 && (
         <Separator
-          className={cn({
-            [`
-              tm:relative tm:z-10 tm:h-full tm:w-0 tm:shrink-0 tm:border-0 tm:bg-transparent tm:outline-hidden
-              tm:duration-150 tm:ease-linear
-              tm:before:pointer-events-none tm:before:absolute tm:before:inset-y-0 tm:before:left-1/2 tm:before:w-px
-              tm:before:-translate-x-1/2 tm:before:bg-transparent tm:before:opacity-0
-              tm:before:transition-[opacity,background-color] tm:before:duration-150 tm:before:ease-linear
-              tm:before:content-['']
-              tm:after:absolute tm:after:inset-y-0 tm:after:left-1/2 tm:after:w-2.5 tm:after:-translate-x-1/2
-              tm:after:bg-transparent tm:after:content-['']
-              tm:data-[separator='active']:before:bg-nord-blue/80 tm:data-[separator='active']:before:opacity-100
-              tm:data-[separator='hover']:before:bg-blue/75 tm:data-[separator='hover']:before:opacity-100
-            `]: orientation === 'horizontal',
-            [`
-              tm:relative tm:z-10 tm:h-0 tm:w-full tm:shrink-0 tm:border-0 tm:bg-transparent tm:outline-hidden
-              tm:duration-150 tm:ease-linear
-              tm:before:pointer-events-none tm:before:absolute tm:before:inset-x-0 tm:before:top-1/2 tm:before:h-px
-              tm:before:-translate-y-1/2 tm:before:bg-transparent tm:before:opacity-0
-              tm:before:transition-[opacity,background-color] tm:before:duration-150 tm:before:ease-linear
-              tm:before:content-['']
-              tm:after:absolute tm:after:inset-x-0 tm:after:top-1/2 tm:after:h-2.5 tm:after:-translate-y-1/2
-              tm:after:bg-transparent tm:after:content-['']
-              tm:data-[separator='active']:before:bg-nord-blue/80 tm:data-[separator='active']:before:opacity-100
-              tm:data-[separator='hover']:before:bg-blue/75 tm:data-[separator='hover']:before:opacity-100
-            `]: orientation !== 'horizontal',
-          })}
+          className={cn(
+            `
+              tm:relative tm:z-10 tm:shrink-0 tm:bg-terminal tm:outline-hidden
+              tm:before:absolute tm:before:inset-0 tm:before:bg-divider tm:before:content-['']
+              tm:after:absolute tm:after:content-['']
+              tm:data-[separator='active']:before:bg-accent
+              tm:data-[separator='hover']:before:bg-accent
+            `,
+            orientation === 'horizontal'
+              ? `
+                tm:h-full tm:w-px
+                tm:after:inset-y-0 tm:after:-left-1 tm:after:w-2.5
+              `
+              : `
+                tm:h-px tm:w-full
+                tm:after:inset-x-0 tm:after:-top-1 tm:after:h-2.5
+              `
+          )}
         />
       )}
       <Panel

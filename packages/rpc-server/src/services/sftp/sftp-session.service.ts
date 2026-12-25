@@ -145,42 +145,51 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
     return sessionId;
   }
 
+  /** Connection failures surface through the session's status$ and event$, not as a rejection. */
   async retrySession(sessionId: string, password: string): Promise<void> {
     const session = this._sessions.get(sessionId);
     if (!session) {
       throw new Error(`Session ${sessionId} not found`);
     }
 
-    const host = await this._hostRepository.getInfoById(session.hostId);
-    if (!host) {
-      throw new Error('Host not found');
-    }
+    session.unbindSocket();
 
-    const resolvedHost = await resolveHostWithProxy(host as IHost, this._networkConfigService);
+    try {
+      const host = await this._hostRepository.getInfoById(session.hostId);
+      if (host?.type !== 'host') {
+        throw new Error(`Host ${session.hostId} not found`);
+      }
 
-    // releaseSocketRef is idempotent per binding — a chain failure may have
-    // already released this reference.
-    session.releaseSocketRef();
-    if (password.length > 0) {
-      session.setPassword(password);
-    }
+      const sessionPassword = password || (host.credential?.type === 'password' && host.credential.password);
+      if (sessionPassword) {
+        session.setPassword(sessionPassword);
+      }
 
-    const hostSocket = await this._sshHostChainService.acquireSocket(resolvedHost);
-    session.rebindSocket(hostSocket.socket);
-    if (hostSocket.chain) {
-      session.attachHostChain(hostSocket.chain);
+      const resolvedHost = await resolveHostWithProxy(host as IHost, this._networkConfigService);
+      const hostSocket = await this._sshHostChainService.acquireSocket(resolvedHost);
+      if (session.status === SFTPSessionStatus.CLOSED) {
+        hostSocket.release();
+        return;
+      }
+
+      session.rebindSocket(hostSocket.socket);
+      if (hostSocket.chain) {
+        session.attachHostChain(hostSocket.chain);
+      }
+      await this._connect(session, hostSocket, password);
+    } catch (error) {
+      session.markConnectFailed(error instanceof Error ? error : new Error(String(error)));
     }
-    await this._connect(session, hostSocket, password);
   }
 
   /**
-   * Chain builds are fire-and-forget and surface failures via `session.markChainFailed`; a direct
+   * Chain builds are fire-and-forget and surface failures via `session.markConnectFailed`; a direct
    * connect rejects so the caller can roll back.
    */
   private async _connect(session: SFTPSession, hostSocket: IHostSocketHandle, password: string | undefined): Promise<void> {
     const connecting = hostSocket.connect({
       password,
-      isCancelled: () => session.status === SFTPSessionStatus.CLOSED,
+      isCancelled: () => session.status === SFTPSessionStatus.CLOSED || !session.isBoundTo(hostSocket.socket),
     }).then((config) => {
       if (config) {
         this._logService.debug(`Socket connect requested (timeout=${config.readyTimeout}ms).`);
@@ -193,8 +202,10 @@ export class SFTPSessionService extends Disposable implements ISFTPSessionServic
     }
 
     connecting.catch((err) => {
-      session.markChainFailed(err instanceof Error ? err : new Error(String(err)));
-      session.releaseSocketRef();
+      if (!session.isBoundTo(hostSocket.socket)) {
+        return;
+      }
+      session.markConnectFailed(err instanceof Error ? err : new Error(String(err)));
     });
   }
 

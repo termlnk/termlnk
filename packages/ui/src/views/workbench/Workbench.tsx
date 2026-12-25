@@ -127,7 +127,7 @@ export function DesktopWorkbenchContent(props: ITermlnkWorkbenchProps) {
             <ComponentContainer key="container" components={containerComponents} />
 
             {footer && (
-              <footer className="tm:bg-black">
+              <footer className="tm:bg-surface">
                 <ComponentContainer key="footer" components={footerComponents} sharedProps={{ contextMenu }} />
               </footer>
             )}

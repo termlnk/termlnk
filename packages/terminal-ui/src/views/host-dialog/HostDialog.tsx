@@ -16,7 +16,7 @@
 import type { z } from 'zod';
 import type { HostFormItem, IHostDialogState } from '../../models/host-dialog.state';
 import { LocaleService } from '@termlnk/core';
-import { Button, cn, Tabs, TabsContent, TabsList, TabsTrigger, useDependency, useObservable } from '@termlnk/design';
+import { Button, cn, DialogFooter, Tabs, TabsContent, TabsList, TabsTrigger, useDependency, useObservable } from '@termlnk/design';
 import { ISSHService } from '@termlnk/rpc-client';
 import { getCredentialUsername } from '@termlnk/terminal';
 import { Loader2Icon } from 'lucide-react';
@@ -219,41 +219,23 @@ export function HostDialog() {
   }
 
   return (
-    <div className="tm:flex tm:min-h-[300px] tm:w-full tm:flex-col tm:overflow-hidden">
+    <>
       <Tabs
         orientation="vertical"
         value={activeTab}
         onValueChange={(v) => setActiveTab(v as TabKey)}
-        className="tm:flex-1 tm:gap-0 tm:overflow-hidden"
+        className="tm:min-h-75 tm:flex-1 tm:gap-0 tm:overflow-hidden"
       >
         <TabsList
           orientation="vertical"
-          className={cn(
-            'tm:w-[120px] tm:shrink-0 tm:border-r tm:border-divider tm:py-3'
-          )}
+          className="tm:w-32 tm:shrink-0 tm:border-r tm:border-divider tm:bg-chrome"
         >
           {tabs.map((tab) => (
             <TabsTrigger
               key={tab.key}
               value={tab.key}
               orientation="vertical"
-              className={cn(
-                `
-                  tm:relative tm:w-full tm:justify-start tm:border-0 tm:bg-transparent tm:px-3 tm:py-1.5 tm:text-small
-                  tm:font-normal tm:text-fg
-                  tm:hover:bg-transparent tm:hover:text-blue
-                  tm:data-[state=active]:bg-transparent tm:data-[state=active]:text-blue
-                  tm:data-[state=active]:shadow-none
-                  tm:data-[state=active]:before:absolute tm:data-[state=active]:before:top-1/2
-                  tm:data-[state=active]:before:left-0 tm:data-[state=active]:before:h-4
-                  tm:data-[state=active]:before:w-0.5 tm:data-[state=active]:before:-translate-y-1/2
-                  tm:data-[state=active]:before:rounded-full tm:data-[state=active]:before:bg-blue
-                  tm:data-[state=active]:before:content-[""]
-                `,
-                {
-                  'tm:text-red tm:data-[state=active]:text-red': tabErrors[tab.key],
-                }
-              )}
+              className={cn({ 'tm:text-red tm:data-[state=active]:text-red': tabErrors[tab.key] })}
             >
               {localeService.t(tab.label)}
               {tabErrors[tab.key] && (
@@ -264,34 +246,27 @@ export function HostDialog() {
         </TabsList>
 
         <div className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col tm:overflow-hidden">
-          <div className="tm:flex-1 tm:overflow-y-auto tm:px-4 tm:py-3">
-            <TabsContent value="basic" className="tm:m-0">
+          <div className="tm:flex-1 tm:overflow-y-auto tm:p-gutter">
+            <TabsContent value="basic">
               <BasicInfoTab data={formData} mode={mode} onChange={handleChange} getError={translateError} />
             </TabsContent>
-            <TabsContent value="proxy" className="tm:m-0">
+            <TabsContent value="proxy">
               <ProxyTab data={formData} onChange={handleChange} getError={translateError} />
             </TabsContent>
-            <TabsContent value="hostChain" className="tm:m-0">
+            <TabsContent value="hostChain">
               <HostChainTab data={formData} onChange={handleChange} getError={translateError} />
             </TabsContent>
-            <TabsContent value="advanced" className="tm:m-0">
+            <TabsContent value="advanced">
               <AdvancedTab data={formData} onChange={handleChange} getError={translateError} />
             </TabsContent>
           </div>
         </div>
       </Tabs>
 
-      <div
-        className="tm:flex tm:shrink-0 tm:items-center tm:justify-between tm:border-t tm:border-divider tm:px-4 tm:py-2"
-      >
-        <div className="tm:flex tm:items-center tm:gap-2">
+      <DialogFooter className="tm:justify-between">
+        <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-2">
           <Button
             variant="outline"
-            size="sm"
-            className="
-              tm:border-border tm:text-fg
-              tm:hover:border-blue tm:hover:bg-transparent tm:hover:text-blue
-            "
             disabled={testLoading}
             onClick={handleTestConnection}
           >
@@ -300,7 +275,7 @@ export function HostDialog() {
           </Button>
           {testResult && (
             <span
-              className={cn('tm:text-small', {
+              className={cn('tm:truncate tm:text-small', {
                 'tm:text-green': testResult.ok,
                 'tm:text-red': !testResult.ok,
               })}
@@ -309,28 +284,22 @@ export function HostDialog() {
             </span>
           )}
         </div>
-        <div className="tm:flex tm:gap-2">
+        <div className="tm:flex tm:gap-1.5">
           <Button
             variant="outline"
-            size="sm"
-            className="
-              tm:border-border tm:text-fg
-              tm:hover:border-blue tm:hover:bg-transparent tm:hover:text-blue
-            "
             onClick={() => hostDialogService.terminate()}
           >
             {localeService.t('terminal-ui.host-dialog.btn.cancel')}
           </Button>
           <Button
             variant="primary"
-            size="sm"
             onClick={handleSubmit}
             disabled={loading || !isValid}
           >
             {localeService.t(`terminal-ui.host-dialog.btn.${mode}`)}
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }

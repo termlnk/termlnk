@@ -15,9 +15,9 @@
 
 import type { IS3SyncTarget, S3Preset } from '@termlnk/sync';
 import { LocaleService } from '@termlnk/core';
-import { cn, Field, FieldContent, FieldLabel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, useDependency } from '@termlnk/design';
+import { Field, FieldContent, FieldLabel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, useDependency } from '@termlnk/design';
 import { DEFAULT_S3_PREFIX, S3_PRESET_SPECS, S3_PRESETS } from '@termlnk/sync';
-import { SYNC_CONTROL_CLASS, SYNC_FIELD_LABEL_CLASS, SyncInput } from './SyncInput';
+import { SyncInput } from './SyncInput';
 
 const ENDPOINT_PLACEHOLDER: Partial<Record<S3Preset, string>> = {
   minio: 'http://minio.example.com:9000',
@@ -44,12 +44,12 @@ export function S3Fields({ value, onChange }: IS3FieldsProps) {
   return (
     <>
       <Field>
-        <FieldLabel htmlFor="settings-sync-s3-preset" className={SYNC_FIELD_LABEL_CLASS}>
+        <FieldLabel htmlFor="settings-sync-s3-preset">
           {localeService.t('settings-ui.sync.provider')}
         </FieldLabel>
         <FieldContent>
           <Select value={value.preset} onValueChange={(preset) => changePreset(preset as S3Preset)}>
-            <SelectTrigger id="settings-sync-s3-preset" className={cn(SYNC_CONTROL_CLASS, 'tm:w-full')}>
+            <SelectTrigger id="settings-sync-s3-preset" className="tm:w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -133,7 +133,7 @@ export function S3Fields({ value, onChange }: IS3FieldsProps) {
             checked={value.pathStyle}
             onCheckedChange={(pathStyle) => onChange({ pathStyle })}
           />
-          <FieldLabel htmlFor="settings-sync-s3-path-style" className={SYNC_FIELD_LABEL_CLASS}>
+          <FieldLabel htmlFor="settings-sync-s3-path-style">
             {localeService.t('settings-ui.sync.path-style')}
           </FieldLabel>
         </Field>

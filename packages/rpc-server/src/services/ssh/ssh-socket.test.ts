@@ -81,6 +81,16 @@ describe('createSSHSocket', () => {
     expect(client.listenerCount('greeting')).toBe(0);
   });
 
+  it('connects once and never after it was destroyed', () => {
+    const socket = createSSHSocket('socket-once');
+    expect(socket.connect({})).toBe(true);
+    expect(socket.connect({})).toBe(false);
+
+    const released = createSSHSocket('socket-released');
+    released.destroy();
+    expect(released.connect({})).toBe(false);
+  });
+
   it('should handle SSH errors after the last error subscriber unsubscribes', () => {
     const socket = createSSHSocket('socket-2');
     const onError = vi.fn();

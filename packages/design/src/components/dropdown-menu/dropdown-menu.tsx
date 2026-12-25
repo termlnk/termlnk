@@ -19,9 +19,9 @@ import * as React from 'react';
 import { cn } from '../../common/cn';
 
 const ITEM_INTERACTIVE_STYLES = `
-  tm:data-[highlighted]:bg-one-bg2 tm:data-[highlighted]:text-fg
-  tm:hover:bg-one-bg2 tm:hover:text-fg
-  tm:focus:bg-one-bg2 tm:focus:text-fg
+  tm:data-[highlighted]:bg-hover tm:data-[highlighted]:text-fg
+  tm:hover:bg-hover tm:hover:text-fg
+  tm:focus:bg-hover tm:focus:text-fg
 `;
 
 const ITEM_SVG_STYLES = `
@@ -64,11 +64,12 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        collisionPadding={8}
         className={cn(
           `
             tm:z-50 tm:max-h-(--radix-dropdown-menu-content-available-height) tm:min-w-32
             tm:origin-(--radix-dropdown-menu-content-transform-origin) tm:overflow-x-hidden tm:overflow-y-auto
-            tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
+            tm:rounded-lg tm:bg-popover tm:p-1 tm:text-fg tm:shadow-popover
             tm:data-[side=bottom]:slide-in-from-top-2
             tm:data-[side=left]:slide-in-from-right-2
             tm:data-[side=right]:slide-in-from-left-2
@@ -278,7 +279,7 @@ function DropdownMenuSubTrigger({
           tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body tm:text-fg
           tm:outline-hidden tm:select-none
           tm:data-inset:pl-8
-          tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-fg
+          tm:data-[state=open]:bg-hover tm:data-[state=open]:text-fg
           ${ITEM_INTERACTIVE_STYLES}
           ${ITEM_SVG_STYLES}
         `,
@@ -302,7 +303,7 @@ function DropdownMenuSubContent({
       className={cn(
         `
           tm:z-50 tm:min-w-32 tm:origin-(--radix-dropdown-menu-content-transform-origin) tm:overflow-hidden
-          tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
+          tm:rounded-lg tm:bg-popover tm:p-1 tm:text-fg tm:shadow-popover
           tm:data-[side=bottom]:slide-in-from-top-2
           tm:data-[side=left]:slide-in-from-right-2
           tm:data-[side=right]:slide-in-from-left-2

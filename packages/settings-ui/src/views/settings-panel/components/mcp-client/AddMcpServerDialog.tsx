@@ -17,7 +17,7 @@ import type { IMcpRegistryInstallInput, IMcpRegistryInstallOption, IMcpRegistryI
 import type { ComponentType } from 'react';
 import { IMcpService } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
-import { Badge, Button, cn, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, useDependency } from '@termlnk/design';
+import { Badge, Button, cn, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, useDependency } from '@termlnk/design';
 import { Globe, Network, TerminalSquare } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -202,8 +202,8 @@ function SectionHeader({
   const Icon = icon;
 
   return (
-    <div className={cn('tm:mb-4 tm:flex tm:items-center tm:gap-2 tm:text-body tm:font-semibold tm:text-fg')}>
-      <Icon className={cn('tm:size-4 tm:text-blue')} />
+    <div className="tm:mb-3 tm:flex tm:items-center tm:gap-2 tm:text-small tm:font-semibold tm:text-fg">
+      <Icon className="tm:size-3.5 tm:text-fg-muted" />
       <span>{title}</span>
     </div>
   );
@@ -362,454 +362,416 @@ export function AddMcpServerDialog(props: IAddMcpServerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
-        <DialogHeader className="tm:gap-1">
-          <DialogTitle className="tm:text-title">
+        <DialogHeader>
+          <DialogTitle>
             {dialogTitle}
           </DialogTitle>
-          <DialogDescription className="tm:text-small/relaxed tm:text-fg-muted">
+          <DialogDescription>
             {dialogDescription}
           </DialogDescription>
         </DialogHeader>
+        <DialogBody>
+          <FieldGroup>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="mcp-client-name">
+                  {localeService.t('settings-ui.mcp-client.name')}
+                </FieldLabel>
+                <FieldContent>
+                  <Input
+                    id="mcp-client-name"
+                    value={form.name}
+                    onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
+                    placeholder={localeService.t('settings-ui.mcp-client.placeholder-name')}
+                  />
+                </FieldContent>
+              </Field>
 
-        <FieldGroup className="tm:gap-5">
-          <FieldGroup className="tm:gap-2">
-            <Field>
-              <FieldLabel htmlFor="mcp-client-name" className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                {localeService.t('settings-ui.mcp-client.name')}
-              </FieldLabel>
-              <FieldContent>
-                <Input
-                  id="mcp-client-name"
-                  className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                  value={form.name}
-                  onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
-                  placeholder={localeService.t('settings-ui.mcp-client.placeholder-name')}
-                />
-              </FieldContent>
-            </Field>
+              <Field>
+                <FieldLabel>
+                  {localeService.t('settings-ui.mcp-client.description')}
+                </FieldLabel>
+                <FieldContent>
+                  <Input
+                    value={form.description}
+                    onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
+                    placeholder={localeService.t('settings-ui.mcp-client.placeholder-description')}
+                  />
+                </FieldContent>
+              </Field>
+            </FieldGroup>
 
-            <Field>
-              <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                {localeService.t('settings-ui.mcp-client.description')}
-              </FieldLabel>
-              <FieldContent>
-                <Input
-                  className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                  value={form.description}
-                  onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
-                  placeholder={localeService.t('settings-ui.mcp-client.placeholder-description')}
-                />
-              </FieldContent>
-            </Field>
-          </FieldGroup>
+            {isMarketplaceMode
+              ? (
+                <div className="tm:rounded-lg tm:border tm:border-divider tm:p-gutter">
+                  <SectionHeader
+                    icon={selectedInstallOption?.transport === 'http' ? Globe : TerminalSquare}
+                    title={localeService.t('settings-ui.mcp-client.installation-method')}
+                  />
 
-          {isMarketplaceMode
-            ? (
-              <div className={cn('tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-4')}>
-                <SectionHeader
-                  icon={selectedInstallOption?.transport === 'http' ? Globe : TerminalSquare}
-                  title={localeService.t('settings-ui.mcp-client.installation-method')}
-                />
-
-                <FieldGroup className="tm:gap-4">
-                  {registryItem.installOptions.length > 1 && (
-                    <Field>
-                      <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                        {localeService.t('settings-ui.mcp-client.installation-method')}
-                      </FieldLabel>
-                      <FieldContent>
-                        <Select
-                          value={selectedInstallOption?.id}
-                          onValueChange={(value) => {
-                            const option = registryItem.installOptions.find((item) => item.id === value);
-                            setSelectedInstallOptionId(value);
-                            setParameterValues(buildInitialParameters(option?.inputs ?? []));
-                            setForm((prev) => ({
-                              ...prev,
-                              transport: option?.transport ?? prev.transport,
-                              remoteProtocol: option?.config.type === 'http' ? option.config.protocol : prev.remoteProtocol,
-                            }));
-                          }}
-                        >
-                          <SelectTrigger className="tm:h-9 tm:border-border/70 tm:bg-one-bg/65 tm:px-3 tm:text-small">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {registryItem.installOptions.map((option) => (
-                              <SelectItem key={option.id} value={option.id}>
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {selectedInstallOption?.description && (
-                          <FieldDescription className="tm:text-small">
-                            {selectedInstallOption.description}
-                          </FieldDescription>
-                        )}
-                      </FieldContent>
-                    </Field>
-                  )}
-
-                  {!!selectedInstallOption?.prerequisites.length && (
-                    <Field>
-                      <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                        {localeService.t('settings-ui.mcp-client.prerequisites')}
-                      </FieldLabel>
-                      <FieldContent>
-                        <div className="tm:flex tm:flex-wrap tm:gap-1.5">
-                          {selectedInstallOption.prerequisites.map((item) => (
-                            <Badge key={item} variant="secondary" className="tm:bg-one-bg2 tm:text-caption">
-                              {item}
-                            </Badge>
-                          ))}
-                        </div>
-                      </FieldContent>
-                    </Field>
-                  )}
-
-                  {registryRequiredInputs.length > 0 && (
-                    <div className="tm:flex tm:flex-col tm:gap-3">
-                      <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                        {localeService.t('settings-ui.mcp-client.required-parameters')}
-                      </FieldLabel>
-                      {registryRequiredInputs.map((input) => (
-                        <Field key={input.key}>
-                          <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                            {input.name}
-                            {' '}
-                            *
-                          </FieldLabel>
-                          <FieldContent>
-                            <Input
-                              className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                              type={input.secret ? 'password' : 'text'}
-                              value={parameterValues[input.key] ?? ''}
-                              onChange={(event) => setParameterValues((prev) => ({ ...prev, [input.key]: event.target.value }))}
-                              placeholder={input.placeholder}
-                            />
-                            {input.description && (
-                              <FieldDescription className="tm:text-small">
-                                {input.description}
-                              </FieldDescription>
-                            )}
-                          </FieldContent>
-                        </Field>
-                      ))}
-                    </div>
-                  )}
-
-                  {registryOptionalInputs.length > 0 && (
-                    <div className="tm:flex tm:flex-col tm:gap-3">
-                      <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                        {localeService.t('settings-ui.mcp-client.optional-parameters')}
-                      </FieldLabel>
-                      {registryOptionalInputs.map((input) => (
-                        <Field key={input.key}>
-                          <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                            {input.name}
-                          </FieldLabel>
-                          <FieldContent>
-                            <Input
-                              className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                              type={input.secret ? 'password' : 'text'}
-                              value={parameterValues[input.key] ?? ''}
-                              onChange={(event) => setParameterValues((prev) => ({ ...prev, [input.key]: event.target.value }))}
-                              placeholder={input.placeholder}
-                            />
-                            {input.description && (
-                              <FieldDescription className="tm:text-small">
-                                {input.description}
-                              </FieldDescription>
-                            )}
-                          </FieldContent>
-                        </Field>
-                      ))}
-                    </div>
-                  )}
-
-                  {generatedRegistryConfig && (
-                    <div className="tm:rounded-xl tm:border tm:border-border/70 tm:bg-one-bg/55 tm:p-3">
-                      <p className="tm:text-small tm:font-medium tm:text-fg">
-                        {localeService.t('settings-ui.mcp-client.generated-config')}
-                      </p>
-                      {generatedRegistryConfig.type === 'stdio'
-                        ? (
-                          <div className="tm:mt-2 tm:flex tm:flex-col tm:gap-2 tm:text-caption tm:text-fg-muted">
-                            <p>
-                              <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.command')}</span>
-                              {': '}
-                              {generatedRegistryConfig.command}
-                            </p>
-                            {!!generatedRegistryConfig.args?.length && (
-                              <p>
-                                <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.arguments')}</span>
-                                {': '}
-                                {generatedRegistryConfig.args.join(' ')}
-                              </p>
-                            )}
-                            {!!generatedRegistryConfig.env && (
-                              <pre
-                                className="
-                                  tm:overflow-x-auto tm:rounded-lg tm:bg-black tm:p-2 tm:text-caption tm:text-fg-muted
-                                "
-                              >
-                                {stringifyKeyValueLines(generatedRegistryConfig.env)}
-                              </pre>
-                            )}
-                          </div>
-                        )
-                        : (
-                          <div className="tm:mt-2 tm:flex tm:flex-col tm:gap-2 tm:text-caption tm:text-fg-muted">
-                            <p>
-                              <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.url')}</span>
-                              {': '}
-                              {generatedRegistryConfig.url}
-                            </p>
-                            <p>
-                              <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.protocol')}</span>
-                              {': '}
-                              {generatedRegistryConfig.protocol}
-                            </p>
-                            {!!generatedRegistryConfig.headers && (
-                              <pre
-                                className="
-                                  tm:overflow-x-auto tm:rounded-lg tm:bg-black tm:p-2 tm:text-caption tm:text-fg-muted
-                                "
-                              >
-                                {stringifyKeyValueLines(generatedRegistryConfig.headers)}
-                              </pre>
-                            )}
-                          </div>
-                        )}
-                    </div>
-                  )}
-                </FieldGroup>
-              </div>
-            )
-            : (
-              <Tabs
-                value={form.transport}
-                onValueChange={(value) => value && setForm((prev) => ({ ...prev, transport: value as McpTransportType }))}
-                className={cn('tm:gap-2')}
-              >
-                <Field>
-                  <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                    {localeService.t('settings-ui.mcp-client.transport')}
-                  </FieldLabel>
-                  <FieldContent>
-                    <TabsList
-                      className={cn(`
-                        tm:grid tm:h-auto tm:w-full tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-1
-                      `, {
-                        'tm:grid-cols-2': showStdioOption && showHttpOption,
-                        'tm:grid-cols-1': showStdioOption !== showHttpOption,
-                      })}
-                    >
-                      {showStdioOption && (
-                        <TabsTrigger
-                          value="stdio"
-                          className={cn(`
-                            tm:justify-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent tm:px-1
-                            tm:text-small tm:font-semibold tm:text-fg
-                            tm:data-[state=active]:border-blue/35 tm:data-[state=active]:bg-blue/15
-                            tm:data-[state=active]:shadow-none
-                          `)}
-                        >
-                          <TerminalSquare className="tm:size-4" />
-                          {localeService.t('settings-ui.mcp-client.transport-stdio')}
-                        </TabsTrigger>
-                      )}
-
-                      {showHttpOption && (
-                        <TabsTrigger
-                          value="http"
-                          className={cn(`
-                            tm:justify-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent tm:px-1
-                            tm:text-small tm:font-semibold tm:text-fg
-                            tm:data-[state=active]:border-blue/35 tm:data-[state=active]:bg-blue/15
-                            tm:data-[state=active]:shadow-none
-                          `)}
-                        >
-                          <Globe className="tm:size-4" />
-                          {localeService.t('settings-ui.mcp-client.transport-remote')}
-                        </TabsTrigger>
-                      )}
-                    </TabsList>
-                  </FieldContent>
-                </Field>
-
-                <TabsContent value="stdio" className="tm:m-0">
-                  <div className={cn('tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-4')}>
-                    <SectionHeader
-                      icon={TerminalSquare}
-                      title={localeService.t('settings-ui.mcp-client.command-configuration')}
-                    />
-
-                    <FieldGroup className="tm:gap-4">
+                  <FieldGroup>
+                    {registryItem.installOptions.length > 1 && (
                       <Field>
-                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                          {localeService.t('settings-ui.mcp-client.command')}
+                        <FieldLabel>
+                          {localeService.t('settings-ui.mcp-client.installation-method')}
                         </FieldLabel>
                         <FieldContent>
-                          <Input
-                            className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                            value={form.command}
-                            onChange={(event) => setForm((prev) => ({ ...prev, command: event.target.value }))}
-                            placeholder={localeService.t('settings-ui.mcp-client.placeholder-command')}
-                          />
-                          <FieldDescription className="tm:text-small">
-                            {localeService.t('settings-ui.mcp-client.command-description')}
-                          </FieldDescription>
-                        </FieldContent>
-                      </Field>
-
-                      <Field>
-                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                          {localeService.t('settings-ui.mcp-client.arguments')}
-                        </FieldLabel>
-                        <FieldContent>
-                          <Input
-                            className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                            value={form.args}
-                            onChange={(event) => setForm((prev) => ({ ...prev, args: event.target.value }))}
-                            placeholder={localeService.t('settings-ui.mcp-client.placeholder-arguments')}
-                          />
-                          <FieldDescription className="tm:text-small">
-                            {localeService.t('settings-ui.mcp-client.arguments-description')}
-                          </FieldDescription>
-                        </FieldContent>
-                      </Field>
-
-                      <Field>
-                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                          {localeService.t('settings-ui.mcp-client.environment')}
-                        </FieldLabel>
-                        <FieldContent>
-                          <Textarea
-                            className={cn('tm:min-h-22 tm:p-2 tm:text-small')}
-                            value={form.env}
-                            onChange={(event) => setForm((prev) => ({ ...prev, env: event.target.value }))}
-                            placeholder={localeService.t('settings-ui.mcp-client.placeholder-environment')}
-                          />
-                          <FieldDescription className="tm:text-small">
-                            {localeService.t('settings-ui.mcp-client.environment-description')}
-                          </FieldDescription>
-                        </FieldContent>
-                      </Field>
-                    </FieldGroup>
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="http" className="tm:m-0">
-                  <div className={cn('tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-4')}>
-                    <SectionHeader
-                      icon={Globe}
-                      title={localeService.t('settings-ui.mcp-client.remote-configuration')}
-                    />
-
-                    <FieldGroup className="tm:gap-4">
-                      <Field>
-                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                          {localeService.t('settings-ui.mcp-client.url')}
-                        </FieldLabel>
-                        <FieldContent>
-                          <Input
-                            className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                            value={form.url}
-                            onChange={(event) => setForm((prev) => ({ ...prev, url: event.target.value }))}
-                            placeholder={localeService.t('settings-ui.mcp-client.placeholder-url')}
-                          />
-                          <FieldDescription className="tm:text-small">
-                            {localeService.t('settings-ui.mcp-client.url-description')}
-                          </FieldDescription>
-                        </FieldContent>
-                      </Field>
-
-                      <Field>
-                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                          {localeService.t('settings-ui.mcp-client.protocol')}
-                        </FieldLabel>
-                        <FieldContent>
-                          <Tabs
-                            value={form.remoteProtocol}
-                            onValueChange={(value) => value && setForm((prev) => ({ ...prev, remoteProtocol: value as McpRemoteProtocol }))}
-                            className="tm:gap-3"
+                          <Select
+                            value={selectedInstallOption?.id}
+                            onValueChange={(value) => {
+                              const option = registryItem.installOptions.find((item) => item.id === value);
+                              setSelectedInstallOptionId(value);
+                              setParameterValues(buildInitialParameters(option?.inputs ?? []));
+                              setForm((prev) => ({
+                                ...prev,
+                                transport: option?.transport ?? prev.transport,
+                                remoteProtocol: option?.config.type === 'http' ? option.config.protocol : prev.remoteProtocol,
+                              }));
+                            }}
                           >
-                            <TabsList
-                              className={cn(`
-                                tm:grid tm:h-auto tm:w-full tm:grid-cols-2 tm:rounded-2xl tm:border tm:border-border
-                                tm:bg-one-bg tm:p-1
-                              `)}
-                            >
-                              <TabsTrigger
-                                value="streamable-http"
-                                className={cn(`
-                                  tm:justify-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent tm:px-1
-                                  tm:text-small tm:font-semibold tm:text-fg
-                                  tm:data-[state=active]:border-blue/35 tm:data-[state=active]:bg-blue/15
-                                  tm:data-[state=active]:shadow-none
-                                `)}
-                              >
-                                <Network className="tm:size-4" />
-                                {localeService.t('settings-ui.mcp-client.protocol-streamable-http')}
-                              </TabsTrigger>
-
-                              <TabsTrigger
-                                value="sse"
-                                className={cn(`
-                                  tm:justify-center tm:gap-2 tm:rounded-xl tm:border tm:border-transparent tm:px-1
-                                  tm:text-small tm:font-semibold tm:text-fg
-                                  tm:data-[state=active]:border-blue/35 tm:data-[state=active]:bg-blue/15
-                                  tm:data-[state=active]:shadow-none
-                                `)}
-                              >
-                                <Network className="tm:size-4" />
-                                {localeService.t('settings-ui.mcp-client.protocol-sse')}
-                              </TabsTrigger>
-                            </TabsList>
-                          </Tabs>
-                          <FieldDescription className="tm:text-small">
-                            {localeService.t('settings-ui.mcp-client.protocol-description')}
-                          </FieldDescription>
+                            <SelectTrigger className="tm:w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {registryItem.installOptions.map((option) => (
+                                <SelectItem key={option.id} value={option.id}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {selectedInstallOption?.description && (
+                            <FieldDescription>
+                              {selectedInstallOption.description}
+                            </FieldDescription>
+                          )}
                         </FieldContent>
                       </Field>
+                    )}
 
+                    {!!selectedInstallOption?.prerequisites.length && (
                       <Field>
-                        <FieldLabel className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                          {localeService.t('settings-ui.mcp-client.headers')}
+                        <FieldLabel>
+                          {localeService.t('settings-ui.mcp-client.prerequisites')}
                         </FieldLabel>
                         <FieldContent>
-                          <Textarea
-                            className={cn('tm:min-h-22 tm:p-2 tm:text-small')}
-                            value={form.headers}
-                            onChange={(event) => setForm((prev) => ({ ...prev, headers: event.target.value }))}
-                            placeholder={localeService.t('settings-ui.mcp-client.placeholder-headers')}
-                          />
-                          <FieldDescription className="tm:text-small">
-                            {localeService.t('settings-ui.mcp-client.headers-description')}
-                          </FieldDescription>
+                          <div className="tm:flex tm:flex-wrap tm:gap-1.5">
+                            {selectedInstallOption.prerequisites.map((item) => (
+                              <Badge key={item} variant="secondary" className="tm:bg-fill tm:text-caption">
+                                {item}
+                              </Badge>
+                            ))}
+                          </div>
                         </FieldContent>
                       </Field>
-                    </FieldGroup>
-                  </div>
-                </TabsContent>
-              </Tabs>
-            )}
-        </FieldGroup>
+                    )}
 
+                    {registryRequiredInputs.length > 0 && (
+                      <div className="tm:flex tm:flex-col tm:gap-3">
+                        <FieldLabel>
+                          {localeService.t('settings-ui.mcp-client.required-parameters')}
+                        </FieldLabel>
+                        {registryRequiredInputs.map((input) => (
+                          <Field key={input.key}>
+                            <FieldLabel>
+                              {input.name}
+                              {' '}
+                              *
+                            </FieldLabel>
+                            <FieldContent>
+                              <Input
+                                type={input.secret ? 'password' : 'text'}
+                                value={parameterValues[input.key] ?? ''}
+                                onChange={(event) => setParameterValues((prev) => ({ ...prev, [input.key]: event.target.value }))}
+                                placeholder={input.placeholder}
+                              />
+                              {input.description && (
+                                <FieldDescription>
+                                  {input.description}
+                                </FieldDescription>
+                              )}
+                            </FieldContent>
+                          </Field>
+                        ))}
+                      </div>
+                    )}
+
+                    {registryOptionalInputs.length > 0 && (
+                      <div className="tm:flex tm:flex-col tm:gap-3">
+                        <FieldLabel>
+                          {localeService.t('settings-ui.mcp-client.optional-parameters')}
+                        </FieldLabel>
+                        {registryOptionalInputs.map((input) => (
+                          <Field key={input.key}>
+                            <FieldLabel>
+                              {input.name}
+                            </FieldLabel>
+                            <FieldContent>
+                              <Input
+                                type={input.secret ? 'password' : 'text'}
+                                value={parameterValues[input.key] ?? ''}
+                                onChange={(event) => setParameterValues((prev) => ({ ...prev, [input.key]: event.target.value }))}
+                                placeholder={input.placeholder}
+                              />
+                              {input.description && (
+                                <FieldDescription>
+                                  {input.description}
+                                </FieldDescription>
+                              )}
+                            </FieldContent>
+                          </Field>
+                        ))}
+                      </div>
+                    )}
+
+                    {generatedRegistryConfig && (
+                      <div className="tm:rounded-md tm:bg-fill tm:p-2.5">
+                        <p className="tm:text-small tm:font-medium tm:text-fg">
+                          {localeService.t('settings-ui.mcp-client.generated-config')}
+                        </p>
+                        {generatedRegistryConfig.type === 'stdio'
+                          ? (
+                            <div className="tm:mt-2 tm:flex tm:flex-col tm:gap-2 tm:text-caption tm:text-fg-muted">
+                              <p>
+                                <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.command')}</span>
+                                {': '}
+                                {generatedRegistryConfig.command}
+                              </p>
+                              {!!generatedRegistryConfig.args?.length && (
+                                <p>
+                                  <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.arguments')}</span>
+                                  {': '}
+                                  {generatedRegistryConfig.args.join(' ')}
+                                </p>
+                              )}
+                              {!!generatedRegistryConfig.env && (
+                                <pre
+                                  className="
+                                    tm:overflow-x-auto tm:rounded-lg tm:bg-surface tm:p-2 tm:text-caption
+                                    tm:text-fg-muted
+                                  "
+                                >
+                                  {stringifyKeyValueLines(generatedRegistryConfig.env)}
+                                </pre>
+                              )}
+                            </div>
+                          )
+                          : (
+                            <div className="tm:mt-2 tm:flex tm:flex-col tm:gap-2 tm:text-caption tm:text-fg-muted">
+                              <p>
+                                <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.url')}</span>
+                                {': '}
+                                {generatedRegistryConfig.url}
+                              </p>
+                              <p>
+                                <span className="tm:text-fg">{localeService.t('settings-ui.mcp-client.protocol')}</span>
+                                {': '}
+                                {generatedRegistryConfig.protocol}
+                              </p>
+                              {!!generatedRegistryConfig.headers && (
+                                <pre
+                                  className="
+                                    tm:overflow-x-auto tm:rounded-lg tm:bg-surface tm:p-2 tm:text-caption
+                                    tm:text-fg-muted
+                                  "
+                                >
+                                  {stringifyKeyValueLines(generatedRegistryConfig.headers)}
+                                </pre>
+                              )}
+                            </div>
+                          )}
+                      </div>
+                    )}
+                  </FieldGroup>
+                </div>
+              )
+              : (
+                <Tabs
+                  value={form.transport}
+                  onValueChange={(value) => value && setForm((prev) => ({ ...prev, transport: value as McpTransportType }))}
+                  className="tm:gap-2"
+                >
+                  <Field>
+                    <FieldLabel>
+                      {localeService.t('settings-ui.mcp-client.transport')}
+                    </FieldLabel>
+                    <FieldContent>
+                      <TabsList
+                        className={cn('tm:grid tm:w-full', {
+                          'tm:grid-cols-2': showStdioOption && showHttpOption,
+                          'tm:grid-cols-1': showStdioOption !== showHttpOption,
+                        })}
+                      >
+                        {showStdioOption && (
+                          <TabsTrigger
+                            value="stdio"
+                          >
+                            <TerminalSquare />
+                            {localeService.t('settings-ui.mcp-client.transport-stdio')}
+                          </TabsTrigger>
+                        )}
+
+                        {showHttpOption && (
+                          <TabsTrigger
+                            value="http"
+                          >
+                            <Globe />
+                            {localeService.t('settings-ui.mcp-client.transport-remote')}
+                          </TabsTrigger>
+                        )}
+                      </TabsList>
+                    </FieldContent>
+                  </Field>
+
+                  <TabsContent value="stdio" className="tm:m-0">
+                    <div className="tm:rounded-lg tm:border tm:border-divider tm:p-gutter">
+                      <SectionHeader
+                        icon={TerminalSquare}
+                        title={localeService.t('settings-ui.mcp-client.command-configuration')}
+                      />
+
+                      <FieldGroup>
+                        <Field>
+                          <FieldLabel>
+                            {localeService.t('settings-ui.mcp-client.command')}
+                          </FieldLabel>
+                          <FieldContent>
+                            <Input
+                              value={form.command}
+                              onChange={(event) => setForm((prev) => ({ ...prev, command: event.target.value }))}
+                              placeholder={localeService.t('settings-ui.mcp-client.placeholder-command')}
+                            />
+                            <FieldDescription>
+                              {localeService.t('settings-ui.mcp-client.command-description')}
+                            </FieldDescription>
+                          </FieldContent>
+                        </Field>
+
+                        <Field>
+                          <FieldLabel>
+                            {localeService.t('settings-ui.mcp-client.arguments')}
+                          </FieldLabel>
+                          <FieldContent>
+                            <Input
+                              value={form.args}
+                              onChange={(event) => setForm((prev) => ({ ...prev, args: event.target.value }))}
+                              placeholder={localeService.t('settings-ui.mcp-client.placeholder-arguments')}
+                            />
+                            <FieldDescription>
+                              {localeService.t('settings-ui.mcp-client.arguments-description')}
+                            </FieldDescription>
+                          </FieldContent>
+                        </Field>
+
+                        <Field>
+                          <FieldLabel>
+                            {localeService.t('settings-ui.mcp-client.environment')}
+                          </FieldLabel>
+                          <FieldContent>
+                            <Textarea
+                              className="tm:min-h-22"
+                              value={form.env}
+                              onChange={(event) => setForm((prev) => ({ ...prev, env: event.target.value }))}
+                              placeholder={localeService.t('settings-ui.mcp-client.placeholder-environment')}
+                            />
+                            <FieldDescription>
+                              {localeService.t('settings-ui.mcp-client.environment-description')}
+                            </FieldDescription>
+                          </FieldContent>
+                        </Field>
+                      </FieldGroup>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="http" className="tm:m-0">
+                    <div className="tm:rounded-lg tm:border tm:border-divider tm:p-gutter">
+                      <SectionHeader
+                        icon={Globe}
+                        title={localeService.t('settings-ui.mcp-client.remote-configuration')}
+                      />
+
+                      <FieldGroup>
+                        <Field>
+                          <FieldLabel>
+                            {localeService.t('settings-ui.mcp-client.url')}
+                          </FieldLabel>
+                          <FieldContent>
+                            <Input
+                              value={form.url}
+                              onChange={(event) => setForm((prev) => ({ ...prev, url: event.target.value }))}
+                              placeholder={localeService.t('settings-ui.mcp-client.placeholder-url')}
+                            />
+                            <FieldDescription>
+                              {localeService.t('settings-ui.mcp-client.url-description')}
+                            </FieldDescription>
+                          </FieldContent>
+                        </Field>
+
+                        <Field>
+                          <FieldLabel>
+                            {localeService.t('settings-ui.mcp-client.protocol')}
+                          </FieldLabel>
+                          <FieldContent>
+                            <Tabs
+                              value={form.remoteProtocol}
+                              onValueChange={(value) => value && setForm((prev) => ({ ...prev, remoteProtocol: value as McpRemoteProtocol }))}
+
+                            >
+                              <TabsList className="tm:grid tm:w-full tm:grid-cols-2">
+                                <TabsTrigger
+                                  value="streamable-http"
+                                >
+                                  <Network />
+                                  {localeService.t('settings-ui.mcp-client.protocol-streamable-http')}
+                                </TabsTrigger>
+
+                                <TabsTrigger
+                                  value="sse"
+                                >
+                                  <Network />
+                                  {localeService.t('settings-ui.mcp-client.protocol-sse')}
+                                </TabsTrigger>
+                              </TabsList>
+                            </Tabs>
+                            <FieldDescription>
+                              {localeService.t('settings-ui.mcp-client.protocol-description')}
+                            </FieldDescription>
+                          </FieldContent>
+                        </Field>
+
+                        <Field>
+                          <FieldLabel>
+                            {localeService.t('settings-ui.mcp-client.headers')}
+                          </FieldLabel>
+                          <FieldContent>
+                            <Textarea
+                              className="tm:min-h-22"
+                              value={form.headers}
+                              onChange={(event) => setForm((prev) => ({ ...prev, headers: event.target.value }))}
+                              placeholder={localeService.t('settings-ui.mcp-client.placeholder-headers')}
+                            />
+                            <FieldDescription>
+                              {localeService.t('settings-ui.mcp-client.headers-description')}
+                            </FieldDescription>
+                          </FieldContent>
+                        </Field>
+                      </FieldGroup>
+                    </div>
+                  </TabsContent>
+                </Tabs>
+              )}
+          </FieldGroup>
+        </DialogBody>
         <DialogFooter>
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
+            variant="outline"
             onClick={() => handleOpenChange(false)}
           >
             {localeService.t('settings-ui.mcp-client.cancel')}
           </Button>
           <Button
             variant="primary"
-            size="sm"
             disabled={!canSubmit || saving}
             onClick={() => void handleSubmit()}
           >

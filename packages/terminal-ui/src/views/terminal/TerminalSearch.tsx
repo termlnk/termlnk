@@ -16,7 +16,9 @@
 import type { ISearchDecorationOptions, ISearchOptions } from '@xterm/addon-search';
 import type { ITerminalOptions } from '@xterm/xterm';
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Button, cn, InputGroup, InputGroupAddon, InputGroupInput, Toggle } from '@termlnk/design';
+import type { ITerminalSearchRequest } from './use-terminal-search';
+import { LocaleService } from '@termlnk/core';
+import { Button, cn, InputGroup, InputGroupAddon, InputGroupInput, Toggle, useDependency } from '@termlnk/design';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -51,6 +53,7 @@ function normalizeHex(color?: string): string | null {
 
 export interface ITerminalSearchProps {
   isOpen: boolean;
+  request?: ITerminalSearchRequest | null;
   isActive?: boolean;
   resultCount: number;
   theme?: ITerminalOptions['theme'];
@@ -62,7 +65,8 @@ export interface ITerminalSearchProps {
 type SearchState = 'idle' | 'found' | 'not-found';
 const AUTO_SEARCH_DELAY_MS = 80;
 
-export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, onClose, onSearch, onClearSearch }: ITerminalSearchProps) {
+export function TerminalSearch({ isOpen, request, isActive = true, resultCount, theme, onClose, onSearch, onClearSearch }: ITerminalSearchProps) {
+  const localeService = useDependency(LocaleService);
   const [searchText, setSearchText] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [wholeWord, setWholeWord] = useState(false);
@@ -70,6 +74,12 @@ export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, on
   const [searchState, setSearchState] = useState<SearchState>('idle');
   const panelRef = useRef<HTMLDivElement>(null);
   const hasQuery = searchText.trim().length > 0;
+
+  useEffect(() => {
+    if (request) {
+      setSearchText(request.text);
+    }
+  }, [request]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -179,25 +189,18 @@ export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, on
       className={cn(
         'tm:absolute tm:top-3 tm:right-3 tm:z-50 tm:w-90 tm:max-w-[calc(100vw-0.75rem)]',
         'tm:animate-in tm:duration-100 tm:fade-in tm:slide-in-from-top-1',
-        `
-          tm:flex tm:items-center tm:gap-1 tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:shadow-md
-          tm:backdrop-blur-sm
-        `,
-        'tm:shadow-[0_8px_16px_rgba(0,0,0,0.28)]'
+        'tm:flex tm:items-center tm:gap-0.5 tm:rounded-lg tm:bg-popover tm:p-1 tm:shadow-popover'
       )}
     >
-      <InputGroup className="tm:h-8 tm:flex-1 tm:rounded-md tm:border-border tm:bg-black">
+      <InputGroup className="tm:mr-0.5 tm:h-row tm:flex-1">
         <InputGroupInput
           type="text"
           value={searchText}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
-          placeholder="查找"
+          placeholder={localeService.t('terminal-ui.search.placeholder')}
           aria-invalid={searchState === 'not-found'}
-          className="
-            tm:h-full tm:text-body tm:text-fg-muted
-            tm:placeholder:text-fg-subtle
-          "
+          className="tm:h-full"
         />
         <InputGroupAddon align="inline-end" className="tm:gap-0 tm:py-0 tm:pr-0.5 tm:pl-0">
           <div className="tm:flex tm:items-center tm:gap-px">
@@ -205,19 +208,19 @@ export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, on
               label="Aa"
               checked={caseSensitive}
               onChange={setCaseSensitive}
-              title="Match case"
+              title={localeService.t('terminal-ui.search.match-case')}
             />
             <SearchOption
               label="ab"
               checked={wholeWord}
               onChange={setWholeWord}
-              title="Whole word"
+              title={localeService.t('terminal-ui.search.whole-word')}
             />
             <SearchOption
               label=".*"
               checked={regex}
               onChange={setRegex}
-              title="Use regular expression"
+              title={localeService.t('terminal-ui.search.regex')}
             />
           </div>
         </InputGroupAddon>
@@ -226,9 +229,11 @@ export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, on
       <div
         className={cn(
           'tm:flex tm:h-6 tm:min-w-6 tm:items-center tm:justify-center tm:text-small tm:leading-none tm:tabular-nums',
-          !hasQuery && 'tm:text-fg-subtle',
-          hasQuery && resultCount === 0 && 'tm:text-red',
-          hasQuery && resultCount > 0 && 'tm:text-fg-muted'
+          {
+            'tm:text-fg-subtle': !hasQuery,
+            'tm:text-red': hasQuery && resultCount === 0,
+            'tm:text-fg-muted': hasQuery && resultCount > 0,
+          }
         )}
       >
         {hasQuery ? resultCount : ''}
@@ -238,23 +243,20 @@ export function TerminalSearch({ isOpen, isActive = true, resultCount, theme, on
         direction="previous"
         disabled={!hasQuery}
         onClick={() => handleSearch('previous')}
-        title="Previous match (Shift+Enter)"
+        title={localeService.t('terminal-ui.search.previous')}
       />
       <SearchButton
         direction="next"
         disabled={!hasQuery}
         onClick={() => handleSearch('next')}
-        title="Next match (Enter)"
+        title={localeService.t('terminal-ui.search.next')}
       />
       <Button
         variant="ghost"
         size="icon-sm"
         onClick={handleClose}
-        title="Close (Escape)"
-        className={cn(
-          'tm:size-6 tm:rounded-xs tm:text-fg-subtle',
-          'tm:hover:bg-one-bg2 tm:hover:text-fg-muted'
-        )}
+        title={localeService.t('terminal-ui.search.close')}
+        className="tm:text-fg-muted"
       >
         <X className="tm:size-3.5" />
       </Button>
@@ -279,11 +281,7 @@ function SearchButton({ direction, disabled, onClick, title }: ISearchButtonProp
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={cn(
-        'tm:size-6 tm:rounded-xs tm:text-fg-subtle',
-        'tm:hover:bg-one-bg2 tm:hover:text-fg-muted',
-        'tm:disabled:opacity-40'
-      )}
+      className="tm:text-fg-muted"
     >
       <Icon className="tm:size-3.5" />
     </Button>
@@ -305,15 +303,7 @@ function SearchOption({ label, checked, onChange, title }: ISearchOptionProps) {
       size="sm"
       aria-label={title}
       title={title}
-      className={cn(
-        `
-          tm:h-6 tm:min-w-5 tm:rounded-md tm:border tm:border-transparent tm:px-0.5 tm:text-caption tm:font-medium
-          tm:text-fg-muted
-        `,
-        'tm:hover:bg-one-bg3/70 tm:hover:text-fg-muted',
-        'tm:data-[state=on]:border-blue tm:data-[state=on]:bg-one-bg3/80 tm:data-[state=on]:text-fg-muted',
-        'tm:data-[state=on]:underline tm:data-[state=on]:underline-offset-2'
-      )}
+      className="tm:h-5.5 tm:min-w-5.5 tm:rounded-sm tm:px-0.5 tm:text-caption"
     >
       {label}
     </Toggle>

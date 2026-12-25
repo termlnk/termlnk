@@ -20,7 +20,7 @@ export type ChatRole = 'user' | 'assistant' | 'system' | 'compact_boundary';
 
 export type AgentStatus = 'idle' | 'thinking' | 'tool_calling' | 'streaming' | 'error' | 'compacting';
 
-export type ThinkingLevel = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+export type ThinkingLevel = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 export type ToolPartState =
   | 'input-streaming'
@@ -46,7 +46,6 @@ export interface IToolPart {
   toolName: string;
   state: ToolPartState;
   input?: Record<string, unknown>;
-  inputRaw?: string;
   output?: IToolOutput;
   /** Populated when state === 'awaiting-approval'. */
   permissionRequest?: IAgentToolPermissionRequest;
@@ -101,7 +100,6 @@ export interface IChatMessage {
   usage?: IChatUsage;
   createdAt: number;
   compactMetadata?: ICompactMetadata;
-  hiddenInUI?: boolean;
 }
 
 export interface IAgentConfig {

@@ -13,8 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
-import { Button, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogPrimitive, DialogTitle, Input } from '@termlnk/design';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { LocaleService } from '@termlnk/core';
+import { Button, Dialog, DialogBody, Input, useDependency } from '@termlnk/design';
+import { useCallback, useState } from 'react';
 
 interface INewFolderDialogProps {
   onSubmit: (name: string) => void;
@@ -22,12 +23,8 @@ interface INewFolderDialogProps {
 }
 
 export function NewFolderDialog({ onSubmit, onCancel }: INewFolderDialogProps) {
+  const localeService = useDependency(LocaleService);
   const [value, setValue] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
 
   const handleSubmit = useCallback(() => {
     const trimmed = value.trim();
@@ -37,57 +34,33 @@ export function NewFolderDialog({ onSubmit, onCancel }: INewFolderDialogProps) {
   }, [value, onSubmit]);
 
   return (
-    <DialogPrimitive open onOpenChange={(open) => !open && onCancel()}>
-      <DialogPortal>
-        <DialogOverlay className="tm:bg-darker-black/70 tm:backdrop-blur-[1.5px]" />
-        <DialogContent
-          closable={false}
-          className={`
-            tm:w-[min(28rem,calc(100%-2rem))] tm:max-w-md tm:gap-3 tm:rounded-xl tm:border-border tm:bg-one-bg tm:p-5
-            tm:shadow-[0_18px_52px_rgb(0_0_0/0.45)]
-          `}
-          onEscapeKeyDown={(e) => {
-            e.preventDefault();
-            onCancel();
+    <Dialog
+      open
+      width={400}
+      title={localeService.t('sftp-ui.dialog.newFolder.title')}
+      onClose={onCancel}
+      footer={(
+        <>
+          <Button variant="outline" onClick={onCancel}>{localeService.t('sftp-ui.action.cancel')}</Button>
+          <Button variant="primary" onClick={handleSubmit} disabled={!value.trim()}>
+            {localeService.t('sftp-ui.action.create')}
+          </Button>
+        </>
+      )}
+    >
+      <DialogBody>
+        <Input
+          autoFocus
+          value={value}
+          placeholder={localeService.t('sftp-ui.dialog.newFolder.placeholder')}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              handleSubmit();
+            }
           }}
-          onPointerDownOutside={(e) => {
-            e.preventDefault();
-            onCancel();
-          }}
-        >
-          <DialogHeader className="tm:gap-1">
-            <DialogTitle className="tm:text-title tm:font-semibold tm:text-fg">New Folder</DialogTitle>
-            <DialogDescription className="tm:text-small tm:text-fg-subtle">
-              Create a folder in the current directory.
-            </DialogDescription>
-          </DialogHeader>
-
-          <Input
-            ref={inputRef}
-            value={value}
-            placeholder="Folder name"
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                handleSubmit();
-              }
-              if (e.key === 'Escape') {
-                onCancel();
-              }
-            }}
-          />
-
-          <DialogFooter
-            className="
-              tm:gap-2
-              tm:sm:justify-end
-            "
-          >
-            <Button variant="outline" size="sm" onClick={onCancel}>Cancel</Button>
-            <Button variant="primary" size="sm" onClick={handleSubmit} disabled={!value.trim()}>Create</Button>
-          </DialogFooter>
-        </DialogContent>
-      </DialogPortal>
-    </DialogPrimitive>
+        />
+      </DialogBody>
+    </Dialog>
   );
 }

@@ -32,6 +32,24 @@ export enum SSHSessionStatus {
   ERROR = 'error',
 }
 
+/** `network`: the link broke. `server`: the remote side ended it. `manual`: the user asked to reconnect a live session. */
+export type SSHConnectionLossCause = 'network' | 'server' | 'manual';
+
+export interface ISSHReconnectAttempt {
+  /** 1-based. */
+  attempt: number;
+  maxAttempts: number;
+  /** Epoch milliseconds. */
+  startsAt: number;
+}
+
+/** An open shell that went away without the session being closed. */
+export interface ISSHConnectionLoss {
+  cause: SSHConnectionLossCause;
+  /** The automatic attempt that is scheduled or running; null when reconnecting is up to the user. */
+  reconnect: ISSHReconnectAttempt | null;
+}
+
 export interface ISSHHopContext {
   /** Hop host id. Absent when the event originates from the target host. */
   viaHopId?: string;

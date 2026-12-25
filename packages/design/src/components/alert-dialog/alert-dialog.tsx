@@ -53,13 +53,12 @@ const AlertDialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         `
-          tm:fixed tm:top-[50%] tm:left-[50%] tm:z-50 tm:grid tm:w-full tm:max-w-lg tm:translate-[-50%] tm:gap-4
-          tm:border tm:border-border tm:bg-black tm:p-6 tm:shadow-lg tm:duration-200
+          tm:fixed tm:top-[50%] tm:left-[50%] tm:z-50 tm:flex tm:w-full tm:max-w-sm tm:translate-[-50%] tm:flex-col
+          tm:overflow-hidden tm:rounded-lg tm:bg-surface tm:text-fg tm:shadow-dialog tm:duration-200
           tm:data-[state=closed]:animate-out tm:data-[state=closed]:fade-out-0 tm:data-[state=closed]:zoom-out-95
           tm:data-[state=closed]:slide-out-to-left-1/2 tm:data-[state=closed]:slide-out-to-top-[48%]
           tm:data-[state=open]:animate-in tm:data-[state=open]:fade-in-0 tm:data-[state=open]:zoom-in-95
           tm:data-[state=open]:slide-in-from-left-1/2 tm:data-[state=open]:slide-in-from-top-[48%]
-          tm:sm:rounded-lg
         `,
         className
       )}
@@ -75,10 +74,7 @@ const AlertDialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      `
-        tm:flex tm:flex-col tm:space-y-2 tm:text-center
-        tm:sm:text-left
-      `,
+      'tm:flex tm:h-bar tm:shrink-0 tm:items-center tm:border-b tm:border-divider tm:px-gutter',
       className
     )}
     {...props}
@@ -93,8 +89,8 @@ const AlertDialogFooter = ({
   <div
     className={cn(
       `
-        tm:flex tm:flex-col-reverse
-        tm:sm:flex-row tm:sm:justify-end tm:sm:space-x-2
+        tm:flex tm:h-footer tm:shrink-0 tm:items-center tm:justify-end tm:gap-1.5 tm:border-t tm:border-divider
+        tm:px-gutter
       `,
       className
     )}
@@ -109,7 +105,7 @@ const AlertDialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Title
     ref={ref}
-    className={cn('tm:text-title tm:font-semibold', className)}
+    className={cn('tm:truncate tm:text-body tm:font-semibold', className)}
     {...props}
   />
 ));
@@ -121,7 +117,7 @@ const AlertDialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Description
     ref={ref}
-    className={cn('tm:text-body tm:text-fg-subtle', className)}
+    className={cn('tm:px-gutter tm:py-4 tm:text-body tm:wrap-break-word tm:text-fg-muted', className)}
     {...props}
   />
 ));
@@ -134,7 +130,7 @@ const AlertDialogAction = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Action
     ref={ref}
-    className={cn(buttonVariants(), className)}
+    className={cn(buttonVariants(), 'tm:h-segment tm:text-small', className)}
     {...props}
   />
 ));
@@ -148,10 +144,7 @@ const AlertDialogCancel = React.forwardRef<
     ref={ref}
     className={cn(
       buttonVariants({ variant: 'outline' }),
-      `
-        tm:mt-2
-        tm:sm:mt-0
-      `,
+      'tm:h-segment tm:text-small',
       className
     )}
     {...props}

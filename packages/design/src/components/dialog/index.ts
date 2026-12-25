@@ -14,4 +14,4 @@
  */
 
 export * from './dialog';
-export { DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, Dialog as DialogPrimitive, DialogTitle, DialogTrigger } from './dialog-primitive';
+export { DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, Dialog as DialogPrimitive, DialogTitle, DialogTrigger } from './dialog-primitive';

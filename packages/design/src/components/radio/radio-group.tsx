@@ -40,14 +40,12 @@ function RadioGroupItem({
       data-slot="radio-group-item"
       className={cn(
         `
-          tm:group/radio-group-item tm:peer
-          tm:relative tm:flex tm:aspect-square tm:size-4 tm:shrink-0 tm:rounded-full tm:border tm:border-border
-          tm:bg-black tm:outline-hidden
+          tm:group/radio-group-item tm:peer tm:relative tm:flex tm:aspect-square tm:size-4 tm:shrink-0 tm:rounded-full
+          tm:border tm:border-fg-subtle tm:bg-surface
           tm:after:absolute tm:after:-inset-x-3 tm:after:-inset-y-2
-          tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
           tm:disabled:cursor-not-allowed tm:disabled:opacity-50
-          tm:aria-invalid:border-red tm:aria-invalid:ring-[3px] tm:aria-invalid:ring-red/20
-          tm:data-[state=checked]:border-blue
+          tm:aria-invalid:border-red
+          tm:data-[state=checked]:border-primary
         `,
         className
       )}
@@ -56,7 +54,7 @@ function RadioGroupItem({
       <RadioGroupPrimitive.Indicator
         data-slot="radio-group-indicator"
         className={`
-          tm:flex tm:size-4 tm:items-center tm:justify-center tm:text-blue
+          tm:flex tm:size-4 tm:items-center tm:justify-center tm:text-primary
           tm:group-aria-invalid/radio-group-item:text-red
         `}
       >

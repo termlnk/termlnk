@@ -73,12 +73,12 @@ export const BarChartWidget = memo(function BarChartWidget({
       )}
       {isEmpty
         ? (
-          <div className="tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:p-4 tm:text-small tm:text-fg-subtle">
+          <div className="tm:rounded-lg tm:border tm:border-border tm:p-4 tm:text-small tm:text-fg-subtle">
             {isStreaming ? '正在生成图表数据…' : '暂无数据'}
           </div>
         )
         : (
-          <div className="tm:flex tm:flex-col tm:gap-2 tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:p-4">
+          <div className="tm:flex tm:flex-col tm:gap-2 tm:rounded-lg tm:border tm:border-border tm:p-4">
             {bars.map((b, i) => {
               const pct = max > 0 ? (b.value / max) * 100 : 0;
               const color = b.color || DEFAULT_BAR_COLOR;
@@ -93,7 +93,7 @@ export const BarChartWidget = memo(function BarChartWidget({
                   <div className="tm:w-24 tm:shrink-0 tm:truncate tm:text-small tm:text-fg-muted">
                     {b.label}
                   </div>
-                  <div className="tm:relative tm:h-5 tm:flex-1 tm:rounded-sm tm:bg-black2">
+                  <div className="tm:relative tm:h-5 tm:flex-1 tm:rounded-sm tm:bg-fill">
                     <div
                       className="tm:h-full tm:rounded-sm"
                       style={{

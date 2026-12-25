@@ -45,6 +45,8 @@ const locale = {
       cancel: 'キャンセル',
       save: '保存',
       create: '作成',
+      searchHost: 'ホストを検索...',
+      noHosts: '利用可能なホストがありません',
     },
     contextMenu: {
       run: '実行',
@@ -59,7 +61,6 @@ const locale = {
     confirm: {
       deletePackageDesc: 'パッケージ「{0}」を削除しますか？パッケージ内のすべてのスニペットも削除されます。',
       delete: '削除',
-      cancel: 'キャンセル',
     },
   },
 };

@@ -13,7 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IConfigService, ILogService, Injector } from '@termlnk/core';
+import type { IConfigService, ILogService, Injector, LocaleService } from '@termlnk/core';
 import type { HostRepository, SnippetRepository } from '@termlnk/database';
 import type { INetworkConfigService } from '@termlnk/network';
 import type { ITerminalSessionNotifyService } from '@termlnk/rpc';
@@ -23,10 +23,10 @@ import type { IHostChainHandle } from '../ssh/ssh-host-chain.service';
 import type { ISSHSocket } from '../ssh/ssh-socket';
 import type { ISSHSocketService } from '../ssh/ssh-socket.service';
 import { DEFAULT_NETWORK_CONFIG } from '@termlnk/network';
-import { SSHSocketStatus } from '@termlnk/rpc';
+import { SSHSessionStatus, SSHSocketStatus } from '@termlnk/rpc';
 import { DEFAULT_TERMINAL_CONFIG } from '@termlnk/terminal';
-import { BehaviorSubject, Subject } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { BehaviorSubject, firstValueFrom, of, Subject } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SSHHostChainService } from '../ssh/ssh-host-chain.service';
 import { SSHSessionService } from './ssh-session.service';
 
@@ -49,6 +49,23 @@ function createFakeLogService(): ILogService {
   } as unknown as ILogService;
 }
 
+interface IFakeSocket {
+  connect: ReturnType<typeof vi.fn>;
+  exec: ReturnType<typeof vi.fn>;
+  ready$: Subject<void>;
+  error$: Subject<{ err?: Error }>;
+  emitStatus(status: SSHSocketStatus): void;
+}
+
+function fake(socket: ISSHSocket): IFakeSocket {
+  return socket as unknown as IFakeSocket;
+}
+
+function failSocket(socket: ISSHSocket, level: string): void {
+  fake(socket).error$.next({ err: Object.assign(new Error('failed'), { level }) });
+  fake(socket).emitStatus(SSHSocketStatus.CLOSED);
+}
+
 function createFakeSocket(id: string) {
   const status$ = new BehaviorSubject<SSHSocketStatus>(SSHSocketStatus.IDLE);
   return {
@@ -57,6 +74,7 @@ function createFakeSocket(id: string) {
       return status$.getValue();
     },
     status$: status$.asObservable(),
+    emitStatus: (status: SSHSocketStatus) => status$.next(status),
     connect$: new Subject<void>(),
     greeting$: new Subject<string>(),
     handshake$: new Subject<{ negotiated?: { serverHostKey?: string } }>(),
@@ -69,7 +87,7 @@ function createFakeSocket(id: string) {
     changePassword$: new Subject<unknown>(),
     banner$: new Subject<string>(),
     x11$: new Subject<unknown>(),
-    connect: vi.fn(),
+    connect: vi.fn(() => true),
     destroy: vi.fn(),
     shell: vi.fn(),
     exec: vi.fn(),
@@ -91,6 +109,7 @@ function createFailingChainHandle(error: Error): IHostChainHandle {
 interface ITestBedOptions {
   chainHandle?: IHostChainHandle | null;
   connectConfigError?: Error;
+  autoReconnect?: boolean;
 }
 
 function createTestBed(options: ITestBedOptions = {}) {
@@ -139,10 +158,12 @@ function createTestBed(options: ITestBedOptions = {}) {
   const commandBlockService = {
     attachSession: vi.fn(),
     detachSession: vi.fn(),
+    interruptSession: vi.fn(),
   } as unknown as ICommandBlockService;
 
   const terminalConfigService = {
     get: vi.fn(async (field: 'shellIntegration' | 'identity') => DEFAULT_TERMINAL_CONFIG[field]),
+    watch: () => of({ autoReconnect: options.autoReconnect ?? true }),
   } as unknown as ITerminalConfigService;
 
   const configService = {
@@ -158,11 +179,12 @@ function createTestBed(options: ITestBedOptions = {}) {
     commandBlockService,
     terminalConfigService,
     configService,
+    { t: (key: string) => key } as unknown as LocaleService,
     logService,
     undefined as unknown as SnippetRepository
   );
 
-  return { service, releaseSocket, sockets, startTunnel };
+  return { service, releaseSocket, sockets, startTunnel, hostRepository, sshSocketService, notifyService, commandBlockService };
 }
 
 async function flushMicrotasks(): Promise<void> {
@@ -199,7 +221,7 @@ describe('SSHSessionService session lifecycle', () => {
 
     expect(service.getSession('s-1')).toBeUndefined();
     expect(releaseSocket).toHaveBeenCalledTimes(1);
-    expect(releaseSocket).toHaveBeenCalledWith('mux-key');
+    expect(releaseSocket).toHaveBeenCalledWith(expect.objectContaining({ id: 'mux-key' }));
 
     service.dispose();
   });
@@ -227,6 +249,114 @@ describe('SSHSessionService session lifecycle', () => {
     service.dispose();
   });
 
+  it('keeps a failed session registered until it is closed', async () => {
+    const { service, sockets, notifyService } = createTestBed();
+    await service.createSession('host-1', { sessionId: 's-1' });
+
+    failSocket(sockets[0], 'client-socket');
+
+    expect(service.getSession('s-1')?.status).toBe(SSHSessionStatus.ERROR);
+    expect(notifyService.notifySessionClosed).not.toHaveBeenCalled();
+
+    await service.closeSession('s-1');
+    expect(service.getSession('s-1')).toBeUndefined();
+    expect(notifyService.notifySessionClosed).toHaveBeenCalledExactlyOnceWith({ sessionId: 's-1' });
+
+    service.dispose();
+  });
+
+  it('retries a failed session on a new socket with the supplied password', async () => {
+    const { service, sockets, sshSocketService, commandBlockService } = createTestBed();
+    await service.createSession('host-1', { sessionId: 's-1' });
+    const session = service.getSession('s-1')!;
+    failSocket(sockets[0], 'client-authentication');
+    expect(session.status).toBe(SSHSessionStatus.AUTH_FAILED);
+
+    await service.retrySession('s-1', 'secret');
+
+    expect(service.getSession('s-1')).toBe(session);
+    expect(fake(sockets[1]).connect).toHaveBeenCalledTimes(1);
+    expect(sshSocketService.createConnectConfig).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ password: 'secret' })
+    );
+
+    fake(sockets[1]).exec.mockResolvedValue({
+      data$: new Subject(),
+      error$: new Subject(),
+      close$: new Subject(),
+      exit$: new Subject(),
+      close: vi.fn(),
+      setWindow: vi.fn(),
+    });
+    fake(sockets[1]).ready$.next();
+    await flushMicrotasks();
+    expect(session.status).toBe(SSHSessionStatus.READY);
+    expect(commandBlockService.attachSession).toHaveBeenCalledTimes(1);
+
+    service.dispose();
+  });
+
+  it('reconnects with the password that was typed until the saved one changes', async () => {
+    const { service, sockets, hostRepository, sshSocketService } = createTestBed();
+    let saved = 'outdated';
+    vi.mocked(hostRepository.getInfoById).mockImplementation(async () => ({
+      ...FAKE_HOST,
+      credential: { type: 'password', username: 'u', password: saved },
+    }) as any);
+    const lastPassword = () => vi.mocked(sshSocketService.createConnectConfig).mock.lastCall?.[1]?.password;
+    await service.createSession('host-1', { sessionId: 's-1' });
+    failSocket(sockets[0], 'client-authentication');
+
+    await service.retrySession('s-1', 'typed');
+    failSocket(sockets[1], 'client-socket');
+    await service.retrySession('s-1', '');
+    expect(lastPassword()).toBe('typed');
+
+    failSocket(sockets.at(-1)!, 'client-authentication');
+    await service.retrySession('s-1', '');
+    expect(lastPassword()).toBe('outdated');
+
+    saved = 'updated';
+    failSocket(sockets.at(-1)!, 'client-socket');
+    await service.retrySession('s-1', '');
+    expect(lastPassword()).toBe('updated');
+
+    service.dispose();
+  });
+
+  it('a retry that fails before connecting ends in ERROR and can be retried again', async () => {
+    const { service, sockets, hostRepository } = createTestBed();
+    await service.createSession('host-1', { sessionId: 's-1' });
+    failSocket(sockets[0], 'client-socket');
+
+    vi.mocked(hostRepository.getInfoById).mockResolvedValueOnce(null as never);
+    await service.retrySession('s-1', '');
+    expect(service.getSession('s-1')?.status).toBe(SSHSessionStatus.ERROR);
+    expect(await firstValueFrom(service.getSession('s-1')!.error$)).toBe('Host host-1 not found');
+
+    await service.retrySession('s-1', '');
+    expect(fake(sockets[1]).connect).toHaveBeenCalledTimes(1);
+    expect(await firstValueFrom(service.getSession('s-1')!.error$)).toBe('');
+
+    service.dispose();
+  });
+
+  it('does not connect when the session is closed while a retry is resolving the host', async () => {
+    const { service, sockets, releaseSocket } = createTestBed();
+    await service.createSession('host-1', { sessionId: 's-1' });
+    failSocket(sockets[0], 'client-socket');
+
+    const retrying = service.retrySession('s-1', '');
+    await service.closeSession('s-1');
+    await retrying;
+
+    expect(fake(sockets[1]).connect).not.toHaveBeenCalled();
+    expect(releaseSocket).toHaveBeenLastCalledWith(sockets[1]);
+
+    service.dispose();
+  });
+
   it('closing a connecting session removes it from the map and releases its socket', async () => {
     const { service, releaseSocket } = createTestBed();
 
@@ -237,6 +367,153 @@ describe('SSHSessionService session lifecycle', () => {
 
     expect(service.getSession(sessionId)).toBeUndefined();
     expect(releaseSocket).toHaveBeenCalledTimes(1);
+
+    service.dispose();
+  });
+});
+
+describe('SSHSessionService automatic reconnect', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function openShell(socket: ISSHSocket): Promise<void> {
+    fake(socket).exec.mockResolvedValue({
+      data$: new Subject(),
+      error$: new Subject(),
+      close$: new Subject(),
+      exit$: new Subject(),
+      close: vi.fn(),
+      setWindow: vi.fn(),
+      write: vi.fn(),
+    });
+    fake(socket).ready$.next();
+    await vi.advanceTimersByTimeAsync(0);
+  }
+
+  async function createReadySession(options: ITestBedOptions = {}) {
+    const testBed = createTestBed(options);
+    await testBed.service.createSession('host-1', { sessionId: 's-1' });
+    const session = testBed.service.getSession('s-1')!;
+    await openShell(testBed.sockets[0]);
+    expect(session.status).toBe(SSHSessionStatus.READY);
+    return { ...testBed, session };
+  }
+
+  it('reconnects after the network breaks and marks both ends in the output', async () => {
+    const { service, sockets, session } = await createReadySession();
+    const output: string[] = [];
+    session.data$.subscribe((data) => output.push(new TextDecoder().decode(data)));
+
+    failSocket(sockets[0], 'client-timeout');
+    expect(session.status).toBe(SSHSessionStatus.ERROR);
+    expect(session.connectionLoss).toMatchObject({ cause: 'network', reconnect: { attempt: 1, maxAttempts: 6 } });
+    expect(output.join('')).toContain('rpc-server.ssh-marker.lost-network');
+
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(sockets).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sockets).toHaveLength(2);
+
+    await openShell(sockets[1]);
+    expect(session.status).toBe(SSHSessionStatus.READY);
+    expect(session.connectionLoss).toBeNull();
+    expect(output.at(-1)).toContain('rpc-server.ssh-marker.reconnected');
+
+    service.dispose();
+  });
+
+  it('backs off and gives up after the last attempt', async () => {
+    const { service, sockets, session } = await createReadySession();
+    failSocket(sockets[0], 'client-socket');
+
+    for (const [index, seconds] of [2, 4, 8, 16, 32, 60].entries()) {
+      expect(session.connectionLoss?.reconnect?.attempt).toBe(index + 1);
+      await vi.advanceTimersByTimeAsync(seconds * 1_000);
+      expect(sockets).toHaveLength(index + 2);
+      failSocket(sockets[index + 1], 'client-socket');
+    }
+
+    expect(session.connectionLoss).toEqual({ cause: 'network', reconnect: null });
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(sockets).toHaveLength(7);
+
+    service.dispose();
+  });
+
+  it('stops at rejected credentials instead of repeating them', async () => {
+    const { service, sockets, session } = await createReadySession();
+    failSocket(sockets[0], 'client-socket');
+    await vi.advanceTimersByTimeAsync(2_000);
+    failSocket(sockets[1], 'client-authentication');
+
+    expect(session.status).toBe(SSHSessionStatus.AUTH_FAILED);
+    expect(session.connectionLoss?.reconnect).toBeNull();
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(sockets).toHaveLength(2);
+
+    service.dispose();
+  });
+
+  it('stops when an attempt asks for something only a person can answer', async () => {
+    const { service, sockets, session } = await createReadySession();
+    failSocket(sockets[0], 'client-socket');
+    await vi.advanceTimersByTimeAsync(2_000);
+    void session.promptHostKey({ algorithm: 'ssh-ed25519', fingerprint: 'f', changed: true });
+    failSocket(sockets[1], 'client-socket');
+
+    expect(session.connectionLoss?.reconnect).toBeNull();
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(sockets).toHaveLength(2);
+
+    service.dispose();
+  });
+
+  it.each([
+    ['the server disconnects', (socket: ISSHSocket) => fake(socket).emitStatus(SSHSocketStatus.CLOSED), {}],
+    ['the setting is off', (socket: ISSHSocket) => failSocket(socket, 'client-socket'), { autoReconnect: false }],
+  ])('leaves reconnecting to the user when %s', async (_, drop, options) => {
+    const { service, sockets, session } = await createReadySession(options);
+    drop(sockets[0]);
+
+    expect(session.status).toBe(SSHSessionStatus.ERROR);
+    expect(session.connectionLoss?.reconnect).toBeNull();
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(sockets).toHaveLength(1);
+
+    service.dispose();
+  });
+
+  it('never reconnects a session that was closed on purpose', async () => {
+    const { service, sockets, session } = await createReadySession();
+    failSocket(sockets[0], 'client-socket');
+    await service.closeSession('s-1');
+
+    expect(session.status).toBe(SSHSessionStatus.CLOSED);
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(sockets).toHaveLength(1);
+
+    service.dispose();
+  });
+
+  it('cancelling aborts the attempt in progress and keeps the session for a manual retry', async () => {
+    const { service, sockets, session, releaseSocket } = await createReadySession();
+    failSocket(sockets[0], 'client-socket');
+    await vi.advanceTimersByTimeAsync(2_000);
+    fake(sockets[1]).emitStatus(SSHSocketStatus.CONNECTING);
+    expect(session.status).toBe(SSHSessionStatus.CONNECTING);
+
+    service.cancelReconnect('s-1');
+    expect(session.status).toBe(SSHSessionStatus.ERROR);
+    expect(session.connectionLoss).toEqual({ cause: 'network', reconnect: null });
+    expect(releaseSocket).toHaveBeenLastCalledWith(sockets[1]);
+
+    await service.retrySession('s-1', '');
+    await openShell(sockets[2]);
+    expect(session.status).toBe(SSHSessionStatus.READY);
 
     service.dispose();
   });

@@ -22,14 +22,12 @@ function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
       data-slot="textarea"
       className={cn(
         `
-          tm:flex tm:min-h-16 tm:w-full tm:rounded-md tm:border tm:border-border tm:bg-black tm:px-3 tm:py-2 tm:text-fg
-          tm:shadow-xs tm:outline-hidden tm:transition-[color,box-shadow]
+          tm:flex tm:min-h-16 tm:w-full tm:rounded-md tm:border tm:border-border tm:bg-surface tm:px-2.5 tm:py-1.5
+          tm:text-body tm:text-fg tm:transition-colors
           tm:placeholder:text-fg-subtle
-          tm:hover:border-blue
-          tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
+          tm:focus:border-accent
           tm:disabled:cursor-not-allowed tm:disabled:opacity-50
-          tm:aria-invalid:border-red tm:aria-invalid:ring-red/20
-          tm:md:text-body
+          tm:aria-invalid:border-red
         `,
         className
       )}

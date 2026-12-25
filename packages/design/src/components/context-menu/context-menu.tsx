@@ -81,9 +81,9 @@ function ContextMenuSubTrigger({
         `
           tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body tm:outline-hidden
           tm:select-none
-          tm:focus:bg-one-bg2 tm:focus:text-fg
+          tm:focus:bg-hover tm:focus:text-fg
           tm:data-inset:pl-8
-          tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-fg
+          tm:data-[state=open]:bg-hover tm:data-[state=open]:text-fg
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
           tm:[&_svg:not([class*='size-'])]:size-4
           tm:[&_svg:not([class*='text-'])]:text-fg-subtle
@@ -107,8 +107,8 @@ function ContextMenuSubContent({
       data-slot="context-menu-sub-content"
       className={cn(
         `
-          tm:z-50 tm:min-w-32 tm:origin-(--radix-context-menu-content-transform-origin) tm:overflow-hidden tm:rounded-md
-          tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
+          tm:z-50 tm:min-w-32 tm:origin-(--radix-context-menu-content-transform-origin) tm:overflow-hidden tm:rounded-lg
+          tm:bg-popover tm:p-1 tm:text-fg tm:shadow-popover
           tm:data-[side=bottom]:slide-in-from-top-2
           tm:data-[side=left]:slide-in-from-right-2
           tm:data-[side=right]:slide-in-from-left-2
@@ -131,11 +131,12 @@ function ContextMenuContent({
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Content
         data-slot="context-menu-content"
+        collisionPadding={8}
         className={cn(
           `
             tm:z-50 tm:max-h-(--radix-context-menu-content-available-height) tm:min-w-32
             tm:origin-(--radix-context-menu-content-transform-origin) tm:overflow-x-hidden tm:overflow-y-auto
-            tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
+            tm:rounded-lg tm:bg-popover tm:p-1 tm:text-fg tm:shadow-popover
             tm:data-[side=bottom]:slide-in-from-top-2
             tm:data-[side=left]:slide-in-from-right-2
             tm:data-[side=right]:slide-in-from-left-2
@@ -169,7 +170,7 @@ function ContextMenuItem({
         `
           tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body
           tm:outline-hidden tm:select-none
-          tm:focus:bg-one-bg2 tm:focus:text-fg
+          tm:focus:bg-hover tm:focus:text-fg
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
           tm:data-inset:pl-8
           tm:data-[variant=destructive]:text-red
@@ -199,7 +200,7 @@ function ContextMenuCheckboxItem({
         `
           tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8
           tm:text-body tm:outline-hidden tm:select-none
-          tm:focus:bg-one-bg2 tm:focus:text-fg
+          tm:focus:bg-hover tm:focus:text-fg
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
           tm:[&_svg:not([class*='size-'])]:size-4
@@ -233,7 +234,7 @@ function ContextMenuRadioItem({
         `
           tm:relative tm:flex tm:cursor-default tm:items-center tm:gap-2 tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8
           tm:text-body tm:outline-hidden tm:select-none
-          tm:focus:bg-one-bg2 tm:focus:text-fg
+          tm:focus:bg-hover tm:focus:text-fg
           tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
           tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
           tm:[&_svg:not([class*='size-'])]:size-4

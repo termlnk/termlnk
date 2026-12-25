@@ -61,7 +61,7 @@ function resolveDisplayState(part: IToolPart, messageIsStreaming: boolean): Tool
 
 function getStateIcon(state: ToolDisplayState): ReactElement {
   if (state === 'pending') {
-    return <Loader2 size={11} className="tm:shrink-0 tm:animate-spin tm:text-nord-blue" />;
+    return <Loader2 size={11} className="tm:shrink-0 tm:animate-spin tm:text-accent" />;
   }
   if (state === 'errored') {
     return <AlertCircle size={11} className="tm:shrink-0 tm:text-red" />;
@@ -95,7 +95,7 @@ function truncateOutput(text: string | undefined, lines = OUTPUT_LINE_LIMIT): { 
   };
 }
 
-function formatInputSummary(input: Record<string, unknown> | undefined, raw: string | undefined): string {
+function formatInputSummary(input: Record<string, unknown> | undefined): string {
   if (input && typeof input === 'object') {
     const entries = Object.entries(input);
     if (entries.length > 0) {
@@ -121,9 +121,6 @@ function formatInputSummary(input: Record<string, unknown> | undefined, raw: str
       return str;
     }
   }
-  if (raw) {
-    return raw.length > SUMMARY_MAX_LEN ? `${raw.slice(0, SUMMARY_MAX_LEN)}…` : raw;
-  }
   return '';
 }
 
@@ -134,10 +131,9 @@ function ApprovalWaitingPlaceholder({ request }: { request: IAgentToolPermission
 
   return (
     <div
-      className={`
-        tm:flex tm:flex-col tm:gap-1 tm:rounded-md tm:border-l-2 tm:border-l-yellow tm:bg-one-bg tm:px-2 tm:py-1.5
-        tm:text-caption
-      `}
+      className="
+        tm:flex tm:flex-col tm:gap-1 tm:rounded-lg tm:border tm:border-divider tm:px-2 tm:py-1.5 tm:text-caption
+      "
     >
       <div className="tm:flex tm:min-w-0 tm:items-center tm:gap-1.5">
         <Hourglass size={11} className="tm:shrink-0 tm:animate-pulse tm:text-yellow" />
@@ -155,6 +151,7 @@ function ApprovalWaitingPlaceholder({ request }: { request: IAgentToolPermission
 }
 
 export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = false }: IToolPartProps) {
+  const localeService = useDependency(LocaleService);
   const [expanded, setExpanded] = useState(false);
 
   // Read-only placeholder; Allow/Deny controls live in PendingApprovalBar above ChatInput.
@@ -166,29 +163,22 @@ export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = fals
   const pending = display === 'pending';
   const errored = display === 'errored';
   const completed = display === 'completed';
-  const inputJson = formatJson(part.input ?? part.inputRaw);
+  const inputJson = formatJson(part.input);
   const output = truncateOutput(part.output?.text);
-  const summary = formatInputSummary(part.input, part.inputRaw);
+  const summary = formatInputSummary(part.input);
   const isPermissionDenial = errored && (part.output?.text?.startsWith('[Permission denied]') ?? false);
 
   return (
     <div
-      className={cn(
-        'tm:overflow-hidden tm:rounded-md tm:border-l-2 tm:bg-one-bg tm:transition-colors',
-        {
-          'tm:border-nord-blue': pending,
-          'tm:border-green/60': completed,
-          'tm:border-red/70': errored,
-        }
-      )}
+      className="tm:overflow-hidden tm:rounded-lg tm:border tm:border-divider"
     >
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
         className={`
-          tm:flex tm:w-full tm:min-w-0 tm:items-center tm:gap-1.5 tm:px-2 tm:py-1.5 tm:text-left tm:text-small
+          tm:flex tm:h-row tm:w-full tm:min-w-0 tm:items-center tm:gap-1.5 tm:px-2 tm:text-left tm:text-small
           tm:transition-colors
-          tm:hover:bg-one-bg2
+          tm:hover:bg-hover
         `}
       >
         <Wrench size={11} className="tm:shrink-0 tm:text-fg-muted" />
@@ -208,10 +198,10 @@ export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = fals
       </button>
 
       {expanded && (
-        <div className="tm:border-t tm:border-border/60">
+        <div className="tm:border-t tm:border-divider">
           {inputJson && (
-            <div className="tm:border-b tm:border-border/60 tm:px-2 tm:py-1.5">
-              <div className="tm:mb-1 tm:text-caption tm:tracking-wide tm:text-fg-subtle">INPUT</div>
+            <div className="tm:border-b tm:border-divider tm:px-2 tm:py-1.5">
+              <div className="tm:mb-1 tm:text-caption tm:tracking-wide tm:text-fg-subtle">{localeService.t('agent-ui.chat.tool-input')}</div>
               <pre
                 className="
                   tm:max-h-40 tm:overflow-auto tm:text-caption tm:break-all tm:whitespace-pre-wrap tm:text-fg-muted
@@ -234,7 +224,7 @@ export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = fals
                   'tm:text-red': errored,
                 })}
               >
-                {errored ? 'ERROR' : 'OUTPUT'}
+                {localeService.t(errored ? 'agent-ui.chat.tool-error' : 'agent-ui.chat.tool-output')}
               </div>
               <pre
                 className={cn(
@@ -250,9 +240,7 @@ export const ToolPart = memo(function ToolPart({ part, messageIsStreaming = fals
                   <span className="tm:mt-1 tm:block tm:text-fg-subtle">
                     …
                     {' '}
-                    {output.total - OUTPUT_LINE_LIMIT}
-                    {' '}
-                    more lines
+                    {localeService.t('agent-ui.chat.tool-more-lines', String(output.total - OUTPUT_LINE_LIMIT))}
                   </span>
                 )}
               </pre>

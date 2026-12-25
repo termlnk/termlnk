@@ -1,6 +1,6 @@
-# Base46 主题系统规范
+# 主题系统规范
 
-> 基于 [NvChad/base46](https://github.com/NvChad/base46) v3.0 分支的深度研究；UI 语义层的对比度基准参考 [tweakcn](https://tweakcn.com/) 内置预设的统计结果。
+> 终端配色基于 [NvChad/base46](https://github.com/NvChad/base46) v3.0 分支；应用界面使用独立的外壳配色。
 
 ## 概述
 
@@ -11,15 +11,16 @@ Base46 是 NvChad 项目创建的主题系统，将颜色分为两个主表：
 | **base_30** | 30 种 | UI 元素（背景、边框、按钮、卡片等） |
 | **base_16** | 16 种 | 语法高亮（代码编辑器、终端颜色） |
 
-Termlnk 内置 71 款主题（56 暗色 + 15 亮色），定义在 `packages/themes/src/themes/{dark,light}/`。主题数据保持与上游 base46 一致，**不为 UI 可读性改动原始色值**；UI 文字和边框的可读性由「UI 语义层」在运行时派生保证（见下文）。
+Termlnk 内置 71 款主题（56 暗色 + 15 亮色），定义在 `packages/themes/src/themes/{dark,light}/`，数据与上游 base46 一致。
+
+base46 是编辑器配色，它的背景梯度和灰阶不适合做桌面应用的界面。所以主题数据只完整用于终端，应用界面由「外壳配色」提供：
 
 ```
-主题数据（base_30 + base_16，来自 base46，不改）
+主题数据（base_30 + base_16）
         │
-        ├──► 背景层级：black / one_bg / one_bg2 / one_bg3 …   直接使用
-        ├──► 强调与状态色：blue / red / green / yellow …       直接使用
-        ├──► 终端配色：base46ToXterm()                         直接使用
-        └──► UI 语义层：fg / fg-muted / fg-subtle / border     按对比度派生
+        ├──► 终端：base46ToXterm()                完整使用，71 款各不相同
+        ├──► 状态色：red / green / yellow …       直接使用，只表达状态
+        └──► 外壳：deriveShellColors()            明度固定，只借用终端背景的色相
 ```
 
 ---
@@ -52,9 +53,9 @@ Base46 使用**精确的百分比关系**来确保颜色和谐。所有颜色都
 
 #### 中性色梯度（Neutral Gradient）
 
-| 颜色名 | 梯度算法 | UI 用途 | 最佳实践 |
+| 颜色名 | 梯度算法 | base46 / NvChad 中的用途 | 说明 |
 |-------|---------|--------|---------|
-| `white` | 纯白或接近白 | 主题的正文前景色 | UI 中不直接用于文字，改用派生的 `fg` |
+| `white` | 纯白或接近白 | 主题的正文前景色 | 终端前景色 |
 | `black` | **基准色 (0%)** | 主背景 | 页面/窗口的默认背景色，所有其他颜色的计算基准 |
 | `darker_black` | black - 6% | 深色强调 | 用于禁用状态背景、更深层次的嵌套背景 |
 | `black2` | black + 6% | 次级背景 | 用于区分层级，如侧边栏与主内容区的微妙区分 |
@@ -64,20 +65,20 @@ Base46 使用**精确的百分比关系**来确保颜色和谐。所有颜色都
 
 #### 前景色梯度（Foreground Gradient）
 
-> **这一组颜色不能作为 UI 文字色使用。** 在 NvChad 中它们服务于编辑器里的行号、注释、非活动标签等「刻意弱化」的元素，正文用的是 `white`。实测 71 款主题中 `light_grey` 对 `black` 的对比度全部低于 4.5:1（中位数 2.68），`grey_fg` 全部低于 3:1。详见下文「UI 语义层」。
+| 颜色名 | 梯度算法 | 在 base46 / NvChad 中的用途 |
+|-------|---------|---------------------------|
+| `grey` | black + 40% | 行号、缩进线、未激活元素 |
+| `grey_fg` | grey + 10% | 注释、弱化图标 |
+| `grey_fg2` | grey + 20% | 非活动标签文字 |
+| `light_grey` | grey + 28% | 状态栏次要信息 |
 
-| 颜色名 | 梯度算法 | 在 base46 / NvChad 中的用途 | Termlnk 中允许的用途 |
-|-------|---------|---------------------------|-------------------|
-| `grey` | black + 40% | 行号、缩进线、未激活元素 | 滚动条滑块、xterm 注释色默认值 |
-| `grey_fg` | grey + 10% | 注释、弱化图标 | 滚动条 hover、xterm 浅前景默认值 |
-| `grey_fg2` | grey + 20% | 非活动标签文字 | 装饰性图形（非文字） |
-| `light_grey` | grey + 28% | 状态栏次要信息 | 滚动条 active、装饰性图形（非文字） |
+> **背景梯度和前景灰阶都不会输出成 CSS 变量，界面代码里没有对应的类名。** 它们只供终端适配器和主题编辑器使用。灰阶在 71 款主题里对 `black` 的对比度全部低于 4.5:1，不能当文字色。
 
 #### UI 专用色
 
 | 颜色名 | 梯度算法 | UI 用途 | 最佳实践 |
 |-------|---------|--------|---------|
-| `line` | black + 15% | 编辑器分隔线 | UI 边框改用派生的 `border`（`line` 中位对比度仅 1.30，27 款主题低于 1.25） |
+| `line` | black + 15% | 编辑器分隔线 | 界面分隔线用外壳的 `border` / `divider` |
 | `statusline_bg` | black + 4% | 状态栏背景 | 底部状态栏、工具栏背景 |
 | `lightbg` | statusline_bg + 13% | 浅背景强调 | 悬停状态、选中状态的背景 |
 | `pmenu_bg` | 通常为主题强调色 | 弹出菜单高亮 | 下拉菜单选中项、自动补全高亮 |
@@ -138,218 +139,69 @@ Base_16 遵循 [Base16 标准](https://github.com/chriskempson/base16/blob/maste
 
 ---
 
-## UI 语义层（对比度派生）
+## 外壳配色
 
-> **状态：已实施（2026-12-07）。** 实现在 `packages/themes/src/utils/semantic-colors.ts`，71 款主题的达标情况由同目录的 `semantic-colors.test.ts` 断言；UI 层旧类名已全部迁移。
+> 实现在 `packages/themes/src/utils/shell-colors.ts`；71 款主题的对比度和层级顺序由同目录的 `shell-colors.test.ts` 断言。
 
-### 1. 问题
+### 1. 为什么不直接用 base46
 
-UI 层长期把 base46 的前景灰阶直接当作文字层级使用（`light_grey` = 主要文本、`grey_fg` = 次要文本、`grey` = 禁用文本），边框直接用 `line`。这些颜色在 base46 里本来就是「刻意弱化」的编辑器装饰色，导致所有主题下 UI 整体对比度偏低。
+- **背景梯度是为编辑器设计的。** `one_bg` 在亮色主题里比主背景深，卡片、菜单都成了灰块；弹出层比页面还暗，层级是反的。
+- **71 款主题的明度差异太大。** 同一个 token 在不同主题里的对比度相差数倍，界面没法调到统一的观感。
+- **场景不同。** 终端配色是用户的个人偏好，界面需要的是稳定、克制、可读。
 
-**全部 71 款内置主题的实测对比度**（WCAG 2.x 相对亮度公式，对 `black`）：
+### 2. 算法
 
-| 颜色 | 暗色 56 款：最小 / 中位 / 最大 | 亮色 15 款：最小 / 中位 / 最大 | 低于 4.5:1 的主题数 |
-|-----|-----------------------------|-----------------------------|-----------------|
-| `white` | 5.86 / 12.46 / 19.30 | 4.83 / 9.80 / 14.67 | 0 |
-| `light_grey` | 2.25 / 2.68 / 4.06 | 2.01 / 2.39 / 3.80 | **71** |
-| `grey_fg2` | 1.83 / 2.33 / 3.35 | 1.80 / 2.10 / 3.11 | **71** |
-| `grey_fg` | 1.75 / 2.03 / 2.76 | 1.67 / 1.86 / 2.57 | **71** |
-| `line` | 1.14 / 1.30 / 1.56 | 1.14 / 1.23 / 1.58 | — |
-| `one_bg`（背景层级） | 1.09 / 1.17 / 1.28 | 1.13 / 1.18 / 1.34 | — |
+1. 亮色、暗色各有一套固定的中性色板（`PALETTES`），所有主题共用，明度不变。
+2. 取终端背景 `base_30.black` 在 OKLab 中的色相，按 `TINT_STRENGTH = 0.4` 混入背景类 token，彩度上限 `0.012`。蓝灰主题的界面略偏蓝，暖色主题略偏暖，中性主题保持中性；纯白不着色。
+3. `terminal` 直接等于 `base_30.black`。
+4. 每个强调色配一个 `on-<accent>` 前景：默认白字；白字对比度低于 2 时（浅色强调色，如 aquarium 的 `blue`）改用主题 `black` / `white` 中对比更强的一个。
 
-**受影响的代码规模**（2026-12-07 统计，`packages/*` + `apps/desktop/renderer`，不含测试）：
+派生发生在注入阶段（`generateCSSVariables()`），扩展提供的主题自动适用。背景色不是 hex 时外壳保持中性。
 
-| 类名 | 次数 | | 类名 | 次数 |
-|-----|-----|---|-----|-----|
-| `text-white` | 354 | | `text-grey` | 43 |
-| `text-grey-fg` | 204 | | `text-grey-fg2` | 31 |
-| `text-light-grey` | 185 | | `border-line`（含 `/xx` 透明度变体） | 约 165 |
+### 3. Token
 
-### 2. 外部基准：tweakcn 预设统计
+表中是着色前的基准值。
 
-[tweakcn](https://tweakcn.com/) 是 shadcn/ui 的主题编辑器，内置 42 套预设，每套都有 light / dark 两组值（源码 `jnsahaj/tweakcn` 的 `utils/theme-presets.ts`）。它与 base46 的模型差异：
+| Token | 亮色 | 暗色 | 用途 |
+|-------|------|------|------|
+| `terminal` | 主题 `black` | 主题 `black` | 终端、聚焦分屏的标题栏、与终端相接的区域 |
+| `chrome` | `#fafafa` | `#1a1a1c` | 标题栏、活动栏、侧栏、AI 面板、工具栏、状态条、设置导航 |
+| `surface` | `#ffffff` | `#141416` | 页面、对话框、输入框 |
+| `popover` | `#ffffff` | `#242427` | 菜单、下拉层、Popover、Tooltip |
+| `fill` | `#f1f1f2` | `#28282c` | 分段控件轨道、标签、代码块标题、用户消息 |
+| `hover` | `#f1f1f2` | `#27272b` | 悬停、菜单高亮 |
+| `selected` | `#e9e9eb` | `#323237` | 持久选中 |
+| `segment` | `#ffffff` | `#414148` | 分段控件的选中段 |
+| `track` | `#d6d6db` | `#414148` | 关闭状态的开关、滚动条 |
+| `fg` | `#18181b` | `#ededf0` | 正文、标题、选中项 |
+| `fg-muted` | `#5b5b63` | `#acacb5` | 描述、表单标签、未选中的图标 |
+| `fg-subtle` | `#6a6a73` | `#94949e` | 时间、计数、placeholder、分组标题；复选框和单选框的描边 |
+| `border` | 15% 黑 | 15% 白 | 控件和卡片的轮廓 |
+| `divider` | 12% 黑 | 11.5% 白 | 区域之间、行之间的线 |
+| `primary` / `on-primary` | `#18181b` / `#ffffff` | `#f1f1f3` / `#111113` | 主按钮、选中的复选框和开关 |
+| `accent` | `#0b69c7` | `#7dbbfa` | 焦点、链接、进度 |
 
-| 维度 | base46 | tweakcn（shadcn token） |
-|-----|--------|------------------------|
-| 组织方式 | 以 `black` 为基准的一条梯度 | **背景 / 前景成对**：`background`↔`foreground`、`card`↔`card-foreground`、`muted`↔`muted-foreground`、`accent`↔`accent-foreground`、`primary`↔`primary-foreground` …… |
-| 文字层级 | 5 级（white + 4 级灰） | **2 级**：`foreground`、`muted-foreground` |
-| 禁用态 | 用 `grey` 文字色 | 组件整体 `opacity-50`，不设独立颜色 |
-| 对比度保证 | 无 | 编辑器内置对比度检查（`utils/contrast-checker.ts`），每一对前景/背景要求 ≥ 4.5:1 |
-| 边框 | `line` | `border`、`input`（输入框）、`ring`（焦点环）三者分开 |
+阴影 `shadow-popover`、`shadow-dialog` 自带 1px 描边，浮起面不再另加边框。`scrim` 固定为 45% 黑，明暗主题相同。
 
-**42 套预设的统计结果**（最小 / 下四分位 / 中位 / 上四分位 / 最大）：
+### 4. 对比度要求
 
-| 指标 | 暗色 | 亮色 |
-|-----|------|------|
-| `foreground` / `background` | 5.61 / 12.14 / **13.40** / 15.20 / 21.00 | 5.65 / 10.26 / **12.01** / 15.48 / 21.00 |
-| `muted-foreground` / `background` | 3.69 / 6.17 / **6.93** / 7.89 / 13.08 | 3.05 / 4.51 / **4.84** / 7.00 / 18.51 |
-| `muted-foreground` / `card` | 3.03 / 5.00 / **6.00** / 7.36 / 10.18 | 3.19 / 4.83 / **5.06** / 7.00 / 19.34 |
-| `border` / `background` | 1.13 / 1.40 / **1.58** / 1.73 / — | 1.12 / 1.22 / **1.34** / 1.52 / — |
-| `input` / `background` | 1.06 / 1.40 / **1.61** / 1.79 / — | 1.05 / 1.15 / **1.24** / 1.41 / — |
-| `card` / `background` | 1.00 / 1.10 / **1.15** / 1.21 / 1.66 | 1.00 / 1.00 / **1.05** / 1.07 / 1.35 |
-| `muted` / `background` | 1.01 / 1.09 / **1.18** / 1.26 / 2.79 | 1.00 / 1.07 / **1.11** / 1.18 / 2.48 |
-| 次级文字 ΔL / 正文 ΔL（OKLab 明度） | 中位 0.71 | 中位 0.70 |
+| Token | 最低对比度 | 对哪些背景 |
+|-------|-----------|-----------|
+| `fg` | 7 | 全部外壳背景，包括 `hover`、`selected` |
+| `fg-muted` | 5.5 | `chrome`、`surface`、`popover`、`fill`、`hover`、`selected` |
+| `fg-subtle` | 4.5 | `chrome`、`surface`、`popover`、`fill` |
+| `accent` | 4.5 | `chrome`、`surface`、`popover` |
+| `on-primary` | 7 | `primary` |
 
-> 最大值 21.00 来自 neo-brutalism 等把边框设为纯黑/纯白的风格化预设，不具参考性。暗色预设中 `muted-foreground` 低于 4.5:1 的只有 2 套（graphite、ocean-breeze）；亮色有 10 套，亮色预设整体更放松。
+- 弹出层在任何主题下都不比页面暗，由单测保证。
+- 禁用态统一用 `opacity-50`，不设单独的灰色。
+- 状态色作文字时（`text-red` 等）没有统一校验，新增用法需要人工确认。
 
-**结论**：
+### 5. 透明模式
 
-1. **背景层级不需要改。** base46 的 `one_bg` 对 `black`（中位 1.17，OKLab ΔL ≈ 0.06）与 tweakcn 的 `card` 对 `background`（中位 1.15，ΔL ≈ 0.054）几乎一致。
-2. **文字差距最大。** tweakcn 暗色次级文字中位 6.93，base46 `light_grey` 中位 2.68，相差约 2.6 倍。
-3. **边框偏弱。** tweakcn 暗色 `border` 中位 1.58，base46 `line` 中位 1.30，OKLab ΔL 约 0.14 对 0.08，接近两倍差距。
-4. **文字层级可以更少。** tweakcn 只用 2 级文字加 `opacity-50` 的禁用态，层级之间的差距明显。
+`injectTransparencyToDOM()` 只给 `terminal`、`chrome`、`surface` 加 alpha；菜单、文字、线条保持不透明。
 
-### 3. Token 定义
-
-UI 语义层新增 4 个中性 token 和 14 个 `on-<accent>` token，全部由主题数据在运行时派生：
-
-| Token | CSS 变量 | Tailwind 类名 | 用途 | 派生规则 |
-|-------|---------|--------------|-----|---------|
-| `fg` | `--tm-fg` | `tm:text-fg` | 正文、标题、按钮文字、活动图标 | `white`；若其最低对比度 < 7，改取 `base05/06/07` 中对比度最高者 |
-| `fg-muted` | `--tm-fg-muted` | `tm:text-fg-muted` | 次级文字、描述、非活动图标、表单标签 | 从 `black` 向 `fg` 做 OKLab 插值，取满足最低对比度 ≥ **6.0** 的最近点 |
-| `fg-subtle` | `--tm-fg-subtle` | `tm:text-fg-subtle` | 辅助信息、时间戳、快捷键提示、placeholder、空状态 | 同上，目标 ≥ **4.5**（WCAG AA 下限） |
-| `border` | `--tm-border` | `tm:border-border`、`tm:bg-border` | 控件和容器的轮廓：输入框、复选框、outline 按钮、卡片/弹层/对话框外框；以及浮起面（卡片、菜单、弹层）**内部**的分隔线 | 同上，对 `black`、`black2`、`one_bg` 取最低值，目标 ≥ **1.3**（暗色、亮色相同） |
-| `divider` | `--tm-divider` | `tm:border-divider`、`tm:bg-divider` | 布局区域之间的分割线：活动栏、侧栏、AI 面板的边线，拖拽分隔条，标题栏/面板标题下沿，对话框内导航与页脚分隔，标签页间隔 | 同上，对 `black`、`black2` 取最低值，目标 ≥ **1.25** |
-| `on-<accent>` | `--tm-on-blue` 等 14 个 | `tm:text-on-blue` | 纯色强调背景（`bg-blue`、`bg-red` …）上的文字和图标：角标数字、checkbox 的勾、primary 按钮文字 | 纯白 `#ffffff`；白字对比度 < **2** 时（浅色强调色，如 aquarium）改用主题 `fg` / `black` 中较深的一个 |
-
-**对比度按「前景/背景对」计算，所以每个 token 都要先确定它会落在哪些背景上：**
-
-- **文字放在静止背景上**：`darker_black`、`black`、`black2`、`one_bg`、`statusline_bg`。文字 token 取这 5 个背景中的最低对比度。
-- **`one_bg2` / `one_bg3` 是交互瞬态（hover、按下），不参与求解。** 把它们加进来，termlnk-dark 的 `fg-muted` 会被推到 `#eaebec`，与 `fg`（`#ffffff`）几乎相同，三级层级塌成一级。hover 时 `fg-subtle` 对 `one_bg2` 的中位对比度约 3.97，属于短暂状态，可以接受。
-- **持久的选中态**（选中的列表项、激活的标签页）如果用 `one_bg2` / `one_bg3` 作背景，把文字提一级（`fg-subtle` → `fg-muted`，`fg-muted` → `fg`），不要沿用未选中时的颜色。
-- **边框分隔的是容器**：页面（`black`）、侧栏（`black2`）、卡片（`one_bg`），所以要对这 3 个背景都可见。输入框、复选框的边框也用 `border`，不要用 `one_bg` / `one_bg3` 这类背景色充当边框——它们放在卡片上几乎看不见。
-- **分割线只落在基底和侧栏上**，所以单独设 `divider`，只对 `black`、`black2` 求解。若和 `border` 共用一个 token，为了在卡片上达标，它对 `black` 会到 1.54，在 `black2` 等于 `black` 的主题（如 termlnk-light）里，侧栏与主区之间只靠这几条线区分，显得很重。判断方法：线**两侧都是基底或侧栏**用 `divider`；线**在卡片、菜单、弹层、通知面板这类 `one_bg` 浮起面内部**仍用 `border`——`divider` 在 `one_bg` 上几乎看不见（termlnk-light 只有 1.04）。
-- **纯色强调背景上的内容**用配对的 `on-<accent>`，不直接写 `#fff` 或 `fg`。设计上强调色底配白字；但 base46 有些主题的强调色非常浅（aquarium 的 `blue` 上白字只有 1.39），这时 token 自动换成深色。写死 `#fff` 就失去了这层保护。这与 shadcn 的 `primary` / `primary-foreground` 配对是同一个模型。
-
-**不设的 token 及原因：**
-
-- **禁用文字色**：与 shadcn 和项目 design 包现有做法一致（已有 16 处 `tm:disabled:opacity-50`），禁用态统一给组件加 `tm:opacity-50`，不再用 `text-grey` 表达。
-- **输入框专用强边框**：tweakcn 暗色 `input` 中位 1.61，与 `border`（1.58）几乎相同，没有必要单独设一个 token。焦点态用 `ring`，即 `blue`。
-- **新的背景 token**：背景层级与 tweakcn 基准一致，继续直接使用 `black`、`one_bg`、`one_bg2`、`one_bg3`。
-
-**目标值的依据：**
-
-| 目标 | 取值 | 依据 |
-|-----|-----|------|
-| `fg` ≥ 7 | 只对少数主题生效 | WCAG AAA；tweakcn 正文中位 13.40，最低 5.61 |
-| `fg-muted` ≥ 6.0 | 介于 tweakcn 暗色下四分位（6.17）和对卡片的中位（6.00）之间 | 与 `fg-subtle` 拉开一档，又不至于接近正文 |
-| `fg-subtle` ≥ 4.5 | WCAG AA 正文下限 | 小字号（11–12px）下仍可读 |
-| `border` ≥ 1.3（对 3 个容器取最低） | tweakcn `border` 对 `card` 的中位：暗色 1.30、亮色 1.34 | 放在最亮的容器（卡片）上也能看出分隔；结果对 `black` 的中位为 1.54，接近 tweakcn 对 `background` 的 1.58 |
-| `divider` ≥ 1.25（对 `black`、`black2` 取最低） | 设计决定（见决策 8）：约等于 VS Code 浅色主题的面板分割线 | termlnk-light `#e5e6e6`（对白 1.25，`border` 1.54，原 `line` 1.18）。`black2` 与 `black` 不同的主题要对两者都达标，对 `black` 的中位为暗色 1.36、亮色 1.43，仍比 `border` 轻一档，与原 `line`（暗色中位 1.30）接近 |
-| `on-<accent>`：白字 ≥ 2 时用白字 | 设计决定（见决策 5）：强调色底配白字；2 是「还能辨认」的下限 | 994 个组合中 699 个为白字（其中 408 个低于 WCAG 的 3:1），295 个底色过浅改用深色（最低 3.91） |
-
-### 4. 派生算法
-
-```typescript
-// packages/themes/src/utils/semantic-colors.ts
-export const ACCENT_COLOR_KEYS = ['red', 'baby_pink', 'pink', 'green', 'vibrant_green', 'blue', 'nord_blue',
-  'yellow', 'sun', 'purple', 'dark_purple', 'teal', 'orange', 'cyan'] as const;
-
-export interface ISemanticColors {
-  fg: string;
-  fgMuted: string;
-  fgSubtle: string;
-  border: string;
-  on: Record<AccentColorKey, string>;
-}
-
-const TEXT_SURFACES = ['darker_black', 'black', 'black2', 'one_bg', 'statusline_bg'];
-const BORDER_SURFACES = ['black', 'black2', 'one_bg'];
-
-export const SEMANTIC_CONTRAST_TARGETS = {
-  fg: 7,
-  fgMuted: 6,
-  fgSubtle: 4.5,
-  border: 1.3,
-  divider: 1.25,
-  onWhiteMin: 2,
-};
-
-export function deriveSemanticColors(theme: ITheme): ISemanticColors;
-```
-
-- `pickForeground`：`white` 对全部文字背景的最低对比度 ≥ 7 时直接使用，否则取 `white`、`base05`、`base06`、`base07` 中对比度最高的。
-- `pickOnColor`：白字对该强调色的对比度 ≥ 2 时取纯白；否则取 `fg` 与 `black` 中对比度较高者（即主题里较深的那个）。
-- `solveMix`：从 `black` 向 `fg` 做 OKLab 插值，二分 24 次找满足目标的最小步长。每一步先量化成 8 位 hex 再判定，否则四舍五入会让结果略低于目标。`fg` 本身达不到目标时直接返回 `fg`。
-- WCAG 相对亮度和 OKLab 换算在文件内自行实现（约 30 行，由单测锁定数值），不引入颜色库：`@termlnk/themes` 无运行时依赖，且被移动端使用；culori 主入口有副作用、无法 tree-shake，`culori/fn` 又只有 ESM。
-- 结果按主题对象缓存（`WeakMap`）。主题编辑器每次修改都会生成新对象，所以会自动重算。
-- 任一背景色不是 hex（扩展主题 JSON 未做格式校验）时，回退到原始 `white` / `light_grey` / `grey_fg` / `line`，`on-*` 全部取 `white`。
-- `ISemanticColors`、`AccentColorKey` 和 `deriveSemanticColors` 从 `@termlnk/themes` 导出，主题编辑器预览（`theme-preview.tsx`）直接调用它来预览非当前主题（含 Primary / Danger 按钮的 `on.blue` / `on.red`）。
-
-- **为什么在 OKLab 中插值**：插值结果保留主题自身的色相倾向，比如 Aquarium 的冷灰，生成的颜色不会发脏；而且按感知亮度均匀变化。
-- **注入位置**：`generateCSSVariables()` 在输出 `base_30` 和 `base_16` 之后追加 `--tm-fg`、`--tm-fg-muted`、`--tm-fg-subtle`、`--tm-border` 和 14 个 `--tm-on-<accent>`（下划线转连字符，如 `--tm-on-nord-blue`）。`internal/shared/tailwind/theme.css` 的 `@theme inline` 中注册对应的 `--color-*`。
-- **扩展主题**：派生发生在注入阶段，扩展提供的主题自动适用，不需要扩展作者做任何事。
-- **透明度模式**：`injectTransparencyToDOM()` 只给背景色加 alpha，派生 token 不受影响。对比度按不透明背景计算；开启透明时，实际背景取决于桌面内容，无法保证达标，这是透明模式的固有限制。
-- **性能**：每次切换主题计算一次，每个 token 二分 30 次，耗时可以忽略。
-
-### 5. 计算结果示例
-
-| 主题 | `fg` | `fg-muted`（替代 `light_grey`） | `fg-subtle`（替代 `grey_fg`） | `border`（替代 `line`） | `on-blue`（替代 `#fff`） |
-|-----|------|-------------------------------|------------------------------|------------------------|------------------------|
-| aquarium | `#ced4df` 9.54 | `#5a5a64` 2.08 → `#a4a9b4` 6.03 | `#4e4e58` 1.73 → `#8d919c` 4.50 | `#2d2d37` 1.04 → `#3b3c47` 1.30 | 1.39 → `#20202a` 11.60 ² |
-| termlnk-dark | `#FFFFFF` 11.59 | `#83838f` 3.10 → `#babbbf` 6.04 | `#666771` 2.07 → `#a0a1a8` 4.50 | `#3c3d49` 1.08 → `#484954` 1.30 | `#ffffff` 2.65 |
-| one-dark | `#c8ccd4` 8.70 ¹ | `#6f737b` 2.94 → `#a6aab2` 6.01 | `#565c64` 2.07 → `#8e939b` 4.53 | `#31353d` 1.14 → `#393e46` 1.30 | `#ffffff` 2.36 |
-| nord | `#ECEFF4` 9.46 ¹ | `#646a76` 2.01 → `#bdc1c8` 6.04 | `#565c68` 1.62 → `#a2a7af` 4.51 | `#414753` 1.17 → `#484e59` 1.30 | `#ffffff` 3.05 |
-| termlnk-light | `#24292e` 12.39 | `#a6a8aa` 2.01 → `#54585d` 6.05 | `#bcbec0` 1.57 → `#686b6f` 4.52 | `#eaecee` 1.00 → `#cfd0d2` 1.30 | `#ffffff` 2.65 |
-
-> 文字列的数字是对 5 个文字背景的最低对比度，`border` 列是对 `black`、`black2`、`one_bg` 的最低对比度（对 `black` 单独看，71 款主题中位 1.54，范围 1.41–1.74），`on-blue` 列是白字或替代色对 `blue` 的对比度。
-> ¹ `fg` 已从 `white` 升级到 `base07` 或 `base06`：one-dark 的 `white` 为 7.48，nord 为 5.86。
-> ² aquarium 的 `blue` 是 `#CDDBF9`，白字低于 2，改用主题的 `black`。
-
-**`fg` 被升级的主题（11 款）**：bearded-arc、chadtain、everforest、nord、one-dark、solarized-dark、solarized-osaka、gruvbox-light、one-light、rose-pine-dawn、blossom-light。
-
-**已知例外**：blossom-light 的 `white` 与 `base05–07` 对 `one_bg` 的对比度都在 4.83 以下，`fg-muted` 会退化成与 `fg` 相同，没有层级。这属于主题数据本身的问题，需要单独修正该主题的前景色，派生算法不做特殊处理。
-
-### 6. 迁移映射
-
-| 旧写法 | 新写法 | 备注 |
-|-------|-------|------|
-| `tm:text-white` | `tm:text-fg` | 仅限放在中性背景上的文字 |
-| 纯色强调背景上的 `tm:text-[#fff]`、`tm:text-white`、`tm:text-fg` | `tm:text-on-<accent>`（默认白字） | 24 处：primary / destructive 按钮、badge、checkbox、通知计数、AI 工具栏角标、选中的切换按钮、主题编辑器、拖放目标等。原来的半透明底（`bg-blue/50`–`/90`）配白字一并改为纯色 `bg-blue`，因为 `on-*` 是按纯色底求解的；hover 换背景色时同时换前景（`tm:hover:bg-nord-blue tm:hover:text-on-nord-blue`）。primary 按钮删除了 `disabled:bg-one-bg3 disabled:opacity-100` 特例，统一走 `opacity-50` |
-| 充当边框的 `tm:border-one-bg`、`tm:border-one-bg3` | `tm:border-border` | 21 处：textarea、checkbox、input-group、combobox、outline 按钮、虚线添加按钮、引用块竖线等 |
-| `tm:text-light-grey` | `tm:text-fg-muted` | |
-| `tm:text-grey-fg2` | `tm:text-fg-muted` | |
-| `tm:text-grey-fg` | `tm:text-fg-subtle` | 包括 `tm:placeholder:text-grey-fg` |
-| `tm:text-grey` | `tm:text-fg-subtle` | 实际 43 处全是空状态、分隔点、元信息、chevron 图标、cancelled 状态，没有真正的禁用控件 |
-| `tm:border-line`、`tm:bg-line`（分隔条） | `tm:border-border`、`tm:bg-border` | `/xx` 透明度变体按原意保留，例如 `tm:border-border/60` |
-| `text-white/xx` 透明度写法 | `/90`、`/95` → `fg`；`/70`、`/80` → `fg-muted`；`/50`–`/60` → `fg-subtle` | 透明度文字在不同背景上的对比度不可控 |
-| `tm:text-line`（"\|"分隔符） | `tm:text-border` | |
-| `tm:ring-light-grey`、`tm:ring-grey`、`tm:border-grey` | `tm:ring-fg-muted`、`tm:ring-fg-subtle`、`tm:border-fg-subtle` | 图标选择器 hover 环、主机链时间轴节点 |
-| CSS 中的 `var(--tm-light-grey)` / `var(--tm-grey-fg)` / `var(--tm-line)` | `var(--tm-fg-muted)` / `var(--tm-fg-subtle)` / `var(--tm-border)` | sonner、agent-ui 的 `global.css`（代码块、表格、mermaid）、port-forwarding 节点 |
-
-**保留原始 token 的位置**（装饰图形，不是文字也不是边框）：状态圆点 `bg-grey` / `bg-grey-fg`、输入框拖拽条 `bg-white/35`、AI 加载点阵 `--tm-light-grey`、端口转发连线 `--pf-line`、工作区背景网格 `--tm-line`、滚动条、`base46ToXterm()`。
-
-**开关和滑块的拇指**固定为纯白 `#fff` 加阴影，不随主题和底色变化。拇指是控件的一部分，靠阴影和描边与轨道区分，与 macOS、shadcn 的做法一致。
-
-**文字三级的边界**：用"去掉它还能不能看懂这一项"来判断。
-
-| Token | 放什么 | 例子 |
-|-------|-------|------|
-| `fg` | 正文、标题、活动项 | 片段名、主机名、设置项名称、选中的菜单项、图表标题、版本号、头像缩写 |
-| `fg-muted` | 理解这一项需要的内容 | 描述、命令预览、表单标签、未选中的图标/标签页、代码块正文 |
-| `fg-subtle` | 去掉也不影响理解的附加信息 | 时间戳、快捷键提示、计数、placeholder、空状态、分组标题、分隔点 |
-
-**AI 生成组件**：`agent-ui` 的 iframe 外壳（`shell-template.ts`）通过 `generateCSSVariables` 注入，新变量会自动带上；无主题时兜底使用 `termlnkDark`。`agent-core` 的 `widget-guidelines.ts` 已改为要求模型只用 `--tm-fg*`、`--tm-border`，强调色背景上用 `--tm-on-<accent>`；外壳里 `aria-pressed` 按钮的文字也改为 `--tm-on-blue`。历史对话里已经生成的组件仍然引用旧变量，旧变量照常注入，所以照常显示。
-
-建议（待定，见「决策记录」）：用 ESLint 规则禁止在 `text-*`、`placeholder:*`、`border-*`、`divide-*` 上使用 `white`、`grey`、`grey-fg`、`grey-fg2`、`light-grey`、`line`。这些原始 token 只保留给滚动条、xterm 适配器和装饰性图形使用。
-
-### 7. 范围外
-
-- **背景层级**（`one_bg2` 作为 hover 时对 `black` 的中位对比度 1.34，低于 tweakcn `accent` 的 1.91）略弱。但 tweakcn 的 `accent` 常常是彩色，两者不完全可比。等文字和边框迁移完成后，再评估是否需要调整。
-- **终端配色**：`base46ToXterm()` 继续使用原始 `grey`、`grey_fg`（`packages/themes/src/adapters/base46-to-xterm.ts`），不受本方案影响。
-- **强调色作文字**（`tm:text-red`、`tm:text-blue` 等，约 270 处）：对 `black` 低于 4.5 的主题有 13–26 款（随颜色不同）。需要单独一轮：派生 `--tm-<accent>-text` 之类的文字版强调色，或逐处评估。
-- **带透明度的边框**（`tm:border-border/30`–`/80`，22 处）：由原来的 `border-line/xx` 迁移而来，比迁移前更清楚，但透明度会让对比度低于 1.3 的下限。是否保留这种「更弱一档」的分隔需要设计判断。
-
-### 8. 决策记录
-
-1. **文字层级：三级**（2026-12-07）。终端工具信息密度高，同一行常同时有标题、描述、元信息；两级时描述与元信息同亮，主次不分。macOS（label 4 级）和 VS Code（3 级前景）也都多于两级。原有代码本来就分两级灰色，可以一一对应迁移。
-2. **ESLint 禁用规则：待定。**
-3. **对比度按背景集合求最低值**（2026-12-07）。文字对 5 个静止背景，边框对 3 个容器；`one_bg2` / `one_bg3` 作为交互瞬态不参与求解，否则层级塌缩。边框目标由「暗 1.55 / 亮 1.30，只对 `black`」改为「1.3，对 3 个容器」，依据 tweakcn `border` 对 `card` 的中位。
-4. **强调色背景使用配对前景 `on-<accent>`**（2026-12-07）。与 shadcn `*-foreground` 同一模型，组件只写 `text-on-<accent>`，不写死颜色。
-5. **强调色底上默认白字**（2026-12-07，替代决策 4 中「取对比度较高的主题色」的规则）。角标、checkbox、按钮等有底色的内容用白字，开关和滑块拇指固定白色。评估过把填充色加深到白字 ≥ 3 或 4.5 的方案，但底色会明显变深，未采用。代价是很多主题的白字低于 WCAG 3:1（例如 termlnk 2.65）；白字低于 2 时（浅色强调色主题）自动换深色，避免完全看不清。
-6. **字号五档，正文 13px**（2026-12-07），见「UI 字号层级」。
-7. **背景按角色取色**（2026-12-07），见「UI 组件应用指南 · 背景角色」。
-8. **分割线与边框拆成两个 token**（2026-12-07）。`border` 统一后布局分割线对白底达到 1.54，是原 `line` 的 3 倍深，浅色主题下显得很重。新增 `divider`（≥ 1.25，只对 `black`、`black2`）用于区域之间的线；`border` 保留给控件轮廓和浮起面内部的线。未采用「整体调浅 `border`」，因为卡片里的输入框、复选框描边会跟着变淡，在 `one_bg` 上接近看不见。
+**每个区域只画一层背景。** 半透明背景叠加后接近不透明，透明效果会消失。根布局没有底色，1px 的分隔条自己带 `chrome` 或 `terminal` 底色；不透明时由 `html` 的 `surface` 垫底，透明模式会清掉它。
 
 ---
 
@@ -371,9 +223,9 @@ export function deriveSemanticColors(theme: ITheme): ISemanticColors;
 | Token | Tailwind 类名 | 默认 px | rem | 行高 | 字重 | 用途 |
 |-------|--------------|--------|-----|-----|-----|------|
 | `heading` | `tm:text-heading` | 17 | 1.2143 | 24px | 600 | 空状态标题、关于页、引导页 |
-| `title` | `tm:text-title` | 15 | 1.0714 | 22px | 600 | 对话框标题、设置页页面标题 |
-| `body` | `tm:text-body` | 13 | 0.9286 | 20px | 400；面板标题、卡片标题 600 | 列表项、树节点、设置项、菜单项、输入框、按钮、聊天正文 |
-| `small` | `tm:text-small` | 12 | 0.8571 | 18px | 400 | 设置项描述、页面副标题、tooltip、表单说明 |
+| `title` | `tm:text-title` | 15 | 1.0714 | 22px | 600 | 页面标题 |
+| `body` | `tm:text-body` | 13 | 0.9286 | 20px | 400；面板标题、卡片标题 600 | 列表项、树节点、设置项、菜单项、输入框、按钮、聊天正文；对话框标题 600 |
+| `small` | `tm:text-small` | 12 | 0.8571 | 18px | 400 | 设置项描述、分组标题、侧栏标题、tooltip、表单说明 |
 | `caption` | `tm:text-caption` | 11 | 0.7857 | 16px | 400 | 时间戳、快捷键、计数、行内徽标、IP 等元信息 |
 | `badge` | `tm:text-badge` | 8 | 0.5714 | 1 | 400 | **只用于**叠在图标右上角的计数圆点（`h-3` 圆，配 `text-on-<accent>`），不加粗 |
 
@@ -383,121 +235,58 @@ export function deriveSemanticColors(theme: ITheme): ISemanticColors;
 - 颜色与字号的常见搭配：`body` + `fg`；`small` + `fg-muted`（描述）；`caption` + `fg-subtle`（元信息）。
 - CSS 里用 `var(--text-body)` 等变量（`@theme static` 保证始终输出）。
 
-### 3. 迁移映射
-
-| 旧写法（14px 根字号下的实际大小） | 新写法 |
-|---------------------------------|-------|
-| `text-sm`（12.25）、`text-[13px]`、`text-[14px]`、`text-[0.86rem]`、`text-[0.92rem]` | `text-body` |
-| `text-xs`（10.5）、`text-[12px]` | `text-small` |
-| `text-[11px]`、`text-[10px]`、`text-[9px]`、`text-[0.6rem]`–`text-[0.8rem]` | `text-caption` |
-| 图标角标上的 `text-[8px]`、`text-[6px]` | `text-badge` |
-| `text-base`（14）、`text-lg`、`text-[15px]` | `text-title` |
-| `text-2xl`、`text-xl` | `text-heading` |
-
-规则是「整体上调一档」：原来的正文 `text-sm` 变成 13px，原来的 `text-xs` 变成 12px，原来更小的写死 px 统一到 11px。批量迁移后再逐处调整语义：面板标题改为 `body` + 600，设置页描述改为 `small` + `fg-muted`，导航取消加粗，时间戳、快捷键改为 `caption`，图标角标改为 `badge` 并去掉加粗。
-
 ---
 
 ## UI 组件应用指南
 
-### 1. 背景角色
+### 1. 布局
 
-背景色按「这块区域是什么」取，而不是按「想让它亮一点还是暗一点」取。同一个角色在所有组件里用同一个 token：
+- **不用灰底卡片分组。** 设置是用 `divider` 隔开的平铺行，列表是通栏行，卡片只有轮廓没有填充。
+- **区域边界都有 1px `divider`**，相邻区域的线要接上：标题栏与侧栏的竖线、侧栏标题与分屏标题的下沿。
+- **固定高度用命名 token。** 根字号默认 14px，Tailwind 的 0.25rem 步长是 3.5px，会产生半像素；下面这些在默认字号下都是整像素：
 
-| 角色 | Token | 用在哪 |
-|-----|-------|-------|
-| 应用底 | `black` | 终端区、标题栏、活动栏、对话框面板（Dialog / AlertDialog / Sheet / Drawer） |
-| 侧栏 | `black2` | 资源管理器、片段、AI 面板、设置对话框左侧导航、通知面板 |
-| 抬起 | `one_bg` | 卡片（Card）、菜单（DropdownMenu / ContextMenu / Menubar）、Select / Combobox / Command 的下拉层、Popover、HoverCard、Tooltip、只读值框 |
-| 内凹 | `black` | 输入框、Textarea、Select 触发器、行内重命名、代码块 |
-| 悬停 | `one_bg2` | 所有 hover、菜单高亮项 |
-| 按下 | `one_bg3` | `:active`、Tabs 的选中项、失焦时保留的列表选中项 |
-| 选中 | `blue/15` | 持久选中：当前会话、选中的主机、设置导航当前项、聚焦列表的选中行。文字用 `fg` |
-| 遮罩 | `scrim`（固定 `rgb(0 0 0 / 0.45)`） | Dialog、AlertDialog、Sheet、Drawer、自绘弹窗、工作区放大背景 |
+| Token | px | 用途 |
+|-------|----|------|
+| `control` | 24 | 小按钮、图标按钮 |
+| `segment` | 26 | 分段控件、标签页、对话框底部按钮 |
+| `row` | 28 | 树节点、默认按钮 |
+| `field` | 30 | 输入框、下拉框、导航项、活动栏按钮 |
+| `subbar` | 32 | 侧栏、分屏、AI 面板、SFTP 的标题栏 |
+| `bar` | 36 | 窗口标题栏、对话框标题、连接状态条 |
+| `footer` | 40 | 对话框底部 |
+| `item` | 48 | 两行列表项 |
+| `gutter` | 12 | 标题栏、列表、对话框的左右内边距 |
 
-- **为什么遮罩不用主题色。** 亮色主题的 `black` / `darker_black` 是白色，用它做半透明遮罩会给页面蒙一层白雾，起不到压暗作用。遮罩用固定的真黑，明暗主题都能把注意力引到弹窗上。
-- **不要用 `bg-black/N` 表达「区块」。** `black` 在亮色主题里是白色，`bg-black/10` 叠在 `black` 上看不出来；需要区块时用 `one_bg`（卡片），需要内凹时用 `black`。
-- **不要把 hover 色当选中色。** `one_bg2` 是 hover，选中的项用 `one_bg2` 就和鼠标悬停分不出来。
-- **菜单高亮统一用 `one_bg2`**，与其他 hover 一致。
-- **亮色主题下 `one_bg` 比 `black` 深**，所以卡片是浅灰、输入框是白色，形成「灰底分组 + 白色输入框」，与暗色主题的「浅色卡片 + 深色输入框」是同一层级关系。
+- **圆角**：控件 `md`（4px），卡片、菜单、对话框 `lg`（6px）。终端标签页是胶囊形。
 
-```
-暗色主题（从深到浅）            亮色主题（从浅到深）
-darker_black                  black / black2（白）  应用底、侧栏、输入框
-black       应用底、输入框      darker_black
-black2      侧栏               one_bg               卡片、菜单
-one_bg      卡片、菜单          one_bg2              hover
-one_bg2     hover             one_bg3              按下
-one_bg3     按下
-```
+### 2. 组件对照
 
-### 2. 组件颜色对照表
+| 组件 | 背景 | 文字 | 轮廓 | hover | 选中 / 焦点 |
+|------|------|------|------|-------|------------|
+| 对话框 | `surface` | 标题 `body` 600 | `shadow-dialog`；标题、底部用 `divider` 隔开 | - | - |
+| 侧栏 | `chrome` | 标题 `small` 500 `fg-muted` | `divider` | `hover` | `selected` |
+| 菜单、下拉层、Tooltip | `popover` | `body` `fg` | `shadow-popover` | `hover` | - |
+| 按钮 primary | `primary` | `on-primary` | - | 90% | - |
+| 按钮 outline | 透明 | `fg` | `border` | `hover` | - |
+| 按钮 ghost | 透明 | `fg-muted` | - | `hover` + `fg` | `selected` + `fg` |
+| 按钮 destructive | `red` | `on-red` | - | 90% | - |
+| 输入框、下拉框 | `surface` | `fg`，placeholder `fg-subtle` | `border` | - | 边框变 `accent` |
+| 复选框、单选框 | `surface`；选中 `primary` | 勾 `on-primary` | `fg-subtle` | - | - |
+| 开关 | `track`；打开 `primary` | - | - | - | - |
+| 分段控件 | `fill` | `fg-muted` | - | `fg` | `segment` + `fg` |
+| 卡片 | 无 | `fg` | `border` | - | - |
 
-| 组件类型 | 背景色 | 文字 | 边框 | hover | 选中 / active |
-|---------|-------|-----|-----|-------|--------------|
-| **页面 / 对话框** | black | fg（标题 `title`） | 外框 border；内部导航/页脚分隔 divider | - | - |
-| **侧栏** | black2 | fg（面板标题 `body` 600） | 与主区之间、标题下沿 divider | one_bg2 | blue/15 |
-| **卡片** | one_bg | 标题 `body` 600 fg；描述 `small` fg-muted | border | - | - |
-| **菜单 / 下拉层 / Tooltip** | one_bg + 阴影 | `body` fg（快捷键 `caption` fg-subtle） | border | one_bg2 | - |
-| **按钮 (primary)** | blue | on-blue（白） | - | nord_blue + on-nord-blue | - |
-| **按钮 (destructive)** | red | on-red（白） | - | red/90 | - |
-| **按钮 (outline)** | black | fg | border | one_bg | one_bg2 |
-| **按钮 (ghost)** | transparent | fg-muted | - | one_bg2 + fg | one_bg3 |
-| **输入框 / Select 触发器** | black | fg（placeholder: fg-subtle） | border | - | ring: blue |
-| **复选框** | black；选中 blue | 勾：on-blue（白） | border | - | - |
-| **开关 / 滑块拇指** | `#fff` + 阴影 | - | - | - | - |
-| **Tabs** | 轨道 one_bg | fg-muted | - | - | one_bg3 + fg |
-| **分段切换** | 轨道 one_bg | fg-muted | border | one_bg2 | blue + on-blue |
-| **角标** | blue / red | on-*（白），`caption` 700 | - | - | - |
-| **分隔线** | 区域之间 divider；卡片/菜单/弹层内部 border | - | - | - | - |
-| **标签 (tag)** | one_bg2 | fg-muted | - | one_bg3 | - |
-| **禁用态** | 保持原样 | 保持原样 | 保持原样 | 组件整体 `opacity-50` | - |
+焦点只用一条 1px 的线，不加光晕。输入框改自身边框颜色，其他控件用 `theme.css` 里全局的 `:focus-visible` 轮廓。
 
 ### 3. 语义状态颜色
 
-```typescript
-// 状态色彩映射
-const stateColors = {
-  success: {
-    bg: 'green/10',      // 背景
-    text: 'green',       // 文字
-    border: 'green/30',  // 边框
-  },
-  error: {
-    bg: 'red/10',
-    text: 'red',
-    border: 'red/30',
-  },
-  warning: {
-    bg: 'yellow/10',
-    text: 'yellow',
-    border: 'yellow/30',
-  },
-  info: {
-    bg: 'blue/10',
-    text: 'blue',
-    border: 'blue/30',
-  },
-};
-```
+状态色来自当前主题，只表达状态，不用于装饰和主按钮：
 
-### 4. 与 shadcn / tweakcn token 的对应关系
-
-参考 tweakcn 或 shadcn 的设计稿时，按下表换算：
-
-| shadcn token | Termlnk |
-|-------------|---------|
-| `background` / `foreground` | `black` / `fg` |
-| `card` / `card-foreground` | `one_bg` / `fg` |
-| `popover` / `popover-foreground` | `one_bg` / `fg` |
-| `muted` / `muted-foreground` | `black2` 或 `one_bg` / `fg-muted` |
-| `accent` / `accent-foreground` | `one_bg2` / `fg` |
-| `primary` / `primary-foreground` | `blue` / `on-blue` |
-| `destructive` / `destructive-foreground` | `red` / `on-red` |
-| `border` / `input` | `border` |
-| `ring` | `blue` |
-| `sidebar` | `black2` |
-| `input` 的底色（shadcn 为透明） | `black` |
+| 状态 | 背景 | 文字 | 边框 |
+|------|------|------|------|
+| 成功 | `green/10` | `green` | `green/30` |
+| 错误 | `red/10` | `red` | `red/30` |
+| 警告 | `yellow/10` | `yellow` | `yellow/30` |
 
 ---
 
@@ -609,36 +398,8 @@ const line = adjustBrightness(black, 15);          // #31353d
 ### 在线工具
 
 - [NvChad Hex Tools](https://siduck.github.io/hex-tools/) - 官方梯度计算器
-- [tweakcn](https://tweakcn.com/) - shadcn 主题编辑器，带成对前景/背景对比度检查
 - [Coolors](https://coolors.co/) - 调色板生成
 - [Color Review](https://color.review/) - 对比度检查
-
----
-
-## 对比度要求
-
-遵循 WCAG 2.x 可访问性标准：
-
-| 等级 | 比率 | 应用场景 |
-|-----|------|--------|
-| **AA** | ≥ 4.5:1 | 普通文本（必需） |
-| **AA Large** | ≥ 3:1 | 大文本（18px+）、图标等非文字 UI 元素 |
-| **AAA** | ≥ 7:1 | 增强对比度（推荐） |
-
-**Termlnk 的要求**（由 UI 语义层派生保证）：
-
-| Token | 最低对比度 | 对哪些背景 |
-|-------|-----------|-----------|
-| `fg` | 7（主题数据允许时） | `darker_black`、`black`、`black2`、`one_bg`、`statusline_bg` |
-| `fg-muted` | 6.0 | 同上 |
-| `fg-subtle` | 4.5 | 同上 |
-| `border` | 1.3 | `black`、`black2`、`one_bg` |
-| `divider` | 1.25 | `black`、`black2` |
-| `on-<accent>` | 默认白色；白字 < 2 时取主题 fg / black 中更深者（设计决定，见决策 5） | 对应的强调色 |
-
-- 文字只允许使用以上 token 或语义色（`red`/`green`/`yellow`/`blue` 等），不得使用 `grey`、`grey_fg`、`grey_fg2`、`light_grey`。
-- 禁用态用 `opacity-50`，WCAG 对禁用控件不作对比度要求。
-- 语义色作文字色时（如错误提示 `text-red`），同样需要在所在背景上达到 4.5:1。各主题的语义色未统一校验，新增此类用法时需要人工确认。
 
 ---
 
@@ -649,67 +410,19 @@ const line = adjustBrightness(black, 15);          // #31353d
 Tailwind v4 使用 `tm:` 前缀（冒号语法），颜色名中的下划线转为连字符。Token 在 `internal/shared/tailwind/theme.css` 的 `@theme inline` 中注册，各 UI 包的 `global.css` 通过 `@import '@termlnk/shared/tailwind/theme.css'` 引入。默认 Tailwind 调色板已被重置（`--color-*: initial`），只能使用主题 token。
 
 ```tsx
-// 背景色层级
-<div className="tm:bg-black">            {/* 页面背景 */}
-<div className="tm:bg-one-bg">           {/* 卡片背景 */}
-<div className="tm:bg-one-bg2">          {/* hover 背景 */}
-<div className="tm:bg-one-bg3">          {/* active 背景 */}
-
-// 字号（五档，随「界面字号」设置缩放）
-<h2 className="tm:text-title tm:font-semibold">     {/* 15px 页面标题 */}
-<p className="tm:text-body">                        {/* 13px 正文 */}
-<p className="tm:text-small tm:text-fg-muted">      {/* 12px 描述 */}
-<time className="tm:text-caption tm:text-fg-subtle"> {/* 11px 元信息 */}
-
-// 文字颜色
-<span className="tm:text-fg">            {/* 正文 */}
-<span className="tm:text-fg-muted">      {/* 次级文字 */}
-<span className="tm:text-fg-subtle">     {/* 辅助文字 / placeholder */}
-
-// 边框和分隔
-<div className="tm:border tm:border-border">     {/* 控件、卡片、弹层的轮廓 */}
-<div className="tm:border-r tm:border-divider"> {/* 侧栏与主区之间等区域分割 */}
-<div className="tm:h-px tm:bg-border">          {/* 卡片/菜单内部的分隔 */}
-
-// 语义色
-<button className="tm:bg-blue tm:text-on-blue">  {/* Primary：纯色背景配对前景 */}
-<span className="tm:text-red">           {/* Error */}
-<span className="tm:text-green">         {/* Success */}
-<span className="tm:text-yellow">        {/* Warning */}
+<header className="tm:flex tm:h-subbar tm:items-center tm:border-b tm:border-divider tm:bg-chrome tm:px-gutter">
+<div className="tm:rounded-lg tm:border tm:border-border tm:p-3">    {/* 卡片 */}
+<button className="tm:bg-primary tm:text-on-primary">                {/* 主按钮 */}
+<span className="tm:text-small tm:text-fg-muted">                    {/* 描述 */}
+<span className="tm:text-red">                                       {/* 错误 */}
+<span className="tm:bg-red tm:text-on-red">                          {/* 纯色强调背景配对前景 */}
 ```
 
 ### CSS 变量命名
 
-`ThemeSwitcherService` 调用 `injectThemeToDOM()`，把主题以 `--tm-*` CSS 变量注入 `:root`（`<style id="tm-theme-variables">`）；开启终端透明度时，`injectTransparencyToDOM()` 会额外注入 `<style id="tm-transparency-override">`，只给背景类变量加 alpha。
+`ThemeSwitcherService` 调用 `injectThemeToDOM()`，把主题以 `--tm-*` CSS 变量注入 `:root`（`<style id="tm-theme-variables">`）；开启终端透明度时，`injectTransparencyToDOM()` 会额外注入 `<style id="tm-transparency-override">`，只给 `terminal`、`chrome`、`surface` 加 alpha。
 
-```css
-:root {
-  --tm-black: #20202A;
-  --tm-one-bg: #2a2a34;
-  --tm-blue: #CDDBF9;
-  /* UI 语义层（派生） */
-  --tm-fg: #ced4df;
-  --tm-fg-muted: #a4a9b4;
-  --tm-fg-subtle: #8d919c;
-  --tm-border: #3e404a;
-}
-```
-
-### 组件开发最佳实践
-
-```tsx
-// ✅ 正确：使用主题 token
-<button className="tm:bg-one-bg tm:text-fg tm:hover:bg-one-bg2 tm:active:bg-one-bg3">
-
-// ❌ 错误：用编辑器灰阶当 UI 文字
-<span className="tm:text-light-grey">
-
-// ❌ 错误：硬编码颜色值
-<button className="bg-gray-800 hover:bg-gray-700 text-white">
-
-// ❌ 错误：使用 dark: 前缀（颜色跟随主题自动切换）
-<button className="dark:bg-gray-800 dark:text-white">
-```
+输出的变量有三组：外壳 token（`--tm-chrome`、`--tm-fg-muted`、`--tm-accent` …）、14 个强调色及其 `--tm-on-<accent>`、`base_16`。AI 生成的组件（`agent-ui` 的 iframe 外壳）使用同一组变量，模型须遵守 `packages/agent-core/src/tools/widget-guidelines.ts`。
 
 ### 主题切换
 
@@ -739,5 +452,4 @@ themeMode.effectiveTheme$.subscribe((theme) => { /* ... */ });
 - [Base16 Styling Guide](https://github.com/chriskempson/base16/blob/master/styling.md) - Base16 标准
 - [NvChad Theming Docs](https://nvchad.com/docs/config/theming/) - 官方文档
 - [Tinted Theming](https://github.com/tinted-theming/home) - Base16 主题集合
-- [tweakcn](https://tweakcn.com/) / [jnsahaj/tweakcn](https://github.com/jnsahaj/tweakcn) - 预设数据（`utils/theme-presets.ts`）、对比度检查（`utils/contrast-checker.ts`、`components/editor/contrast-checker.tsx`）
 - [WCAG Contrast Guidelines](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html) - 对比度标准

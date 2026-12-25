@@ -17,7 +17,7 @@ import type { ISnippetPackage } from '@termlnk/snippet';
 import type { HostTree } from '@termlnk/terminal';
 import type { FC } from 'react';
 import { LocaleService } from '@termlnk/core';
-import { Button, cn, Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, Input, Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, useDependency, useObservable } from '@termlnk/design';
+import { Button, cn, Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, DialogBody, DialogFooter, Field, FieldGroup, FieldLabel, Input, Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, useDependency, useObservable } from '@termlnk/design';
 import { IHostManagerService } from '@termlnk/rpc-client';
 import { ISnippetService } from '@termlnk/snippet';
 import { HostType } from '@termlnk/terminal';
@@ -157,148 +157,150 @@ export const SnippetDialog: FC = () => {
   );
 
   return (
-    <div className={cn('tm:flex tm:flex-col tm:gap-4 tm:p-4')}>
-      <div className="tm:flex tm:flex-col tm:gap-1.5">
-        <label className="tm:text-small tm:text-fg-subtle">{t('snippet-ui.editor.label')}</label>
-        <Input
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          placeholder={t('snippet-ui.editor.labelPlaceholder')}
-          autoFocus
-        />
-      </div>
+    <>
+      <DialogBody>
+        <FieldGroup>
+          <Field>
+            <FieldLabel>{t('snippet-ui.editor.label')}</FieldLabel>
+            <Input
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder={t('snippet-ui.editor.labelPlaceholder')}
+              autoFocus
+            />
+          </Field>
 
-      <div className="tm:flex tm:flex-col tm:gap-1.5">
-        <label className="tm:text-small tm:text-fg-subtle">{t('snippet-ui.editor.description')}</label>
-        <Input
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder={t('snippet-ui.editor.descriptionPlaceholder')}
-        />
-      </div>
+          <Field>
+            <FieldLabel>{t('snippet-ui.editor.description')}</FieldLabel>
+            <Input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={t('snippet-ui.editor.descriptionPlaceholder')}
+            />
+          </Field>
 
-      <div className="tm:flex tm:flex-col tm:gap-1.5">
-        <label className="tm:text-small tm:text-fg-subtle">{t('snippet-ui.editor.package')}</label>
-        <Select value={pid ?? '__none__'} onValueChange={(v) => setPid(v === '__none__' ? undefined : v)}>
-          <SelectTrigger className="tm:w-full">
-            <SelectValue placeholder={t('snippet-ui.editor.noPackage')} />
-          </SelectTrigger>
-          <SelectContent position="popper" sideOffset={4}>
-            <SelectItem value="__none__">{t('snippet-ui.editor.noPackage')}</SelectItem>
-            {allPackages.map((pkg) => (
-              <SelectItem key={pkg.id} value={pkg.id}>{pkg.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+          <Field>
+            <FieldLabel>{t('snippet-ui.editor.package')}</FieldLabel>
+            <Select value={pid ?? '__none__'} onValueChange={(v) => setPid(v === '__none__' ? undefined : v)}>
+              <SelectTrigger className="tm:w-full">
+                <SelectValue placeholder={t('snippet-ui.editor.noPackage')} />
+              </SelectTrigger>
+              <SelectContent position="popper" sideOffset={4}>
+                <SelectItem value="__none__">{t('snippet-ui.editor.noPackage')}</SelectItem>
+                {allPackages.map((pkg) => (
+                  <SelectItem key={pkg.id} value={pkg.id}>{pkg.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
 
-      <div className="tm:flex tm:flex-col tm:gap-1.5">
-        <label className="tm:text-small tm:text-fg-subtle">{t('snippet-ui.editor.script')}</label>
-        <Textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder={t('snippet-ui.editor.scriptPlaceholder')}
-          rows={6}
-          className="tm:font-mono tm:text-small"
-        />
-      </div>
+          <Field>
+            <FieldLabel>{t('snippet-ui.editor.script')}</FieldLabel>
+            <Textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder={t('snippet-ui.editor.scriptPlaceholder')}
+              rows={6}
+              className="tm:font-mono tm:text-small"
+            />
+          </Field>
 
-      <div className="tm:flex tm:flex-col tm:gap-2">
-        <span className="tm:text-small tm:text-fg-subtle">{t('snippet-ui.editor.targets')}</span>
+          <Field>
+            <FieldLabel>{t('snippet-ui.editor.targets')}</FieldLabel>
 
-        {targetHosts.length > 0 && (
-          <div className="tm:flex tm:flex-col tm:gap-1">
-            {targetHosts.map((host) => (
-              <div
-                key={host.id}
-                className={cn(`
-                  tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-border tm:bg-one-bg tm:px-2
-                  tm:py-1.5
-                `)}
-              >
-                <GripVertical className="tm:size-3.5 tm:shrink-0 tm:text-fg-subtle" />
-                <span className="tm:flex-1 tm:truncate tm:text-small tm:text-fg">{host.label}</span>
-                <span className="tm:text-small tm:text-fg-subtle">
-                  {host.addr}
-                  :
-                  {host.port}
-                </span>
+            {targetHosts.length > 0 && (
+              <div className="tm:flex tm:flex-col tm:gap-1">
+                {targetHosts.map((host) => (
+                  <div
+                    key={host.id}
+                    className={cn(`
+                      tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-border tm:bg-fill tm:px-2
+                      tm:py-1.5
+                    `)}
+                  >
+                    <GripVertical className="tm:size-3.5 tm:shrink-0 tm:text-fg-subtle" />
+                    <span className="tm:flex-1 tm:truncate tm:text-small tm:text-fg">{host.label}</span>
+                    <span className="tm:text-small tm:text-fg-subtle">
+                      {host.addr}
+                      :
+                      {host.port}
+                    </span>
+                    <button
+                      type="button"
+                      className={cn(`
+                        tm:rounded-sm tm:p-0.5 tm:text-fg-subtle
+                        tm:hover:text-fg-muted
+                      `)}
+                      onClick={() => removeTarget(host.id)}
+                    >
+                      <X className="tm:size-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+              <PopoverTrigger asChild disabled={availableHosts.length === 0}>
                 <button
                   type="button"
-                  className={cn(`
-                    tm:rounded-sm tm:p-0.5 tm:text-fg-subtle
-                    tm:hover:text-fg-muted
-                  `)}
-                  onClick={() => removeTarget(host.id)}
+                  disabled={availableHosts.length === 0}
+                  className={cn(
+                    `
+                      tm:flex tm:h-field tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-dashed
+                      tm:border-border tm:bg-transparent tm:px-2.5 tm:text-small tm:text-fg tm:transition-colors
+                      tm:hover:border-fg-subtle
+                    `,
+                    {
+                      'tm:cursor-not-allowed tm:opacity-40 tm:hover:border-border': availableHosts.length === 0,
+                      'tm:border-accent': pickerOpen,
+                    }
+                  )}
                 >
-                  <X className="tm:size-3.5" />
+                  <PlusIcon className="tm:size-3.5" />
+                  <span className="tm:flex-1 tm:text-left">{t('snippet-ui.editor.addTargets')}</span>
                 </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-          <PopoverTrigger asChild disabled={availableHosts.length === 0}>
-            <button
-              type="button"
-              disabled={availableHosts.length === 0}
-              className={cn(
-                `
-                  tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-dashed tm:border-border
-                  tm:bg-transparent tm:px-2 tm:py-1.5 tm:text-small tm:text-fg tm:transition-colors
-                  tm:hover:border-blue tm:hover:text-blue
-                  tm:focus-visible:border-blue tm:focus-visible:text-blue tm:focus-visible:outline-hidden
-                `,
-                {
-                  'tm:cursor-not-allowed tm:opacity-40 tm:hover:border-border tm:hover:text-fg': availableHosts.length === 0,
-                  'tm:border-blue tm:text-blue': pickerOpen,
-                }
-              )}
-            >
-              <PlusIcon className="tm:size-3.5" />
-              <span className="tm:flex-1 tm:text-left">{t('snippet-ui.editor.addTargets')}</span>
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            sideOffset={6}
-            className="tm:w-(--radix-popover-trigger-width) tm:max-w-md tm:min-w-65 tm:border-border tm:bg-black tm:p-0"
-          >
-            <Command>
-              <CommandInput placeholder={t('snippet-ui.editor.searchHost')} />
-              <CommandList>
-                <CommandEmpty>{t('snippet-ui.editor.noHosts')}</CommandEmpty>
-                <CommandGroup>
-                  {availableHosts.map((host) => (
-                    <CommandItem
-                      key={host.id}
-                      value={`${host.label} ${host.addr} ${host.port}`}
-                      onSelect={() => handlePickerSelect(host.id)}
-                    >
-                      <span className="tm:flex-1 tm:truncate">{host.label}</span>
-                      <span className="tm:ml-2 tm:text-small tm:text-fg-muted">
-                        {host.addr}
-                        :
-                        {host.port}
-                      </span>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-      </div>
-
-      <div className="tm:flex tm:justify-end tm:gap-2">
-        <Button variant="outline" size="sm" onClick={() => snippetDialog.close()}>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                sideOffset={6}
+                className="tm:w-(--radix-popover-trigger-width) tm:max-w-md tm:min-w-65 tm:p-0"
+              >
+                <Command>
+                  <CommandInput placeholder={t('snippet-ui.editor.searchHost')} />
+                  <CommandList>
+                    <CommandEmpty>{t('snippet-ui.editor.noHosts')}</CommandEmpty>
+                    <CommandGroup>
+                      {availableHosts.map((host) => (
+                        <CommandItem
+                          key={host.id}
+                          value={`${host.label} ${host.addr} ${host.port}`}
+                          onSelect={() => handlePickerSelect(host.id)}
+                        >
+                          <span className="tm:flex-1 tm:truncate">{host.label}</span>
+                          <span className="tm:ml-2 tm:text-small tm:text-fg-muted">
+                            {host.addr}
+                            :
+                            {host.port}
+                          </span>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </Field>
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => snippetDialog.close()}>
           {t('snippet-ui.editor.cancel')}
         </Button>
-        <Button variant="primary" size="sm" onClick={handleSave} disabled={busy || !label.trim()}>
+        <Button variant="primary" onClick={handleSave} disabled={busy || !label.trim()}>
           {state.mode === 'edit' ? t('snippet-ui.editor.save') : t('snippet-ui.editor.create')}
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 };

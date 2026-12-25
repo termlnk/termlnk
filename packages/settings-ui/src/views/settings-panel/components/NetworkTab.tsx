@@ -16,7 +16,7 @@
 import type { INetworkProxyConfig } from '@termlnk/network';
 import type { IProxyTestResult } from '@termlnk/rpc-client';
 import { LocaleService } from '@termlnk/core';
-import { Button, Card, CardContent, CardDescription, CardHeader, cn, Field, FieldContent, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, useDependency } from '@termlnk/design';
+import { Button, cn, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SettingsPage, SettingsRow, SettingsSection, Switch, useDependency } from '@termlnk/design';
 import { DEFAULT_NETWORK_CONFIG, INetworkConfigService, normalizeNetworkConfigField } from '@termlnk/network';
 import { IProxyService } from '@termlnk/rpc-client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -192,175 +192,109 @@ export function NetworkTab() {
   }, [localeService, testState]);
 
   return (
-    <FieldGroup className="tm:gap-5">
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader
-          className={cn('tm:py-3', {
-            'tm:border-b tm:border-border tm:pb-3': proxy.enabled,
-          })}
+    <SettingsPage>
+      <SettingsSection>
+        <SettingsRow
+          htmlFor="settings-network-proxy-enabled"
+          label={localeService.t('settings-ui.network.proxy-enable')}
+          description={localeService.t('settings-ui.network.proxy-description')}
         >
-          <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <FieldLabel htmlFor="settings-network-proxy-enabled" className="tm:text-body tm:font-semibold tm:text-fg">
-                {localeService.t('settings-ui.network.proxy-enable')}
-              </FieldLabel>
-              <Switch
-                id="settings-network-proxy-enabled"
-                checked={proxy.enabled}
-                onCheckedChange={(checked) => updateProxy({ enabled: checked })}
-              />
-            </div>
-
-            <CardDescription className="tm:text-small">
-              {localeService.t('settings-ui.network.proxy-description')}
-            </CardDescription>
-          </div>
-        </CardHeader>
+          <Switch
+            id="settings-network-proxy-enabled"
+            checked={proxy.enabled}
+            onCheckedChange={(checked) => updateProxy({ enabled: checked })}
+          />
+        </SettingsRow>
 
         {proxy.enabled && (
-          <CardContent>
-            <FieldGroup className="tm:my-4 tm:gap-4">
-              <Field orientation="horizontal">
-                <FieldLabel
-                  htmlFor="proxy-type"
-                  className={cn('tm:h-8 tm:w-28 tm:flex-none tm:shrink-0 tm:text-small/8')}
+          <>
+            <SettingsRow htmlFor="proxy-type" label={localeService.t('settings-ui.network.proxy-type')}>
+              <Select
+                value={proxy.type}
+                onValueChange={(v) => updateProxy({ type: v as 'http' | 'socks5' })}
+              >
+                <SelectTrigger id="proxy-type" className="tm:w-60">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="socks5">SOCKS5</SelectItem>
+                  <SelectItem value="http">HTTP</SelectItem>
+                </SelectContent>
+              </Select>
+            </SettingsRow>
+
+            <SettingsRow htmlFor="settings-proxy-host" label={localeService.t('settings-ui.network.proxy-host')}>
+              <Input
+                id="settings-proxy-host"
+                className="tm:w-60"
+                value={hostText}
+                onChange={(e) => {
+                  setHostText(e.target.value);
+                  updateProxy({ host: e.target.value });
+                }}
+                placeholder="127.0.0.1"
+              />
+            </SettingsRow>
+
+            <SettingsRow htmlFor="settings-proxy-port" label={localeService.t('settings-ui.network.proxy-port')}>
+              <Input
+                id="settings-proxy-port"
+                className="tm:w-60"
+                type="number"
+                value={portText}
+                onChange={(e) => {
+                  setPortText(e.target.value);
+                  const parsed = Number.parseInt(e.target.value, 10);
+                  updateProxy({ port: Number.isNaN(parsed) ? 0 : parsed });
+                }}
+                placeholder="1080"
+              />
+            </SettingsRow>
+
+            <SettingsRow htmlFor="settings-proxy-username" label={localeService.t('settings-ui.network.proxy-username')}>
+              <Input
+                id="settings-proxy-username"
+                className="tm:w-60"
+                value={proxy.username}
+                onChange={(e) => updateProxy({ username: e.target.value })}
+              />
+            </SettingsRow>
+
+            <SettingsRow htmlFor="settings-proxy-password" label={localeService.t('settings-ui.network.proxy-password')}>
+              <div className="tm:w-60">
+                <Input
+                  id="settings-proxy-password"
+                  type="password"
+                  value={proxy.password}
+                  onChange={(e) => updateProxy({ password: e.target.value })}
+                />
+              </div>
+            </SettingsRow>
+
+            <div className="tm:flex tm:min-h-15 tm:items-center tm:justify-end tm:gap-3 tm:py-3">
+              {proxyStatusText && testState.status !== 'testing' && (
+                <span
+                  className={cn('tm:text-small', {
+                    'tm:text-green': testState.status === 'success',
+                    'tm:text-red': testState.status === 'error',
+                  })}
                 >
-                  {localeService.t('settings-ui.network.proxy-type')}
-                </FieldLabel>
-                <FieldContent className="tm:items-end">
-                  <Select
-                    value={proxy.type}
-                    onValueChange={(v) => updateProxy({ type: v as 'http' | 'socks5' })}
-                  >
-                    <SelectTrigger id="proxy-type" className={cn('tm:h-8 tm:w-40 tm:px-2 tm:text-small')}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="socks5">SOCKS5</SelectItem>
-                      <SelectItem value="http">HTTP</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FieldContent>
-              </Field>
-
-              <div
-                className="
-                  tm:grid tm:grid-cols-1 tm:gap-4
-                  tm:sm:grid-cols-2
-                "
+                  {proxyStatusText}
+                </span>
+              )}
+              <Button
+                variant="outline"
+                disabled={!canTestProxy || testState.status === 'testing'}
+                onClick={() => void handleTestProxy()}
               >
-                <Field>
-                  <FieldLabel htmlFor="settings-proxy-host" className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                    {localeService.t('settings-ui.network.proxy-host')}
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="settings-proxy-host"
-                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                      value={hostText}
-                      onChange={(e) => {
-                        setHostText(e.target.value);
-                        updateProxy({ host: e.target.value });
-                      }}
-                      placeholder="127.0.0.1"
-                    />
-                  </FieldContent>
-                </Field>
-
-                <Field>
-                  <FieldLabel htmlFor="settings-proxy-port" className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                    {localeService.t('settings-ui.network.proxy-port')}
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="settings-proxy-port"
-                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                      type="number"
-                      value={portText}
-                      onChange={(e) => {
-                        setPortText(e.target.value);
-                        const parsed = Number.parseInt(e.target.value, 10);
-                        updateProxy({ port: Number.isNaN(parsed) ? 0 : parsed });
-                      }}
-                      placeholder="1080"
-                    />
-                  </FieldContent>
-                </Field>
-              </div>
-
-              <div
-                className="
-                  tm:grid tm:grid-cols-1 tm:gap-4
-                  tm:sm:grid-cols-2
-                "
-              >
-                <Field>
-                  <FieldLabel htmlFor="settings-proxy-username" className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                    {localeService.t('settings-ui.network.proxy-username')}
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="settings-proxy-username"
-                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                      value={proxy.username}
-                      onChange={(e) => updateProxy({ username: e.target.value })}
-                      placeholder={localeService.t('settings-ui.network.proxy-username')}
-                    />
-                  </FieldContent>
-                </Field>
-
-                <Field>
-                  <FieldLabel htmlFor="settings-proxy-password" className={cn('tm:text-small tm:font-medium tm:text-fg')}>
-                    {localeService.t('settings-ui.network.proxy-password')}
-                  </FieldLabel>
-                  <FieldContent>
-                    <Input
-                      id="settings-proxy-password"
-                      className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                      type="password"
-                      value={proxy.password}
-                      onChange={(e) => updateProxy({ password: e.target.value })}
-                      placeholder={localeService.t('settings-ui.network.proxy-password')}
-                    />
-                  </FieldContent>
-                </Field>
-              </div>
-
-              <div
-                className="
-                  tm:flex tm:flex-col tm:items-start tm:gap-3
-                  tm:sm:flex-row tm:sm:items-center
-                "
-              >
-                <Button
-                  variant="outline"
-                  className="tm:h-8 tm:px-3 tm:text-small"
-                  disabled={!canTestProxy || testState.status === 'testing'}
-                  onClick={() => void handleTestProxy()}
-                >
-                  {testState.status === 'testing'
-                    ? localeService.t('settings-ui.network.proxy-testing')
-                    : localeService.t('settings-ui.network.proxy-test')}
-                </Button>
-                {proxyStatusText && testState.status !== 'testing' && (
-                  <span
-                    className={cn(
-                      'tm:text-small',
-                      {
-                        'tm:text-green': testState.status === 'success',
-                        'tm:text-red': testState.status === 'error',
-                        'tm:text-fg-subtle': testState.status !== 'success' && testState.status !== 'error',
-                      }
-                    )}
-                  >
-                    {proxyStatusText}
-                  </span>
-                )}
-              </div>
-            </FieldGroup>
-          </CardContent>
+                {testState.status === 'testing'
+                  ? localeService.t('settings-ui.network.proxy-testing')
+                  : localeService.t('settings-ui.network.proxy-test')}
+              </Button>
+            </div>
+          </>
         )}
-      </Card>
-    </FieldGroup>
+      </SettingsSection>
+    </SettingsPage>
   );
 }

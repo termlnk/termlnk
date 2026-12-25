@@ -19,6 +19,7 @@ import { BuiltInUIPart, ComponentManagerService, IContentRouterService, IMenuMan
 import { FolderSync } from 'lucide-react';
 import { FileActionCommand } from '../commands/file/file-action.command';
 import { NavigateToSFTPCommand, SFTP_PAGE_ID } from '../commands/navigate-sftp.command';
+import { RevealInSFTPCommand } from '../commands/reveal-in-sftp.command';
 import { SFTPHeaderButton } from '../views/SFTPHeaderButton';
 import { SFTPPage } from '../views/SFTPPage';
 import { SFTP_ICON_NAME } from './component-names';
@@ -60,6 +61,7 @@ export class SFTPUIController extends RxDisposable {
 
   private _initCommands(): void {
     this.disposeWithMe(this._commandService.registerCommand(NavigateToSFTPCommand));
+    this.disposeWithMe(this._commandService.registerCommand(RevealInSFTPCommand));
     this.disposeWithMe(this._commandService.registerCommand(FileActionCommand));
   }
 

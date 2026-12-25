@@ -17,7 +17,7 @@ import { IAIAgentService, ILLMProviderService, ITerminalSuggestService } from '@
 import { observableToAsyncGenerator } from '@termlnk/rpc';
 import { map } from 'rxjs/operators';
 import { sanitizeProviderUserConfig } from '../../common/sanitize-secrets';
-import { addCustomModelSchema, addProviderSchema, applyTerminalErrorFixSchema, cancelPendingSchema, cancelTerminalSuggestionSchema, compactConversationSchema, editUserMessageSchema, getProviderConfigSchema, invokeToolSchema, refreshProviderModelsSchema, removeCustomModelSchema, removeProviderSchema, resetModelOverridesSchema, retryMessageSchema, sendMessageSchema, setActiveModelSchema, setApiKeySchema, setModelSchema, setSystemPromptSchema, setThinkingLevelSchema, testProviderModelSchema, toggleModelSchema, updateModelOverridesSchema, updateProviderConfigSchema } from '../schema/ai.schema';
+import { addCustomModelSchema, addProviderSchema, applyTerminalErrorFixSchema, cancelPendingSchema, cancelTerminalSuggestionSchema, compactConversationSchema, editUserMessageSchema, getProviderConfigSchema, invokeToolSchema, refreshProviderModelsSchema, removeCustomModelSchema, removeProviderSchema, resetModelOverridesSchema, retryMessageSchema, sendMessageSchema, setActiveModelSchema, setModelSchema, setSystemPromptSchema, setThinkingLevelSchema, testProviderModelSchema, toggleModelSchema, updateModelOverridesSchema, updateProviderConfigSchema } from '../schema/ai.schema';
 import { publicProcedure, router } from '../trpc';
 
 export type AIRouter = typeof aiRouter;
@@ -103,13 +103,6 @@ export const aiRouter = router({
     .mutation(async ({ ctx, input }) => {
       const service = ctx.injector.get(IAIAgentService);
       service.setModel(input.provider, input.modelId);
-    }),
-
-  setApiKey: publicProcedure
-    .input(setApiKeySchema)
-    .mutation(async ({ ctx, input }) => {
-      const service = ctx.injector.get(IAIAgentService);
-      service.setApiKey(input.provider, input.apiKey);
     }),
 
   setSystemPrompt: publicProcedure

@@ -47,7 +47,6 @@ export const DeleteRuleCommand: ICommand<IRuleIdParams> = {
       description: { title: 'port-forwarding-ui.confirm.delete.description' },
       confirmText: localeService.t('port-forwarding-ui.action.delete'),
       confirmVariant: 'destructive',
-      cancelText: localeService.t('port-forwarding-ui.action.cancel'),
     });
     if (!confirmed) {
       return false;

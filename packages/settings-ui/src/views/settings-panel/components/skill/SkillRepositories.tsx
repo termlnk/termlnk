@@ -16,7 +16,7 @@
 import type { ISkillRepository } from '@termlnk/agent';
 import { ISkillService } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
-import { Badge, Button, cn, useDependency } from '@termlnk/design';
+import { Badge, Button, useDependency } from '@termlnk/design';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useCallback } from 'react';
 
@@ -46,7 +46,7 @@ export function SkillRepositories(props: ISkillRepositoriesProps) {
 
   if (repositories.length === 0) {
     return (
-      <section className={cn('tm:rounded-2xl tm:p-4 tm:transition-all')}>
+      <section className="tm:rounded-lg tm:border tm:border-divider tm:p-3.5">
         <div className="tm:flex tm:items-center tm:justify-between tm:gap-3">
           <div className="tm:min-w-0">
             <p className="tm:text-body tm:font-medium tm:text-fg">
@@ -56,7 +56,7 @@ export function SkillRepositories(props: ISkillRepositoriesProps) {
               {localeService.t('settings-ui.skill.repository-empty-hint')}
             </p>
           </div>
-          <Badge variant="secondary" className="tm:bg-one-bg2/85">
+          <Badge variant="secondary" className="tm:bg-fill">
             GitHub
           </Badge>
         </div>
@@ -78,7 +78,7 @@ export function SkillRepositories(props: ISkillRepositoriesProps) {
           return (
             <section
               key={repository.id}
-              className={cn('tm:rounded-2xl tm:p-4 tm:transition-all')}
+              className="tm:rounded-lg tm:border tm:border-divider tm:p-3.5"
             >
               <div className="tm:flex tm:items-start tm:justify-between tm:gap-2">
                 <div
@@ -90,10 +90,10 @@ export function SkillRepositories(props: ISkillRepositoriesProps) {
                       <span className="tm:text-body tm:font-semibold tm:text-fg">
                         {repository.displayName}
                       </span>
-                      <Badge variant="secondary" className="tm:bg-purple/10 tm:text-caption tm:text-purple">
+                      <Badge variant="secondary" className="tm:text-caption">
                         GitHub
                       </Badge>
-                      <Badge variant="secondary" className="tm:bg-one-bg2/85 tm:text-caption">
+                      <Badge variant="secondary" className="tm:bg-fill tm:text-caption">
                         {localeService.t('settings-ui.skill.repository-skill-count', String(repositorySkillCounts[repository.id] ?? 0))}
                       </Badge>
                     </div>
@@ -102,7 +102,9 @@ export function SkillRepositories(props: ISkillRepositoriesProps) {
                       {repository.url}
                     </p>
                     <div
-                      className="tm:mt-2 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:text-caption tm:text-fg-subtle"
+                      className="
+                        tm:mt-2 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:text-caption tm:text-fg-subtle
+                      "
                     >
                       <span>
                         {localeService.t('settings-ui.skill.repository-branch')}
@@ -128,7 +130,7 @@ export function SkillRepositories(props: ISkillRepositoriesProps) {
                     size="icon-xs"
                     className="
                       tm:text-fg
-                      tm:hover:bg-blue/10 tm:hover:text-blue
+                      tm:hover:bg-hover tm:hover:text-fg
                     "
                     onClick={(event) => {
                       event.stopPropagation();

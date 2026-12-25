@@ -24,10 +24,7 @@ export interface IProxyTabProps {
   getError: (path: string) => string | undefined;
 }
 
-const horizontalLabelCls = 'tm:w-28 tm:shrink-0 tm:flex-none tm:text-small tm:h-8 tm:leading-8';
-const compactInputCls = 'tm:h-8 tm:px-2 tm:py-1 tm:text-small';
-const compactSelectCls = 'tm:h-8 tm:w-40 tm:px-2 tm:text-small';
-const inputLabelCls = 'tm:text-small tm:font-medium tm:text-fg';
+const horizontalLabelCls = 'tm:h-field tm:w-28 tm:shrink-0 tm:flex-none';
 
 export function ProxyTab(props: IProxyTabProps) {
   const { data, onChange, getError } = props;
@@ -40,7 +37,7 @@ export function ProxyTab(props: IProxyTabProps) {
   };
 
   return (
-    <FieldGroup className="tm:gap-3">
+    <FieldGroup>
       <Field orientation="horizontal">
         <FieldLabel className={horizontalLabelCls}>
           {localeService.t('terminal-ui.host-dialog.proxy.enable')}
@@ -52,7 +49,7 @@ export function ProxyTab(props: IProxyTabProps) {
       </Field>
 
       {data.proxy?.enabled && (
-        <FieldGroup className="tm:mt-1 tm:gap-4">
+        <FieldGroup>
           <Field orientation="horizontal">
             <FieldLabel className={horizontalLabelCls}>
               {localeService.t('terminal-ui.host-dialog.proxy.type')}
@@ -62,7 +59,7 @@ export function ProxyTab(props: IProxyTabProps) {
                 value={data.proxy?.type ?? 'socks5'}
                 onValueChange={(v) => updateProxy({ type: v as 'socks5' | 'http' })}
               >
-                <SelectTrigger className={compactSelectCls}>
+                <SelectTrigger className="tm:w-40">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -73,15 +70,14 @@ export function ProxyTab(props: IProxyTabProps) {
             </FieldContent>
           </Field>
 
-          <div className="tm:grid tm:grid-cols-2 tm:gap-4">
+          <div className="tm:grid tm:grid-cols-2 tm:gap-3">
             <Field data-invalid={!!getError('proxy.host')}>
-              <FieldLabel htmlFor="proxy-host" className={inputLabelCls}>
+              <FieldLabel htmlFor="proxy-host">
                 {localeService.t('terminal-ui.host-dialog.proxy.host')}
               </FieldLabel>
               <FieldContent>
                 <Input
                   id="proxy-host"
-                  className={compactInputCls}
                   value={data.proxy?.host ?? ''}
                   onChange={(e) => updateProxy({ host: e.target.value })}
                   placeholder="127.0.0.1"
@@ -91,13 +87,12 @@ export function ProxyTab(props: IProxyTabProps) {
             </Field>
 
             <Field data-invalid={!!getError('proxy.port')}>
-              <FieldLabel htmlFor="proxy-port" className={inputLabelCls}>
+              <FieldLabel htmlFor="proxy-port">
                 {localeService.t('terminal-ui.host-dialog.proxy.port')}
               </FieldLabel>
               <FieldContent>
                 <Input
                   id="proxy-port"
-                  className={compactInputCls}
                   type="number"
                   value={typeof data.proxy?.port === 'number' ? data.proxy.port : ''}
                   onChange={(e) => {
@@ -111,15 +106,14 @@ export function ProxyTab(props: IProxyTabProps) {
             </Field>
           </div>
 
-          <div className="tm:grid tm:grid-cols-2 tm:gap-4">
+          <div className="tm:grid tm:grid-cols-2 tm:gap-3">
             <Field>
-              <FieldLabel htmlFor="proxy-username" className={inputLabelCls}>
+              <FieldLabel htmlFor="proxy-username">
                 {localeService.t('terminal-ui.host-dialog.field.username')}
               </FieldLabel>
               <FieldContent>
                 <Input
                   id="proxy-username"
-                  className={compactInputCls}
                   value={data.proxy?.username ?? ''}
                   onChange={(e) => updateProxy({ username: e.target.value })}
                 />
@@ -127,13 +121,12 @@ export function ProxyTab(props: IProxyTabProps) {
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="proxy-password" className={inputLabelCls}>
+              <FieldLabel htmlFor="proxy-password">
                 {localeService.t('terminal-ui.host-dialog.field.password')}
               </FieldLabel>
               <FieldContent>
                 <Input
                   id="proxy-password"
-                  className={compactInputCls}
                   type="password"
                   value={data.proxy?.password ?? ''}
                   onChange={(e) => updateProxy({ password: e.target.value })}

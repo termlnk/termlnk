@@ -13,6 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { IMcpInstalledServer, IMcpRemoteTool, IMcpServer, IMcpServerChangeEvent, IMcpService, McpConnectionStatus } from '@termlnk/agent';
 import type { IProxy } from '@termlnk/terminal';
 import type { Observable } from 'rxjs';
@@ -195,12 +196,12 @@ export class McpService extends Disposable implements IMcpService {
       }));
   }
 
-  async callTool(serverId: string, toolName: string, args: Record<string, unknown>): Promise<unknown> {
+  async callTool(serverId: string, toolName: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<CallToolResult> {
     const connection = this._connections.get(serverId);
     if (!connection) {
       throw new Error(`Server not connected: ${serverId}`);
     }
-    return connection.callTool(toolName, args);
+    return connection.callTool(toolName, args, signal);
   }
 
   async installFromRegistry(registryId: string): Promise<string> {

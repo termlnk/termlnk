@@ -416,25 +416,20 @@ export function createZModemMiddleware(callbacks: IZModemCallbacks, writeToChann
       if (event !== null) {
         didWork = true;
 
-        if (event === SenderEvent.FileComplete) {
-          callbacks.onProgress({
-            type: FileTransferEventType.PROGRESS,
-            protocol: 'zmodem',
-            direction: 'upload',
-            fileName: _sendFileName,
-            bytesTransferred: _sendFileSize,
-            totalBytes: _sendFileSize,
-          });
-
+        if (event === SenderEvent.FileComplete || event === SenderEvent.FileSkipped) {
+          if (event === SenderEvent.FileComplete) {
+            callbacks.onProgress({
+              type: FileTransferEventType.PROGRESS,
+              protocol: 'zmodem',
+              direction: 'upload',
+              fileName: _sendFileName,
+              bytesTransferred: _sendFileSize,
+              totalBytes: _sendFileSize,
+            });
+          }
           _sendFileIndex++;
           closeSendFileFd();
-
-          if (_sendFileIndex < _filesToSend.length) {
-            startNextFile();
-          } else {
-            _sender.finishSession();
-            drainAndSend(_sender);
-          }
+          startNextFile();
           continue;
         }
 

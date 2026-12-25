@@ -45,7 +45,7 @@ function SearchSelectContent({
 }) {
   return (
     <PopoverContent
-      className={cn('tm:w-auto tm:bg-one-bg tm:p-0', className)}
+      className={cn('tm:w-auto tm:p-0', className)}
       {...props}
     >
       <CommandPrimitive
@@ -68,7 +68,7 @@ function SearchSelectInput({
     <div data-slot="search-select-input-wrapper" className="tm:p-1 tm:pb-0">
       <InputGroup
         className="
-          tm:h-8! tm:rounded-lg! tm:border-border tm:bg-black tm:shadow-none!
+          tm:h-row! tm:border-border
           tm:*:data-[slot=input-group-addon]:pl-2!
         "
       >
@@ -153,7 +153,7 @@ function SearchSelectItem({
         `
           tm:relative tm:flex tm:items-center tm:gap-2 tm:rounded-sm tm:px-2 tm:py-1.5 tm:text-body tm:outline-hidden
           tm:transition-colors tm:duration-150 tm:select-none
-          tm:hover:bg-blue/20
+          tm:hover:bg-hover
           tm:data-[disabled=true]:pointer-events-none tm:data-[disabled=true]:opacity-50
         `,
         className

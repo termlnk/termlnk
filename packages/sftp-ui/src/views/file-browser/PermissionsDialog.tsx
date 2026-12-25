@@ -13,7 +13,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { Button } from '@termlnk/design';
+import { LocaleService } from '@termlnk/core';
+import { Button, Checkbox, Dialog, DialogBody, useDependency } from '@termlnk/design';
 import { useCallback, useState } from 'react';
 
 interface IPermissionsDialogProps {
@@ -23,10 +24,11 @@ interface IPermissionsDialogProps {
   onCancel: () => void;
 }
 
-const permLabels = ['Read', 'Write', 'Execute'];
-const groups = ['Owner', 'Group', 'Others'];
+const PERMISSIONS = ['read', 'write', 'execute'];
+const GROUPS = ['owner', 'group', 'others'];
 
 export function PermissionsDialog({ filename, currentMode, onSubmit, onCancel }: IPermissionsDialogProps) {
+  const localeService = useDependency(LocaleService);
   const [perms, setPerms] = useState(() => {
     const mode = currentMode & 0o777;
     const bits: boolean[][] = [];
@@ -67,41 +69,39 @@ export function PermissionsDialog({ filename, currentMode, onSubmit, onCancel }:
   const octalValue = computeMode().toString(8).padStart(3, '0');
 
   return (
-    <div className="tm:fixed tm:inset-0 tm:z-50 tm:flex tm:items-center tm:justify-center tm:bg-scrim">
-      <div className="tm:w-80 tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:p-4">
-        <div className="tm:mb-1 tm:text-body tm:font-medium tm:text-fg-muted">Permissions</div>
-        <div className="tm:mb-3 tm:truncate tm:text-small tm:text-fg-muted">{filename}</div>
+    <Dialog
+      open
+      width={360}
+      title={localeService.t('sftp-ui.dialog.permissions.title')}
+      description={filename}
+      onClose={onCancel}
+      footer={(
+        <>
+          <Button variant="outline" onClick={onCancel}>{localeService.t('sftp-ui.action.cancel')}</Button>
+          <Button variant="primary" onClick={handleSubmit}>{localeService.t('sftp-ui.action.apply')}</Button>
+        </>
+      )}
+    >
+      <DialogBody className="tm:flex tm:flex-col tm:gap-2.5 tm:text-small">
+        {GROUPS.map((group, gi) => (
+          <div key={group} className="tm:grid tm:grid-cols-4 tm:items-center tm:gap-3">
+            <span className="tm:font-medium tm:text-fg">
+              {localeService.t(`sftp-ui.dialog.permissions.${group}`)}
+            </span>
+            {PERMISSIONS.map((permission, pi) => (
+              <label key={permission} className="tm:flex tm:items-center tm:gap-1.5 tm:text-fg-muted">
+                <Checkbox checked={perms[gi][pi]} onCheckedChange={() => handleToggle(gi, pi)} />
+                {localeService.t(`sftp-ui.dialog.permissions.${permission}`)}
+              </label>
+            ))}
+          </div>
+        ))}
 
-        <div className="tm:mb-3 tm:space-y-2">
-          {groups.map((group, gi) => (
-            <div key={group} className="tm:flex tm:items-center tm:gap-3">
-              <span className="tm:w-14 tm:text-small tm:text-fg-muted">{group}</span>
-              {permLabels.map((label, pi) => (
-                <label key={label} className="tm:flex tm:items-center tm:gap-1 tm:text-caption tm:text-fg-muted">
-                  <input
-                    type="checkbox"
-                    checked={perms[gi][pi]}
-                    onChange={() => handleToggle(gi, pi)}
-                    className="tm:rounded-sm tm:border-border"
-                  />
-                  {label[0]}
-                </label>
-              ))}
-            </div>
-          ))}
-        </div>
-
-        <div className="tm:mb-3 tm:text-small tm:text-fg-subtle">
-          Octal:
-          {' '}
+        <div className="tm:grid tm:grid-cols-4 tm:gap-3 tm:border-t tm:border-divider tm:pt-2.5">
+          <span className="tm:font-medium tm:text-fg">{localeService.t('sftp-ui.dialog.permissions.octal')}</span>
           <span className="tm:font-mono tm:text-fg-muted">{octalValue}</span>
         </div>
-
-        <div className="tm:flex tm:justify-end tm:gap-2">
-          <Button variant="outline" size="sm" onClick={onCancel}>Cancel</Button>
-          <Button variant="primary" size="sm" onClick={handleSubmit}>Apply</Button>
-        </div>
-      </div>
-    </div>
+      </DialogBody>
+    </Dialog>
   );
 }

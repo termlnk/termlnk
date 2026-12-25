@@ -13,9 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IMenuSchema, IMenuSelectorItem, IValueOption } from '../../../services/menu/menu';
+import type { IMenuItem, IMenuSchema, IMenuSelectorItem, IValueOption } from '../../../services/menu/menu';
 import { ICommandService, LocaleService } from '@termlnk/core';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger, useDependency, useObservable } from '@termlnk/design';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger, useDependency, useObservable } from '@termlnk/design';
 import { Check } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isObservable, of } from 'rxjs';
@@ -23,6 +23,8 @@ import { IContextMenuService } from '../../../services/contextmenu/contextmenu.s
 import { MenuItemType } from '../../../services/menu/menu';
 import { IMenuManagerService } from '../../../services/menu/menu-manager.service';
 import { IShortcutService } from '../../../services/shortcut/shortcut.service';
+
+const MENU_CONTENT_CLASS = 'tm:max-w-[280px] tm:min-w-[160px]';
 
 interface IMenuState {
   menuType: string;
@@ -43,6 +45,7 @@ export function DesktopContextMenu() {
 
   const visibleRef = useRef(false);
   visibleRef.current = open;
+  const previousFocusRef = useRef<Element | null>(null);
 
   useEffect(() => {
     const disposable = contextMenuService.registerContextMenuHandler({
@@ -53,6 +56,9 @@ export function DesktopContextMenu() {
         const schemas = menuManagerService.getMenuByPosition(menuType);
         if (!schemas || schemas.length === 0) {
           return;
+        }
+        if (!visibleRef.current) {
+          previousFocusRef.current = document.activeElement;
         }
         setState({
           menuType,
@@ -73,6 +79,15 @@ export function DesktopContextMenu() {
     setOpen(next);
     if (!next) {
       setState(null);
+    }
+  }, []);
+
+  const handleCloseAutoFocus = useCallback((event: Event) => {
+    // Restoring focus to the invisible anchor counts as an outside focusin for layers a command
+    // just opened (e.g. the icon picker popover) and would close them.
+    event.preventDefault();
+    if (document.activeElement === document.body && previousFocusRef.current instanceof HTMLElement) {
+      previousFocusRef.current.focus();
     }
   }, []);
 
@@ -101,10 +116,8 @@ export function DesktopContextMenu() {
       <DropdownMenuContent
         align="start"
         sideOffset={0}
-        className="tm:max-w-[280px] tm:min-w-[160px]"
-        // Restoring focus to the invisible anchor counts as an outside focusin for layers a command
-        // just opened (e.g. the icon picker popover) and would close them.
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        className={MENU_CONTENT_CLASS}
+        onCloseAutoFocus={handleCloseAutoFocus}
       >
         {state.schemas.map((schema) => (
           <ContextMenuItemNode
@@ -127,23 +140,37 @@ interface IContextMenuItemNodeProps {
   onCommand: (commandId: string | undefined, params?: object) => void;
 }
 
-function ContextMenuItemNode({ schema, localeService, shortcutService, onCommand }: IContextMenuItemNodeProps) {
-  const item = schema.item;
+function ContextMenuItemNode(props: IContextMenuItemNodeProps) {
+  const { schema, ...rest } = props;
+  if (schema.item) {
+    return <ContextMenuItem {...props} item={schema.item} />;
+  }
+  if (!schema.children) {
+    return null;
+  }
 
-  const hidden = useObservable(item?.hidden$, false);
-  const disabled = useObservable(item?.disabled$, false);
+  return (
+    <DropdownMenuGroup data-menu-group>
+      {schema.children.map((child) => <ContextMenuItemNode key={child.key} schema={child} {...rest} />)}
+    </DropdownMenuGroup>
+  );
+}
+
+function ContextMenuItem({ item, schema, localeService, shortcutService, onCommand }: IContextMenuItemNodeProps & { item: IMenuItem }) {
+  const hidden = useObservable(item.hidden$, false);
+  const disabled = useObservable(item.disabled$, false);
   const shortcutChanged = useObservable(shortcutService.shortcutChanged$);
 
   const shortcut = useMemo(() => {
-    if (!item?.commandId) {
-      return null;
+    if (item.shortcutHint || !item.commandId) {
+      return item.shortcutHint;
     }
-    return shortcutService.getShortcutDisplayOfCommand(item.commandId);
+    return shortcutService.getShortcutDisplayOfCommand(item.commandId, item.params);
     // `shortcutChanged` only forces recomputation when shortcut registrations change.
     // eslint-disable-next-line react/exhaustive-deps
-  }, [item?.commandId, shortcutService, shortcutChanged]);
+  }, [item, shortcutService, shortcutChanged]);
 
-  if (!item || hidden) {
+  if (hidden) {
     return null;
   }
 
@@ -151,14 +178,34 @@ function ContextMenuItemNode({ schema, localeService, shortcutService, onCommand
     return <SelectorOptions item={item} onCommand={onCommand} />;
   }
 
-  const label = item.title ? localeService.t(item.title) : item.id;
+  const label = item.title ? localeService.t(item.title, ...item.titleArgs ?? []) : item.id;
+
+  if (schema.children) {
+    return (
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger disabled={disabled}>{label}</DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className={MENU_CONTENT_CLASS}>
+          {schema.children.map((child) => (
+            <ContextMenuItemNode
+              key={child.key}
+              schema={child}
+              localeService={localeService}
+              shortcutService={shortcutService}
+              onCommand={onCommand}
+            />
+          ))}
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+    );
+  }
 
   return (
     <DropdownMenuItem
       disabled={disabled}
+      variant={item.destructive ? 'destructive' : 'default'}
       onSelect={() => onCommand(item.commandId, item.params)}
     >
-      {label}
+      <span className="tm:truncate">{label}</span>
       {shortcut && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}
     </DropdownMenuItem>
   );

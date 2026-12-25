@@ -31,6 +31,9 @@ export interface ISettingsTabDescriptor {
 
   component: ComponentType;
 
+  /** The tab lays out its own padding and scrolling. */
+  fullBleed?: boolean;
+
   /** Ascending; built-in slots are listed in SettingsController. */
   order: number;
 

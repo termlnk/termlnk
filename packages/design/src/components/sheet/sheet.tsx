@@ -78,8 +78,8 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(`
-          tm:fixed tm:z-50 tm:flex tm:flex-col tm:gap-4 tm:border-border tm:bg-black tm:bg-clip-padding tm:text-body tm:shadow-lg
-          tm:transition tm:duration-200 tm:ease-in-out
+          tm:fixed tm:z-50 tm:flex tm:flex-col tm:gap-4 tm:border-divider tm:bg-surface tm:bg-clip-padding tm:text-body
+          tm:shadow-dialog tm:transition tm:duration-200 tm:ease-in-out
           tm:data-closed:animate-out tm:data-closed:fade-out-0
           tm:data-open:animate-in tm:data-open:fade-in-0
           tm:data-[side=bottom]:inset-x-0 tm:data-[side=bottom]:bottom-0 tm:data-[side=bottom]:h-auto

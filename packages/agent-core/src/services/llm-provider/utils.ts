@@ -15,6 +15,7 @@
 
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { ICustomModelDefinition, IModelOption, IModelOverrides, IProviderUserConfig } from '@termlnk/agent';
+import { getSupportedThinkingLevels } from '@earendil-works/pi-ai';
 
 /** Mirrors pi-coding-agent applyModelOverride. */
 export function applyModelOverride(model: Model<Api>, override: IModelOverrides): Model<Api> {
@@ -94,6 +95,7 @@ export function toModelOption(providerId: string, model: Model<Api>, enabled: bo
     providerId,
     enabled,
     reasoning: model.reasoning ?? false,
+    thinkingLevels: getSupportedThinkingLevels(model),
     input: model.input ?? ['text'],
     contextWindow: model.contextWindow ?? 0,
     maxTokens: model.maxTokens ?? 0,

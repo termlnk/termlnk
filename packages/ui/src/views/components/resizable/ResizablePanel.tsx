@@ -81,8 +81,8 @@ export function ResizablePanel() {
       {isSidebarVisible && (
         <SideTabBar
           className={`
-            tm:flex tm:h-full tm:flex-col tm:overflow-hidden tm:border-0 tm:border-r tm:border-solid tm:border-divider
-            tm:bg-statusline-bg tm:text-fg-muted tm:select-none
+            tm:box-border tm:flex tm:h-full tm:shrink-0 tm:flex-col tm:items-center tm:gap-1.5 tm:overflow-hidden
+            tm:border-r tm:border-divider tm:bg-chrome tm:pt-px tm:pb-1.5 tm:select-none
           `}
           style={{ width: `${SIDE_TAB_BAR_WIDTH_REM}rem` }}
         />
@@ -98,7 +98,7 @@ export function ResizablePanel() {
       >
         <Panel
           id="left"
-          className="tm:h-full tm:overflow-auto tm:border-0 tm:border-border tm:text-fg"
+          className="tm:h-full tm:overflow-auto tm:text-fg"
           collapsible
           minSize="8%"
         >
@@ -111,12 +111,15 @@ export function ResizablePanel() {
             `
               tm:relative tm:z-10 tm:h-full tm:w-px tm:origin-center tm:border-0 tm:outline-hidden tm:transition
               tm:duration-150 tm:ease-linear
-              tm:data-[separator='active']:scale-x-[2] tm:data-[separator='active']:bg-blue/70
-              tm:data-[separator='hover']:scale-x-[2] tm:data-[separator='hover']:bg-blue/70
+              tm:before:absolute tm:before:inset-0 tm:before:content-['']
+              tm:data-[separator='active']:scale-x-[2]
+              tm:data-[separator='active']:before:bg-accent
+              tm:data-[separator='hover']:scale-x-[2]
+              tm:data-[separator='hover']:before:bg-accent
             `,
             {
-              'tm:bg-transparent': isLeftCollapsed,
-              'tm:bg-divider': !isLeftCollapsed,
+              'tm:bg-terminal': isLeftCollapsed,
+              'tm:bg-chrome tm:before:bg-divider': !isLeftCollapsed,
             }
           )}
         />
@@ -161,19 +164,22 @@ export function ResizablePanel() {
             `
               tm:relative tm:z-10 tm:h-full tm:w-px tm:origin-center tm:border-0 tm:outline-hidden tm:transition
               tm:duration-150 tm:ease-linear
-              tm:data-[separator='active']:scale-x-[2] tm:data-[separator='active']:bg-blue/70
-              tm:data-[separator='hover']:scale-x-[2] tm:data-[separator='hover']:bg-blue/70
+              tm:before:absolute tm:before:inset-0 tm:before:content-['']
+              tm:data-[separator='active']:scale-x-[2]
+              tm:data-[separator='active']:before:bg-accent
+              tm:data-[separator='hover']:scale-x-[2]
+              tm:data-[separator='hover']:before:bg-accent
             `,
             {
-              'tm:bg-transparent': isRightCollapsed,
-              'tm:bg-divider': !isRightCollapsed,
+              'tm:bg-terminal': isRightCollapsed,
+              'tm:bg-chrome tm:before:bg-divider': !isRightCollapsed,
             }
           )}
         />
 
         <Panel
           id="right"
-          className="tm:h-full tm:bg-black2 tm:text-fg"
+          className="tm:h-full tm:bg-chrome tm:text-fg"
           collapsible
           minSize="8%"
         >

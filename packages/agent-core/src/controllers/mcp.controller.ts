@@ -22,11 +22,12 @@ import { ChatRepository } from '@termlnk/database';
 import { IExtensionHookService } from '@termlnk/extension';
 import { sanitizeName } from '../common/sanitize-name';
 import { createHookedExecute } from '../common/tool-hooks';
+import { toAgentToolResult } from '../common/tool-result';
 import { McpService } from '../services/mcp/mcp.service';
 import { wrapToolWithPermission } from '../services/permission/permission-guarded-tool';
 import { WIDGET_TOOL_NAMES } from '../tools/widget-tools';
 
-// pi 1.5 accepts any JSON Schema object as tool `parameters`, so MCP input schemas are passed through untouched.
+// pi accepts any JSON Schema object as tool `parameters`, so MCP input schemas are passed through untouched.
 const EMPTY_OBJECT_SCHEMA = { type: 'object' } as const;
 
 export class McpController extends Disposable {
@@ -139,18 +140,7 @@ export class McpController extends Disposable {
       label: tool.label ?? tool.name,
       description: tool.description,
       parameters: tool.inputSchema || EMPTY_OBJECT_SCHEMA,
-      execute: this._hooked(tool.name, async (args, signal) => {
-        const result = await tool.handler(args, { signal });
-        return {
-          content: result.content.map((c) => {
-            if (c.type === 'image') {
-              return { type: 'text' as const, text: c.data ? `[image:${c.mimeType ?? 'unknown'}]` : '' };
-            }
-            return { type: 'text' as const, text: c.text ?? '' };
-          }),
-          details: result,
-        };
-      }),
+      execute: this._hooked(tool.name, async (args, signal) => toAgentToolResult(await tool.handler(args, { signal }))),
     };
 
     return wrapToolWithPermission(raw, {
@@ -175,14 +165,8 @@ export class McpController extends Disposable {
       label: `[${remoteTool.serverName}] ${remoteTool.name}`,
       description: remoteTool.description || remoteTool.name,
       parameters: remoteTool.inputSchema || EMPTY_OBJECT_SCHEMA,
-      execute: this._hooked(toolName, async (args) => {
-        const result = await this._mcpService.callTool(remoteTool.serverId, remoteTool.name, args);
-        const text = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
-        return {
-          content: [{ type: 'text', text }],
-          details: result,
-        };
-      }),
+      execute: this._hooked(toolName, async (args, signal) =>
+        toAgentToolResult(await this._mcpService.callTool(remoteTool.serverId, remoteTool.name, args, signal))),
     };
 
     return wrapToolWithPermission(raw, {

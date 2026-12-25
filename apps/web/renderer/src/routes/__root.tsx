@@ -31,7 +31,7 @@ const RootLayout = () => {
   }, []);
 
   return (
-    <div className="tm:flex tm:size-full tm:bg-black">
+    <div className="tm:flex tm:size-full">
       <Outlet />
     </div>
   );

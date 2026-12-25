@@ -14,12 +14,14 @@
  */
 
 import type { ISFTPTransferTask } from '@termlnk/rpc';
-import { cn, useDependency } from '@termlnk/design';
+import { LocaleService } from '@termlnk/core';
+import { Button, cn, useDependency } from '@termlnk/design';
 import { ArrowUpDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ITransferHistoryService } from '../../services/transfer/transfer-history.service';
 
 export function TransferHistoryButton() {
+  const localeService = useDependency(LocaleService);
   const historyService = useDependency(ITransferHistoryService);
   const [transfers, setTransfers] = useState<ISFTPTransferTask[]>([]);
   const [visible, setVisible] = useState(false);
@@ -39,30 +41,16 @@ export function TransferHistoryButton() {
   ).length;
 
   return (
-    <button
-      type="button"
-      className={cn(
-        'tm:relative tm:flex tm:items-center tm:gap-1 tm:rounded-md tm:px-2 tm:py-1 tm:text-small tm:transition-colors',
-        {
-          'tm:bg-blue/20 tm:text-blue': visible,
-          'tm:text-fg-muted tm:hover:text-fg': !visible,
-        }
-      )}
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-pressed={visible}
+      className={cn('tm:text-fg-muted', { 'tm:bg-selected tm:text-fg': visible })}
       onClick={() => historyService.toggleOverlay()}
-      title="Transfers"
     >
       <ArrowUpDown size={14} strokeWidth={1.6} />
-      <span>Transfers</span>
-      {activeCount > 0 && (
-        <span
-          className={`
-            tm:flex tm:h-4 tm:min-w-4 tm:items-center tm:justify-center tm:rounded-full tm:bg-blue tm:px-1
-            tm:text-caption tm:font-medium tm:text-on-blue
-          `}
-        >
-          {activeCount}
-        </span>
-      )}
-    </button>
+      <span>{localeService.t('sftp-ui.transfer.title')}</span>
+      {activeCount > 0 && <span className="tm:text-fg-subtle tm:tabular-nums">{activeCount}</span>}
+    </Button>
   );
 }

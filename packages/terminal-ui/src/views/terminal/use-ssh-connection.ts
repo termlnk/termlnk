@@ -13,13 +13,13 @@
  * governing permissions and limitations under the License.
  */
 
-import type { SSHHopProgressStatus, SSHSessionEvent } from '@termlnk/rpc';
+import type { ISSHConnectionLoss, SSHHopProgressStatus, SSHSessionEvent } from '@termlnk/rpc';
 import type { ISSHService } from '@termlnk/rpc-client';
 import type { RefObject } from 'react';
 import type { ITerminalUIService, TerminalSessionStatus } from '../../services/terminal/terminal-ui.service';
 import type { useSubscriptionManager } from '../hooks';
 import { SSHSessionStatus } from '@termlnk/rpc';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface IHopState {
   hopId: string;
@@ -29,6 +29,8 @@ export interface IHopState {
   status: SSHHopProgressStatus;
   message?: string;
 }
+
+const DISCONNECTED_STATUSES = new Set([SSHSessionStatus.CLOSED, SSHSessionStatus.ERROR, SSHSessionStatus.AUTH_FAILED]);
 
 const sshStatusToTerminalStatus = (status: SSHSessionStatus): TerminalSessionStatus => status as TerminalSessionStatus;
 
@@ -55,9 +57,11 @@ export function useSSHConnection(options: IUseSSHConnectionOptions) {
   } = options;
 
   const connectRequestedRef = useRef(false);
-  const dataReadyRef = useRef(false);
 
   const [error, setError] = useState('');
+  const [loss, setLoss] = useState<ISSHConnectionLoss | null>(null);
+  /** Whether a reconnect was tried since the loss, i.e. `error` belongs to that attempt. */
+  const [hasRetried, setHasRetried] = useState(false);
   const [status, setStatus] = useState<TerminalSessionStatus>('connecting');
   const [pendingEvent, setPendingEvent] = useState<SSHSessionEvent | null>(null);
   const [hopStates, setHopStates] = useState<IHopState[]>([]);
@@ -66,9 +70,17 @@ export function useSSHConnection(options: IUseSSHConnectionOptions) {
     subscriptions.setSub('status', sshService.status$(backendId).subscribe((s) => {
       const mapped = sshStatusToTerminalStatus(s);
       setStatus(mapped);
-      terminalUIService.updateSessionStatus(sessionId, mapped);
-      if (s === SSHSessionStatus.CLOSED || s === SSHSessionStatus.ERROR || s === SSHSessionStatus.AUTH_FAILED) {
-        connectedRef.current = false;
+      if (s === SSHSessionStatus.CONNECTING) {
+        setHasRetried(true);
+      }
+      if (s === SSHSessionStatus.CONNECTING || s === SSHSessionStatus.READY) {
+        // Resizes are only forwarded once the shell is up, so the shell opens and starts with the current size.
+        const { cols, rows } = getSize();
+        sshService.resize(backendId, rows, cols).catch(console.error);
+      }
+      connectedRef.current = s === SSHSessionStatus.READY;
+      if (DISCONNECTED_STATUSES.has(s)) {
+        setPendingEvent(null);
       }
     }));
 
@@ -99,11 +111,16 @@ export function useSSHConnection(options: IUseSSHConnectionOptions) {
     }));
 
     subscriptions.setSub('error', sshService.error$(backendId).subscribe((err) => {
-      if (err) {
-        setError(err);
-        setStatus('error');
-        onData(`\r\n\x1B[31m${err}\x1B[0m\r\n`);
+      setError(err);
+    }));
+
+    let isLost = false;
+    subscriptions.setSub('loss', sshService.connectionLoss$(backendId).subscribe((next) => {
+      if (next && !isLost) {
+        setHasRetried(false);
       }
+      isLost = next !== null;
+      setLoss(next);
     }));
 
     subscriptions.setSub('output', sshService.data$(backendId).subscribe((chunk) => {
@@ -111,17 +128,17 @@ export function useSSHConnection(options: IUseSSHConnectionOptions) {
         chunk.acknowledge();
         return;
       }
-      if (!dataReadyRef.current) {
-        dataReadyRef.current = true;
-        setStatus('ready');
-        terminalUIService.updateSessionStatus(sessionId, 'ready');
-      }
       onData(chunk.data, chunk.acknowledge);
     }));
-  }, [sshService, terminalUIService, sessionId, subscriptions, connectedRef, onData]);
+  }, [sshService, subscriptions, connectedRef, onData, getSize]);
+
+  const isReconnectScheduled = status === 'error' && loss?.reconnect != null;
+  const tabStatus = isReconnectScheduled ? 'connecting' : status;
+  useEffect(() => {
+    terminalUIService.updateSessionStatus(sessionId, tabStatus);
+  }, [terminalUIService, sessionId, tabStatus]);
 
   const retry = useCallback(async (password: string) => {
-    dataReadyRef.current = false;
     setError('');
     setPendingEvent(null);
     setHopStates([]);
@@ -132,7 +149,12 @@ export function useSSHConnection(options: IUseSSHConnectionOptions) {
       console.error('[Terminal] Retry failed:', err);
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
+      setStatus('error');
     }
+  }, [sshService, sessionId]);
+
+  const cancelReconnect = useCallback(() => {
+    sshService.cancelReconnect(sessionId).catch((err) => console.error('[Terminal] Cancel reconnect failed:', err));
   }, [sshService, sessionId]);
 
   const respondKeyboardInteractive = useCallback(async (responses: string[], viaHopId?: string) => {
@@ -168,27 +190,28 @@ export function useSSHConnection(options: IUseSSHConnectionOptions) {
       return;
     }
     connectRequestedRef.current = true;
-    dataReadyRef.current = false;
     setError('');
     setPendingEvent(null);
     setHopStates([]);
     setStatus('connecting');
 
-    connectedRef.current = true;
     subscribeToSession(backendId);
 
     // The initial fit() runs before the onResize listener is wired, so push its geometry explicitly.
     const { cols, rows } = getSize();
     sshService.resize(backendId, rows, cols).catch(console.error);
-  }, [getSize, sshService, subscribeToSession, connectedRef]);
+  }, [getSize, sshService, subscribeToSession]);
 
   return {
     status,
     error,
+    loss,
+    hasRetried,
     pendingEvent,
     hopStates,
     connectRequestedRef,
     retry,
+    cancelReconnect,
     respondKeyboardInteractive,
     respondHostKeyVerify,
     disconnect,

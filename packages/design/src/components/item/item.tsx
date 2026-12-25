@@ -25,10 +25,7 @@ function ItemGroup({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       role="list"
       data-slot="item-group"
-      className={cn(`
-        tm:group/item-group
-        tm:flex tm:flex-col
-      `, className)}
+      className={cn('tm:group/item-group tm:flex tm:flex-col', className)}
       {...props}
     />
   );
@@ -50,19 +47,17 @@ function ItemSeparator({
 
 const itemVariants = cva(
   `
-    tm:group/item
-    tm:flex tm:flex-wrap tm:items-center tm:rounded-md tm:border tm:border-transparent tm:text-body tm:outline-hidden
+    tm:group/item tm:flex tm:flex-wrap tm:items-center tm:rounded-md tm:border tm:border-transparent tm:text-body
     tm:transition-colors tm:duration-100
-    tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
     tm:[a]:transition-colors
-    tm:[a]:hover:bg-one-bg2/50
+    tm:[a]:hover:bg-hover
   `,
   {
     variants: {
       variant: {
         default: 'tm:bg-transparent',
         outline: 'tm:border-border',
-        muted: 'tm:bg-one-bg/50',
+        muted: 'tm:bg-fill',
       },
       size: {
         default: 'tm:gap-4 tm:p-4',
@@ -108,7 +103,7 @@ const itemMediaVariants = cva(
       variant: {
         default: 'tm:bg-transparent',
         icon: `
-          tm:size-8 tm:rounded-xs tm:border tm:border-border tm:bg-one-bg
+          tm:size-8 tm:rounded-xs tm:border tm:border-border tm:bg-fill
           tm:[&_svg:not([class*=\'size-\'])]:size-4
         `,
         image:
@@ -176,7 +171,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<'p'>) {
         'tm:line-clamp-2 tm:text-small/normal tm:font-normal tm:text-balance tm:text-fg-muted',
         `
           tm:[&>a]:underline tm:[&>a]:underline-offset-4
-          tm:[&>a:hover]:text-blue
+          tm:[&>a:hover]:text-fg
         `,
         className
       )}

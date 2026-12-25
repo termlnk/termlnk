@@ -42,7 +42,7 @@ function getProgressMeta(state: IXtermProgressState['state']): IProgressMeta {
     case XTERM_PROGRESS_STATE.PAUSED:
       return { labelKey: 'terminal-ui.progress.state.paused', barClassName: 'tm:bg-yellow', textClassName: 'tm:text-yellow' };
     default:
-      return { labelKey: 'terminal-ui.progress.state.running', barClassName: 'tm:bg-blue', textClassName: 'tm:text-fg-muted' };
+      return { labelKey: 'terminal-ui.progress.state.running', barClassName: 'tm:bg-accent', textClassName: 'tm:text-fg-muted' };
   }
 }
 
@@ -53,7 +53,7 @@ function renderProgressIcon(state: IXtermProgressState['state']): ReactElement |
     case XTERM_PROGRESS_STATE.PAUSED:
       return <PauseCircle className="tm:size-3.5 tm:text-yellow" />;
     case XTERM_PROGRESS_STATE.RUNNING:
-      return <Loader2 className="tm:size-3.5 tm:animate-spin tm:text-blue" />;
+      return <Loader2 className="tm:size-3.5 tm:animate-spin tm:text-accent" />;
     default:
       return null;
   }
@@ -77,8 +77,8 @@ export function TerminalProgressOverlay({ progress, className }: ITerminalProgre
     <div
       className={cn(
         'tm:pointer-events-none tm:absolute tm:right-4 tm:bottom-4 tm:z-40',
-        'tm:flex tm:w-72 tm:flex-col tm:gap-2 tm:rounded-lg tm:border tm:border-border tm:bg-one-bg tm:p-3',
-        'tm:animate-in tm:shadow-lg tm:fade-in tm:slide-in-from-bottom-2',
+        'tm:flex tm:w-72 tm:flex-col tm:gap-2 tm:rounded-lg tm:bg-popover tm:p-3',
+        'tm:animate-in tm:shadow-popover tm:fade-in tm:slide-in-from-bottom-2',
         className
       )}
     >
@@ -91,7 +91,7 @@ export function TerminalProgressOverlay({ progress, className }: ITerminalProgre
         </span>
       </div>
 
-      <div className="tm:h-1.5 tm:w-full tm:overflow-hidden tm:rounded-full tm:bg-one-bg3">
+      <div className="tm:h-1.5 tm:w-full tm:overflow-hidden tm:rounded-full tm:bg-track">
         {renderProgressFill(progressMeta.barClassName, percent)}
       </div>
 

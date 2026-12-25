@@ -13,7 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IChatMessage, IToolPart } from '@termlnk/agent';
+import type { IChatMessage, IMessagePart, IToolPart } from '@termlnk/agent';
+
+const TOOL_OUTPUT_MAX_CHARS = 2000;
 
 export const SUMMARIZATION_SYSTEM_PROMPT = 'You are a context summarization assistant. Your task is to read a conversation between a user and an AI assistant, then produce a structured summary following the exact format specified.\n\nDo NOT continue the conversation. Do NOT respond to any questions in the conversation. Do NOT invoke any tools. ONLY output the structured summary.';
 
@@ -83,72 +85,47 @@ function getUpdateCompactPrompt(customInstructions?: string): string {
   return buildPromptWithInstructions(UPDATE_COMPACT_PROMPT, customInstructions);
 }
 
-function formatToolCalls(calls: IToolPart[]): string {
-  if (calls.length === 0) {
-    return '';
+function truncateOutput(text: string): string {
+  if (text.length <= TOOL_OUTPUT_MAX_CHARS) {
+    return text;
   }
-  const lines = calls.map((c) => {
-    const status = c.state ? ` [${c.state}]` : '';
-    const errorBlock = c.output?.isError && c.output?.text
-      ? ` error=${JSON.stringify(c.output.text)}`
-      : '';
-    const args = (() => {
-      try {
-        return JSON.stringify(c.input ?? {});
-      } catch {
-        return '"<unserializable>"';
-      }
-    })();
-    return `  tool_call ${c.toolName}${status} args=${args}${errorBlock}`;
-  });
-  return `\n${lines.join('\n')}`;
+  return `${text.slice(0, TOOL_OUTPUT_MAX_CHARS)}\n[... ${text.length - TOOL_OUTPUT_MAX_CHARS} more characters truncated]`;
 }
 
-export function formatMessagesForCompaction(messages: IChatMessage[]): string {
-  const segments: string[] = [];
-  for (const msg of messages) {
-    if (msg.role === 'compact_boundary') {
-      continue;
-    }
-    const header = `### ${msg.role.toUpperCase()}`;
-    const textChunks: string[] = [];
-    const thinkingChunks: string[] = [];
-    const toolCalls: IToolPart[] = [];
-    const errors: string[] = [];
-
-    for (const part of msg.parts) {
-      switch (part.type) {
-        case 'text': {
-          textChunks.push(part.text);
-          break;
-        }
-        case 'thinking': {
-          thinkingChunks.push(part.thinking);
-          break;
-        }
-        case 'tool': {
-          toolCalls.push(part);
-          break;
-        }
-        case 'error': {
-          errors.push(part.message);
-          break;
-        }
-        default: {
-          break;
-        }
-      }
-    }
-
-    const body = textChunks.join('').trim();
-    const thinking = thinkingChunks.length > 0
-      ? `\n<thinking>\n${thinkingChunks.join('').trim()}\n</thinking>`
-      : '';
-    const tools = formatToolCalls(toolCalls);
-    const error = errors.length > 0 ? `\n[error]: ${errors.join('; ')}` : '';
-    segments.push(`${header}\n${body}${thinking}${tools}${error}`.trim());
+function formatToolCall(call: IToolPart): string {
+  const line = `tool_call ${call.toolName} args=${JSON.stringify(call.input ?? {})}`;
+  if (!call.output?.text) {
+    return line;
   }
-  return segments.join('\n\n');
+  return `${line}\n${call.output.isError ? 'tool_error' : 'tool_output'}: ${truncateOutput(call.output.text)}`;
+}
+
+function formatPart(part: IMessagePart): string {
+  switch (part.type) {
+    case 'text': {
+      return part.text.trim();
+    }
+    case 'tool': {
+      return formatToolCall(part);
+    }
+    case 'error': {
+      return `[error]: ${part.message}`;
+    }
+    case 'image': {
+      return '[image]';
+    }
+    case 'thinking': {
+      return '';
+    }
+  }
+}
+
+/** Reasoning is left out: replies, tool calls and tool outputs already record what happened. */
+export function formatMessagesForCompaction(messages: IChatMessage[]): string {
+  return messages
+    .filter((message) => message.role !== 'compact_boundary')
+    .map((message) => [`### ${message.role.toUpperCase()}`, ...message.parts.map(formatPart)].filter(Boolean).join('\n'))
+    .join('\n\n');
 }
 
 export function buildCompactUserPrompt(

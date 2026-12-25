@@ -15,6 +15,8 @@
 
 import './global.css';
 
+export { ASK_AI_COMMAND_ID, REVEAL_IN_SFTP_COMMAND_ID } from './commands/cross-plugin-commands';
+export type { IAskAICommandParams, IRevealInSFTPCommandParams } from './commands/cross-plugin-commands';
 export { ToggleRightSidebarCommand } from './commands/toggle-right-sidebar.command';
 export { generateCSSVariables } from './common/css-var';
 export { fromEvent, fromFontFaceSetEvent, fromGlobalEvent } from './common/event';
@@ -62,9 +64,17 @@ export { ComponentContainer, useComponentsOfPart } from './views/components/Comp
 export type { IComponentContainerProps } from './views/components/ComponentContainer';
 export type { ICustomWrapperProps } from './views/components/custom-wrapper';
 export { CustomWrapper } from './views/components/custom-wrapper';
+export { ExplorerEmpty } from './views/components/explorer/ExplorerEmpty';
+export type { IExplorerEmptyProps } from './views/components/explorer/ExplorerEmpty';
+export { ExplorerHeader } from './views/components/explorer/ExplorerHeader';
+export type { IExplorerHeaderProps } from './views/components/explorer/ExplorerHeader';
+export { ExplorerItem } from './views/components/explorer/ExplorerItem';
+export type { IExplorerItemProps } from './views/components/explorer/ExplorerItem';
 export { ICON_PICKER_BACKGROUNDS, IconBadge, IconPicker } from './views/components/icon-picker';
 export type { IIconBadgeProps, IIconPickerProps, IIconPickerValue } from './views/components/icon-picker';
 export { NotificationPopover } from './views/components/notification';
+export { RailButton } from './views/components/side-tab-bar/RailButton';
+export type { IRailButtonProps } from './views/components/side-tab-bar/RailButton';
 export { TooltipWrapper } from './views/components/tooltip/TooltipWrapper';
 export type { ITooltipWrapperProps } from './views/components/tooltip/TooltipWrapper';
 export { ReleaseNotesMarkdown } from './views/updater/ReleaseNotesMarkdown';

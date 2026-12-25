@@ -22,8 +22,6 @@ export interface ITerminalSessionCreatedEvent {
 
 export interface ITerminalSessionClosedEvent {
   sessionId: string;
-  /** Set when session closed due to an error (auth failure, network error, etc.). Absent for normal close. */
-  reason?: 'auth_failed' | 'error';
 }
 
 export interface ITerminalSessionStatusChangedEvent {

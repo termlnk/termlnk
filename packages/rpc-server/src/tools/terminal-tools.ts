@@ -64,9 +64,13 @@ export function registerTerminalTools(deps: ITerminalToolDeps, toolRegistry: IAg
       toolRegistry.registerTool(createReadBlockTool(commandBlockService, logService))
     );
     disposables.push(
-      toolRegistry.registerTool(createPollBlockTool(commandBlockService, logService))
+      toolRegistry.registerTool(createPollBlockTool(commandBlockService, sshToolService, logService))
     );
   }
+
+  disposables.push(
+    toolRegistry.registerTool(createReconnectTool(sshToolService, logService))
+  );
 
   disposables.push(
     toolRegistry.registerTool(createCloseSessionTool(sshToolService, logService, ptySessionService))
@@ -140,7 +144,7 @@ function createListSessionsTool(sshToolService: ISSHToolService, logService: ILo
         status: {
           type: 'string',
           description: 'Filter by status. If omitted, all sessions are returned.',
-          enum: ['idle', 'connecting', 'authenticating', 'opening_shell', 'ready', 'closed', 'error'],
+          enum: ['idle', 'connecting', 'authenticating', 'opening_shell', 'ready', 'auth_failed', 'error'],
         },
       },
     },
@@ -225,7 +229,53 @@ function createCloseSessionTool(
   };
 }
 
-type IRunEvent = { type: 'started'; blockId: string } | { type: 'finished'; block: ITerminalCommand };
+function createReconnectTool(sshToolService: ISSHToolService, logService: ILogService): IAgentTool {
+  return {
+    name: 'termlnk_terminal_reconnect',
+    label: 'Reconnect Terminal Session',
+    category: 'terminal',
+    description: 'Reconnect an SSH session whose connection dropped, keeping its sessionId and tab, and wait for the result. If an automatic reconnect is under way, this waits for it. The session gets a new shell: the working directory, environment variables and foreground programs of the old one are gone.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string', description: 'The disconnected SSH session ID.' },
+        timeoutMs: { type: 'number', description: 'Max ms to wait. Default 60000, max 120000.', default: 60000 },
+      },
+      required: ['sessionId'],
+    },
+    // Waiting for a reconnect the app already decided on changes nothing.
+    resolveMetadata: (args) => (sshToolService.isReconnecting(String(args.sessionId ?? '')) ? { isReadOnly: true } : undefined),
+    handler: async (args, context) => {
+      try {
+        const sessionId = String(args.sessionId ?? '');
+        if (!sessionId) {
+          return jsonError('sessionId is required.');
+        }
+        const timeoutMs = Math.min(Math.max(Number(args.timeoutMs) || 60000, 1000), 120000);
+        const result = await sshToolService.reconnectSession(sessionId, timeoutMs, context?.signal);
+        if (result.status === 'ready') {
+          return jsonOk({ status: 'reconnected', sessionId, hint: NEW_SHELL_HINT });
+        }
+        return jsonOk({
+          status: 'not_connected',
+          sessionId,
+          sessionStatus: result.status,
+          error: result.error,
+          hint: result.needsUser
+            ? 'Reconnecting needs input only the user can give in the terminal tab (password, prompt or host key). Ask the user, then continue once they confirm.'
+            : 'The host is still unreachable. Tell the user; do not open a second session to work around it.',
+        });
+      } catch (err) {
+        logService.error('[TerminalTools]', 'reconnect failed:', err);
+        return jsonError(`Failed to reconnect: ${formatError(err)}`);
+      }
+    },
+  };
+}
+
+const NEW_SHELL_HINT = 'This is a new shell: cd back and set the environment again. Check whether an interrupted command finished, partly ran or is still running before deciding to run it again.';
+
+type IRunEvent = { type: 'started'; blockId: string } | { type: 'finished'; block: ITerminalCommand } | { type: 'interrupted' };
 
 type IWaitOutcome<T> = { kind: 'value'; value: T } | { kind: 'timeout' } | { kind: 'aborted' };
 
@@ -331,7 +381,10 @@ function createRunTool(
           });
 
           if (!waitForExit) {
-            const started = await waitFor(events$, (e) => e.type === 'started', BLOCK_START_TIMEOUT_MS, signal);
+            const started = await waitFor(events$, (e) => e.type === 'started' || e.type === 'interrupted', BLOCK_START_TIMEOUT_MS, signal);
+            if (started.kind === 'value' && started.value.type === 'interrupted') {
+              return interruptedResult(sessionId, command, null, outputPreviewLines, sshToolService);
+            }
             if (started.kind === 'aborted') {
               return cancelledResult(sessionId, command, blockId);
             }
@@ -349,9 +402,12 @@ function createRunTool(
             });
           }
 
-          const finished = await waitFor(events$, (e) => e.type === 'finished', timeoutMs, signal);
-          if (finished.kind === 'value' && finished.value.type === 'finished') {
-            return formatBlockResult({ ...finished.value.block, command }, outputPreviewLines, false);
+          const finished = await waitFor(events$, (e) => e.type !== 'started', timeoutMs, signal);
+          if (finished.kind === 'value') {
+            const block = finished.value.type === 'finished' ? finished.value.block : null;
+            return !block || block.exitCode === null
+              ? interruptedResult(sessionId, command, block, outputPreviewLines, sshToolService)
+              : formatBlockResult({ ...block, command }, outputPreviewLines, false);
           }
           if (finished.kind === 'aborted') {
             return cancelledResult(sessionId, command, blockId);
@@ -538,13 +594,14 @@ function createReadBlockTool(
 
 function createPollBlockTool(
   commandBlockService: ICommandBlockService,
+  sshToolService: ISSHToolService,
   logService: ILogService
 ): IAgentTool {
   return {
     name: 'termlnk_terminal_poll_block',
     label: 'Poll Command Block',
     category: 'terminal',
-    description: 'Poll a running command block. Returns the current ANSI-stripped output, a running flag, and exitCode (only when finished). Use after termlnk_terminal_run waitForExit=false. Waits up to maxWaitMs for new data.',
+    description: 'Poll a running command block. Returns the current ANSI-stripped output, a running flag, and exitCode (only when finished; null if the session was lost). Use after termlnk_terminal_run waitForExit=false. Waits up to maxWaitMs for new data.',
     isReadOnly: true,
     inputSchema: {
       type: 'object',
@@ -567,9 +624,13 @@ function createPollBlockTool(
           return jsonError('Both sessionId and blockId are required.');
         }
 
+        const formatPolledBlock = (block: ITerminalCommand): IAgentToolResult => (block.exitCode === null
+          ? interruptedResult(sessionId, block.command, block, outputPreviewLines, sshToolService)
+          : formatBlockResult(block, outputPreviewLines, true));
+
         const finishedBlock = commandBlockService.getBlockById(sessionId, blockId);
         if (finishedBlock) {
-          return formatBlockResult(finishedBlock, outputPreviewLines, true);
+          return formatPolledBlock(finishedBlock);
         }
 
         if (!commandBlockService.getRunningSnapshot(sessionId, blockId)) {
@@ -584,13 +645,13 @@ function createPollBlockTool(
               timeout(maxWaitMs)
             )
           );
-          return formatBlockResult(block, outputPreviewLines, true);
+          return formatPolledBlock(block);
         } catch {
           const latest = commandBlockService.getRunningSnapshot(sessionId, blockId);
           if (!latest) {
             const finished = commandBlockService.getBlockById(sessionId, blockId);
             if (finished) {
-              return formatBlockResult(finished, outputPreviewLines, true);
+              return formatPolledBlock(finished);
             }
             return jsonError(`Block "${blockId}" is no longer being tracked. It may have been aborted.`);
           }
@@ -749,7 +810,7 @@ function trackBlock$(service: ICommandBlockService, sessionId: string, knownId: 
       take(1),
       map((e) => e.blockId)
     );
-  return blockId$.pipe(
+  const block$ = blockId$.pipe(
     switchMap((blockId) => concat(
       of<IRunEvent>({ type: 'started', blockId }),
       service.blockFinished$.pipe(
@@ -759,6 +820,10 @@ function trackBlock$(service: ICommandBlockService, sessionId: string, knownId: 
       )
     ))
   );
+  return merge(block$, service.sessionInterrupted$.pipe(
+    filter((id) => id === sessionId),
+    map((): IRunEvent => ({ type: 'interrupted' }))
+  ));
 }
 
 function waitFor<T>(source$: Observable<T>, predicate: (value: T) => boolean, ms: number, signal?: AbortSignal): Promise<IWaitOutcome<T>> {
@@ -779,6 +844,32 @@ function cancelledResult(sessionId: string, command: string, blockId: string | n
   });
 }
 
+/** The shell went away before the command reported its exit code, so nobody knows how it ended. */
+function interruptedResult(
+  sessionId: string,
+  command: string,
+  block: ITerminalCommand | null,
+  maxPreviewLines: number,
+  sshToolService: ISSHToolService
+): IAgentToolResult {
+  const sshStatus = sshToolService.getSessionStatus(sessionId);
+  const isDisconnected = sshStatus !== null && sshStatus !== 'closed';
+  const output = truncateToLines(block?.output ?? '', maxPreviewLines);
+  return jsonOk({
+    status: isDisconnected ? 'disconnected' : 'session_closed',
+    sessionId,
+    blockId: block?.id ?? null,
+    command,
+    exitCode: null,
+    cwd: block?.cwd,
+    output: output.text,
+    outputTruncated: output.truncated || (block?.outputTruncated ?? false),
+    hint: isDisconnected
+      ? `The SSH connection dropped while the command was running, so its outcome is unknown. Call termlnk_terminal_reconnect to get the session back. ${NEW_SHELL_HINT}`
+      : 'The session ended (the shell exited or the tab was closed) before the command reported an exit code. The sessionId is no longer valid.',
+  });
+}
+
 async function writeCommandToSession(
   sessionId: string,
   text: string,
@@ -788,7 +879,7 @@ async function writeCommandToSession(
   const sshStatus = sshToolService.getSessionStatus(sessionId);
   if (sshStatus !== null) {
     if (sshStatus !== 'ready') {
-      return { ok: false, error: `Session "${sessionId}" is not ready (status: ${sshStatus}).` };
+      return { ok: false, error: `Session "${sessionId}" is not connected (status: ${sshStatus}). Nothing was sent. Call termlnk_terminal_reconnect first.` };
     }
     await sshToolService.writeToSession(sessionId, text);
     return { ok: true, type: 'ssh' };

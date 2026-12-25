@@ -184,7 +184,7 @@ export class TerminalSuggestService extends RxDisposable implements ITerminalSug
       this._commandBlockService.blockFinished$
         .pipe(
           filter(() => this._config.enabled && this._config.errorAutoSuggest),
-          filter((b) => !IGNORED_EXIT_CODES.has(b.exitCode)),
+          filter((b): b is typeof b & { exitCode: number } => b.exitCode !== null && !IGNORED_EXIT_CODES.has(b.exitCode)),
           filter((b) => !shouldSkipErrorFix(b.command)),
           takeUntil(this.dispose$)
         )

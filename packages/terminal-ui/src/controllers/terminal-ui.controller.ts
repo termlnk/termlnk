@@ -20,9 +20,11 @@ import { IPTYService } from '@termlnk/terminal';
 import { BuiltInUIPart, ComponentManagerService, IMenuManagerService, IShortcutService, IUIPartsService, KeyCode, MetaKeys } from '@termlnk/ui';
 import { ApplyErrorFixCommand } from '../commands/apply-error-fix.command';
 import { OpenLocalTerminalCommand } from '../commands/open-local-terminal.command';
+import { ClearTerminalCommand, CopyTextCommand, FindTextCommand, InsertPathCommand, OpenLinkCommand, PasteToTerminalCommand, ReconnectSessionCommand, RerunCommandCommand, SearchWebCommand, ShowInFolderCommand } from '../commands/terminal-context-menu.command';
 import { ToggleTabListCommand } from '../commands/toggle-tab-list.command';
 import { ToggleTerminalSearchCommand } from '../commands/toggle-terminal-search.command';
 import { TERMINAL_FOCUSED_CONTEXT } from '../common/context-keys';
+import { terminalMenuSchema } from '../menus/terminal.menu';
 import { ITerminalSessionWriterService } from '../services/terminal/terminal-session-writer.service';
 import { ITerminalViewRegistry } from '../services/terminal/terminal-view-registry.service';
 import { LocalTerminalView } from '../views/local-terminal/LocalTerminalView';
@@ -73,6 +75,16 @@ export class TerminalUIController extends RxDisposable {
     this.disposeWithMe(this._commandService.registerCommand(OpenLocalTerminalCommand));
     this.disposeWithMe(this._commandService.registerCommand(ApplyErrorFixCommand));
     this.disposeWithMe(this._commandService.registerCommand(ToggleTerminalSearchCommand));
+    this.disposeWithMe(this._commandService.registerCommand(CopyTextCommand));
+    this.disposeWithMe(this._commandService.registerCommand(PasteToTerminalCommand));
+    this.disposeWithMe(this._commandService.registerCommand(ClearTerminalCommand));
+    this.disposeWithMe(this._commandService.registerCommand(ReconnectSessionCommand));
+    this.disposeWithMe(this._commandService.registerCommand(RerunCommandCommand));
+    this.disposeWithMe(this._commandService.registerCommand(InsertPathCommand));
+    this.disposeWithMe(this._commandService.registerCommand(FindTextCommand));
+    this.disposeWithMe(this._commandService.registerCommand(SearchWebCommand));
+    this.disposeWithMe(this._commandService.registerCommand(OpenLinkCommand));
+    this.disposeWithMe(this._commandService.registerCommand(ShowInFolderCommand));
   }
 
   private _initShortcuts(): void {
@@ -96,6 +108,7 @@ export class TerminalUIController extends RxDisposable {
 
   private _initMenus(): void {
     this._menuManagerService.mergeMenu(menuSchema);
+    this.disposeWithMe(this._menuManagerService.appendRootMenu(terminalMenuSchema));
   }
 
   private _initViews(): void {

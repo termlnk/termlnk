@@ -16,7 +16,7 @@
 import type { SshKeyAlgorithm, SshKeyCipher } from '@termlnk/terminal';
 import type { KeyDialogMode } from '../../services/keychain/keychain-dialog.service';
 import { LocaleService } from '@termlnk/core';
-import { Button, Field, FieldContent, FieldLabel, Input, Switch, Textarea, ToggleGroup, ToggleGroupItem, useDependency, useObservable } from '@termlnk/design';
+import { Button, DialogBody, DialogFooter, Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, Input, Switch, Textarea, ToggleGroup, ToggleGroupItem, useDependency, useObservable } from '@termlnk/design';
 import { IKeychainManagerService } from '@termlnk/rpc-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IKeychainDialogService } from '../../services/keychain/keychain-dialog.service';
@@ -186,151 +186,154 @@ export function KeyDialog() {
   const canSubmit = !!label.trim() && (mode === 'generate' || !!privateKey.trim());
 
   return (
-    <div className="tm:flex tm:flex-col tm:gap-4">
-      <Field>
-        <FieldLabel>{t('terminal-ui.keychain.field.label')}</FieldLabel>
-        <FieldContent>
-          <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="prod-key" />
-        </FieldContent>
-      </Field>
+    <>
+      <DialogBody>
+        <FieldGroup>
+          <Field>
+            <FieldLabel>{t('terminal-ui.keychain.field.label')}</FieldLabel>
+            <FieldContent>
+              <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="prod-key" />
+            </FieldContent>
+          </Field>
 
-      {mode === 'edit' && editKey && (
-        <>
-          <Field>
-            <FieldLabel>{t('terminal-ui.keychain.field.privateKey')}</FieldLabel>
-            <FieldContent>
-              <Textarea
-                className="tm:min-h-28 tm:font-mono tm:text-small"
-                value={privateKey}
-                onChange={(e) => setPrivateKey(e.target.value)}
-              />
-            </FieldContent>
-          </Field>
-          <Field>
-            <FieldLabel>{t('terminal-ui.keychain.field.publicKey')}</FieldLabel>
-            <FieldContent>
-              <Textarea
-                className="tm:min-h-28 tm:font-mono tm:text-small"
-                value={publicKey}
-                onChange={(e) => setPublicKey(e.target.value)}
-              />
-            </FieldContent>
-          </Field>
-        </>
-      )}
+          {mode === 'edit' && editKey && (
+            <>
+              <Field>
+                <FieldLabel>{t('terminal-ui.keychain.field.privateKey')}</FieldLabel>
+                <FieldContent>
+                  <Textarea
+                    className="tm:min-h-28 tm:font-mono tm:text-small"
+                    value={privateKey}
+                    onChange={(e) => setPrivateKey(e.target.value)}
+                  />
+                </FieldContent>
+              </Field>
+              <Field>
+                <FieldLabel>{t('terminal-ui.keychain.field.publicKey')}</FieldLabel>
+                <FieldContent>
+                  <Textarea
+                    className="tm:min-h-28 tm:font-mono tm:text-small"
+                    value={publicKey}
+                    onChange={(e) => setPublicKey(e.target.value)}
+                  />
+                </FieldContent>
+              </Field>
+            </>
+          )}
 
-      {mode === 'generate' && (
-        <>
-          <Field>
-            <FieldLabel>{t('terminal-ui.keychain.field.algorithm')}</FieldLabel>
-            <FieldContent>
-              <SegmentedToggle
-                value={algorithm}
-                options={[
-                  { value: 'ed25519', label: 'ED25519' },
-                  { value: 'ecdsa', label: 'ECDSA' },
-                  { value: 'rsa', label: 'RSA' },
-                ]}
-                onValueChange={(v) => handleAlgorithmChange(v as SshKeyAlgorithm)}
-              />
-            </FieldContent>
-          </Field>
-          {bitOptions.length > 0 && (
+          {mode === 'generate' && (
+            <>
+              <Field>
+                <FieldLabel>{t('terminal-ui.keychain.field.algorithm')}</FieldLabel>
+                <FieldContent>
+                  <SegmentedToggle
+                    value={algorithm}
+                    options={[
+                      { value: 'ed25519', label: 'ED25519' },
+                      { value: 'ecdsa', label: 'ECDSA' },
+                      { value: 'rsa', label: 'RSA' },
+                    ]}
+                    onValueChange={(v) => handleAlgorithmChange(v as SshKeyAlgorithm)}
+                  />
+                </FieldContent>
+              </Field>
+              {bitOptions.length > 0 && (
+                <Field>
+                  <FieldLabel>{t('terminal-ui.keychain.field.bits')}</FieldLabel>
+                  <FieldContent>
+                    <SegmentedToggle
+                      value={String(bits)}
+                      options={bitOptions.map((b) => ({ value: String(b), label: String(b) }))}
+                      onValueChange={(v) => setBits(Number(v))}
+                    />
+                  </FieldContent>
+                </Field>
+              )}
+            </>
+          )}
+
+          {mode === 'new' && (
             <Field>
-              <FieldLabel>{t('terminal-ui.keychain.field.bits')}</FieldLabel>
+              <FieldLabel>{t('terminal-ui.keychain.field.privateKey')}</FieldLabel>
               <FieldContent>
-                <SegmentedToggle
-                  value={String(bits)}
-                  options={bitOptions.map((b) => ({ value: String(b), label: String(b) }))}
-                  onValueChange={(v) => setBits(Number(v))}
+                <Textarea
+                  className="tm:min-h-28 tm:font-mono tm:text-small"
+                  value={privateKey}
+                  onChange={(e) => setPrivateKey(e.target.value)}
+                  placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                 />
               </FieldContent>
             </Field>
           )}
-        </>
-      )}
 
-      {mode === 'new' && (
-        <Field>
-          <FieldLabel>{t('terminal-ui.keychain.field.privateKey')}</FieldLabel>
-          <FieldContent>
-            <Textarea
-              className="tm:min-h-28 tm:font-mono tm:text-small"
-              value={privateKey}
-              onChange={(e) => setPrivateKey(e.target.value)}
-              placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-            />
-          </FieldContent>
-        </Field>
-      )}
+          {mode !== 'edit' && (
+            <Field>
+              <FieldLabel>{t('terminal-ui.keychain.field.passphrase')}</FieldLabel>
+              <FieldContent>
+                <Input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
+              </FieldContent>
+            </Field>
+          )}
 
-      {mode !== 'edit' && (
-        <Field>
-          <FieldLabel>{t('terminal-ui.keychain.field.passphrase')}</FieldLabel>
-          <FieldContent>
-            <Input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
-          </FieldContent>
-        </Field>
-      )}
+          {mode === 'generate' && passphrase.trim() !== '' && (
+            <>
+              <Field>
+                <FieldLabel>{t('terminal-ui.keychain.field.cipher')}</FieldLabel>
+                <FieldContent>
+                  <SegmentedToggle
+                    value={cipher}
+                    options={[
+                      { value: 'aes256-ctr', label: 'AES-256' },
+                      { value: 'aes128-ctr', label: 'AES-128' },
+                      { value: '3des-cbc', label: '3DES' },
+                    ]}
+                    onValueChange={(v) => setCipher(v as SshKeyCipher)}
+                  />
+                </FieldContent>
+              </Field>
+              <Field>
+                <FieldLabel>{t('terminal-ui.keychain.field.rounds')}</FieldLabel>
+                <FieldContent>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    value={rounds}
+                    onChange={(e) => setRounds(e.target.value)}
+                  />
+                  <FieldDescription>{t('terminal-ui.keychain.field.roundsHelp')}</FieldDescription>
+                </FieldContent>
+              </Field>
+            </>
+          )}
 
-      {mode === 'generate' && passphrase.trim() !== '' && (
-        <>
+          <label className="tm:flex tm:items-center tm:gap-2 tm:text-small tm:text-fg-muted">
+            <Switch checked={savePassphrase} onCheckedChange={setSavePassphrase} />
+            {t('terminal-ui.keychain.field.savePassphrase')}
+          </label>
+
           <Field>
-            <FieldLabel>{t('terminal-ui.keychain.field.cipher')}</FieldLabel>
+            <FieldLabel>{t('terminal-ui.keychain.field.certificate')}</FieldLabel>
             <FieldContent>
-              <SegmentedToggle
-                value={cipher}
-                options={[
-                  { value: 'aes256-ctr', label: 'AES-256' },
-                  { value: 'aes128-ctr', label: 'AES-128' },
-                  { value: '3des-cbc', label: '3DES' },
-                ]}
-                onValueChange={(v) => setCipher(v as SshKeyCipher)}
+              <Textarea
+                className="tm:font-mono tm:text-small"
+                value={certificate}
+                onChange={(e) => setCertificate(e.target.value)}
+                placeholder="ssh-ed25519-cert-v01@openssh.com ..."
               />
             </FieldContent>
           </Field>
-          <Field>
-            <FieldLabel>{t('terminal-ui.keychain.field.rounds')}</FieldLabel>
-            <FieldContent>
-              <Input
-                type="number"
-                min={1}
-                max={1000}
-                value={rounds}
-                onChange={(e) => setRounds(e.target.value)}
-              />
-              <p className="tm:mt-1 tm:text-caption tm:text-fg-subtle">{t('terminal-ui.keychain.field.roundsHelp')}</p>
-            </FieldContent>
-          </Field>
-        </>
-      )}
 
-      <label className="tm:flex tm:items-center tm:gap-2 tm:text-small tm:text-fg-muted">
-        <Switch checked={savePassphrase} onCheckedChange={setSavePassphrase} />
-        {t('terminal-ui.keychain.field.savePassphrase')}
-      </label>
-
-      <Field>
-        <FieldLabel>{t('terminal-ui.keychain.field.certificate')}</FieldLabel>
-        <FieldContent>
-          <Textarea
-            className="tm:font-mono tm:text-small"
-            value={certificate}
-            onChange={(e) => setCertificate(e.target.value)}
-            placeholder="ssh-ed25519-cert-v01@openssh.com ..."
-          />
-        </FieldContent>
-      </Field>
-
-      {error && <div className="tm:text-small tm:text-red">{error}</div>}
-
-      <div className="tm:flex tm:justify-end tm:gap-2 tm:pt-1">
-        <Button variant="outline" size="sm" onClick={handleClose}>{t('terminal-ui.keychain.action.cancel')}</Button>
-        <Button variant="primary" size="sm" onClick={handleSubmit} disabled={!canSubmit || busy}>
+          {error && <div className="tm:text-small tm:text-red">{error}</div>}
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
+        <Button variant="outline" onClick={handleClose}>{t('terminal-ui.keychain.action.cancel')}</Button>
+        <Button variant="primary" onClick={handleSubmit} disabled={!canSubmit || busy}>
           {t('terminal-ui.keychain.action.save')}
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -345,20 +348,14 @@ function SegmentedToggle({ value, options, onValueChange }: ISegmentedToggleProp
     <ToggleGroup
       type="single"
       value={value}
-      spacing={2}
       onValueChange={(next) => next && onValueChange(next)}
-      className="tm:w-full tm:border tm:border-border tm:bg-one-bg tm:p-0.5"
+      className="tm:w-full"
     >
       {options.map((option) => (
         <ToggleGroupItem
           key={option.value}
           value={option.value}
-          size="sm"
-          className={`
-            tm:h-8 tm:flex-1 tm:rounded-md tm:text-small tm:text-fg-muted
-            tm:hover:bg-one-bg2 tm:hover:text-fg-muted
-            tm:data-[state=on]:bg-blue tm:data-[state=on]:text-on-blue
-          `}
+          className="tm:flex-1"
         >
           {option.label}
         </ToggleGroupItem>

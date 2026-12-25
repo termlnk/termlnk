@@ -38,25 +38,11 @@ export function SFTPHeaderButton() {
       <Button
         variant="ghost"
         size="icon-sm"
-        className={cn('tm:relative', {
-          'tm:text-fg': isActive,
-        })}
+        className={cn('tm:text-fg-muted', { 'tm:bg-selected tm:text-fg': isActive })}
         onClick={handleClick}
         type="button"
       >
-        <div
-          className="tm:flex tm:size-4 tm:shrink-0 tm:items-center tm:justify-center tm:text-fg"
-        >
-          <FolderSync size={14} strokeWidth={1.5} />
-        </div>
-
-        {isActive && (
-          <span
-            className={`
-              tm:absolute tm:-bottom-px tm:left-1/2 tm:size-1 tm:-translate-x-1/2 tm:rounded-full tm:bg-nord-blue
-            `}
-          />
-        )}
+        <FolderSync size={14} strokeWidth={1.5} />
       </Button>
     </TooltipWrapper>
   );

@@ -220,6 +220,7 @@ export interface IWorkspaceService {
   readonly tabItems$: Observable<ITabItem[]>;
   readonly activeTabItemId$: Observable<string | null>;
   readonly magnifyState$: Observable<IMagnifyState | null>;
+  readonly magnifyState: IMagnifyState | null;
   readonly workspaces$: Observable<IWorkspace[]>;
   readonly beforeRemoveSessions$: Observable<string[]>;
 
@@ -298,6 +299,7 @@ export class WorkspaceService extends Disposable implements IWorkspaceService {
 
   private readonly _magnifyState$ = new BehaviorSubject<IMagnifyState | null>(null);
   readonly magnifyState$: Observable<IMagnifyState | null> = this._magnifyState$.asObservable();
+  get magnifyState(): IMagnifyState | null { return this._magnifyState$.getValue(); }
 
   private readonly _paneToTabDrag$ = new BehaviorSubject<IPaneToTabDragState | null>(null);
   readonly paneToTabDrag$: Observable<IPaneToTabDragState | null> = this._paneToTabDrag$.asObservable();

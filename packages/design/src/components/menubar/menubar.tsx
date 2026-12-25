@@ -56,7 +56,7 @@ const Menubar = React.forwardRef<
     ref={ref}
     className={cn(
       `
-        tm:flex tm:h-9 tm:items-center tm:space-x-1 tm:rounded-md tm:border tm:border-border tm:bg-black tm:p-1
+        tm:flex tm:h-9 tm:items-center tm:space-x-1 tm:rounded-md tm:border tm:border-border tm:bg-surface tm:p-1
         tm:shadow-xs
       `,
       className
@@ -76,8 +76,8 @@ const MenubarTrigger = React.forwardRef<
       `
         tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-3 tm:py-1 tm:text-body tm:font-medium
         tm:outline-hidden tm:select-none
-        tm:focus:bg-one-bg2 tm:focus:text-fg
-        tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-fg
+        tm:focus:bg-hover tm:focus:text-fg
+        tm:data-[state=open]:bg-hover tm:data-[state=open]:text-fg
       `,
       className
     )}
@@ -98,8 +98,8 @@ const MenubarSubTrigger = React.forwardRef<
       `
         tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body tm:outline-hidden
         tm:select-none
-        tm:focus:bg-one-bg2 tm:focus:text-fg
-        tm:data-[state=open]:bg-one-bg2 tm:data-[state=open]:text-fg
+        tm:focus:bg-hover tm:focus:text-fg
+        tm:data-[state=open]:bg-hover tm:data-[state=open]:text-fg
       `,
       inset && 'tm:pl-8',
       className
@@ -120,8 +120,8 @@ const MenubarSubContent = React.forwardRef<
     ref={ref}
     className={cn(
       `
-        tm:z-50 tm:min-w-32 tm:origin-[--radix-menubar-content-transform-origin] tm:overflow-hidden tm:rounded-md
-        tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
+        tm:z-50 tm:min-w-32 tm:origin-[--radix-menubar-content-transform-origin] tm:overflow-hidden tm:rounded-lg
+        tm:bg-popover tm:p-1 tm:text-fg tm:shadow-popover
         tm:data-[side=bottom]:slide-in-from-top-2
         tm:data-[side=left]:slide-in-from-right-2
         tm:data-[side=right]:slide-in-from-left-2
@@ -152,8 +152,8 @@ const MenubarContent = React.forwardRef<
         sideOffset={sideOffset}
         className={cn(
           `
-            tm:z-50 tm:min-w-48 tm:origin-[--radix-menubar-content-transform-origin] tm:overflow-hidden tm:rounded-md
-            tm:border tm:border-border tm:bg-one-bg tm:p-1 tm:text-fg tm:shadow-md
+            tm:z-50 tm:min-w-48 tm:origin-[--radix-menubar-content-transform-origin] tm:overflow-hidden tm:rounded-lg
+            tm:bg-popover tm:p-1 tm:text-fg tm:shadow-popover
             tm:data-[side=bottom]:slide-in-from-top-2
             tm:data-[side=left]:slide-in-from-right-2
             tm:data-[side=right]:slide-in-from-left-2
@@ -182,7 +182,7 @@ const MenubarItem = React.forwardRef<
       `
         tm:relative tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:px-2 tm:py-1.5 tm:text-body
         tm:outline-hidden tm:select-none
-        tm:focus:bg-one-bg2 tm:focus:text-fg
+        tm:focus:bg-hover tm:focus:text-fg
         tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
       `,
       inset && 'tm:pl-8',
@@ -203,7 +203,7 @@ const MenubarCheckboxItem = React.forwardRef<
       `
         tm:relative tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8 tm:text-body
         tm:outline-hidden tm:select-none
-        tm:focus:bg-one-bg2 tm:focus:text-fg
+        tm:focus:bg-hover tm:focus:text-fg
         tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
       `,
       className
@@ -231,7 +231,7 @@ const MenubarRadioItem = React.forwardRef<
       `
         tm:relative tm:flex tm:cursor-default tm:items-center tm:rounded-xs tm:py-1.5 tm:pr-2 tm:pl-8 tm:text-body
         tm:outline-hidden tm:select-none
-        tm:focus:bg-one-bg2 tm:focus:text-fg
+        tm:focus:bg-hover tm:focus:text-fg
         tm:data-disabled:pointer-events-none tm:data-disabled:opacity-50
       `,
       className

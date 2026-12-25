@@ -13,82 +13,48 @@
  * governing permissions and limitations under the License.
  */
 
-import type { IImageAttachment } from '@termlnk/agent';
-import type { Observable } from 'rxjs';
-import { Disposable } from '@termlnk/core';
-import { BehaviorSubject } from 'rxjs';
+import type { UserMessage } from '@earendil-works/pi-ai';
+import type { IChatMessage } from '@termlnk/agent';
 
-export type IPendingDeliveryMode = 'steer' | 'followUp';
+export type PendingDeliveryMode = 'steer' | 'followUp';
 
-export interface IPendingMessageEntry {
-  readonly content: string;
-  readonly images?: IImageAttachment[];
-  readonly mode: IPendingDeliveryMode;
+export interface IPendingMessage {
+  readonly message: IChatMessage;
+  readonly agentMessage: UserMessage;
+  readonly mode: PendingDeliveryMode;
 }
 
-/**
- * Bookkeeping for user messages queued via `agent.steer()` / `agent.followUp()` while a run is in flight.
- * Owns state only; dispatching entries to pi-agent-core's queue is the caller's job.
- */
-export class PendingMessageQueue extends Disposable {
-  private readonly _entries = new Map<string, IPendingMessageEntry>();
-  private readonly _ids$ = new BehaviorSubject<string[]>([]);
+/** User messages sent while a run is in flight, in order, until the run takes them. */
+export class PendingMessageQueue {
+  private _items: readonly IPendingMessage[] = [];
 
-  readonly ids$: Observable<string[]> = this._ids$.asObservable();
-
-  get size(): number {
-    return this._entries.size;
+  get items(): readonly IPendingMessage[] {
+    return this._items;
   }
 
-  has(id: string): boolean {
-    return this._entries.has(id);
+  enqueue(item: IPendingMessage): void {
+    this._items = [...this._items, item];
   }
 
-  get(id: string): IPendingMessageEntry | undefined {
-    return this._entries.get(id);
+  remove(messageId: string): boolean {
+    const next = this._items.filter((item) => item.message.id !== messageId);
+    const removed = next.length < this._items.length;
+    this._items = next;
+    return removed;
   }
 
-  values(): IterableIterator<IPendingMessageEntry> {
-    return this._entries.values();
-  }
-
-  enqueue(id: string, entry: IPendingMessageEntry): void {
-    this._entries.set(id, entry);
-    this._ids$.next([...this._ids$.getValue(), id]);
-  }
-
-  remove(id: string): boolean {
-    if (!this._entries.delete(id)) {
-      return false;
+  /** Takes the oldest message of the given mode. */
+  take(mode: PendingDeliveryMode): IPendingMessage | undefined {
+    const item = this._items.find((candidate) => candidate.mode === mode);
+    if (item) {
+      this.remove(item.message.id);
     }
-    this._ids$.next(this._ids$.getValue().filter((x) => x !== id));
-    return true;
+    return item;
   }
 
-  clear(): void {
-    if (this._entries.size === 0) {
-      return;
-    }
-    this._entries.clear();
-    this._ids$.next([]);
-  }
-
-  /** Drops a pending entry once it has been drained into the transcript (next `message_start` user event). */
-  removeMatchingContent(text: string): void {
-    if (!text) {
-      return;
-    }
-    for (const [id, entry] of this._entries) {
-      if (entry.content === text) {
-        this.remove(id);
-        return;
-      }
-    }
-  }
-
-  override dispose(): void {
-    super.dispose();
-    this._entries.clear();
-    this._ids$.complete();
+  takeAll(): readonly IPendingMessage[] {
+    const items = this._items;
+    this._items = [];
+    return items;
   }
 }

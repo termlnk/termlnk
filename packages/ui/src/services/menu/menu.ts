@@ -40,6 +40,11 @@ interface IMenuItemBase {
 
   type: MenuItemType;
   title?: string;
+  /** Substituted into the `{0}`, `{1}`... placeholders of the localized title. */
+  titleArgs?: string[];
+  /** Display-only hint for keys handled outside IShortcutService, e.g. native copy and paste. */
+  shortcutHint?: string;
+  destructive?: boolean;
   description?: string;
   tooltip?: string;
   icon?: string | Observable<string>;
@@ -78,6 +83,10 @@ export type MenuSchemaType = {
   [key: string]: MenuSchemaType;
 };
 
+/**
+ * In a context menu, a node with only `children` is a group set off by separators, and a node with
+ * both `item` and `children` is a submenu.
+ */
 export interface IMenuSchema {
   key: string;
   order?: number;

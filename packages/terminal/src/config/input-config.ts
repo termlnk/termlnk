@@ -14,20 +14,31 @@
  */
 
 export type ShiftEnterBehavior = 'lf' | 'crlf' | 'protocol';
+export type RightClickBehavior = 'menu' | 'copy-paste';
 
 export interface ITerminalInputConfig {
   shiftEnter: ShiftEnterBehavior;
+  /** `copy-paste` copies the selection, or pastes when there is none; Shift+right-click still opens the menu. */
+  rightClick: RightClickBehavior;
+  copyOnSelect: boolean;
 }
 
 export const DEFAULT_TERMINAL_INPUT_CONFIG: ITerminalInputConfig = {
   shiftEnter: 'lf',
+  rightClick: 'menu',
+  copyOnSelect: false,
 };
 
 const SHIFT_ENTER_BEHAVIORS: ReadonlySet<ShiftEnterBehavior> = new Set(['lf', 'crlf', 'protocol']);
+const RIGHT_CLICK_BEHAVIORS: ReadonlySet<RightClickBehavior> = new Set(['menu', 'copy-paste']);
 
 export function normalizeTerminalInputConfig(value: Partial<ITerminalInputConfig> | null | undefined): ITerminalInputConfig {
+  const defaults = DEFAULT_TERMINAL_INPUT_CONFIG;
   const shiftEnter = value?.shiftEnter;
+  const rightClick = value?.rightClick;
   return {
-    shiftEnter: shiftEnter && SHIFT_ENTER_BEHAVIORS.has(shiftEnter) ? shiftEnter : DEFAULT_TERMINAL_INPUT_CONFIG.shiftEnter,
+    shiftEnter: shiftEnter && SHIFT_ENTER_BEHAVIORS.has(shiftEnter) ? shiftEnter : defaults.shiftEnter,
+    rightClick: rightClick && RIGHT_CLICK_BEHAVIORS.has(rightClick) ? rightClick : defaults.rightClick,
+    copyOnSelect: typeof value?.copyOnSelect === 'boolean' ? value.copyOnSelect : defaults.copyOnSelect,
   };
 }

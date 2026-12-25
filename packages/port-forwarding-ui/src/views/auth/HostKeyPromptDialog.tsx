@@ -14,14 +14,9 @@
  */
 
 import { LocaleService } from '@termlnk/core';
-import { Button, cn, useDependency } from '@termlnk/design';
+import { Button, cn, DialogBody, DialogFooter, FieldGroup, useDependency } from '@termlnk/design';
 import { AuthEventController } from '../../controllers/auth-event.controller';
 import { useAuthEvent } from '../hooks/use-auth-event';
-
-const outlineBtnClass = `
-  tm:border-border tm:text-fg-muted tm:shadow-none
-  tm:hover:border-blue tm:hover:text-blue
-`;
 
 export function HostKeyPromptDialog() {
   const localeService = useDependency(LocaleService);
@@ -47,55 +42,58 @@ export function HostKeyPromptDialog() {
   );
 
   return (
-    <div className={cn('tm:space-y-4 tm:p-1')}>
-      <div
-        className={cn('tm:rounded-xl tm:border tm:p-4', {
-          'tm:border-red/40 tm:bg-red/10': changed,
-          'tm:border-yellow/40 tm:bg-yellow/10': !changed,
-        })}
-      >
-        <div
-          className={cn('tm:text-body tm:font-semibold', {
-            'tm:text-red': changed,
-            'tm:text-yellow': !changed,
-          })}
-        >
-          {title}
-        </div>
-        <div className={cn('tm:mt-1 tm:text-small tm:text-fg-muted')}>
-          {subtitle}
-        </div>
-        <div className={cn('tm:mt-3 tm:space-y-1 tm:text-small tm:text-fg-muted')}>
-          <div>
-            {localeService.t('port-forwarding-ui.auth.hostKey.algorithm')}
-            {': '}
-            <span className={cn('tm:font-mono tm:text-fg')}>{algorithm}</span>
+    <>
+      <DialogBody>
+        <FieldGroup>
+          <div
+            className={cn('tm:rounded-md tm:border tm:p-3', {
+              'tm:border-red/40 tm:bg-red/10': changed,
+              'tm:border-yellow/40 tm:bg-yellow/10': !changed,
+            })}
+          >
+            <div
+              className={cn('tm:text-body tm:font-semibold', {
+                'tm:text-red': changed,
+                'tm:text-yellow': !changed,
+              })}
+            >
+              {title}
+            </div>
+            <div className="tm:mt-1 tm:text-small tm:text-fg-muted">
+              {subtitle}
+            </div>
+            <div className="tm:mt-3 tm:space-y-1 tm:text-small tm:text-fg-muted">
+              <div>
+                {localeService.t('port-forwarding-ui.auth.hostKey.algorithm')}
+                {': '}
+                <span className="tm:font-mono tm:text-fg">{algorithm}</span>
+              </div>
+              <div>
+                {localeService.t('port-forwarding-ui.auth.hostKey.fingerprint')}
+                {': '}
+                <span className="tm:font-mono tm:break-all tm:text-fg">{fingerprint}</span>
+              </div>
+              {changed && knownFingerprint && (
+                <div>
+                  {localeService.t('port-forwarding-ui.auth.hostKey.previousFingerprint')}
+                  {': '}
+                  <span className="tm:font-mono tm:break-all tm:text-fg-subtle">{knownFingerprint}</span>
+                </div>
+              )}
+            </div>
           </div>
-          <div>
-            {localeService.t('port-forwarding-ui.auth.hostKey.fingerprint')}
-            {': '}
-            <span className={cn('tm:font-mono tm:break-all tm:text-fg')}>{fingerprint}</span>
-          </div>
-          {changed && knownFingerprint && (
-            <div>
-              {localeService.t('port-forwarding-ui.auth.hostKey.previousFingerprint')}
-              {': '}
-              <span className={cn('tm:font-mono tm:break-all tm:text-fg-subtle')}>{knownFingerprint}</span>
+          {connectionFailed && (
+            <div className="tm:rounded-md tm:border tm:border-red/40 tm:bg-red/10 tm:p-3 tm:text-small tm:text-red">
+              {error || localeService.t('port-forwarding-ui.auth.connectionFailed')}
             </div>
           )}
-        </div>
-      </div>
-      {connectionFailed && (
-        <div className={cn('tm:rounded-xl tm:border tm:border-red/40 tm:bg-red/10 tm:p-3 tm:text-small tm:text-red')}>
-          {error || localeService.t('port-forwarding-ui.auth.connectionFailed')}
-        </div>
-      )}
-      <div className={cn('tm:flex tm:flex-wrap tm:items-center tm:gap-2')}>
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
         {!connectionFailed && (
           <>
             <Button
               variant="primary"
-              size="sm"
               onClick={() => controller.respondHostKeyPrompt(ruleId, 'accept_save')}
             >
               {localeService.t(
@@ -106,8 +104,6 @@ export function HostKeyPromptDialog() {
             </Button>
             <Button
               variant="outline"
-              size="sm"
-              className={outlineBtnClass}
               onClick={() => controller.respondHostKeyPrompt(ruleId, 'accept_once')}
             >
               {localeService.t('port-forwarding-ui.auth.hostKey.acceptOnce')}
@@ -116,13 +112,11 @@ export function HostKeyPromptDialog() {
         )}
         <Button
           variant="outline"
-          size="sm"
-          className={outlineBtnClass}
           onClick={() => controller.respondHostKeyPrompt(ruleId, 'reject')}
         >
           {localeService.t('port-forwarding-ui.auth.hostKey.reject')}
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }

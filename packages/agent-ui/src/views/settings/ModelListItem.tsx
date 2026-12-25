@@ -65,25 +65,19 @@ export function ModelListItem({ model, isExpanded, onToggleExpand }: IModelListI
 
   return (
     <div
-      className={cn(
-        'tm:rounded-lg tm:border tm:border-border/50 tm:transition-colors',
-        {
-          'tm:bg-transparent': model.enabled,
-          'tm:opacity-60': !model.enabled,
-        }
-      )}
+      className={cn({ 'tm:opacity-60': !model.enabled })}
     >
-      <div className="tm:flex tm:items-center tm:gap-2.5 tm:px-3 tm:py-2">
+      <div className="tm:flex tm:items-center tm:gap-2.5 tm:py-2.5">
         <div className="tm:min-w-0 tm:flex-1">
           <div className="tm:flex tm:items-center tm:gap-1.5">
             <span className="tm:truncate tm:text-small tm:font-medium tm:text-fg">
               {displayName}
             </span>
             {model.reasoning && (
-              <Brain size={12} className="tm:shrink-0 tm:text-purple" />
+              <Brain size={12} className="tm:shrink-0 tm:text-fg-subtle" />
             )}
             {model.input?.includes('image') && (
-              <Image size={12} className="tm:shrink-0 tm:text-blue" />
+              <Image size={12} className="tm:shrink-0 tm:text-fg-subtle" />
             )}
           </div>
           <div className="tm:mt-0.5 tm:flex tm:items-center tm:gap-2 tm:text-caption tm:text-fg-subtle">
@@ -117,10 +111,10 @@ export function ModelListItem({ model, isExpanded, onToggleExpand }: IModelListI
           className={cn(
             `
               tm:flex tm:size-6 tm:items-center tm:justify-center tm:rounded-md tm:text-fg-subtle tm:transition-colors
-              tm:hover:bg-one-bg2 tm:hover:text-fg
+              tm:hover:bg-hover tm:hover:text-fg
             `,
             {
-              'tm:bg-one-bg2 tm:text-fg': isExpanded,
+              'tm:bg-selected tm:text-fg': isExpanded,
             }
           )}
           title={localeService.t('agent-ui.model.overrides')}
@@ -131,7 +125,7 @@ export function ModelListItem({ model, isExpanded, onToggleExpand }: IModelListI
         <Switch
           checked={model.enabled}
           onCheckedChange={(checked) => void handleToggle(checked)}
-          className="tm:scale-75"
+          size="sm"
         />
       </div>
     </div>

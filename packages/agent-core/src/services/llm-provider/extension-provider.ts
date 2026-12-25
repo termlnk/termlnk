@@ -13,9 +13,9 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Api, AssistantMessage, AssistantMessageEventStream, Context, Message, Model, SimpleStreamOptions, TextContent } from '@earendil-works/pi-ai';
+import type { Api, AssistantMessage, AssistantMessageEventStream, Message, Model, StreamOptions, TextContent, TranscriptContext } from '@earendil-works/pi-ai';
 import type { IExtensionContributionRef, IExtensionProviderContribution, IExtensionProviderInvocation, IExtensionProviderMessage, IExtensionRuntimeService } from '@termlnk/extension';
-import { createAssistantMessageEventStream, normalizeContext } from '@earendil-works/pi-ai';
+import { createAssistantMessageEventStream } from '@earendil-works/pi-ai';
 
 export const EXTENSION_PROVIDER_API = 'termlnk-extension';
 const EXTENSION_PROVIDER_PREFIX = 'ext:';
@@ -49,8 +49,8 @@ export function streamExtensionProvider(
   runtimeService: IExtensionRuntimeService,
   ref: IExtensionContributionRef,
   model: Model<Api>,
-  context: Context,
-  options?: SimpleStreamOptions
+  context: TranscriptContext,
+  options?: StreamOptions
 ): AssistantMessageEventStream {
   const stream = createAssistantMessageEventStream();
   const output: AssistantMessage = {
@@ -121,8 +121,8 @@ export function streamExtensionProvider(
   return stream;
 }
 
-function toProviderMessages(context: Context): IExtensionProviderMessage[] {
-  return normalizeContext(context).messages.flatMap((message): IExtensionProviderMessage[] => {
+function toProviderMessages(context: TranscriptContext): IExtensionProviderMessage[] {
+  return context.messages.flatMap((message): IExtensionProviderMessage[] => {
     const content = messageText(message);
     if (!content) {
       return [];

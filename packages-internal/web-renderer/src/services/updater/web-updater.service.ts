@@ -159,7 +159,7 @@ export class WebUpdaterService extends Disposable implements IUpdaterService {
       this._logService.warn('[WebUpdaterService] GitHub releases check failed:', message);
       this._error$.next({ message, stack });
       this._status$.next(UpdateStatus.ERROR);
-      return null;
+      throw new Error(message);
     }
   }
 

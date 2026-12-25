@@ -41,6 +41,7 @@ const locale: typeof enUS = {
       password: {
         title: '需要密码',
         placeholder: '请输入密码',
+        retryPlaceholder: '输入密码后重试',
       },
     },
     browser: {
@@ -48,8 +49,13 @@ const locale: typeof enUS = {
       remote: '远程',
       empty: '空目录',
       loading: '加载中...',
-      items: '{count} 个项目',
-      selected: '已选择 {count} 项',
+      items: '{0} 个项目',
+      selected: '已选择 {0} 项',
+      showHidden: '显示隐藏文件',
+      hideHidden: '不显示隐藏文件',
+      goUp: '上一级',
+      dropDownload: '松开以下载到 {0}',
+      dropUpload: '松开以上传到 {0}',
     },
     file: {
       name: '名称',
@@ -66,14 +72,27 @@ const locale: typeof enUS = {
       newFolder: '新建文件夹',
       permissions: '权限',
       refresh: '刷新',
+      uploadFromBrowser: '从浏览器上传',
+      cancel: '取消',
+      create: '创建',
+      apply: '应用',
     },
     transfer: {
       title: '传输',
       clearCompleted: '清除已完成',
+      active: '{0} 个进行中',
+      cancelled: '已取消',
     },
     dialog: {
+      delete: {
+        fileTitle: '删除文件',
+        folderTitle: '删除文件夹',
+        fileMessage: '确定要删除“{0}”吗？此操作无法撤销。',
+        folderMessage: '确定要删除“{0}”及其中的所有内容吗？此操作无法撤销。',
+      },
       rename: {
         title: '重命名',
+        label: '新名称',
       },
       newFolder: {
         title: '新建文件夹',
@@ -90,6 +109,7 @@ const locale: typeof enUS = {
         octal: '八进制',
       },
     },
+    page: { selectHost: '选择主机', selectHostHint: '选择主机以浏览文件', noHosts: '没有可用的主机', disconnect: '断开连接' },
   },
 };
 

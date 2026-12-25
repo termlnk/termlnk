@@ -31,16 +31,14 @@ function Switch({
       className={cn(
         `
           tm:peer tm:group/switch tm:relative tm:inline-flex tm:shrink-0 tm:items-center tm:rounded-full tm:border
-          tm:border-transparent tm:transition-all tm:outline-none
+          tm:border-transparent tm:transition-colors
           tm:after:absolute tm:after:-inset-x-3 tm:after:-inset-y-2
-          tm:hover:border-blue
-          tm:focus-visible:border-blue tm:focus-visible:ring-3 tm:focus-visible:ring-blue/50
           tm:disabled:cursor-not-allowed tm:disabled:opacity-50
-          tm:aria-invalid:border-red tm:aria-invalid:ring-3 tm:aria-invalid:ring-red/20
+          tm:aria-invalid:border-red
           tm:data-[size=default]:h-[18.4px] tm:data-[size=default]:w-8
           tm:data-[size=sm]:h-3.5 tm:data-[size=sm]:w-6
-          tm:data-[state=checked]:bg-blue
-          tm:data-[state=unchecked]:bg-one-bg2
+          tm:data-[state=checked]:bg-primary
+          tm:data-[state=unchecked]:bg-track
         `,
         className
       )}
@@ -49,9 +47,10 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className="
-          tm:pointer-events-none tm:block tm:rounded-full tm:bg-[#fff] tm:shadow-sm tm:ring-0 tm:transition-transform
+          tm:pointer-events-none tm:block tm:rounded-full tm:bg-[#fff] tm:shadow-sm tm:transition-transform
           tm:group-data-[size=default]/switch:size-4
           tm:group-data-[size=sm]/switch:size-3
+          tm:data-[state=checked]:bg-on-primary
           tm:group-data-[size=default]/switch:data-[state=checked]:translate-x-[calc(100%-2px)]
           tm:group-data-[size=sm]/switch:data-[state=checked]:translate-x-[calc(100%-2px)]
           tm:group-data-[size=default]/switch:data-[state=unchecked]:translate-x-0

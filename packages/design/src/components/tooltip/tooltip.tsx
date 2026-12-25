@@ -57,8 +57,8 @@ function TooltipContent({
         sideOffset={sideOffset}
         className={cn(
           `
-            tm:z-50 tm:w-fit tm:max-w-xs tm:origin-(--radix-tooltip-content-transform-origin) tm:rounded-md tm:border
-            tm:border-border tm:bg-one-bg tm:px-3 tm:py-1.5 tm:text-small tm:text-fg
+            tm:z-50 tm:w-fit tm:max-w-xs tm:origin-(--radix-tooltip-content-transform-origin) tm:rounded-lg
+            tm:bg-popover tm:px-2 tm:py-1 tm:text-small tm:text-fg tm:shadow-popover
             tm:data-[side=bottom]:slide-in-from-top-2
             tm:data-[side=left]:slide-in-from-right-2
             tm:data-[side=right]:slide-in-from-left-2
@@ -74,14 +74,6 @@ function TooltipContent({
         {...props}
       >
         {children}
-        {/* Radix rotates the arrow wrapper per side so it always points down locally; after rotate-45 the
-            square's right and bottom edges are the two outer edges, so they carry the content border. */}
-        <TooltipPrimitive.Arrow
-          className={`
-            tm:z-50 tm:size-2.5 tm:translate-y-[calc(-50%-1px)] tm:rotate-45 tm:rounded-[2px] tm:border-r tm:border-b
-            tm:border-border tm:bg-one-bg tm:fill-transparent
-          `}
-        />
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   );

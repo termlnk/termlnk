@@ -16,7 +16,7 @@
 import type { ISkill, ISkillRepository } from '@termlnk/agent';
 import { ISkillService } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, cn, FieldGroup, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger, useDependency } from '@termlnk/design';
+import { Button, cn, InputGroup, InputGroupAddon, InputGroupInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SettingsPage, SettingsSection, Tabs, TabsContent, TabsList, TabsTrigger, useDependency } from '@termlnk/design';
 import { GitBranch, Plus, RefreshCw, Search, Store, Wand2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AddSkillRepositoryDialog } from './skill/AddSkillRepositoryDialog';
@@ -155,220 +155,127 @@ export function SkillTab() {
   );
 
   return (
-    <FieldGroup className="tm:gap-4">
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1">
-            <CardTitle className="tm:text-body tm:font-semibold tm:text-fg">
-              {localeService.t('settings-ui.skill.section-title')}
-            </CardTitle>
-            <CardDescription className="tm:text-caption/5 tm:text-fg-muted">
-              {localeService.t('settings-ui.skill.section-description')}
-            </CardDescription>
-          </div>
-        </CardHeader>
+    <SettingsPage>
+      <SettingsSection
+        title={localeService.t('settings-ui.skill.section-title')}
+        description={localeService.t('settings-ui.skill.section-description')}
+      >
+        <Tabs
+          value={subView}
+          onValueChange={(value) => value && setSubView(value as SkillSubView)}
+          className="tm:gap-3 tm:py-3"
+        >
+          <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-between tm:gap-3">
+            <TabsList>
+              <TabsTrigger value="marketplace">
+                <Store />
+                {localeService.t('settings-ui.skill.sub-view-marketplace')}
+                <span className="tm:text-fg-subtle tm:tabular-nums">{marketplaceCount}</span>
+              </TabsTrigger>
+              <TabsTrigger value="installed">
+                <Wand2 />
+                {localeService.t('settings-ui.skill.sub-view-installed')}
+                <span className="tm:text-fg-subtle tm:tabular-nums">{skills.length}</span>
+              </TabsTrigger>
+              <TabsTrigger value="repositories">
+                <GitBranch />
+                {localeService.t('settings-ui.skill.sub-view-repositories')}
+                <span className="tm:text-fg-subtle tm:tabular-nums">{repositories.length}</span>
+              </TabsTrigger>
+            </TabsList>
 
-        <CardContent className="tm:flex tm:h-full tm:min-h-0 tm:flex-col tm:p-3">
-          <Tabs
-            value={subView}
-            onValueChange={(value) => value && setSubView(value as SkillSubView)}
-            className="tm:flex tm:h-full tm:min-h-0 tm:flex-col tm:gap-4"
-          >
-            <div className="tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg tm:p-2.5 tm:text-fg">
-              <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-between tm:gap-3">
-                <TabsList className="tm:h-auto tm:rounded-xl tm:border tm:border-border tm:bg-one-bg/50 tm:p-1">
-                  <TabsTrigger
-                    value="marketplace"
-                    className={cn(
-                      `
-                        tm:min-w-30 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-small
-                        tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-blue
-                        tm:data-[state=active]:shadow-none
-                      `
-                    )}
-                  >
-                    <Store className="tm:size-3" />
-                    {localeService.t('settings-ui.skill.sub-view-marketplace')}
-                    <span
-                      className="
-                        tm:inline-flex tm:min-w-5 tm:items-center tm:justify-center tm:rounded-full tm:bg-blue/15
-                        tm:px-1.5 tm:py-0.5 tm:text-caption tm:font-medium tm:text-blue
-                      "
-                    >
-                      {marketplaceCount}
-                    </span>
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="installed"
-                    className={cn(
-                      `
-                        tm:min-w-30 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-small
-                        tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-blue
-                        tm:data-[state=active]:shadow-none
-                      `
-                    )}
-                  >
-                    <Wand2 className="tm:size-3" />
-                    {localeService.t('settings-ui.skill.sub-view-installed')}
-                    <span
-                      className="
-                        tm:inline-flex tm:min-w-5 tm:items-center tm:justify-center tm:rounded-full tm:bg-blue/15
-                        tm:px-1.5 tm:py-0.5 tm:text-caption tm:font-medium tm:text-blue
-                      "
-                    >
-                      {skills.length}
-                    </span>
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="repositories"
-                    className={cn(
-                      `
-                        tm:min-w-33 tm:items-center tm:justify-center tm:gap-2 tm:rounded-lg tm:px-3 tm:text-small
-                        tm:data-[state=active]:bg-blue/15 tm:data-[state=active]:text-blue
-                        tm:data-[state=active]:shadow-none
-                      `
-                    )}
-                  >
-                    <GitBranch className="tm:size-3" />
-                    {localeService.t('settings-ui.skill.sub-view-repositories')}
-                    <span
-                      className="
-                        tm:inline-flex tm:min-w-5 tm:items-center tm:justify-center tm:rounded-full tm:bg-purple/15
-                        tm:px-1.5 tm:py-0.5 tm:text-caption tm:font-medium tm:text-purple
-                      "
-                    >
-                      {repositories.length}
-                    </span>
-                  </TabsTrigger>
-                </TabsList>
+            <div className="tm:flex tm:items-center tm:gap-2">
+              <Button
+                variant="outline"
+                className={cn({ 'tm:cursor-wait': isRefreshing })}
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+              >
+                <RefreshCw className={cn('tm:size-3.5', { 'tm:animate-spin': isRefreshing })} />
+                {localeService.t('settings-ui.skill.refresh')}
+              </Button>
 
-                <div className="tm:flex tm:flex-wrap tm:items-center tm:justify-end tm:gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className={cn({ 'tm:cursor-wait': isRefreshing })}
-                    onClick={handleRefresh}
-                    disabled={isRefreshing}
-                  >
-                    <RefreshCw className={cn('tm:size-3', { 'tm:animate-spin': isRefreshing })} />
-                    {localeService.t('settings-ui.skill.refresh')}
-                  </Button>
-
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setAddRepositoryOpen(true)}
-                  >
-                    <Plus className="tm:size-3" />
-                    {localeService.t('settings-ui.skill.add-repository')}
-                  </Button>
-                </div>
-              </div>
-
-              {subView === 'marketplace' && (
-                <div
-                  className="tm:mt-3 tm:flex tm:flex-wrap tm:items-center tm:gap-2 tm:border-t tm:border-border tm:pt-3"
-                >
-                  <div className="tm:relative tm:min-w-60 tm:flex-1">
-                    <Search
-                      className="
-                        tm:pointer-events-none tm:absolute tm:top-1/2 tm:left-2.5 tm:size-3.5 tm:-translate-y-1/2
-                        tm:text-fg-subtle
-                      "
-                    />
-                    <Input
-                      className="tm:h-7 tm:pr-3 tm:pl-8 tm:text-small"
-                      placeholder={localeService.t('settings-ui.skill.marketplace-search-placeholder')}
-                      value={searchQuery}
-                      onChange={(event) => setSearchQuery(event.target.value)}
-                    />
-                  </div>
-
-                  <Select value={marketplaceRepositoryId} onValueChange={setMarketplaceRepositoryId}>
-                    <SelectTrigger className="tm:w-55 tm:text-small" size="xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {marketplaceRepositoryFilterOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                </div>
-              )}
+              <Button variant="primary" onClick={() => setAddRepositoryOpen(true)}>
+                <Plus className="tm:size-3.5" />
+                {localeService.t('settings-ui.skill.add-repository')}
+              </Button>
             </div>
+          </div>
 
-            <TabsContent value="installed" className="tm:w-full tm:flex-1 tm:overflow-hidden">
-              <div
-                className="
-                  tm:h-full tm:overflow-y-auto
-                  tm:mask-[linear-gradient(to_bottom,black,black_calc(100%-16px),transparent)] tm:pb-3
-                "
-              >
-                <SkillInstalled
-                  skills={skills}
-                  repositories={repositories}
-                  searchQuery={searchQuery}
-                  activeRepositoryId={activeRepositoryId}
-                  onSkillsChanged={loadSkills}
+          {subView === 'marketplace' && (
+            <div className="tm:flex tm:items-center tm:gap-2">
+              <InputGroup className="tm:flex-1">
+                <InputGroupInput
+                  placeholder={localeService.t('settings-ui.skill.marketplace-search-placeholder')}
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
                 />
-              </div>
-            </TabsContent>
+                <InputGroupAddon>
+                  <Search className="tm:size-3.5" />
+                </InputGroupAddon>
+              </InputGroup>
 
-            <TabsContent value="marketplace" className="tm:w-full tm:flex-1 tm:overflow-hidden">
-              <div
-                className="
-                  tm:size-full tm:overflow-y-auto
-                  tm:mask-[linear-gradient(to_bottom,black,black_calc(100%-16px),transparent)] tm:pb-3
-                "
-              >
-                <SkillMarketplace
-                  installedSkills={skills}
-                  repositories={repositories}
-                  searchQuery={searchQuery}
-                  repositoryFilterId={marketplaceRepositoryId}
-                  onCountChange={setMarketplaceCount}
-                  onInstalled={loadSkills}
-                />
-              </div>
-            </TabsContent>
+              <Select value={marketplaceRepositoryId} onValueChange={setMarketplaceRepositoryId}>
+                <SelectTrigger className="tm:w-55">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {marketplaceRepositoryFilterOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
-            <TabsContent value="repositories" className="tm:m-0 tm:min-h-0 tm:flex-1 tm:overflow-hidden">
-              <div
-                className="
-                  tm:h-full tm:overflow-y-auto
-                  tm:mask-[linear-gradient(to_bottom,black,black_calc(100%-16px),transparent)] tm:pb-3
-                "
-              >
-                <SkillRepositories
-                  repositories={repositories}
-                  repositorySkillCounts={repositorySkillCounts}
-                  activeRepositoryId={activeRepositoryId}
-                  onRepositorySelect={setActiveRepositoryId}
-                  onRepositoryEdit={setEditingRepository}
-                  onRepositoriesChanged={handleRepositoriesChanged}
-                />
-              </div>
-            </TabsContent>
-          </Tabs>
+          <TabsContent value="installed">
+            <SkillInstalled
+              skills={skills}
+              repositories={repositories}
+              searchQuery={searchQuery}
+              activeRepositoryId={activeRepositoryId}
+              onSkillsChanged={loadSkills}
+            />
+          </TabsContent>
 
-          <AddSkillRepositoryDialog
-            open={addRepositoryOpen}
-            onOpenChange={setAddRepositoryOpen}
-            onAdded={handleRepositoryAdded}
-          />
+          <TabsContent value="marketplace">
+            <SkillMarketplace
+              installedSkills={skills}
+              repositories={repositories}
+              searchQuery={searchQuery}
+              repositoryFilterId={marketplaceRepositoryId}
+              onCountChange={setMarketplaceCount}
+              onInstalled={loadSkills}
+            />
+          </TabsContent>
 
-          <EditSkillRepositoryDialog
-            open={!!editingRepository}
-            repository={editingRepository}
-            onOpenChange={(open) => !open && setEditingRepository(null)}
-            onUpdated={handleRepositoryUpdated}
-          />
-        </CardContent>
-      </Card>
-    </FieldGroup>
+          <TabsContent value="repositories">
+            <SkillRepositories
+              repositories={repositories}
+              repositorySkillCounts={repositorySkillCounts}
+              activeRepositoryId={activeRepositoryId}
+              onRepositorySelect={setActiveRepositoryId}
+              onRepositoryEdit={setEditingRepository}
+              onRepositoriesChanged={handleRepositoriesChanged}
+            />
+          </TabsContent>
+        </Tabs>
+
+        <AddSkillRepositoryDialog
+          open={addRepositoryOpen}
+          onOpenChange={setAddRepositoryOpen}
+          onAdded={handleRepositoryAdded}
+        />
+
+        <EditSkillRepositoryDialog
+          open={!!editingRepository}
+          repository={editingRepository}
+          onOpenChange={(open) => !open && setEditingRepository(null)}
+          onUpdated={handleRepositoryUpdated}
+        />
+      </SettingsSection>
+    </SettingsPage>
   );
 }

@@ -31,7 +31,7 @@ export interface IBase30Colors {
   one_bg: string; // black + 10%
   one_bg2: string; // black + 16%
   one_bg3: string; // black + 22%
-  // Editor chrome greys (line numbers, comments, scrollbars); UI text uses deriveSemanticColors()
+  // The background and grey ramps style the terminal only; the app shell uses deriveShellColors()
   grey: string; // black + 40%
   grey_fg: string; // grey + 10%
   grey_fg2: string; // grey + 20%

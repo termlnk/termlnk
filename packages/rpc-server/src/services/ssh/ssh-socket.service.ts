@@ -45,7 +45,8 @@ export interface ISSHConnectConfigOverrides {
 
 export interface ISSHSocketService {
   createSocket(key: string): ISSHSocket;
-  releaseSocket(key: string): void;
+  /** Drops one reference. A socket that is no longer the current one for its key is ignored. */
+  releaseSocket(socket: ISSHSocket): void;
   createConnectConfig(host: IHost, overrides?: ISSHConnectConfigOverrides): Promise<ConnectConfig>;
   getMultiplexerKey(profile: IHost): string;
 }
@@ -83,9 +84,9 @@ export class SSHSocketService extends Disposable implements ISSHSocketService {
     return entry.socket;
   }
 
-  releaseSocket(key: string): void {
-    const entry = this._sockets.get(key);
-    if (!entry) {
+  releaseSocket(socket: ISSHSocket): void {
+    const entry = this._sockets.get(socket.id);
+    if (entry?.socket !== socket) {
       return;
     }
 
@@ -94,8 +95,8 @@ export class SSHSocketService extends Disposable implements ISSHSocketService {
       return;
     }
 
-    entry.socket.destroy();
-    this._sockets.delete(key);
+    this._sockets.delete(socket.id);
+    socket.destroy();
   }
 
   private _ensureSocketEntry(key: string): ISocketEntry {
@@ -106,7 +107,9 @@ export class SSHSocketService extends Disposable implements ISSHSocketService {
       this._sockets.set(key, entry);
 
       socket.close$.subscribe(() => {
-        this._sockets.delete(key);
+        if (this._sockets.get(key)?.socket === socket) {
+          this._sockets.delete(key);
+        }
       });
     }
     return entry;

@@ -16,7 +16,7 @@
 import type { TerminalSessionStatus } from '../../services/terminal/terminal-ui.service';
 import type { IHopState } from './use-ssh-connection';
 import { LocaleService } from '@termlnk/core';
-import { Button, Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle, cn, InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, Switch, useDependency } from '@termlnk/design';
+import { Button, cn, InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, Switch, useDependency } from '@termlnk/design';
 import { Check, Eye, EyeOff, FingerprintPattern, KeyRound, Loader2, Network, PlugZap, ShieldAlert, Terminal } from 'lucide-react';
 import { Fragment, useCallback, useMemo, useState } from 'react';
 
@@ -67,11 +67,6 @@ const baseSteps: ReadonlyArray<IStepDef> = [
 ];
 
 const chainStep: IStepDef = { id: 'chain', icon: Network };
-
-const outlineBtnClass = `
-  tm:border-border tm:text-fg-muted tm:shadow-none
-  tm:hover:border-blue tm:hover:text-blue
-`;
 
 interface IStepProgress {
   steps: ReadonlyArray<IStepDef>;
@@ -134,12 +129,12 @@ function deriveStepProgress(
 
 function getStepStateClass(hasError: boolean, isErrorStep: boolean, isActive: boolean, isDone: boolean): string {
   if (hasError && isErrorStep) {
-    return 'tm:border-red tm:bg-red/15 tm:text-red';
+    return 'tm:border-red tm:text-red';
   }
   if (isDone || isActive) {
-    return 'tm:border-blue tm:bg-blue/20 tm:text-blue';
+    return 'tm:border-primary tm:text-fg';
   }
-  return 'tm:border-border tm:bg-one-bg2 tm:text-fg-subtle';
+  return 'tm:border-border tm:text-fg-subtle';
 }
 
 function getStepIcon(Icon: typeof PlugZap, hasError: boolean, isErrorStep: boolean, isActive: boolean, isDone: boolean) {
@@ -231,27 +226,18 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
   }, [passwordValue, savePassword, onPasswordSubmit]);
 
   return (
-    <Card className="tm:w-full tm:max-w-180">
-      <CardHeader className="tm:border-b tm:border-b-border tm:pb-2">
-        <CardTitle>{hostName}</CardTitle>
-        <CardDescription className="tm:text-small">
-          SSH
-          {' '}
-          {hostAddress || '--'}
-        </CardDescription>
-        <CardAction>
-          <Button
-            variant="default"
-            size="sm"
-            className={outlineBtnClass}
-            onClick={onClose}
-          >
-            {localeService.t('terminal-ui.connection.action.close')}
-          </Button>
-        </CardAction>
-      </CardHeader>
+    <div className="tm:w-full tm:max-w-115 tm:px-6">
+      <div className="tm:flex tm:items-center tm:justify-between tm:gap-3 tm:border-b tm:border-divider tm:pb-4">
+        <div className="tm:min-w-0">
+          <div className="tm:truncate tm:text-body tm:font-semibold tm:text-fg">{hostName}</div>
+          <div className="tm:truncate tm:text-small tm:text-fg-muted">{`SSH ${hostAddress || '--'}`}</div>
+        </div>
+        <Button variant="outline" size="sm" onClick={onClose}>
+          {localeService.t('terminal-ui.connection.action.close')}
+        </Button>
+      </div>
 
-      <CardContent className="tm:mt-4">
+      <div className="tm:mt-5">
         <div
           className={cn('tm:grid tm:items-center tm:gap-2', {
             'tm:grid-cols-[2rem_1fr_2rem_1fr_2rem]': steps.length === 3,
@@ -278,14 +264,14 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
                 </div>
 
                 {index < segmentCount && (
-                  <div className="tm:relative tm:h-0.5 tm:overflow-hidden tm:rounded-full tm:bg-black2">
+                  <div className="tm:relative tm:h-px tm:overflow-hidden tm:bg-border">
                     {(isDone || (hasError && isErrorStep)) && (
                       <div
                         className={cn(
-                          'tm:absolute tm:top-0 tm:left-0 tm:h-0.5 tm:w-full tm:rounded-full',
+                          'tm:absolute tm:inset-0',
                           {
                             'tm:bg-red': hasError && isErrorStep,
-                            'tm:bg-blue': !(hasError && isErrorStep),
+                            'tm:bg-primary': !(hasError && isErrorStep),
                           }
                         )}
                       />
@@ -293,8 +279,8 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
                     {!hasError && isActive && mode === 'progress' && (
                       <div
                         className={`
-                          tm:absolute tm:top-0 tm:left-0 tm:h-0.5 tm:w-[35%]
-                          tm:animate-[tm-ssh-progress_1.6s_linear_infinite] tm:rounded-full tm:bg-blue/40
+                          tm:absolute tm:inset-y-0 tm:left-0 tm:w-[35%]
+                          tm:animate-[tm-ssh-progress_1.6s_linear_infinite] tm:bg-primary
                         `}
                       />
                     )}
@@ -306,14 +292,14 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
         </div>
 
         <div
-          className={cn('tm:mt-1 tm:grid tm:items-center tm:text-center', {
+          className={cn('tm:mt-1.5 tm:grid tm:gap-2', {
             'tm:grid-cols-[2rem_1fr_2rem_1fr_2rem]': steps.length === 3,
             'tm:grid-cols-[2rem_1fr_2rem_1fr_2rem_1fr_2rem]': steps.length === 4,
           })}
         >
           {steps.map((step, index) => (
             <Fragment key={`${step.id}-label`}>
-              <span className="tm:text-small tm:text-fg-muted">
+              <span className="tm:justify-self-center tm:text-caption tm:whitespace-nowrap tm:text-fg-muted">
                 {localeService.t(`terminal-ui.connection.step.${step.id}`)}
               </span>
               {index < segmentCount && <span />}
@@ -340,14 +326,14 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
             <div className="tm:text-body tm:font-medium tm:text-fg-muted">
               {localeService.t('terminal-ui.connection.password.title')}
               {viaHopLabel && (
-                <span className="tm:ml-2 tm:text-small tm:font-normal tm:text-blue">
+                <span className="tm:ml-2 tm:text-small tm:font-normal tm:text-fg-muted">
                   {localeService.t('terminal-ui.connection.password.viaHop', viaHopLabel)}
                 </span>
               )}
             </div>
-            <InputGroup className="tm:h-10 tm:rounded-lg tm:border-border tm:bg-black">
+            <InputGroup>
               <InputGroupAddon>
-                <KeyRound size={16} strokeWidth={1.6} />
+                <KeyRound size={14} strokeWidth={1.6} />
               </InputGroupAddon>
               <InputGroupInput
                 type={passwordVisible ? 'text' : 'password'}
@@ -356,11 +342,11 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
                 onChange={(e) => setPasswordValue(e.target.value)}
               />
               <InputGroupButton
-                size="icon-sm"
+                size="icon-xs"
                 variant="ghost"
                 onClick={() => setPasswordVisible((v) => !v)}
               >
-                {passwordVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+                {passwordVisible ? <EyeOff size={14} /> : <Eye size={14} />}
               </InputGroupButton>
             </InputGroup>
             <div className="tm:flex tm:items-center tm:justify-between">
@@ -385,7 +371,7 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
 
         {mode === 'fingerprint' && (
           <div className="tm:mt-4 tm:space-y-3">
-            <div className="tm:rounded-xl tm:border tm:border-red/40 tm:bg-red/10 tm:p-4">
+            <div className="tm:rounded-md tm:border tm:border-red/40 tm:bg-red/10 tm:p-3">
               <div className="tm:text-body tm:font-semibold tm:text-red">
                 {fingerprint?.title}
               </div>
@@ -393,7 +379,7 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
                 {fingerprint?.subtitle}
               </div>
               {fingerprint?.value && (
-                <div className="tm:mt-3 tm:text-small tm:text-fg-muted">
+                <div className="tm:mt-3 tm:text-small tm:break-all tm:text-fg-muted">
                   {fingerprint?.label}
                   {' '}
                   {fingerprint.value}
@@ -411,7 +397,6 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
               <Button
                 variant="outline"
                 size="sm"
-                className={outlineBtnClass}
                 onClick={onFingerprintAcceptOnce}
               >
                 {localeService.t('terminal-ui.connection.action.acceptOnce')}
@@ -419,7 +404,6 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
               <Button
                 variant="outline"
                 size="sm"
-                className={outlineBtnClass}
                 onClick={onFingerprintReject}
               >
                 {localeService.t('terminal-ui.connection.action.cancel')}
@@ -431,7 +415,7 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
         {(mode === 'progress' || mode === 'error') && (
           <div
             className="
-              tm:mt-4 tm:flex tm:items-center tm:justify-between tm:gap-3 tm:border-t tm:border-border/70 tm:pt-4
+              tm:mt-4 tm:flex tm:items-center tm:justify-between tm:gap-3 tm:border-t tm:border-divider tm:pt-4
             "
           >
             <div
@@ -445,10 +429,10 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
             >
               <span
                 className={cn(
-                  'tm:inline-flex tm:size-2 tm:rounded-full',
+                  'tm:size-1.5 tm:shrink-0 tm:rounded-full',
                   {
                     'tm:bg-red': hasError,
-                    'tm:animate-pulse tm:bg-blue': !hasError,
+                    'tm:animate-pulse tm:bg-yellow': !hasError,
                   }
                 )}
               />
@@ -462,7 +446,6 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
               <Button
                 variant="outline"
                 size="sm"
-                className={outlineBtnClass}
                 onClick={onRetry}
               >
                 {localeService.t('terminal-ui.connection.action.retry')}
@@ -470,7 +453,7 @@ export function SSHConnectionOverlay(props: ISSHConnectionOverlayProps) {
             )}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

@@ -22,7 +22,7 @@ import { ICommandService, ILogService, LocaleService } from '@termlnk/core';
 import { Button, cn, useDependency, useObservable } from '@termlnk/design';
 import { DEFAULT_SNIPPET_ROOT, ISnippetService, SnippetType } from '@termlnk/snippet';
 import { ITerminalSessionWriterService } from '@termlnk/terminal-ui';
-import { IContextMenuService, TooltipWrapper } from '@termlnk/ui';
+import { ExplorerEmpty, ExplorerHeader, ExplorerItem, IContextMenuService, TooltipWrapper } from '@termlnk/ui';
 import { Braces, ChevronDown, ChevronRight, CirclePlus, FolderPlus, Package, Play } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { buffer, debounceTime, filter, share } from 'rxjs';
@@ -340,26 +340,18 @@ export const SnippetsExplorer: FC = () => {
     <div
       key="snippets-explorer"
       ref={containerRef}
-      className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-fg-muted"
+      className="tm:flex tm:size-full tm:flex-col tm:bg-chrome tm:text-fg-muted"
       onBlur={handleContainerBlur}
       onFocus={handleContainerFocus}
     >
-      <div
-        className={cn(`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
-          tm:select-none
-        `)}
-      >
-        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-fg">
-          {t('snippet-ui.menu.snippets')}
-        </div>
+      <ExplorerHeader title={t('snippet-ui.menu.snippets')}>
         <TooltipWrapper
           side="bottom"
           labelKey="snippet-ui.explorer.newPackage"
         >
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             onClick={handleAddPackage}
           >
             <FolderPlus strokeWidth={1.5} />
@@ -371,26 +363,16 @@ export const SnippetsExplorer: FC = () => {
         >
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             onClick={handleAdd}
           >
             <CirclePlus strokeWidth={1.5} />
           </Button>
         </TooltipWrapper>
-      </div>
+      </ExplorerHeader>
 
       {treeEmpty && !creatingPackage
-        ? (
-          <div
-            className={cn(`
-              tm:flex tm:flex-1 tm:flex-col tm:items-center tm:justify-center tm:gap-2 tm:p-6 tm:text-center
-              tm:text-fg-subtle
-            `)}
-          >
-            <Braces className="tm:size-10 tm:opacity-40" />
-            <span className="tm:text-body">{t('snippet-ui.explorer.empty')}</span>
-          </div>
-        )
+        ? <ExplorerEmpty icon={<Braces size={26} strokeWidth={1.4} />} text={t('snippet-ui.explorer.empty')} />
         : (
           <div
             {...treeContainerProps}
@@ -398,7 +380,7 @@ export const SnippetsExplorer: FC = () => {
               treeContainerProps.onMouseDown?.(e);
               handleTreeBodyMouseDown(e);
             }}
-            className="tm:flex tm:size-full tm:flex-col tm:gap-1.5 tm:overflow-y-auto tm:px-2 tm:pb-2 tm:select-none"
+            className="tm:flex tm:min-h-0 tm:flex-1 tm:flex-col tm:overflow-y-auto tm:select-none"
           >
             <AssistiveTreeDescription key="snippets-explorer-desc" tree={tree} />
 
@@ -432,7 +414,7 @@ export const SnippetsExplorer: FC = () => {
 
             <div
               key="snippets-explorer-dragline"
-              className="tm:-mt-px tm:h-0.5 tm:rounded-full tm:bg-blue"
+              className="tm:-mt-px tm:h-0.5 tm:rounded-full tm:bg-accent"
               style={tree.getDragLineStyle()}
             />
           </div>
@@ -440,6 +422,10 @@ export const SnippetsExplorer: FC = () => {
     </div>
   );
 };
+
+function getIndent(level: number): number {
+  return 12 + level * 18;
+}
 
 interface ISnippetTreeItemProps {
   item: ItemInstance<SnippetItem>;
@@ -522,25 +508,22 @@ function PackageRow({ item, pkg, focusedItemId, treeFocused, suppressSelectionSt
       {...itemProps}
       onContextMenu={handleContextMenu}
       className={cn(`
-        tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:px-2 tm:py-1.5 tm:text-left tm:text-small
-        tm:outline-hidden tm:select-none
-        tm:hover:bg-one-bg2
+        tm:flex tm:h-subbar tm:w-full tm:shrink-0 tm:items-center tm:gap-1.5 tm:border-b tm:border-divider tm:pr-gutter
+        tm:text-left tm:text-body tm:outline-hidden tm:select-none
+        tm:hover:bg-hover
       `, {
-        'tm:bg-one-bg3': shouldShowFocusStyle,
-        'tm:ring-1 tm:ring-blue tm:ring-inset': isActiveSelected,
-        'tm:bg-blue/20 tm:ring-1 tm:ring-blue': isDragTarget,
+        'tm:bg-hover': shouldShowFocusStyle,
+        'tm:bg-selected tm:hover:bg-selected': isActiveSelected,
+        'tm:bg-selected tm:ring-1 tm:ring-accent tm:ring-inset': isDragTarget,
       })}
-      style={{
-        paddingLeft: `${item.getItemMeta().level * 16 + 8}px`,
-        ...(isActiveSelected ? { backgroundColor: 'color-mix(in srgb, var(--tm-blue) 15%, transparent)' } : {}),
-      }}
+      style={{ paddingLeft: `${getIndent(item.getItemMeta().level)}px` }}
     >
       {item.isExpanded()
         ? <ChevronDown className="tm:size-3.5 tm:shrink-0 tm:text-fg-muted" />
         : <ChevronRight className="tm:size-3.5 tm:shrink-0 tm:text-fg-muted" />}
-      <Package className="tm:size-3.5 tm:shrink-0 tm:text-yellow" />
+      <Package className="tm:size-3.5 tm:shrink-0 tm:text-fg-muted" />
       <span className="tm:flex-1 tm:truncate tm:font-medium tm:text-fg">{pkg.label}</span>
-      <span className="tm:text-caption tm:text-fg">{childCount ?? 0}</span>
+      <span className="tm:text-caption tm:text-fg-subtle tm:tabular-nums">{childCount ?? 0}</span>
     </div>
   );
 }
@@ -580,44 +563,22 @@ function SnippetRow({ item, snippet, focusedItemId, treeFocused, suppressSelecti
   const shouldShowFocusStyle = !suppressSelectionStyle && isFocused && !isSelected;
 
   return (
-    <div
+    <ExplorerItem
       {...itemProps}
       onClick={handleClick}
       onContextMenu={handleContextMenu}
-      className={cn(
-        `
-          tm:flex tm:items-center tm:gap-2.5 tm:rounded-lg tm:border tm:border-border tm:bg-black tm:p-2.5 tm:text-left
-          tm:outline-hidden
-          tm:hover:bg-one-bg2
-        `,
-        {
-          'tm:border-nord-blue': isActiveSelected,
-          'tm:bg-one-bg3': shouldShowFocusStyle,
-          'tm:bg-blue/20 tm:ring-1 tm:ring-blue': isDragTarget,
-        }
-      )}
-      style={{
-        marginLeft: `${item.getItemMeta().level * 16}px`,
-        marginRight: `${item.getItemMeta().level * 16}px`,
-      }}
+      icon={<Braces size={14} strokeWidth={1.6} />}
+      title={snippet.label}
+      subtitle={snippet.content ? snippet.content.split('\n')[0] : undefined}
+      selected={isActiveSelected}
+      className={cn({
+        'tm:bg-hover': shouldShowFocusStyle,
+        'tm:bg-selected tm:ring-1 tm:ring-accent tm:ring-inset': isDragTarget,
+      })}
+      style={{ paddingLeft: `${getIndent(item.getItemMeta().level)}px` }}
     >
-      <span
-        className={cn(`
-          tm:flex tm:size-9 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-lg tm:bg-blue tm:text-on-blue
-        `)}
-      >
-        <Braces size={18} strokeWidth={1.6} />
-      </span>
-      <div className="tm:flex tm:min-w-0 tm:flex-1 tm:flex-col tm:gap-0.5">
-        <span className="tm:truncate tm:text-body tm:font-semibold tm:text-fg">{snippet.label}</span>
-        {snippet.content && (
-          <span className="tm:truncate tm:text-caption tm:text-fg-subtle">
-            {snippet.content.split('\n')[0]}
-          </span>
-        )}
-      </div>
       <RunSnippetButton snippet={snippet} />
-    </div>
+    </ExplorerItem>
   );
 }
 
@@ -655,10 +616,7 @@ function RunSnippetButton({ snippet }: { snippet: ISnippet }) {
           size="icon-sm"
           disabled={disabled}
           aria-label={localeService.t(labelKey)}
-          className="
-            tm:text-fg-muted
-            tm:hover:text-green
-          "
+          className="tm:text-fg-muted"
           onClick={handleClick}
         >
           <Play size={14} strokeWidth={1.5} />
@@ -671,17 +629,17 @@ function RunSnippetButton({ snippet }: { snippet: ISnippet }) {
 function SnippetTreeItemRenaming({ item }: { item: ItemInstance<SnippetItem> }) {
   return (
     <div
-      className={cn(
-        'tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:px-2 tm:py-1.5'
-      )}
-      style={{ paddingLeft: `${item.getItemMeta().level * 16 + 8}px` }}
+      className="
+        tm:flex tm:h-subbar tm:w-full tm:shrink-0 tm:items-center tm:gap-1.5 tm:border-b tm:border-divider tm:pr-gutter
+      "
+      style={{ paddingLeft: `${getIndent(item.getItemMeta().level)}px` }}
     >
       <ChevronRight className="tm:size-3.5 tm:shrink-0 tm:text-fg-subtle" />
-      <Package className="tm:size-3.5 tm:shrink-0 tm:text-yellow" />
+      <Package className="tm:size-3.5 tm:shrink-0 tm:text-fg-muted" />
       <input
         {...item.getRenameInputProps()}
         className={cn(`
-          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-black tm:px-1 tm:text-small
+          tm:h-5.5 tm:min-w-0 tm:flex-1 tm:rounded-sm tm:border tm:border-accent tm:bg-surface tm:px-1 tm:text-body
           tm:text-fg tm:outline-hidden
         `)}
       />
@@ -712,15 +670,17 @@ const InlinePackageInput: FC<IInlinePackageInputProps> = ({ depth, onConfirm, on
 
   return (
     <div
-      className={cn('tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:px-2 tm:py-1.5')}
-      style={{ paddingLeft: `${depth * 16 + 8}px` }}
+      className="
+        tm:flex tm:h-subbar tm:w-full tm:shrink-0 tm:items-center tm:gap-1.5 tm:border-b tm:border-divider tm:pr-gutter
+      "
+      style={{ paddingLeft: `${getIndent(depth)}px` }}
     >
       <ChevronRight className="tm:size-3.5 tm:shrink-0 tm:text-fg-subtle" />
-      <Package className="tm:size-3.5 tm:shrink-0 tm:text-yellow" />
+      <Package className="tm:size-3.5 tm:shrink-0 tm:text-fg-muted" />
       <input
         ref={(el) => el?.focus()}
         className={cn(`
-          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-black tm:px-1 tm:text-small
+          tm:h-5.5 tm:min-w-0 tm:flex-1 tm:rounded-sm tm:border tm:border-accent tm:bg-surface tm:px-1 tm:text-body
           tm:text-fg tm:outline-hidden
         `)}
         onKeyDown={handleKeyDown}

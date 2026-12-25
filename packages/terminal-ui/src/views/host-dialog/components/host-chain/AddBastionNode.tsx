@@ -53,14 +53,13 @@ export function AddBastionNode(props: IAddBastionNodeProps) {
             disabled={disabled}
             className={cn(
               `
-                tm:flex tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-dashed tm:border-border
-                tm:bg-transparent tm:px-2 tm:py-1.5 tm:text-small tm:text-fg tm:transition-colors
-                tm:hover:border-blue tm:hover:text-blue
-                tm:focus-visible:border-blue tm:focus-visible:text-blue tm:focus-visible:outline-hidden
+                tm:flex tm:h-field tm:w-full tm:items-center tm:gap-2 tm:rounded-md tm:border tm:border-dashed
+                tm:border-border tm:bg-transparent tm:px-2.5 tm:text-small tm:text-fg tm:transition-colors
+                tm:hover:border-fg-subtle
               `,
               {
-                'tm:cursor-not-allowed tm:opacity-40 tm:hover:border-border tm:hover:text-fg': disabled,
-                'tm:border-blue tm:text-blue': open,
+                'tm:cursor-not-allowed tm:opacity-40 tm:hover:border-border': disabled,
+                'tm:border-accent': open,
               }
             )}
           >
@@ -71,7 +70,7 @@ export function AddBastionNode(props: IAddBastionNodeProps) {
         <PopoverContent
           align="start"
           sideOffset={6}
-          className="tm:w-(--radix-popover-trigger-width) tm:max-w-md tm:min-w-65 tm:border-border tm:bg-black tm:p-0"
+          className="tm:w-(--radix-popover-trigger-width) tm:max-w-md tm:min-w-65 tm:p-0"
         >
           <Command>
             <CommandInput

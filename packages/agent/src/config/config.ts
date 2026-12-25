@@ -19,7 +19,7 @@ export const DEFAULT_MCP_SETTINGS_CONFIG: IMcpSettingsConfig = {
   enabled: false,
   transport: 'http',
   port: 23580,
-  host: '0.0.0.0',
+  host: '127.0.0.1',
 };
 
 export const DEFAULT_MCP_CONFIG: IMcpConfig = {

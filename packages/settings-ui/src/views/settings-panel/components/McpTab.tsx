@@ -16,7 +16,7 @@
 import type { IMcpSettingsConfig } from '@termlnk/agent';
 import { DEFAULT_AGENT_SETTINGS, IAgentSettingsService } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, cn, Field, FieldContent, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, useDependency } from '@termlnk/design';
+import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SettingsPage, SettingsRow, SettingsSection, Switch, useDependency } from '@termlnk/design';
 import { useConfigField } from '@termlnk/ui';
 import { useCallback, useState } from 'react';
 import { McpClientTab } from './McpClientTab';
@@ -34,112 +34,69 @@ export function MCPTab() {
   );
 
   return (
-    <FieldGroup className="tm:gap-6">
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader
-          className={cn('tm:py-3', {
-            'tm:border-b tm:border-border tm:pb-3': config.enabled,
-          })}
+    <SettingsPage>
+      <SettingsSection>
+        <SettingsRow
+          htmlFor="settings-mcp-enabled"
+          label={localeService.t('settings-ui.mcp.server-title')}
+          description={localeService.t('settings-ui.mcp.server-description')}
         >
-          <div className="tm:flex tm:min-w-0 tm:flex-col tm:gap-1.5">
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <CardTitle className="tm:text-body tm:font-semibold tm:text-fg">
-                {localeService.t('settings-ui.mcp.server-title')}
-              </CardTitle>
-              <Switch
-                checked={config.enabled}
-                onCheckedChange={(checked) => updateConfig({ enabled: checked })}
-              />
-            </div>
-
-            <CardDescription className="tm:text-small">
-              {localeService.t('settings-ui.mcp.server-description')}
-            </CardDescription>
-          </div>
-        </CardHeader>
+          <Switch
+            id="settings-mcp-enabled"
+            checked={config.enabled}
+            onCheckedChange={(checked) => updateConfig({ enabled: checked })}
+          />
+        </SettingsRow>
 
         {config.enabled && (
-          <CardContent>
-            <FieldGroup className="tm:gap-4 tm:py-5">
-              <Field orientation="horizontal" className="tm:group/mcp-transport">
-                <FieldLabel
-                  htmlFor="settings-mcp-transport"
-                  className={cn('tm:h-8 tm:w-28 tm:flex-none tm:shrink-0 tm:text-small/8')}
-                >
-                  {localeService.t('settings-ui.mcp.transport')}
-                </FieldLabel>
-                <FieldContent className="tm:items-end">
-                  <Select
-                    value={config.transport}
-                    onValueChange={(v) => updateConfig({ transport: v as 'stdio' | 'http' })}
-                  >
-                    <SelectTrigger
-                      id="settings-mcp-transport"
-                      className={cn(`
-                        tm:h-8 tm:w-40 tm:px-2 tm:text-small
-                        tm:group-hover/mcp-transport:border-blue
-                      `)}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="http">HTTP</SelectItem>
-                      <SelectItem value="stdio">Stdio</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FieldContent>
-              </Field>
-
-              {config.transport === 'http' && (
-                <div
-                  className="
-                    tm:grid tm:grid-cols-1 tm:gap-4
-                    tm:sm:grid-cols-2
-                  "
-                >
-                  <Field>
-                    <FieldLabel htmlFor="settings-mcp-host" className={cn('tm:text-small tm:font-medium')}>
-                      {localeService.t('settings-ui.mcp.host')}
-                    </FieldLabel>
-                    <FieldContent>
-                      <Input
-                        id="settings-mcp-host"
-                        className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                        value={config.host}
-                        onChange={(e) => updateConfig({ host: e.target.value })}
-                        placeholder="0.0.0.0"
-                      />
-                    </FieldContent>
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="settings-mcp-port" className={cn('tm:text-small tm:font-medium')}>
-                      {localeService.t('settings-ui.mcp.port')}
-                    </FieldLabel>
-                    <FieldContent>
-                      <Input
-                        id="settings-mcp-port"
-                        className={cn('tm:h-8 tm:px-2 tm:py-1 tm:text-small')}
-                        inputMode="numeric"
-                        value={portDraft ?? String(config.port)}
-                        onChange={(e) => {
-                          const raw = e.target.value.replace(/[^\d]/g, '');
-                          setPortDraft(raw);
-                          updateConfig({ port: raw ? Number.parseInt(raw, 10) : 0 });
-                        }}
-                        onBlur={() => setPortDraft(null)}
-                        placeholder="23580"
-                      />
-                    </FieldContent>
-                  </Field>
-                </div>
-              )}
-            </FieldGroup>
-          </CardContent>
+          <SettingsRow htmlFor="settings-mcp-transport" label={localeService.t('settings-ui.mcp.transport')}>
+            <Select
+              value={config.transport}
+              onValueChange={(v) => updateConfig({ transport: v as 'stdio' | 'http' })}
+            >
+              <SelectTrigger id="settings-mcp-transport" className="tm:w-60">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="http">HTTP</SelectItem>
+                <SelectItem value="stdio">Stdio</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingsRow>
         )}
-      </Card>
+
+        {config.enabled && config.transport === 'http' && (
+          <>
+            <SettingsRow htmlFor="settings-mcp-host" label={localeService.t('settings-ui.mcp.host')}>
+              <Input
+                id="settings-mcp-host"
+                className="tm:w-60"
+                value={config.host}
+                onChange={(e) => updateConfig({ host: e.target.value })}
+                placeholder={DEFAULT_AGENT_SETTINGS.mcp.host}
+              />
+            </SettingsRow>
+
+            <SettingsRow htmlFor="settings-mcp-port" label={localeService.t('settings-ui.mcp.port')}>
+              <Input
+                id="settings-mcp-port"
+                className="tm:w-60"
+                inputMode="numeric"
+                value={portDraft ?? String(config.port)}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/[^\d]/g, '');
+                  setPortDraft(raw);
+                  updateConfig({ port: raw ? Number.parseInt(raw, 10) : 0 });
+                }}
+                onBlur={() => setPortDraft(null)}
+                placeholder="23580"
+              />
+            </SettingsRow>
+          </>
+        )}
+      </SettingsSection>
 
       <McpClientTab />
-    </FieldGroup>
+    </SettingsPage>
   );
 }

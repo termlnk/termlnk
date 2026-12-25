@@ -27,13 +27,11 @@ function Checkbox({
       data-slot="checkbox"
       className={cn(
         `
-          tm:peer
-          tm:size-4 tm:shrink-0 tm:rounded-sm tm:border tm:border-border tm:bg-black tm:shadow-xs tm:outline-hidden
-          tm:transition-shadow
-          tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
+          tm:peer tm:size-4 tm:shrink-0 tm:rounded-sm tm:border tm:border-fg-subtle tm:bg-surface tm:transition-colors
           tm:disabled:cursor-not-allowed tm:disabled:opacity-50
-          tm:aria-invalid:border-red tm:aria-invalid:ring-red/20
-          tm:data-[state=checked]:border-blue tm:data-[state=checked]:bg-blue tm:data-[state=checked]:text-on-blue
+          tm:aria-invalid:border-red
+          tm:data-[state=checked]:border-primary tm:data-[state=checked]:bg-primary
+          tm:data-[state=checked]:text-on-primary
         `,
         className
       )}

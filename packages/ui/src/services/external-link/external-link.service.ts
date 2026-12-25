@@ -18,26 +18,43 @@ import { createIdentifier } from '@termlnk/core';
 export interface IExternalLinkService {
   /** Returns false when the URL was rejected or no shell could handle it. */
   openExternal(url: string): boolean;
+  /** False in shells without access to the OS file manager, such as the browser build. */
+  readonly canShowItemInFolder: boolean;
+  /** Selects the file in the OS file manager. */
+  showItemInFolder(path: string): void;
 }
 
 export const IExternalLinkService = createIdentifier<IExternalLinkService>('ui.external-link-service');
 
 interface INativeShellBridge {
   openExternal?: (url: string) => void;
+  showItemInFolder?: (path: string) => void;
 }
 
 export class ExternalLinkService implements IExternalLinkService {
+  get canShowItemInFolder(): boolean {
+    return this._nativeShell?.showItemInFolder !== undefined;
+  }
+
+  private get _nativeShell(): INativeShellBridge | undefined {
+    return (globalThis as { nativeShell?: INativeShellBridge }).nativeShell;
+  }
+
   openExternal(url: string): boolean {
     if (!url) {
       return false;
     }
 
-    const nativeShell = (globalThis as { nativeShell?: INativeShellBridge }).nativeShell;
+    const nativeShell = this._nativeShell;
     if (nativeShell?.openExternal) {
       nativeShell.openExternal(url);
       return true;
     }
 
     return globalThis.open?.(url, '_blank', 'noopener,noreferrer') != null;
+  }
+
+  showItemInFolder(path: string): void {
+    this._nativeShell?.showItemInFolder?.(path);
   }
 }

@@ -41,7 +41,6 @@ export interface IAIAgentService {
   setTools(tools: any[]): void;
   addTools(tools: any[]): void;
   removeTools(toolNames: string[]): void;
-  setApiKey(provider: string, apiKey: string): void;
 
   loadSession(sessionId: string): Promise<void>;
   createNewSession(): Promise<string>;

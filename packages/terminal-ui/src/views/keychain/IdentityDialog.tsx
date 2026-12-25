@@ -15,7 +15,7 @@
 
 import type { IPublicSshKey } from '@termlnk/terminal';
 import { LocaleService } from '@termlnk/core';
-import { Button, Field, FieldContent, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, useDependency, useObservable } from '@termlnk/design';
+import { Button, DialogBody, DialogFooter, Field, FieldContent, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, useDependency, useObservable } from '@termlnk/design';
 import { IKeychainManagerService } from '@termlnk/rpc-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IKeychainDialogService } from '../../services/keychain/keychain-dialog.service';
@@ -136,54 +136,57 @@ export function IdentityDialog() {
   }, [editIdentity, keychain, label, username, password, keyId, handleClose]);
 
   return (
-    <div className="tm:flex tm:flex-col tm:gap-4">
-      <Field>
-        <FieldLabel>{t('terminal-ui.keychain.field.label')}</FieldLabel>
-        <FieldContent>
-          <Input value={label} onChange={(e) => setLabel(e.target.value)} />
-        </FieldContent>
-      </Field>
+    <>
+      <DialogBody>
+        <FieldGroup>
+          <Field>
+            <FieldLabel>{t('terminal-ui.keychain.field.label')}</FieldLabel>
+            <FieldContent>
+              <Input value={label} onChange={(e) => setLabel(e.target.value)} />
+            </FieldContent>
+          </Field>
 
-      <Field>
-        <FieldLabel>{t('terminal-ui.keychain.field.username')}</FieldLabel>
-        <FieldContent>
-          <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="root" />
-        </FieldContent>
-      </Field>
+          <Field>
+            <FieldLabel>{t('terminal-ui.keychain.field.username')}</FieldLabel>
+            <FieldContent>
+              <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="root" />
+            </FieldContent>
+          </Field>
 
-      <Field>
-        <FieldLabel>{t('terminal-ui.keychain.field.password')}</FieldLabel>
-        <FieldContent>
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </FieldContent>
-      </Field>
+          <Field>
+            <FieldLabel>{t('terminal-ui.keychain.field.password')}</FieldLabel>
+            <FieldContent>
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            </FieldContent>
+          </Field>
 
-      <Field>
-        <FieldLabel>{t('terminal-ui.keychain.field.key')}</FieldLabel>
-        <FieldContent>
-          <Select value={keyId} onValueChange={setKeyId}>
-            <SelectTrigger className="tm:w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_KEY}>{t('terminal-ui.keychain.field.noKey')}</SelectItem>
-              {keys.map((k) => <SelectItem key={k.id} value={k.id}>{k.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          {keyMissing && (
-            <div className="tm:mt-1 tm:text-caption tm:text-yellow">
-              {t('terminal-ui.keychain.identity.keyMissing')}
-            </div>
-          )}
-        </FieldContent>
-      </Field>
+          <Field>
+            <FieldLabel>{t('terminal-ui.keychain.field.key')}</FieldLabel>
+            <FieldContent>
+              <Select value={keyId} onValueChange={setKeyId}>
+                <SelectTrigger className="tm:w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_KEY}>{t('terminal-ui.keychain.field.noKey')}</SelectItem>
+                  {keys.map((k) => <SelectItem key={k.id} value={k.id}>{k.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {keyMissing && (
+                <div className="tm:mt-1 tm:text-caption tm:text-yellow">
+                  {t('terminal-ui.keychain.identity.keyMissing')}
+                </div>
+              )}
+            </FieldContent>
+          </Field>
 
-      {error && <div className="tm:text-small tm:text-red">{error}</div>}
-
-      <div className="tm:flex tm:justify-end tm:gap-2 tm:pt-1">
-        <Button variant="outline" size="sm" onClick={handleClose}>{t('terminal-ui.keychain.action.cancel')}</Button>
-        <Button variant="primary" size="sm" onClick={handleSubmit} disabled={!label.trim() || !username.trim() || busy}>
+          {error && <div className="tm:text-small tm:text-red">{error}</div>}
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
+        <Button variant="outline" onClick={handleClose}>{t('terminal-ui.keychain.action.cancel')}</Button>
+        <Button variant="primary" onClick={handleSubmit} disabled={!label.trim() || !username.trim() || busy}>
           {t('terminal-ui.keychain.action.save')}
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }

@@ -24,6 +24,11 @@ import { ITerminalSearchService } from '../../services/terminal/terminal-search.
 
 type SearchDirection = 'next' | 'previous';
 
+/** A new object each time, so asking for the same text again refills the input. */
+export interface ITerminalSearchRequest {
+  text: string;
+}
+
 export interface IUseTerminalSearchOptions {
   sessionId: string;
   scopeRef: RefObject<HTMLElement | null>;
@@ -36,6 +41,7 @@ export interface IUseTerminalSearchOptions {
 
 export interface IUseTerminalSearchResult {
   isSearchOpen: boolean;
+  searchRequest: ITerminalSearchRequest | null;
   isSessionActive: boolean;
   handleSearch: (text: string, direction: SearchDirection, options?: ISearchOptions) => boolean;
   closeSearch: () => void;
@@ -52,10 +58,12 @@ export function useTerminalSearch(options: IUseTerminalSearchOptions): IUseTermi
   const contextService = useDependency(IContextService);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchRequest, setSearchRequest] = useState<ITerminalSearchRequest | null>(null);
   const [isSessionActive, setIsSessionActive] = useState(false);
 
   const clearSearch = useCallback((): void => {
     setIsSearchOpen(false);
+    setSearchRequest(null);
     clearSearchDecorations();
   }, [clearSearchDecorations]);
 
@@ -110,6 +118,16 @@ export function useTerminalSearch(options: IUseTerminalSearchOptions): IUseTermi
     return () => sub.unsubscribe();
   }, [searchService, sessionId, terminalUIService, toggleSearch]);
 
+  useEffect(() => {
+    const sub = searchService.find$.subscribe((text) => {
+      if (terminalUIService.getActiveSessionId() === sessionId) {
+        setSearchRequest({ text });
+        setIsSearchOpen(true);
+      }
+    });
+    return () => sub.unsubscribe();
+  }, [searchService, sessionId, terminalUIService]);
+
   // Focus context for ⌘F preconditions / multi-candidate dispatch.
   useEffect(() => {
     const scope = scopeRef.current;
@@ -145,6 +163,7 @@ export function useTerminalSearch(options: IUseTerminalSearchOptions): IUseTermi
 
   return {
     isSearchOpen,
+    searchRequest,
     isSessionActive,
     handleSearch,
     closeSearch,

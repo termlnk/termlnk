@@ -38,9 +38,10 @@ export const chatMessageEntity = sqliteTable('chat_message', {
   sessionId: text('session_id').notNull().references(() => chatSessionEntity.id, { onDelete: 'cascade' }),
   role: text('role').notNull(), // 'user' | 'assistant' | 'system' | 'compact_boundary'
   parts: text('parts', { mode: 'json' }).notNull().$type<unknown[]>(),
+  /** Model-facing messages this row contributes to the context. */
+  agentMessages: text('agent_messages', { mode: 'json' }).notNull().$type<unknown[]>().default([]),
   usage: text('usage', { mode: 'json' }),
   compactMetadata: text('compact_metadata', { mode: 'json' }),
-  hiddenInUI: integer('hidden_in_ui', { mode: 'boolean' }),
   sortOrder: integer('sort_order').notNull(),
   ...timestamps,
 }, (table) => [

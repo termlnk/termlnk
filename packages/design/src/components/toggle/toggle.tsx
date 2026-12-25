@@ -21,15 +21,13 @@ import { cn } from '../../common/cn';
 
 const toggleVariants = cva(
   `
-    tm:group/toggle
-    tm:inline-flex tm:items-center tm:justify-center tm:gap-1 tm:rounded-lg tm:border tm:border-transparent
-    tm:bg-transparent tm:text-body tm:font-medium tm:whitespace-nowrap tm:text-fg-muted tm:outline-hidden
+    tm:group/toggle tm:inline-flex tm:items-center tm:justify-center tm:gap-1 tm:rounded-md tm:border
+    tm:border-transparent tm:bg-transparent tm:text-body tm:font-medium tm:whitespace-nowrap tm:text-fg-muted
     tm:transition-[color,box-shadow,background-color,border-color]
-    tm:hover:bg-one-bg2 tm:hover:text-fg-muted
-    tm:focus-visible:border-blue tm:focus-visible:ring-[3px] tm:focus-visible:ring-blue/50
+    tm:hover:bg-hover tm:hover:text-fg
     tm:disabled:pointer-events-none tm:disabled:opacity-50
-    tm:aria-invalid:border-red tm:aria-invalid:ring-red/20
-    tm:data-[state=on]:bg-one-bg2
+    tm:aria-invalid:border-red
+    tm:data-[state=on]:bg-selected tm:data-[state=on]:text-fg
     tm:[&_svg]:pointer-events-none tm:[&_svg]:shrink-0
     tm:[&_svg:not([class*='size-'])]:size-4
   `,
@@ -38,14 +36,14 @@ const toggleVariants = cva(
       variant: {
         default: 'tm:bg-transparent',
         outline: `
-          tm:border-border tm:bg-one-bg/30
-          tm:hover:bg-one-bg2
+          tm:border-border
+          tm:hover:bg-hover
         `,
       },
       size: {
-        default: 'tm:h-8 tm:min-w-8 tm:px-2',
-        sm: 'tm:h-7 tm:min-w-7 tm:rounded-md tm:px-1.5 tm:text-caption',
-        lg: 'tm:h-9 tm:min-w-9 tm:px-2.5',
+        default: 'tm:h-row tm:min-w-row tm:px-2',
+        sm: 'tm:h-control tm:min-w-control tm:px-1.5 tm:text-small',
+        lg: 'tm:h-subbar tm:min-w-subbar tm:px-2.5',
       },
     },
     defaultVariants: {

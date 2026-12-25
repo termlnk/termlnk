@@ -29,7 +29,8 @@ export interface ISSHSocket extends IDisposable {
   readonly status$: Observable<SSHSocketStatus>;
   status: SSHSocketStatus;
 
-  connect(opts: ConnectConfig): void;
+  /** A socket connects once. Returns false when it was already connected or destroyed. */
+  connect(opts: ConnectConfig): boolean;
   end(): void;
   destroy(): void;
 
@@ -77,6 +78,7 @@ export function createSSHSocket(id: string): ISSHSocket {
   const ready$ = new Subject<void>();
   const error$ = new Subject<IErrorEvent>();
   const close$ = new Subject<void>();
+  let isDestroyed = false;
 
   const handleConnect = () => {
     _status$.next(SSHSocketStatus.CONNECTED);
@@ -118,11 +120,18 @@ export function createSSHSocket(id: string): ISSHSocket {
 
     // config.hostVerifier is set by SSHSocketService.createConnectConfig.
     connect: (config: ConnectConfig) => {
+      if (isDestroyed || _status$.getValue() !== SSHSocketStatus.IDLE) {
+        return false;
+      }
       _status$.next(SSHSocketStatus.CONNECTING);
       client.connect(config);
+      return true;
     },
     end: client.end.bind(client),
-    destroy: client.destroy.bind(client),
+    destroy: () => {
+      isDestroyed = true;
+      client.destroy();
+    },
 
     exec: (...args: any[]): Promise<ISSHChannel> => {
       return new Promise((resolve, reject) => {

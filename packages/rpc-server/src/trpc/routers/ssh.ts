@@ -55,6 +55,12 @@ export const sshRouter = router({
       return sshSessionService.retrySession(input.sessionId, input.password);
     }),
 
+  cancelReconnect: publicProcedure
+    .input(sessionIdSchema)
+    .mutation(({ ctx, input }) => {
+      ctx.injector.get(ISSHSessionService).cancelReconnect(input);
+    }),
+
   resize: publicProcedure
     .input(z.object({
       sessionId: sessionIdSchema,
@@ -138,6 +144,16 @@ export const sshRouter = router({
         throw new Error(`Session ${input} not found`);
       }
       yield* observableToAsyncGenerator(session.error$);
+    }),
+
+  connectionLoss$: publicProcedure
+    .input(sessionIdSchema)
+    .subscription(async function* ({ ctx, input }) {
+      const session = ctx.injector.get(ISSHSessionService).getSession(input);
+      if (!session) {
+        throw new Error(`Session ${input} not found`);
+      }
+      yield* observableToAsyncGenerator(session.connectionLoss$);
     }),
 
   sessionCreated$: publicProcedure

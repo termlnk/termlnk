@@ -100,24 +100,23 @@ export function ChatSessionList({ onSelectSession }: IChatSessionListProps) {
   }
 
   return (
-    <div className="tm:flex-1 tm:overflow-y-auto tm:p-2">
-      <div className="tm:flex tm:flex-col tm:gap-1">
+    <div className="tm:flex-1 tm:overflow-y-auto tm:p-1.5">
+      <div className="tm:flex tm:flex-col tm:gap-px">
         {sessions.map((session) => (
           <div
             key={session.id}
             className={cn(
               `
-                tm:group
-                tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:p-2 tm:text-small tm:transition-colors
-                tm:hover:bg-one-bg2
+                tm:group tm:flex tm:items-center tm:gap-2 tm:rounded-md tm:p-2 tm:text-small tm:transition-colors
+                tm:hover:bg-hover
               `,
               {
-                'tm:bg-blue/15': session.id === currentSessionId,
+                'tm:bg-selected': session.id === currentSessionId,
               }
             )}
             onClick={() => handleSelect(session.id)}
           >
-            <MessageSquare size={14} className="tm:shrink-0 tm:text-fg" />
+            <MessageSquare size={14} className="tm:shrink-0 tm:text-fg-subtle" />
             <div className="tm:min-w-0 tm:flex-1">
               {editingId === session.id
                 ? (
@@ -142,7 +141,7 @@ export function ChatSessionList({ onSelectSession }: IChatSessionListProps) {
                 : (
                   <div className="tm:truncate tm:text-fg">{session.title}</div>
                 )}
-              <div className="tm:flex tm:items-center tm:gap-2 tm:text-fg-muted">
+              <div className="tm:flex tm:items-center tm:gap-2 tm:text-caption tm:text-fg-subtle">
                 <span>{formatDate(session.accessedAt)}</span>
                 <span>
                   {session.messageCount}
@@ -160,8 +159,8 @@ export function ChatSessionList({ onSelectSession }: IChatSessionListProps) {
               <button
                 type="button"
                 className="
-                  tm:flex tm:size-6 tm:items-center tm:justify-center tm:rounded-sm tm:text-fg
-                  tm:hover:bg-one-bg2 tm:hover:text-fg
+                  tm:flex tm:size-control tm:items-center tm:justify-center tm:rounded-md tm:text-fg-muted
+                  tm:hover:bg-selected tm:hover:text-fg
                 "
                 onClick={(e) => handleStartRename(e, session.id, session.title)}
                 title={localeService.t('agent-ui.chat.rename-session')}
@@ -171,8 +170,8 @@ export function ChatSessionList({ onSelectSession }: IChatSessionListProps) {
               <button
                 type="button"
                 className="
-                  tm:flex tm:size-6 tm:items-center tm:justify-center tm:rounded-sm tm:text-fg
-                  tm:hover:bg-one-bg2 tm:hover:text-fg
+                  tm:flex tm:size-control tm:items-center tm:justify-center tm:rounded-md tm:text-fg-muted
+                  tm:hover:bg-selected tm:hover:text-fg
                 "
                 onClick={(e) => handleDelete(e, session.id)}
                 title={localeService.t('agent-ui.chat.delete-session')}

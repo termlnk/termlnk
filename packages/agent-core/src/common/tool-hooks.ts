@@ -17,6 +17,7 @@ import type { AgentTool, AgentToolResult } from '@earendil-works/pi-agent-core';
 import type { ILogService } from '@termlnk/core';
 import type { IExtensionHookService, IToolExecutionContext } from '@termlnk/extension';
 import { normalizeToolResult } from '@termlnk/extension';
+import { toAgentToolResult, toErrorToolResult } from './tool-result';
 
 export type ToolRunner = (args: Record<string, unknown>, signal?: AbortSignal) => Promise<AgentToolResult<unknown>>;
 
@@ -41,7 +42,7 @@ export function createHookedExecute(toolName: string, run: ToolRunner, options: 
     if (hookService?.hasListeners('tool.willExecute')) {
       const output = await hookService.intercept('tool.willExecute', { tool: toolName, args, context }, {});
       if (output.cancel === true) {
-        return { content: [{ type: 'text', text: `Tool "${toolName}" was cancelled by an extension.` }], details: { cancelled: true } };
+        return toErrorToolResult(`Tool "${toolName}" was cancelled by an extension.`, { cancelled: true });
       }
       args = output.args ?? args;
     }
@@ -58,19 +59,11 @@ export function createHookedExecute(toolName: string, run: ToolRunner, options: 
       if (hookService?.hasListeners('tool.onError')) {
         const output = await hookService.intercept('tool.onError', { tool: toolName, args, error, duration: Date.now() - startedAt, context }, {});
         if (output.result !== undefined) {
-          return toAgentToolResult(output.result);
+          return toAgentToolResult(normalizeToolResult(output.result), output.result);
         }
       }
       logService.error(`[ToolHooks] Tool ${toolName} failed: ${error.message}`);
-      return { content: [{ type: 'text', text: `Error: ${error.message}` }], details: { error: error.message } };
+      return toErrorToolResult(`Error: ${error.message}`, { error: error.message });
     }
-  };
-}
-
-function toAgentToolResult(value: unknown): AgentToolResult<unknown> {
-  const normalized = normalizeToolResult(value);
-  return {
-    content: normalized.content.map((c) => ({ type: 'text', text: c.type === 'image' ? `[image:${c.mimeType ?? 'unknown'}]` : c.text ?? '' })),
-    details: value,
   };
 }

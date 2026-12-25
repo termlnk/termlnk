@@ -13,149 +13,141 @@
  * governing permissions and limitations under the License.
  */
 
-import type { AgentEvent, AgentTool } from '@earendil-works/pi-agent-core';
-import type { AssistantMessage, AssistantMessageEventStream, Model, SystemMessage, UserMessage } from '@earendil-works/pi-ai';
-import type { AgentStatus, IAgentToolPermissionRequest, IAIAgentService, IAIAgentState, IChatMessage, IChatUsage, ICompactConfig, ICompactMetadata, ICompactOptions, IImageAttachment, IImagePart, IMessagePart, ISendMessageOptions, IToolOutput, IToolPart, ThinkingLevel } from '@termlnk/agent';
+import type { AgentContext, AgentEvent, AgentLoopConfig, AgentTool } from '@earendil-works/pi-agent-core';
+import type { Api, AssistantMessage, Message, Model, RetryPolicy, ToolResultMessage, UserMessage } from '@earendil-works/pi-ai';
+import type { AgentStatus, IAgentToolPermissionRequest, IAIAgentService, IAIAgentState, IChatMessage, ICompactConfig, ICompactOptions, IImageAttachment, IImagePart, IMessagePart, ISendMessageOptions, ITextPart, ThinkingLevel } from '@termlnk/agent';
 import type { Observable } from 'rxjs';
-import type { IPendingDeliveryMode } from '../../common/pending-message-queue';
-import { Agent } from '@earendil-works/pi-agent-core';
-import { getInitialSystemMessage } from '@earendil-works/pi-ai';
+import { runAgentLoopContinue } from '@earendil-works/pi-agent-core';
+import { clampThinkingLevel, cleanupSessionResources, contentText, createInitialSystemMessage, isContextOverflow, isRetryableAssistantError, retryDelayMs, toToolDeclaration } from '@earendil-works/pi-ai';
+import { estimateContextTokens } from '@earendil-works/pi-ai/utils/estimate';
 import { DEFAULT_AGENT_SETTINGS, DEFAULT_THINKING_LEVEL, IAgentSettingsService, IAgentToolPermissionService, ILLMProviderService } from '@termlnk/agent';
 import { Disposable, generateRandomId, ILogService, Inject, Optional } from '@termlnk/core';
 import { ChatRepository } from '@termlnk/database';
 import { IExtensionHookService } from '@termlnk/extension';
-import { BehaviorSubject, combineLatest, map, Subject } from 'rxjs';
+import { BehaviorSubject, distinctUntilChanged, map, Subject } from 'rxjs';
+import { CLIENT_IDENTITY } from '../../common/client-identity';
 import { PendingMessageQueue } from '../../common/pending-message-queue';
-import { buildCompactUserPrompt, buildSummaryUserMessage, formatMessagesForCompaction, SUMMARIZATION_SYSTEM_PROMPT } from '../compact/compact-prompt';
-import { getLatestContextTokens, shouldAutoCompact } from '../compact/compact-token';
+import { createBoundaryEntry, getCompactThreshold, planCompaction, summarize } from '../compact/compaction';
 import { buildFallbackModel } from '../llm-provider/utils';
 import { invokeWithUserIntent } from '../permission/permission-guarded-tool';
-import { appendErrorPart, appendTextDelta, appendThinkingDelta, finalizeToolPart, getErrorFromParts, getTextFromParts, getToolPartsFromParts, upsertToolPartInputDelta } from './message-parts';
+import { ChatTranscript, toAssistantEntry, toUserEntry } from './chat-transcript';
+import { getTextFromParts, projectAssistantParts } from './message-parts';
 
-const COMPACT_MAX_OUTPUT_TOKENS = 20000;
-const MAX_RETRY_ATTEMPTS = 3;
-const RETRY_BASE_DELAY_MS = 2000;
-// 502 excluded: usually a structural rejection (gateway forwarded an invalid
-// request), not a transient failure — retrying the same body wastes time.
-const RETRYABLE_ERROR_PATTERN = /overloaded|rate.?limit|too many requests|429|500|503|504|service.?unavailable|server error|internal error|connection.?error|connection.?refused|other side closed|fetch failed|upstream.?connect|reset before headers|terminated|retry delay/i;
-const OVERFLOW_ERROR_PATTERN = /prompt.?too.?long|context.?length|max.?context|token.?limit|too many tokens|maximum context|exceeds.*context|input.*too.*large|request too large/i;
+const RETRY_POLICY: RetryPolicy = { enabled: true, maxRetries: 3, baseDelayMs: 2000 };
+const TITLE_MAX_LENGTH = 50;
+const ABORTED_TOOL_TEXT = 'Operation aborted';
 
-function buildUserMessageParts(content: string, images?: IImageAttachment[]): IMessagePart[] {
-  const parts: IMessagePart[] = content ? [{ type: 'text', text: content }] : [];
-  for (const img of images ?? []) {
-    parts.push({ type: 'image', data: img.data, mimeType: img.mimeType });
-  }
-  return parts;
+interface IModelRef {
+  readonly providerId: string;
+  readonly modelId: string;
+}
+
+/** The assistant response being produced, up to and including its tool results. */
+interface ILiveTurn {
+  readonly id: string;
+  readonly createdAt: number;
+  message: AssistantMessage;
+  streaming: boolean;
+  readonly toolResults: Map<string, ToolResultMessage>;
+}
+
+/** Work that owns the transcript. Events of a run that is no longer the active one are ignored. */
+interface IRun {
+  readonly controller: AbortController;
+  turn: ILiveTurn | null;
+  failure: AssistantMessage | null;
+  retries: number;
+  overflowRecovered: boolean;
+  autoCompactFailed: boolean;
+}
+
+function toTextParts(content: string): ITextPart[] {
+  return content ? [{ type: 'text', text: content }] : [];
+}
+
+function toImageParts(images: readonly IImageAttachment[] = []): IImagePart[] {
+  return images.map(({ data, mimeType }) => ({ type: 'image', data, mimeType }));
 }
 
 function getImageAttachments(parts: IMessagePart[]): IImageAttachment[] {
   return parts
     .filter((p): p is IImagePart => p.type === 'image')
-    .map((p) => ({ data: p.data, mimeType: p.mimeType }));
+    .map(({ data, mimeType }) => ({ data, mimeType }));
 }
 
-function messageHasError(message: IChatMessage): boolean {
-  return getErrorFromParts(message.parts) !== undefined;
+function toAgentUserMessage(content: string, images: readonly IImageAttachment[] | undefined, timestamp: number): UserMessage {
+  return { role: 'user', content: [...toTextParts(content), ...toImageParts(images)], timestamp };
 }
 
-function isErrorMatching(message: AssistantMessage, pattern: RegExp): boolean {
-  return message.stopReason === 'error' && !!message.errorMessage && pattern.test(message.errorMessage);
+/** The results of a turn that was cut short: calls without an outcome count as aborted. */
+function settleToolResults(turn: ILiveTurn): ToolResultMessage[] {
+  return turn.message.content
+    .filter((block) => block.type === 'toolCall')
+    .map((call) => turn.toolResults.get(call.id) ?? {
+      role: 'toolResult',
+      toolCallId: call.id,
+      toolName: call.name,
+      content: [{ type: 'text', text: ABORTED_TOOL_TEXT }],
+      isError: true,
+      timestamp: Date.now(),
+    });
 }
 
-function toMessageRow(message: IChatMessage, sessionId: string, sortOrder: number) {
-  return {
-    id: message.id,
-    sessionId,
-    role: message.role,
-    parts: message.parts as unknown[],
-    usage: message.usage ?? null,
-    compactMetadata: message.compactMetadata ?? null,
-    hiddenInUI: message.hiddenInUI ?? null,
-    sortOrder,
-  };
-}
-
-// Walks every content item so multi-block and image-leading results still render; falls back to a JSON dump.
-function extractToolResultText(result: unknown, isError: boolean): string {
-  if (!result || typeof result !== 'object') {
-    return isError ? 'Tool execution failed' : '';
-  }
-  const content = (result as { content?: unknown }).content;
-  if (!Array.isArray(content)) {
-    return isError ? 'Tool execution failed' : '';
-  }
-  const segments: string[] = [];
-  for (const item of content) {
-    if (!item || typeof item !== 'object') {
-      continue;
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
     }
-    const obj = item as Record<string, unknown>;
-    if (typeof obj.text === 'string' && obj.text.length > 0) {
-      segments.push(obj.text);
-    } else if (obj.type === 'image') {
-      segments.push('[image]');
-    }
-  }
-  if (segments.length > 0) {
-    return segments.join('\n\n');
-  }
-  if (isError) {
-    return 'Tool execution failed';
-  }
-  try {
-    return JSON.stringify(content);
-  } catch {
-    return '';
-  }
+    const settle = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', settle);
+      resolve();
+    };
+    const timer = setTimeout(settle, ms);
+    signal.addEventListener('abort', settle, { once: true });
+  });
 }
 
+/**
+ * Runs the chat conversation on pi's agent loop. The transcript is the only copy of the conversation: every loop
+ * starts from its context, and everything the loop produces is committed back to it turn by turn.
+ */
 export class AIAgentService extends Disposable implements IAIAgentService {
-  private _agent: Agent | null = null;
-  private _model: Model<any> | null = null;
-  private _systemPrompt: string = '';
+  private readonly _transcript: ChatTranscript;
+  private readonly _pending = new PendingMessageQueue();
+  private _activeRun: IRun | null = null;
+
+  private _modelRef: IModelRef | null = null;
+  private _systemPrompt = '';
   private _thinkingLevel: ThinkingLevel = DEFAULT_THINKING_LEVEL;
   private _tools: AgentTool<any>[] = [];
-  private _apiKeys = new Map<string, string>();
-  private _unsubscribeAgent: (() => void) | null = null;
-
-  // Serializes event processing to prevent races
-  private _eventQueue = Promise.resolve();
-
-  private _aborted = false;
-
-  private _retryAttempt = 0;
-  private _retryAbortController: AbortController | null = null;
-  private _retryResolve: (() => void) | null = null;
-  private _retryPromise: Promise<void> | null = null;
-
-  private _toolResults = new Map<string, { isError: boolean; output: IToolOutput }>();
-
-  // pi-agent-core emits message_end BEFORE tool_execution_end, so finalization waits for all tool results.
-  private _deferredFinalization: {
-    assistantMsg: AssistantMessage;
-    usage: IChatUsage | undefined;
-    toolCallIds: Set<string>;
-  } | null = null;
-
-  // Carried across abort() → _ensureAgent() to preserve conversation context
-  private _savedAgentMessages: any[] = [];
-
-  // Context overflow recovery: only attempt once per agent run to avoid loops
-  private _overflowRecoveryAttempted = false;
-
-  // Track the last assistant message for retry detection
-  private _lastAssistantEvent: (AgentEvent & { type: 'message_end' }) | null = null;
+  private _compactConfig: ICompactConfig = DEFAULT_AGENT_SETTINGS.compact;
+  private _permissionRequests: ReadonlyMap<string, IAgentToolPermissionRequest> = new Map();
 
   private readonly _currentSessionId$ = new BehaviorSubject<string | null>(null);
   readonly currentSessionId$: Observable<string | null> = this._currentSessionId$.asObservable();
-  private _messageCounter = 0;
 
-  private _compactConfig: ICompactConfig = DEFAULT_AGENT_SETTINGS.compact;
-  private readonly _isCompacting$ = new BehaviorSubject<boolean>(false);
-  readonly isCompacting$: Observable<boolean> = this._isCompacting$.asObservable();
+  private readonly _messageCompleted$ = new Subject<IChatMessage>();
+  readonly messageCompleted$: Observable<IChatMessage> = this._messageCompleted$.asObservable();
 
-  private readonly _pendingQueue = new PendingMessageQueue();
-  readonly pendingMessageIds$: Observable<string[]> = this._pendingQueue.ids$;
+  private readonly _state$ = new BehaviorSubject<IAIAgentState>({
+    messages: [],
+    status: 'idle',
+    isStreaming: false,
+    currentMessage: null,
+    pendingMessageIds: [],
+    thinkingLevel: DEFAULT_THINKING_LEVEL,
+    contextTokens: 0,
+  });
+
+  readonly state$: Observable<IAIAgentState> = this._state$.asObservable();
+  readonly messages$: Observable<IChatMessage[]> = this._select((s) => s.messages);
+  readonly status$: Observable<AgentStatus> = this._select((s) => s.status);
+  readonly isStreaming$: Observable<boolean> = this._select((s) => s.isStreaming);
+  readonly currentMessage$: Observable<IChatMessage | null> = this._select((s) => s.currentMessage);
+  readonly pendingMessageIds$: Observable<string[]> = this._select((s) => s.pendingMessageIds);
+  readonly isCompacting$: Observable<boolean> = this._select((s) => s.status === 'compacting');
 
   constructor(
     @ILLMProviderService private readonly _llmProviderService: ILLMProviderService,
@@ -167,64 +159,19 @@ export class AIAgentService extends Disposable implements IAIAgentService {
   ) {
     super();
 
-    this.disposeWithMe(
-      this._agentSettingsService.watch('compact').subscribe({
-        next: (config) => {
-          this._compactConfig = config;
-        },
-        error: (err) => this._logService.error('[AIAgentService] Failed to watch compact config:', err),
-      })
-    );
-
-    // Reset local state when the active session is deleted elsewhere — avoids
-    // stale FK references in subsequent _persistMessage calls.
-    this.disposeWithMe(
-      this._chatRepository.changed$.subscribe((event) => {
-        if (event.type === 'delete' && event.sessionId === this._currentSessionId$.getValue()) {
-          this._resetCurrentSessionState();
-        }
-      })
-    );
-
-    // Bridge IAgentToolPermissionRequest → IToolPart.state='awaiting-approval'
-    // so the chat UI can render an inline approval card on the matching tool.
-    this.disposeWithMe(
-      this._permissionService.pendingRequests$.subscribe((requests) => {
-        this._reflectPendingRequestsToCurrentMessage(requests);
-      })
-    );
+    this._transcript = new ChatTranscript(this._chatRepository, this._logService, (sessionId) => this._handleSessionMissing(sessionId));
+    this._initListeners();
   }
 
-  private readonly _messages$ = new BehaviorSubject<IChatMessage[]>([]);
-  readonly messages$: Observable<IChatMessage[]> = this._messages$.asObservable();
-
-  private readonly _isStreaming$ = new BehaviorSubject<boolean>(false);
-  readonly isStreaming$: Observable<boolean> = this._isStreaming$.asObservable();
-
-  private readonly _status$ = new BehaviorSubject<AgentStatus>('idle');
-  readonly status$: Observable<AgentStatus> = this._status$.asObservable();
-
-  private readonly _currentMessage$ = new BehaviorSubject<IChatMessage | null>(null);
-  readonly currentMessage$: Observable<IChatMessage | null> = this._currentMessage$.asObservable();
-
-  private readonly _messageCompleted$ = new Subject<IChatMessage>();
-  readonly messageCompleted$: Observable<IChatMessage> = this._messageCompleted$.asObservable();
-
-  readonly state$: Observable<IAIAgentState> = combineLatest([
-    this._messages$,
-    this._status$,
-    this._isStreaming$,
-    this._currentMessage$,
-    this._pendingQueue.ids$,
-  ]).pipe(
-    map(([messages, status, isStreaming, currentMessage, pendingMessageIds]) => ({
-      messages,
-      status,
-      isStreaming,
-      currentMessage,
-      pendingMessageIds,
-    }))
-  );
+  override dispose(): void {
+    this._activeRun?.controller.abort();
+    this._activeRun = null;
+    this._releaseSession();
+    this._state$.complete();
+    this._currentSessionId$.complete();
+    this._messageCompleted$.complete();
+    super.dispose();
+  }
 
   getCurrentSessionId(): string | null {
     return this._currentSessionId$.getValue();
@@ -233,13 +180,9 @@ export class AIAgentService extends Disposable implements IAIAgentService {
   async sendMessage(content: string, options?: ISendMessageOptions): Promise<void> {
     this.ensureNotDisposed();
 
-    if (!this._currentSessionId$.getValue()) {
-      await this.createNewSession();
-    }
-
-    const threadId = this._currentSessionId$.getValue()!;
-    const model = this._model?.id ?? '';
-    const providerId = this._model?.provider ?? '';
+    const threadId = this.getCurrentSessionId() ?? await this.createNewSession();
+    const model = this._modelRef?.modelId ?? '';
+    const providerId = this._modelRef?.providerId ?? '';
     if (this._extensionHookService?.hasListeners('chat.message.willSend')) {
       const output = await this._extensionHookService.intercept('chat.message.willSend', { threadId, content, model, providerId }, {});
       if (output.cancel === true) {
@@ -248,211 +191,91 @@ export class AIAgentService extends Disposable implements IAIAgentService {
       content = output.content ?? content;
     }
 
-    const images = options?.images;
-    const deliverAs = options?.deliverAs ?? 'auto';
-
-    const userMessage: IChatMessage = {
+    const createdAt = Date.now();
+    const message: IChatMessage = {
       id: generateRandomId(),
       role: 'user',
-      parts: buildUserMessageParts(content, images),
-      createdAt: Date.now(),
+      parts: [...toTextParts(content), ...toImageParts(options?.images)],
+      createdAt,
     };
-    this._appendMessage(userMessage);
-    this._persistMessage(userMessage);
+    this._pending.enqueue({
+      message,
+      agentMessage: toAgentUserMessage(content, options?.images, createdAt),
+      mode: options?.deliverAs === 'followUp' ? 'followUp' : 'steer',
+    });
+    this._publish();
     if (this._extensionHookService?.hasListeners('chat.message.didSend')) {
-      this._extensionHookService.notify('chat.message.didSend', { threadId, messageId: userMessage.id, content, model, providerId });
+      this._extensionHookService.notify('chat.message.didSend', { threadId, messageId: message.id, content, model, providerId });
     }
 
-    // Gate on pi-agent-core's `agent.state.isStreaming`: our `_isStreaming$` flips false between
-    // tool-call turns, so a second prompt would throw "Agent is already processing a prompt."
-    if (this._isAgentRunning()) {
-      const mode: IPendingDeliveryMode = deliverAs === 'followUp' ? 'followUp' : 'steer';
-      this._queueUserMessage(userMessage.id, content, images, mode);
-      return;
-    }
-
-    if (!this._model) {
-      const errorMessage: IChatMessage = {
-        id: generateRandomId(),
-        role: 'assistant',
-        parts: appendErrorPart([], 'No model configured. Please select a model in the settings first.'),
-        createdAt: Date.now(),
-        isStreaming: false,
-      };
-      this._commitMessage(errorMessage);
-      this._status$.next('error');
-      return;
-    }
-
-    const agent = this._ensureAgent();
-    this._aborted = false;
-    this._isStreaming$.next(true);
-    this._status$.next('thinking');
-
-    try {
-      const imageContents = images?.map((img) => ({
-        type: 'image' as const,
-        data: img.data,
-        mimeType: img.mimeType,
-      }));
-      await agent.prompt(content, imageContents);
-      if (this._agent !== agent) {
-        return;
-      }
-      await this._waitForRetry();
-    } catch (error: any) {
-      if (this._agent !== agent) {
-        return;
-      }
-      this._logService.error('[AIAgentService] prompt error:', error);
-      this._finalizeWithError(error?.message ?? 'An unexpected error occurred.');
+    if (!this._activeRun) {
+      this._deliverPending();
+      await this._converse();
     }
   }
 
   async cancelPending(messageId: string): Promise<void> {
     this.ensureNotDisposed();
-
-    if (!this._pendingQueue.remove(messageId)) {
-      return;
+    if (this._pending.remove(messageId)) {
+      this._publish();
     }
-
-    const nextMessages = this._messages$.getValue().filter((m) => m.id !== messageId);
-    this._messages$.next(nextMessages);
-
-    const sessionId = this._currentSessionId$.getValue();
-    if (sessionId) {
-      try {
-        await this._replaceSessionMessages(sessionId, nextMessages);
-      } catch (err) {
-        this._logService.error('[AIAgentService] cancelPending persist failed:', err);
-      }
-    }
-
-    this._rebuildAgentQueuesFromPending();
   }
 
   clearPendingQueue(): void {
-    this._pendingQueue.clear();
-    this._agent?.clearAllQueues();
+    if (this._pending.takeAll().length > 0) {
+      this._publish();
+    }
   }
 
   async retryMessage(messageId: string): Promise<void> {
     this.ensureNotDisposed();
+    this.abort();
 
-    if (this._isAgentRunning() || this._isStreaming$.getValue()) {
-      this.abort();
-    }
-
-    const messages = this._messages$.getValue();
-    const idx = messages.findIndex((m) => m.id === messageId);
-    if (idx < 0 || messages[idx].role !== 'assistant') {
+    const { entries } = this._transcript;
+    const index = entries.findIndex((entry) => entry.message.id === messageId);
+    if (index < 0 || entries[index].message.role !== 'assistant') {
       return;
     }
-
-    let userIdx = idx - 1;
-    while (userIdx >= 0 && messages[userIdx].role !== 'user') {
-      userIdx -= 1;
-    }
-    if (userIdx < 0) {
+    const userIndex = entries.slice(0, index).findLastIndex((entry) => entry.message.role === 'user');
+    if (userIndex < 0) {
       return;
     }
-
-    const userMsg = messages[userIdx];
-    const userText = getTextFromParts(userMsg.parts);
-
-    await this._truncateAndReset(messages.slice(0, userIdx));
-    await this.sendMessage(userText, { images: getImageAttachments(userMsg.parts) });
+    await this._resend(userIndex, getTextFromParts(entries[userIndex].message.parts));
   }
 
   async editUserMessage(messageId: string, content: string): Promise<void> {
     this.ensureNotDisposed();
+    this.abort();
 
-    if (this._isAgentRunning() || this._isStreaming$.getValue()) {
-      this.abort();
-    }
-
-    const messages = this._messages$.getValue();
-    const idx = messages.findIndex((m) => m.id === messageId);
-    if (idx < 0 || messages[idx].role !== 'user') {
+    const { entries } = this._transcript;
+    const index = entries.findIndex((entry) => entry.message.id === messageId);
+    if (index < 0 || entries[index].message.role !== 'user') {
       return;
     }
-
-    const userImages = getImageAttachments(messages[idx].parts);
-    await this._truncateAndReset(messages.slice(0, idx));
-    await this.sendMessage(content, { images: userImages });
-  }
-
-  /** Caller must invoke sendMessage() afterwards. */
-  private async _truncateAndReset(kept: IChatMessage[]): Promise<void> {
-    this._messages$.next(kept);
-    const sessionId = this._currentSessionId$.getValue();
-    if (sessionId) {
-      try {
-        await this._replaceSessionMessages(sessionId, kept);
-      } catch (err) {
-        this._logService.error('[AIAgentService] Truncate persist failed:', err);
-      }
-    }
-    this._cancelRetry();
-    this._toolResults.clear();
-    this._deferredFinalization = null;
-    this._currentMessage$.next(null);
-    this._destroyAgent();
-    this._savedAgentMessages = [];
+    await this._resend(index, content);
   }
 
   stopStreaming(): void {
     this.abort();
   }
 
+  /** Detaches the active run at once, even when one of its tools ignores the abort signal. */
   abort(): void {
-    if (!this._agent) {
+    const run = this._activeRun;
+    if (!run) {
       return;
     }
-
-    this._aborted = true;
-    this._agent.abort();
-    this._cancelRetry();
-
-    // pi-agent-core does not release its processing lock synchronously on abort();
-    // recreate the agent so the next prompt() starts on a clean slate. Clearing
-    // _lastAssistantEvent suppresses stale retry triggers from any queued events
-    // still dispatched by the destroyed instance.
-    this._savedAgentMessages = this._agent.state.messages.filter((m) => m.role !== 'system');
-    this._lastAssistantEvent = null;
-    this._deferredFinalization = null;
-    this._destroyAgent();
-
-    const current = this._currentMessage$.getValue();
-    if (current) {
-      const completed: IChatMessage = {
-        ...current,
-        isStreaming: false,
-      };
-      this._currentMessage$.next(null);
-      this._commitMessage(completed);
-    }
-
-    this._pendingQueue.clear();
-    this._isStreaming$.next(false);
-    this._status$.next('idle');
-    this._aborted = false;
+    this._activeRun = null;
+    run.controller.abort();
+    this._commitInterruptedTurn(run);
+    this._deliverPending();
+    this._publish({ status: 'idle' });
   }
 
   clearMessages(): void {
-    this._messages$.next([]);
-    this._currentMessage$.next(null);
-    this._isStreaming$.next(false);
-    this._status$.next('idle');
-    this._toolResults.clear();
-    this._deferredFinalization = null;
-    this._cancelRetry();
-    this._pendingQueue.clear();
-    this._messageCounter = 0;
-
-    this._discardAgent();
-
-    this.createNewSession().catch(() => {});
+    this.createNewSession().catch((error) => {
+      this._logService.error('[AIAgentService] Failed to create a session:', error);
+    });
   }
 
   reset(): void {
@@ -466,152 +289,78 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     if (!session) {
       throw new Error(`Session ${sessionId} not found`);
     }
+    this.abort();
+    await this._transcript.flush();
+    const rows = await this._chatRepository.getMessages(sessionId);
 
-    this._cancelRetry();
-    this._toolResults.clear();
-    this._deferredFinalization = null;
-    this._pendingQueue.clear();
-    this._isStreaming$.next(false);
-    this._status$.next('idle');
-    this._currentMessage$.next(null);
-
-    this._discardAgent();
-
-    const dbMessages = await this._chatRepository.getMessages(sessionId);
-    const messages: IChatMessage[] = dbMessages.map((m) => ({
-      id: m.id,
-      role: m.role as IChatMessage['role'],
-      parts: (m.parts ?? []) as IMessagePart[],
-      usage: m.usage as IChatUsage | undefined,
-      compactMetadata: (m.compactMetadata as ICompactMetadata | null) ?? undefined,
-      hiddenInUI: m.hiddenInUI ?? undefined,
-      createdAt: new Date(m.createdAt).getTime(),
-    }));
-
-    this._messages$.next(messages);
-    this._messageCounter = messages.length;
+    this.abort();
+    this._releaseSession();
+    this._transcript.open(sessionId, rows);
+    this._publish({ status: 'idle' });
     this._currentSessionId$.next(sessionId);
 
-    // Restore Agent state from the most recent compact-summary (if any)
-    const lastHidden = messages.findLast((m) => m.hiddenInUI && m.role === 'user');
-    if (lastHidden) {
-      this._savedAgentMessages = [{
-        role: 'user',
-        content: getTextFromParts(lastHidden.parts),
-        timestamp: new Date(lastHidden.createdAt).valueOf(),
-      } satisfies UserMessage];
-    } else {
-      this._savedAgentMessages = [];
-    }
-
-    await this._chatRepository.updateSession(sessionId, {
-      accessedAt: new Date().toISOString(),
-    });
+    await this._chatRepository.updateSession(sessionId, { accessedAt: new Date().toISOString() });
   }
 
   async createNewSession(): Promise<string> {
     this.ensureNotDisposed();
 
     const sessionId = generateRandomId();
-    const now = new Date().toISOString();
-
+    this.abort();
     await this._chatRepository.createSession({
       id: sessionId,
       title: 'New Chat',
-      accessedAt: now,
+      accessedAt: new Date().toISOString(),
     });
 
-    this._messages$.next([]);
-    this._currentMessage$.next(null);
-    this._isStreaming$.next(false);
-    this._status$.next('idle');
-    this._pendingQueue.clear();
-    this._messageCounter = 0;
+    this.abort();
+    this._releaseSession();
+    this._transcript.open(sessionId);
+    this._publish({ status: 'idle' });
     this._currentSessionId$.next(sessionId);
-
-    this._discardAgent();
-
     return sessionId;
   }
 
   async restoreLastSession(): Promise<boolean> {
     this.ensureNotDisposed();
 
-    if (this._currentSessionId$.getValue()) {
+    if (this.getCurrentSessionId()) {
       return true;
     }
-
-    const sessions = await this._chatRepository.listSessions();
-    const last = sessions[0];
+    const [last] = await this._chatRepository.listSessions();
     if (!last) {
       return false;
     }
-
     await this.loadSession(last.id);
     return true;
   }
 
   setModel(provider: string, modelId: string): void {
     this.ensureNotDisposed();
-
-    const resolved = this._llmProviderService.resolveModel(provider, modelId);
-    const providerConfig = this._llmProviderService.getProviderConfig(provider);
-
-    this._model = resolved ?? buildFallbackModel(provider, modelId, providerConfig ?? undefined);
-
-    if (providerConfig?.apiKey) {
-      this._apiKeys.set(provider, providerConfig.apiKey);
-    }
-
-    if (this._agent) {
-      this._agent.state.model = this._model;
-    }
+    this._modelRef = { providerId: provider, modelId };
+    this._publish();
   }
 
   setSystemPrompt(prompt: string): void {
     this._systemPrompt = prompt;
-    if (this._agent) {
-      // pi-agent-core 1.x exposes systemPrompt read-only; the prompt lives in the leading system message.
-      const { messages } = this._agent.state;
-      const lead = getInitialSystemMessage(messages);
-      const rewritten: SystemMessage = lead
-        ? { ...lead, content: prompt }
-        : { role: 'system', content: prompt, timestamp: Date.now() };
-      this._agent.state.messages = [rewritten, ...(lead ? messages.slice(1) : messages)];
-    }
   }
 
   setThinkingLevel(level: ThinkingLevel): void {
     this._thinkingLevel = level;
-    if (this._agent) {
-      this._agent.state.thinkingLevel = level;
-    }
+    this._publish();
   }
 
   setTools(tools: AgentTool<any>[]): void {
     this._tools = tools;
-    if (this._agent) {
-      this._agent.state.tools = tools;
-    }
   }
 
   addTools(tools: AgentTool<any>[]): void {
     this._tools = [...this._tools, ...tools];
-    if (this._agent) {
-      this._agent.state.tools = this._tools;
-    }
   }
 
   removeTools(toolNames: string[]): void {
-    const nameSet = new Set(toolNames);
-    this._tools = this._tools.filter((t) => !nameSet.has(t.name));
-    if (this._agent) {
-      this._agent.state.tools = this._tools;
-    }
-  }
-
-  setApiKey(provider: string, apiKey: string): void {
-    this._apiKeys.set(provider, apiKey);
+    const names = new Set(toolNames);
+    this._tools = this._tools.filter((tool) => !names.has(tool.name));
   }
 
   async invokeTool(toolName: string, args: Record<string, unknown>): Promise<unknown> {
@@ -621,944 +370,473 @@ export class AIAgentService extends Disposable implements IAIAgentService {
     if (!tool) {
       throw new Error(`[AIAgentService] Tool not found: ${toolName}`);
     }
-    // User-initiated invocations bypass the permission guard via the raw-tool back-channel.
     return invokeWithUserIntent(tool, generateRandomId(), args);
   }
 
   async compactConversation(options: ICompactOptions): Promise<void> {
     this.ensureNotDisposed();
 
-    if (this._isCompacting$.getValue()) {
-      return;
-    }
-
-    if (options.trigger === 'manual' && this._isAgentRunning()) {
-      this.abort();
-    }
-
-    if (!this._model) {
+    const model = this._resolveModel();
+    if (!model) {
       throw new Error('[AIAgentService] No model configured; cannot compact.');
     }
+    this.abort();
 
-    const sessionId = this._currentSessionId$.getValue();
-    if (!sessionId) {
-      return;
-    }
-
-    const allMessages = this._messages$.getValue();
-    const visibleMessages = allMessages.filter((m) => !m.hiddenInUI && m.role !== 'compact_boundary');
-    const keepCount = this._compactConfig.keepRecentMessages;
-    const toSummarize = visibleMessages.slice(0, Math.max(0, visibleMessages.length - keepCount));
-    const toKeep = visibleMessages.slice(-keepCount);
-
-    if (toSummarize.length === 0) {
-      return;
-    }
-
-    const lastBoundary = allMessages.findLast((m) => m.role === 'compact_boundary');
-    const previousSummary = lastBoundary?.compactMetadata?.summary;
-
-    this._isCompacting$.next(true);
-    const previousStatus = this._status$.getValue();
-    this._status$.next('compacting');
-
+    const run = this._beginRun('compacting');
     try {
-      const summary = await this._generateSummary(toSummarize, options.instructions, previousSummary);
-      const preTokens = getLatestContextTokens(allMessages);
-
-      const compactMetadata: ICompactMetadata = {
-        trigger: options.trigger,
-        preTokens,
-        messagesSummarized: toSummarize.length,
-        summary,
-        userInstructions: options.instructions,
-      };
-
-      const boundaryMessage: IChatMessage = {
-        id: generateRandomId(),
-        role: 'compact_boundary',
-        parts: [{ type: 'text', text: 'Conversation compacted' }],
-        createdAt: Date.now(),
-        compactMetadata,
-      };
-
-      const summaryUserContent = this._buildAgentSummaryContent(summary, toKeep, options.instructions);
-      const summaryUserMessage: IChatMessage = {
-        id: generateRandomId(),
-        role: 'user',
-        parts: [{ type: 'text', text: summaryUserContent }],
-        createdAt: Date.now(),
-        hiddenInUI: true,
-      };
-
-      // UI: boundary then recent messages (summary user message hidden)
-      this._messages$.next([boundaryMessage, ...toKeep]);
-      this._currentMessage$.next(null);
-
-      // Agent state: single user message containing summary + recent transcript
-      const agentUserMessage: UserMessage = {
-        role: 'user',
-        content: summaryUserContent,
-        timestamp: Date.now(),
-      };
-      this._savedAgentMessages = [agentUserMessage];
-      this._destroyAgent();
-
-      // Persist replacement: [boundary, hidden-summary-user, ...toKeep]
-      await this._replaceSessionMessages(sessionId, [boundaryMessage, summaryUserMessage, ...toKeep]);
-    } catch (err) {
-      this._logService.error('[AIAgentService] compactConversation failed:', err);
-      throw err;
+      await this._compact(run, model, options);
+    } catch (error) {
+      if (this._isActive(run)) {
+        this._logService.error('[AIAgentService] Compaction failed:', error);
+        throw error;
+      }
+      return;
     } finally {
-      this._isCompacting$.next(false);
-      if (this._status$.getValue() === 'compacting') {
-        this._status$.next(previousStatus === 'compacting' ? 'idle' : previousStatus);
+      if (this._endRun(run)) {
+        void this._converse();
       }
     }
   }
 
-  override dispose(): void {
-    this._cancelRetry();
-    this._destroyAgent();
-    this._pendingQueue.dispose();
-    this._messages$.complete();
-    this._isStreaming$.complete();
-    this._status$.complete();
-    this._currentMessage$.complete();
-    this._messageCompleted$.complete();
-    this._currentSessionId$.complete();
-    this._isCompacting$.complete();
-    super.dispose();
-  }
-
-  // Clears in-memory chat state; next sendMessage() lazily creates a new session.
-  private _resetCurrentSessionState(): void {
-    this._currentSessionId$.next(null);
-    this._messages$.next([]);
-    this._currentMessage$.next(null);
-    this._messageCounter = 0;
-    this._toolResults.clear();
-    this._deferredFinalization = null;
-    this._pendingQueue.clear();
-    this._isStreaming$.next(false);
-    this._status$.next('idle');
-    this._cancelRetry();
-    this._discardAgent();
-  }
-
-  private _isForeignKeyError(error: unknown): boolean {
-    if (!error || typeof error !== 'object') {
-      return false;
-    }
-    const e = error as { code?: string; message?: unknown };
-    if (e.code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
-      return true;
-    }
-    return typeof e.message === 'string' && /FOREIGN KEY constraint failed/i.test(e.message);
-  }
-
-  private async _persistMessage(message: IChatMessage): Promise<void> {
-    const sessionId = this._currentSessionId$.getValue();
-    if (!sessionId) {
-      return;
-    }
-
-    try {
-      await this._chatRepository.addMessage(toMessageRow(message, sessionId, this._messageCounter++));
-
-      // Auto-generate session title after first assistant reply (user + assistant = 2 messages)
-      if (message.role === 'assistant' && !messageHasError(message) && this._messages$.getValue().length === 2) {
-        const messages = this._messages$.getValue();
-        const userContent = getTextFromParts(messages[0]?.parts ?? []);
-        const assistantContent = getTextFromParts(message.parts);
-        this._generateSessionTitle(sessionId, userContent, assistantContent).catch((err) => {
-          this._logService.error('[AIAgentService] Failed to generate session title:', err);
-        });
-      }
-    } catch (error) {
-      if (this._isForeignKeyError(error)) {
-        this._logService.warn(`[AIAgentService] Session "${sessionId}" no longer exists; resetting local state.`);
-        this._resetCurrentSessionState();
-        return;
-      }
-      this._logService.error('[AIAgentService] Failed to persist message:', error);
-    }
-  }
-
-  private async _generateSummary(
-    messagesToSummarize: IChatMessage[],
-    instructions?: string,
-    previousSummary?: string
-  ): Promise<string> {
-    if (!this._model) {
-      throw new Error('[AIAgentService] No model configured; cannot compact.');
-    }
-
-    const prompt = buildCompactUserPrompt(messagesToSummarize, instructions, previousSummary);
-
-    const stream = this._llmProviderService.streamSimple(
-      this._model,
-      {
-        systemPrompt: SUMMARIZATION_SYSTEM_PROMPT,
-        messages: [{ role: 'user', content: prompt, timestamp: Date.now() }],
+  private _initListeners(): void {
+    this.disposeWithMe(this._agentSettingsService.watch('compact').subscribe({
+      next: (config) => {
+        this._compactConfig = config;
       },
-      {
-        maxTokens: COMPACT_MAX_OUTPUT_TOKENS,
-        apiKey: this._apiKeys.get(this._model.provider),
+      error: (error) => this._logService.error('[AIAgentService] Failed to watch compact config:', error),
+    }));
+
+    this.disposeWithMe(this._chatRepository.changed$.subscribe((event) => {
+      if (event.type === 'delete') {
+        this._handleSessionMissing(event.sessionId);
       }
-    );
+    }));
 
-    const summary = await this._consumeStreamAsText(stream);
-    if (!summary) {
-      throw new Error('[AIAgentService] Compaction produced an empty summary.');
-    }
-    return summary;
+    this.disposeWithMe(this._permissionService.pendingRequests$.subscribe((requests) => {
+      this._permissionRequests = new Map(requests.map((request) => [request.toolCallId, request]));
+      if (this._activeRun?.turn) {
+        this._publish();
+      }
+    }));
   }
 
-  private _buildAgentSummaryContent(
-    summary: string,
-    toKeep: IChatMessage[],
-    instructions?: string
-  ): string {
-    const summaryBlock = buildSummaryUserMessage(summary, instructions);
-    if (toKeep.length === 0) {
-      return summaryBlock;
-    }
-    const recentTranscript = formatMessagesForCompaction(toKeep);
-    return `${summaryBlock}\n\n<recent-messages>\n${recentTranscript}\n</recent-messages>`;
+  /** Replaces the user message at `index`, and everything after it, with a new one. */
+  private async _resend(index: number, content: string): Promise<void> {
+    const images = getImageAttachments(this._transcript.entries[index].message.parts);
+    this._transcript.truncate(index);
+    this._publish();
+    await this.sendMessage(content, { images });
   }
 
-  private async _replaceSessionMessages(sessionId: string, messages: IChatMessage[]): Promise<void> {
-    const inserts = messages.map((msg, index) => toMessageRow(msg, sessionId, index));
-
-    await this._chatRepository.replaceSessionMessages(sessionId, inserts);
-    this._messageCounter = inserts.length;
-  }
-
-  private _maybeAutoCompact(): void {
-    if (this._isCompacting$.getValue()) {
-      return;
-    }
-    if (!this._compactConfig.enabled) {
-      return;
-    }
-    if (!this._model) {
-      return;
-    }
-    const tokens = getLatestContextTokens(this._messages$.getValue());
-    const contextWindow = this._model.contextWindow ?? 128000;
-    if (!shouldAutoCompact(tokens, contextWindow, this._compactConfig)) {
-      return;
-    }
-    queueMicrotask(() => {
-      this.compactConversation({ trigger: 'auto' }).catch((err) => {
-        this._logService.error('[AIAgentService] Auto compact failed:', err);
-      });
-    });
-  }
-
-  private _truncateTitle(text: string, maxLength = 50): string {
-    return text.substring(0, maxLength) + (text.length > maxLength ? '...' : '');
-  }
-
-  private async _generateSessionTitle(sessionId: string, userContent: string, assistantContent: string): Promise<void> {
-    if (!this._model) {
-      await this._chatRepository.renameSession(sessionId, this._truncateTitle(userContent));
-      return;
-    }
-
+  /** Runs the loop until the conversation needs no further response. */
+  private async _converse(): Promise<void> {
+    const run = this._beginRun('thinking');
     try {
-      const prompt = `Generate a concise title (max 20 characters) for this conversation. Reply with ONLY the title, no quotes or extra text.\n\nUser: ${userContent.substring(0, 200)}\nAssistant: ${assistantContent.substring(0, 200)}`;
+      do {
+        await this._runLoop(run);
+      } while (this._isActive(run) && await this._shouldContinue(run));
+    } catch (error) {
+      this._logService.error('[AIAgentService] Run failed:', error);
+      if (this._isActive(run)) {
+        this._commitError(run, error instanceof Error ? error.message : String(error));
+      }
+    } finally {
+      this._endRun(run);
+    }
+  }
 
-      const stream = this._llmProviderService.streamSimple(
-        this._model,
-        { messages: [{ role: 'user', content: prompt, timestamp: Date.now() }] },
-        {
-          maxTokens: 50,
-          apiKey: this._apiKeys.get(this._model.provider),
+  private async _runLoop(run: IRun): Promise<void> {
+    run.failure = null;
+    const model = this._resolveModel();
+    if (!model) {
+      throw new Error('No model configured. Please select a model in the settings first.');
+    }
+    await runAgentLoopContinue(
+      { messages: this._createContextMessages(this._tools), tools: this._tools },
+      this._createLoopConfig(run, model),
+      (event) => this._handleEvent(run, event),
+      run.controller.signal,
+      (requestModel, context, options) => this._llmProviderService.streamSimple(requestModel, context, options)
+    );
+  }
+
+  /** Decides after a finished loop whether to run it again: queued messages, overflow recovery or a retry. */
+  private async _shouldContinue(run: IRun): Promise<boolean> {
+    const { failure } = run;
+    if (!failure) {
+      return this._deliverPending();
+    }
+
+    const model = this._resolveModel();
+    if (isContextOverflow(failure)) {
+      if (model && !run.overflowRecovered) {
+        run.overflowRecovered = true;
+        this._discardTurn(run);
+        if (await this._tryAutoCompact(run, model)) {
+          return true;
         }
-      );
-
-      let title = await this._consumeStreamAsText(stream);
-      title = title.replace(/^["']|["']$/g, '');
-      if (!title) {
-        title = this._truncateTitle(userContent);
       }
-
-      await this._chatRepository.renameSession(sessionId, title);
-    } catch (error) {
-      this._logService.error('[AIAgentService] Title generation failed, using fallback:', error);
-      await this._chatRepository.renameSession(sessionId, this._truncateTitle(userContent));
+    } else if (run.retries < RETRY_POLICY.maxRetries && isRetryableAssistantError(failure)) {
+      run.retries += 1;
+      const delayMs = retryDelayMs(RETRY_POLICY, run.retries);
+      this._logService.warn(`[AIAgentService] Retrying in ${delayMs}ms (${run.retries}/${RETRY_POLICY.maxRetries}): ${failure.errorMessage}`);
+      this._discardTurn(run);
+      await sleep(delayMs, run.controller.signal);
+      return this._isActive(run);
     }
+
+    if (this._isActive(run)) {
+      this._commitFailure(run, failure);
+    }
+    return false;
   }
 
-  private _commitMessage(message: IChatMessage): void {
-    this._appendMessage(message);
-    this._persistMessage(message);
-    this._messageCompleted$.next(message);
-  }
-
-  private _appendMessage(message: IChatMessage): void {
-    const current = this._messages$.getValue();
-    this._messages$.next([...current, message]);
-  }
-
-  private _buildAgentUserMessage(content: string, images?: IImageAttachment[]): UserMessage {
-    if (!images || images.length === 0) {
-      return { role: 'user', content, timestamp: Date.now() };
-    }
-    const parts: UserMessage['content'] = [{ type: 'text', text: content }];
-    for (const img of images) {
-      parts.push({ type: 'image', data: img.data, mimeType: img.mimeType });
-    }
-    return { role: 'user', content: parts, timestamp: Date.now() };
-  }
-
-  /** Unlike `_isStreaming$`, `agent.state.isStreaming` stays true across tool-call turns for the whole run. */
-  private _isAgentRunning(): boolean {
-    return this._agent?.state.isStreaming === true;
-  }
-
-  /** Assumes an agent instance exists. */
-  private _queueUserMessage(id: string, content: string, images: IImageAttachment[] | undefined, mode: IPendingDeliveryMode): void {
-    const agent = this._agent;
-    if (!agent) {
-      return;
-    }
-    this._pendingQueue.enqueue(id, { content, images, mode });
-    this._dispatchToAgentQueue(agent, mode, this._buildAgentUserMessage(content, images));
-  }
-
-  /** pi-agent-core has no by-id queue removal, so clear its queues and replay the surviving entries in order. */
-  private _rebuildAgentQueuesFromPending(): void {
-    const agent = this._agent;
-    if (!agent) {
-      return;
-    }
-    agent.clearSteeringQueue();
-    agent.clearFollowUpQueue();
-    for (const entry of this._pendingQueue.values()) {
-      this._dispatchToAgentQueue(agent, entry.mode, this._buildAgentUserMessage(entry.content, entry.images));
-    }
-  }
-
-  private _dispatchToAgentQueue(agent: Agent, mode: IPendingDeliveryMode, message: UserMessage): void {
-    if (mode === 'steer') {
-      agent.steer(message);
-    } else {
-      agent.followUp(message);
-    }
-  }
-
-  private _extractUserMessageText(message: { content: UserMessage['content'] }): string {
-    if (typeof message.content === 'string') {
-      return message.content;
-    }
-    for (const part of message.content) {
-      if (part.type === 'text') {
-        return part.text;
+  private _createLoopConfig(run: IRun, model: Model<Api>): AgentLoopConfig {
+    const takePending = async (mode: 'steer' | 'followUp'): Promise<Message[]> => {
+      const item = this._isActive(run) ? this._pending.take(mode) : undefined;
+      if (!item) {
+        return [];
       }
-    }
-    return '';
-  }
+      this._transcript.append(toUserEntry(item.message, item.agentMessage));
+      this._publish();
+      return [item.agentMessage];
+    };
 
-  private _ensureAgent(): Agent {
-    if (this._agent) {
-      return this._agent;
-    }
-
-    if (!this._model) {
-      throw new Error('[AIAgentService]: No model configured.');
-    }
-
-    this._agent = new Agent({
-      initialState: {
-        systemPrompt: this._systemPrompt,
-        model: this._model,
-        thinkingLevel: this._thinkingLevel,
-        tools: this._tools,
-        messages: this._savedAgentMessages,
+    return {
+      model,
+      reasoning: this._thinkingLevel === 'off' ? undefined : this._thinkingLevel,
+      sessionId: this.getCurrentSessionId() ?? undefined,
+      identity: CLIENT_IDENTITY,
+      convertToLlm: (messages) => messages,
+      getSteeringMessages: () => takePending('steer'),
+      getFollowUpMessages: () => takePending('followUp'),
+      finishTurn: () => (this._isActive(run) ? undefined : { action: 'end' }),
+      prepareRequest: async ({ context }) => {
+        if (!this._isActive(run)) {
+          return undefined;
+        }
+        const requestModel = this._resolveModel() ?? model;
+        const compacted = await this._compactAtThreshold(run, requestModel, context);
+        return { context: compacted, model: requestModel, thinkingLevel: this._thinkingLevel };
       },
-      identity: { attribution: null },
-      streamFn: (model, context, options) => this._llmProviderService.streamSimple(model, context, options),
-      getApiKey: async (provider: string) => this._apiKeys.get(provider),
-    });
-    this._savedAgentMessages = [];
-
-    this._unsubscribeAgent = this._agent.subscribe(async (event: AgentEvent, _signal: AbortSignal) => {
-      this._handleAgentEvent(event);
-    });
-
-    return this._agent;
+    };
   }
 
-  // Agent.reset() throws while a run is active and keeps the leading system message, so drop the instance instead.
-  private _discardAgent(): void {
-    this._agent?.abort();
-    this._destroyAgent();
-    this._savedAgentMessages = [];
-  }
-
-  private _destroyAgent(): void {
-    if (this._unsubscribeAgent) {
-      this._unsubscribeAgent();
-      this._unsubscribeAgent = null;
-    }
-    this._agent = null;
-  }
-
-  private _handleAgentEvent(event: AgentEvent): void {
-    this._eventQueue = this._eventQueue.then(
-      () => this._processAgentEvent(event),
-      () => this._processAgentEvent(event)
-    );
-    this._eventQueue.catch(() => {});
-  }
-
-  private _processAgentEvent(event: AgentEvent): void {
-    if (this._aborted && event.type !== 'agent_end') {
+  private _handleEvent(run: IRun, event: AgentEvent): void {
+    if (!this._isActive(run)) {
       return;
     }
-
-    if (event.type === 'message_start' && 'role' in event.message && event.message.role === 'user') {
-      this._pendingQueue.removeMatchingContent(this._extractUserMessageText(event.message));
-    }
-
     switch (event.type) {
       case 'message_start': {
-        this._handleMessageStart(event);
+        if (event.message.role === 'assistant') {
+          run.turn = { id: generateRandomId(), createdAt: Date.now(), message: event.message, streaming: true, toolResults: new Map() };
+          this._publish({ status: 'thinking' });
+        }
         break;
       }
       case 'message_update': {
-        this._handleMessageUpdate(event);
+        if (run.turn && event.message.role === 'assistant') {
+          run.turn.message = event.message;
+          this._publish({ status: this._getStreamStatus(event.assistantMessageEvent.type) });
+        }
         break;
       }
       case 'message_end': {
-        this._handleMessageEnd(event);
+        if (run.turn && event.message.role === 'assistant') {
+          run.turn.message = event.message;
+          run.turn.streaming = false;
+        }
         break;
       }
       case 'tool_execution_start': {
-        this._status$.next('tool_calling');
+        this._publish({ status: 'tool_calling' });
         break;
       }
       case 'tool_execution_end': {
-        this._handleToolExecutionEnd(event);
-        break;
-      }
-      case 'agent_end': {
-        this._handleAgentEnd(event);
-        break;
-      }
-    }
-  }
-
-  private _handleMessageStart(event: AgentEvent & { type: 'message_start' }): void {
-    const agentMessage = event.message;
-
-    if (!('role' in agentMessage) || agentMessage.role !== 'assistant') {
-      return;
-    }
-
-    const current = this._currentMessage$.getValue();
-    if (!current) {
-      const streamingMessage: IChatMessage = {
-        id: generateRandomId(),
-        role: 'assistant',
-        parts: [],
-        createdAt: Date.now(),
-        isStreaming: true,
-      };
-      this._currentMessage$.next(streamingMessage);
-      this._isStreaming$.next(true);
-      this._status$.next('thinking');
-    }
-  }
-
-  private _handleMessageUpdate(event: AgentEvent & { type: 'message_update' }): void {
-    const assistantEvent = event.assistantMessageEvent;
-    const current = this._currentMessage$.getValue();
-    if (!current) {
-      return;
-    }
-
-    let nextParts = current.parts;
-
-    switch (assistantEvent.type) {
-      case 'text_delta': {
-        this._status$.next('streaming');
-        nextParts = appendTextDelta(nextParts, assistantEvent.delta);
-        break;
-      }
-      case 'thinking_delta': {
-        this._status$.next('thinking');
-        nextParts = appendThinkingDelta(nextParts, assistantEvent.delta);
-        break;
-      }
-      case 'toolcall_delta': {
-        this._status$.next('tool_calling');
-        const partialContent = assistantEvent.partial.content[assistantEvent.contentIndex];
-        if (partialContent?.type === 'toolCall') {
-          const toolCallId = partialContent.id;
-          const toolName = partialContent.name ?? 'unknown';
-          if (toolCallId) {
-            nextParts = upsertToolPartInputDelta(nextParts, toolCallId, toolName, assistantEvent.delta);
-          }
-        }
-        break;
-      }
-      case 'error': {
-        this._status$.next('error');
-        this._isStreaming$.next(false);
-        const errorMessage = assistantEvent.error?.errorMessage ?? 'Unknown error';
-        const errorParts = appendErrorPart(current.parts, errorMessage);
-        const errorMsg: IChatMessage = {
-          ...current,
-          parts: errorParts,
-          isStreaming: false,
-        };
-        this._currentMessage$.next(null);
-        this._commitMessage(errorMsg);
-        return;
-      }
-    }
-
-    if (nextParts !== current.parts) {
-      this._currentMessage$.next({ ...current, parts: nextParts });
-    }
-  }
-
-  private _handleMessageEnd(event: AgentEvent & { type: 'message_end' }): void {
-    const agentMessage = event.message;
-
-    if (!('role' in agentMessage) || agentMessage.role !== 'assistant') {
-      return;
-    }
-
-    this._lastAssistantEvent = event;
-
-    const current = this._currentMessage$.getValue();
-    if (!current) {
-      return;
-    }
-
-    const assistantMsg = agentMessage as AssistantMessage;
-
-    const usage: IChatUsage | undefined = assistantMsg.usage
-      ? {
-        promptTokens: assistantMsg.usage.input ?? 0,
-        completionTokens: assistantMsg.usage.output ?? 0,
-        totalTokens: assistantMsg.usage.totalTokens ?? 0,
-      }
-      : undefined;
-
-    // Tool results still pending: defer finalization so _handleToolExecutionEnd can fill them in.
-    const pendingToolCallIds = new Set<string>();
-    for (const block of assistantMsg.content) {
-      if (block.type === 'toolCall' && !this._toolResults.has(block.id)) {
-        pendingToolCallIds.add(block.id);
-      }
-    }
-
-    if (pendingToolCallIds.size > 0) {
-      this._deferredFinalization = { assistantMsg, usage, toolCallIds: pendingToolCallIds };
-
-      // Rebuild parts from canonical content so inputs are finalized, but keep
-      // the message as streaming so tool_execution_end can update it in-place.
-      const rebuiltParts = this._rebuildPartsFromAssistant(assistantMsg, current.parts);
-      this._currentMessage$.next({ ...current, parts: rebuiltParts });
-      return;
-    }
-
-    this._finalizeAssistantMessage(current, assistantMsg, usage);
-  }
-
-  private _finalizeDeferredMessage(): void {
-    const deferred = this._deferredFinalization;
-    if (!deferred) {
-      return;
-    }
-    this._deferredFinalization = null;
-
-    const current = this._currentMessage$.getValue();
-    if (!current) {
-      return;
-    }
-
-    this._finalizeAssistantMessage(current, deferred.assistantMsg, deferred.usage);
-  }
-
-  private _finalizeAssistantMessage(
-    current: IChatMessage,
-    assistantMsg: AssistantMessage,
-    usage: IChatUsage | undefined
-  ): void {
-    // Prefer tracked tool results, falling back to output already attached to the live streaming part.
-    const finalParts = this._rebuildPartsFromAssistant(assistantMsg, current.parts);
-
-    // If final content is empty (e.g. abort), keep streaming parts but finalize tool states
-    let parts = finalParts.length > 0 ? finalParts : current.parts;
-    if (finalParts.length === 0) {
-      for (const tool of getToolPartsFromParts(parts)) {
-        const tracked = this._toolResults.get(tool.toolCallId);
-        if (tracked) {
-          parts = finalizeToolPart(parts, tool.toolCallId, {
-            state: tracked.isError ? 'output-error' : 'output-available',
-            output: tracked.output,
-            finalInput: tool.input,
-          });
-        }
-      }
-    }
-
-    if (assistantMsg.stopReason === 'error' && assistantMsg.errorMessage) {
-      parts = appendErrorPart(parts, assistantMsg.errorMessage);
-    }
-
-    const completedMessage: IChatMessage = {
-      id: current.id,
-      role: 'assistant',
-      parts,
-      createdAt: current.createdAt,
-      usage,
-      isStreaming: false,
-    };
-
-    this._currentMessage$.next(null);
-    this._commitMessage(completedMessage);
-    this._isStreaming$.next(false);
-    this._status$.next(messageHasError(completedMessage) ? 'error' : 'idle');
-
-    this._toolResults.clear();
-
-    if (!messageHasError(completedMessage)) {
-      this._maybeAutoCompact();
-    }
-  }
-
-  private _rebuildPartsFromAssistant(
-    assistantMsg: AssistantMessage,
-    existingParts: IMessagePart[]
-  ): IMessagePart[] {
-    const result: IMessagePart[] = [];
-    const existingToolParts = new Map<string, IToolPart>();
-    for (const p of existingParts) {
-      if (p.type === 'tool') {
-        existingToolParts.set(p.toolCallId, p);
-      }
-    }
-    for (const block of assistantMsg.content) {
-      if (block.type === 'text') {
-        result.push({ type: 'text', text: block.text });
-      } else if (block.type === 'thinking') {
-        result.push({ type: 'thinking', thinking: block.thinking });
-      } else if (block.type === 'toolCall') {
-        const tracked = this._toolResults.get(block.id);
-        const existing = existingToolParts.get(block.id);
-        const output = tracked?.output ?? existing?.output;
-        const isError = tracked?.isError
-          ?? (existing?.state === 'output-error' || existing?.output?.isError === true);
-        const toolPart: IToolPart = {
-          type: 'tool',
-          toolCallId: block.id,
-          toolName: block.name,
-          state: output
-            ? (isError ? 'output-error' : 'output-available')
-            : 'input-available',
-          input: block.arguments ?? {},
-          output,
-        };
-        result.push(toolPart);
-      }
-    }
-    return result;
-  }
-
-  /** Flips matching IToolParts to 'awaiting-approval' while their request is pending, back to 'input-available' once resolved. */
-  private _reflectPendingRequestsToCurrentMessage(requests: IAgentToolPermissionRequest[]): void {
-    const current = this._currentMessage$.getValue();
-    if (!current) {
-      return;
-    }
-    const reqByCallId = new Map<string, IAgentToolPermissionRequest>();
-    for (const r of requests) {
-      reqByCallId.set(r.toolCallId, r);
-    }
-
-    let changed = false;
-    const nextParts = current.parts.map((p) => {
-      if (p.type !== 'tool') {
-        return p;
-      }
-      const req = reqByCallId.get(p.toolCallId);
-      if (req) {
-        if (p.state === 'awaiting-approval' && p.permissionRequest?.id === req.id) {
-          return p;
-        }
-        changed = true;
-        return { ...p, state: 'awaiting-approval' as const, permissionRequest: req };
-      }
-      if (p.state === 'awaiting-approval') {
-        changed = true;
-        const { permissionRequest: _drop, ...rest } = p;
-        return { ...rest, state: 'input-available' as const };
-      }
-      return p;
-    });
-
-    if (changed) {
-      this._currentMessage$.next({ ...current, parts: nextParts });
-    }
-  }
-
-  private _handleToolExecutionEnd(event: AgentEvent & { type: 'tool_execution_end' }): void {
-    const isError = !!event.isError;
-    const resultText = extractToolResultText(event.result, isError);
-    const output: IToolOutput = {
-      text: resultText || undefined,
-      isError: isError || undefined,
-    };
-
-    this._toolResults.set(event.toolCallId, { isError, output });
-
-    // Live-update the streaming message so UI reflects the tool result immediately.
-    // If no matching IToolPart exists yet (e.g. tool fired before any toolcall_delta),
-    // skip — _finalizeDeferredMessage will rebuild parts from the canonical content.
-    const current = this._currentMessage$.getValue();
-    if (current) {
-      const nextParts = finalizeToolPart(current.parts, event.toolCallId, {
-        state: isError ? 'output-error' : 'output-available',
-        output,
-      });
-      if (nextParts !== current.parts) {
-        this._currentMessage$.next({ ...current, parts: nextParts });
-      }
-    }
-
-    if (this._deferredFinalization) {
-      this._deferredFinalization.toolCallIds.delete(event.toolCallId);
-      if (this._deferredFinalization.toolCallIds.size === 0) {
-        this._finalizeDeferredMessage();
-      }
-    }
-  }
-
-  private _handleAgentEnd(_event: AgentEvent & { type: 'agent_end' }): void {
-    const lastAssistant = this._lastAssistantEvent?.message as AssistantMessage | undefined;
-    const apiError = lastAssistant?.stopReason === 'error' ? lastAssistant.errorMessage : undefined;
-
-    this._deferredFinalization = null;
-
-    // Safety: if streaming is still active when agent ends, force cleanup
-    const current = this._currentMessage$.getValue();
-    if (current) {
-      const parts = apiError ? appendErrorPart(current.parts, apiError) : current.parts;
-      const completed: IChatMessage = {
-        ...current,
-        parts,
-        isStreaming: false,
-      };
-      this._currentMessage$.next(null);
-      this._commitMessage(completed);
-
-      if (apiError) {
-        this._status$.next('error');
-      }
-    }
-
-    this._isStreaming$.next(false);
-
-    if (lastAssistant && !this._aborted && isErrorMatching(lastAssistant, OVERFLOW_ERROR_PATTERN)) {
-      this._recoverFromOverflow();
-      this._lastAssistantEvent = null;
-      return;
-    }
-
-    if (lastAssistant && !this._aborted && isErrorMatching(lastAssistant, RETRYABLE_ERROR_PATTERN)) {
-      this._attemptRetry();
-      this._lastAssistantEvent = null;
-      return;
-    }
-
-    this._retryAttempt = 0;
-    this._resolveRetryPromise();
-    this._lastAssistantEvent = null;
-    this._aborted = false;
-    this._overflowRecoveryAttempted = false;
-
-    if (this._status$.getValue() !== 'error') {
-      this._status$.next('idle');
-    }
-  }
-
-  private _attemptRetry(): void {
-    this._retryAttempt++;
-
-    if (this._retryAttempt > MAX_RETRY_ATTEMPTS) {
-      this._logService.warn(`[AIAgentService] Max retry attempts (${MAX_RETRY_ATTEMPTS}) exceeded.`);
-      this._retryAttempt = 0;
-      this._resolveRetryPromise();
-      this._status$.next('error');
-      return;
-    }
-
-    const delayMs = RETRY_BASE_DELAY_MS * (2 ** (this._retryAttempt - 1));
-    this._logService.warn(`[AIAgentService] Retryable error detected, attempt ${this._retryAttempt}/${MAX_RETRY_ATTEMPTS}, waiting ${delayMs}ms...`);
-
-    if (this._agent) {
-      const messages = this._agent.state.messages;
-      if (messages.length > 0 && 'role' in messages.at(-1)! && (messages.at(-1) as any).role === 'assistant') {
-        this._agent.state.messages = messages.slice(0, -1);
-      }
-    }
-
-    this._dropTrailingErrorMessage();
-
-    this._status$.next('thinking');
-    this._isStreaming$.next(true);
-
-    this._ensureRetryPromise();
-
-    this._retryAbortController = new AbortController();
-    const signal = this._retryAbortController.signal;
-
-    this._sleep(delayMs, signal).then(() => {
-      this._retryAbortController = null;
-      if (signal.aborted || !this._agent) {
-        return;
-      }
-
-      this._agent.continue().catch((err: any) => {
-        this._logService.error('[AIAgentService] Retry continue() failed:', err);
-        this._retryAttempt = 0;
-        this._resolveRetryPromise();
-        this._finalizeWithError(err?.message ?? 'Retry failed.');
-      });
-    }).catch(() => {
-      // Aborted during sleep — retry was cancelled
-      this._retryAbortController = null;
-    });
-  }
-
-  private _dropTrailingErrorMessage(): void {
-    const messages = this._messages$.getValue();
-    const last = messages.at(-1);
-    if (last?.role === 'assistant' && messageHasError(last)) {
-      this._messages$.next(messages.slice(0, -1));
-    }
-  }
-
-  private _ensureRetryPromise(): void {
-    if (!this._retryPromise) {
-      this._retryPromise = new Promise<void>((resolve) => {
-        this._retryResolve = resolve;
-      });
-    }
-  }
-
-  private _resolveRetryPromise(): void {
-    if (this._retryResolve) {
-      this._retryResolve();
-      this._retryResolve = null;
-      this._retryPromise = null;
-    }
-  }
-
-  private _cancelRetry(): void {
-    if (this._retryAbortController) {
-      this._retryAbortController.abort();
-      this._retryAbortController = null;
-    }
-    this._retryAttempt = 0;
-    this._resolveRetryPromise();
-  }
-
-  private async _waitForRetry(): Promise<void> {
-    if (this._retryPromise) {
-      await this._retryPromise;
-    }
-  }
-
-  private _sleep(ms: number, signal: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
-      if (signal.aborted) {
-        reject(new Error('Aborted'));
-        return;
-      }
-      let timer: ReturnType<typeof setTimeout>;
-      const onAbort = () => {
-        clearTimeout(timer);
-        reject(new Error('Aborted'));
-      };
-      timer = setTimeout(() => {
-        signal.removeEventListener('abort', onAbort);
-        resolve();
-      }, ms);
-      signal.addEventListener('abort', onAbort, { once: true });
-    });
-  }
-
-  private _finalizeWithError(errorText: string): void {
-    const current = this._currentMessage$.getValue();
-    const parts = appendErrorPart(current?.parts ?? [], errorText);
-    const errorMessage: IChatMessage = {
-      id: current?.id ?? generateRandomId(),
-      role: 'assistant',
-      parts,
-      createdAt: current?.createdAt ?? Date.now(),
-      isStreaming: false,
-    };
-    this._currentMessage$.next(null);
-    this._commitMessage(errorMessage);
-    this._isStreaming$.next(false);
-    this._status$.next('error');
-  }
-
-  private _recoverFromOverflow(): void {
-    if (this._overflowRecoveryAttempted) {
-      this._logService.warn('[AIAgentService] Overflow recovery already attempted; skipping to avoid loop.');
-      this._resolveRetryPromise();
-      return;
-    }
-    this._overflowRecoveryAttempted = true;
-
-    this._logService.warn('[AIAgentService] Context overflow detected, attempting auto-compact recovery...');
-
-    this._dropTrailingErrorMessage();
-
-    this._ensureRetryPromise();
-
-    this.compactConversation({ trigger: 'auto' })
-      .then(() => {
-        if (this._aborted) {
-          this._resolveRetryPromise();
-          return;
-        }
-        const agent = this._ensureAgent();
-        this._isStreaming$.next(true);
-        this._status$.next('thinking');
-        agent.continue().catch((err: any) => {
-          this._logService.error('[AIAgentService] Overflow recovery retry failed:', err);
-          this._resolveRetryPromise();
-          this._finalizeWithError(err?.message ?? 'Overflow recovery retry failed.');
+        run.turn?.toolResults.set(event.toolCallId, {
+          role: 'toolResult',
+          toolCallId: event.toolCallId,
+          toolName: event.toolName,
+          content: event.result.content ?? [],
+          isError: event.isError,
+          timestamp: Date.now(),
         });
-      })
-      .catch((err) => {
-        this._logService.error('[AIAgentService] Overflow recovery compact failed:', err);
-        this._resolveRetryPromise();
-        this._finalizeWithError(err?.message ?? 'Context overflow recovery failed.');
-      });
-  }
-
-  private async _consumeStreamAsText(stream: AssistantMessageEventStream): Promise<string> {
-    let text = '';
-    for await (const event of stream) {
-      if (event.type === 'text_delta') {
-        text += event.delta;
-      } else if (event.type === 'error') {
-        const errorMessage = event.error?.errorMessage ?? 'Stream failed';
-        throw new Error(errorMessage);
+        this._publish();
+        break;
+      }
+      case 'turn_end': {
+        if (event.message.role === 'assistant') {
+          this._finishTurn(run, event.message, event.toolResults);
+        }
+        break;
       }
     }
-    return text.trim();
+  }
+
+  private _getStreamStatus(type: string): AgentStatus {
+    if (type.startsWith('toolcall')) {
+      return 'tool_calling';
+    }
+    return type.startsWith('text') ? 'streaming' : 'thinking';
+  }
+
+  private _finishTurn(run: IRun, message: AssistantMessage, toolResults: readonly ToolResultMessage[]): void {
+    if (message.stopReason === 'error' || message.stopReason === 'aborted') {
+      run.failure = message;
+      return;
+    }
+    run.retries = 0;
+    run.overflowRecovered = false;
+    this._commitTurn(run, message, toolResults);
+    this._publish({ status: 'thinking' });
+    this._generateTitleIfFirstReply();
+  }
+
+  /** Moves the live turn into the transcript. */
+  private _commitTurn(run: IRun, message: AssistantMessage, toolResults: readonly ToolResultMessage[]): void {
+    const { turn } = run;
+    run.turn = null;
+    const chatMessage: IChatMessage = {
+      id: turn?.id ?? generateRandomId(),
+      role: 'assistant',
+      parts: projectAssistantParts(message, { streaming: false, toolResults: new Map(toolResults.map((r) => [r.toolCallId, r])) }),
+      createdAt: turn?.createdAt ?? Date.now(),
+      usage: {
+        promptTokens: message.usage.input,
+        completionTokens: message.usage.output,
+        totalTokens: message.usage.totalTokens,
+      },
+      isStreaming: false,
+    };
+    this._transcript.append(toAssistantEntry(chatMessage, message, toolResults));
+    this._messageCompleted$.next(chatMessage);
+  }
+
+  private _commitFailure(run: IRun, failure: AssistantMessage): void {
+    this._commitTurn(run, { ...failure, stopReason: 'error' }, run.turn ? settleToolResults(run.turn) : []);
+    this._publish({ status: 'error' });
+  }
+
+  /** For errors outside a model response: shown in the chat, but nothing the model said. */
+  private _commitError(run: IRun, errorMessage: string): void {
+    run.turn = null;
+    const message: IChatMessage = {
+      id: generateRandomId(),
+      role: 'assistant',
+      parts: [{ type: 'error', message: errorMessage }],
+      createdAt: Date.now(),
+      isStreaming: false,
+    };
+    this._transcript.append({ message, agentMessages: [] });
+    this._messageCompleted$.next(message);
+    this._publish({ status: 'error' });
+  }
+
+  private _commitInterruptedTurn(run: IRun): void {
+    const { turn } = run;
+    if (!turn || turn.message.content.length === 0) {
+      run.turn = null;
+      return;
+    }
+    const stopReason = turn.streaming ? 'aborted' : turn.message.stopReason;
+    this._commitTurn(run, { ...turn.message, stopReason }, settleToolResults(turn));
+  }
+
+  private _discardTurn(run: IRun): void {
+    run.turn = null;
+    this._publish({ status: 'thinking' });
+  }
+
+  private _deliverPending(): boolean {
+    const items = this._pending.takeAll();
+    if (items.length === 0) {
+      return false;
+    }
+    items.forEach((item) => this._transcript.append(toUserEntry(item.message, item.agentMessage)));
+    this._publish();
+    return true;
+  }
+
+  private async _compactAtThreshold(run: IRun, model: Model<Api>, context: AgentContext): Promise<AgentContext | undefined> {
+    if (!this._compactConfig.enabled || run.autoCompactFailed || model.contextWindow <= 0) {
+      return undefined;
+    }
+    const { tokens } = estimateContextTokens(context.messages);
+    if (tokens < getCompactThreshold(model.contextWindow, this._compactConfig) || !await this._tryAutoCompact(run, model)) {
+      return undefined;
+    }
+    return { ...context, messages: this._createContextMessages(context.tools ?? []) };
+  }
+
+  private async _tryAutoCompact(run: IRun, model: Model<Api>): Promise<boolean> {
+    try {
+      return await this._compact(run, model, { trigger: 'auto' });
+    } catch (error) {
+      run.autoCompactFailed = true;
+      if (this._isActive(run)) {
+        this._logService.error('[AIAgentService] Auto compact failed:', error);
+      }
+      return false;
+    } finally {
+      if (this._isActive(run)) {
+        this._publish({ status: 'thinking' });
+      }
+    }
+  }
+
+  private async _compact(run: IRun, model: Model<Api>, options: ICompactOptions): Promise<boolean> {
+    const plan = planCompaction(this._transcript.entries, model.contextWindow, this._compactConfig);
+    if (!plan) {
+      return false;
+    }
+    this._publish({ status: 'compacting' });
+    const preTokens = this._transcript.contextTokens;
+    const summary = await summarize(this._llmProviderService, plan, {
+      model,
+      instructions: options.instructions,
+      retry: RETRY_POLICY,
+      signal: run.controller.signal,
+    });
+    if (!this._isActive(run)) {
+      return false;
+    }
+    this._transcript.replace([createBoundaryEntry(plan, summary, preTokens, options), ...plan.kept]);
+    this._publish();
+    return true;
+  }
+
+  private _beginRun(status: AgentStatus): IRun {
+    const run: IRun = {
+      controller: new AbortController(),
+      turn: null,
+      failure: null,
+      retries: 0,
+      overflowRecovered: false,
+      autoCompactFailed: false,
+    };
+    this._activeRun = run;
+    this._publish({ status });
+    return run;
+  }
+
+  /** Messages only wait while a run can take them, so the end of a run delivers the rest. Returns whether there were any. */
+  private _endRun(run: IRun): boolean {
+    if (!this._isActive(run)) {
+      return false;
+    }
+    this._activeRun = null;
+    const hasDelivered = this._deliverPending();
+    this._publish({ status: this._state$.getValue().status === 'error' ? 'error' : 'idle' });
+    return hasDelivered;
+  }
+
+  private _isActive(run: IRun): boolean {
+    return this._activeRun === run;
+  }
+
+  private _createContextMessages(tools: readonly AgentTool<any>[]): Message[] {
+    const system = createInitialSystemMessage(this._systemPrompt, tools.map(toToolDeclaration));
+    const { context } = this._transcript;
+    return system ? [system, ...context] : context;
+  }
+
+  private _resolveModel(): Model<Api> | null {
+    if (!this._modelRef) {
+      return null;
+    }
+    const { providerId, modelId } = this._modelRef;
+    return this._llmProviderService.resolveModel(providerId, modelId)
+      ?? buildFallbackModel(providerId, modelId, this._llmProviderService.getProviderConfig(providerId) ?? undefined);
+  }
+
+  private _generateTitleIfFirstReply(): void {
+    const sessionId = this.getCurrentSessionId();
+    const [user, assistant, ...rest] = this._transcript.messages;
+    if (!sessionId || !assistant || rest.length > 0) {
+      return;
+    }
+    this._generateTitle(sessionId, getTextFromParts(user.parts), getTextFromParts(assistant.parts)).catch((error) => {
+      this._logService.error('[AIAgentService] Failed to name the session:', error);
+    });
+  }
+
+  private async _generateTitle(sessionId: string, userText: string, assistantText: string): Promise<void> {
+    const model = this._resolveModel();
+    let title = '';
+    if (model) {
+      const content = `Generate a concise title (max 20 characters) for this conversation. Reply with ONLY the title, no quotes or extra text.\n\nUser: ${userText.slice(0, 200)}\nAssistant: ${assistantText.slice(0, 200)}`;
+      const response = await this._llmProviderService.completeSimple(
+        model,
+        { messages: [{ role: 'user', content, timestamp: Date.now() }] },
+        { maxTokens: 50 }
+      );
+      if (response.stopReason === 'error') {
+        this._logService.warn(`[AIAgentService] Title generation failed: ${response.errorMessage}`);
+      } else {
+        title = contentText(response.content).trim().replace(/^["']|["']$/g, '');
+      }
+    }
+    const fallback = userText.length > TITLE_MAX_LENGTH ? `${userText.slice(0, TITLE_MAX_LENGTH)}...` : userText;
+    await this._chatRepository.renameSession(sessionId, title || fallback);
+  }
+
+  private _handleSessionMissing(sessionId: string): void {
+    if (sessionId !== this.getCurrentSessionId()) {
+      return;
+    }
+    this._releaseSession();
+    this._pending.takeAll();
+    this._activeRun?.controller.abort();
+    this._activeRun = null;
+    this._publish({ status: 'idle' });
+    this._currentSessionId$.next(null);
+  }
+
+  /** Closes the transcript and frees what providers hold for its session, such as Codex WebSockets. */
+  private _releaseSession(): void {
+    this._transcript.close();
+    const sessionId = this.getCurrentSessionId();
+    if (!sessionId) {
+      return;
+    }
+    try {
+      cleanupSessionResources(sessionId);
+    } catch (error) {
+      this._logService.warn('[AIAgentService] Failed to clean up session resources:', error);
+    }
+  }
+
+  private _select<T>(selector: (state: IAIAgentState) => T): Observable<T> {
+    return this._state$.pipe(map(selector), distinctUntilChanged());
+  }
+
+  private _publish(patch: Partial<Pick<IAIAgentState, 'status'>> = {}): void {
+    const previous = this._state$.getValue();
+    const turn = this._activeRun?.turn ?? null;
+    const model = this._resolveModel();
+    const pending = this._pending.items.map((item) => item.message);
+    this._state$.next({
+      messages: pending.length > 0 ? [...this._transcript.messages, ...pending] : this._transcript.messages,
+      status: patch.status ?? previous.status,
+      isStreaming: this._activeRun !== null,
+      currentMessage: turn && this._projectTurn(turn),
+      pendingMessageIds: pending.map((message) => message.id),
+      thinkingLevel: model ? clampThinkingLevel(model, this._thinkingLevel) : this._thinkingLevel,
+      contextTokens: this._transcript.contextTokens,
+    });
+  }
+
+  private _projectTurn(turn: ILiveTurn): IChatMessage {
+    return {
+      id: turn.id,
+      role: 'assistant',
+      parts: projectAssistantParts(turn.message, {
+        streaming: turn.streaming,
+        toolResults: turn.toolResults,
+        permissionRequests: this._permissionRequests,
+      }),
+      createdAt: turn.createdAt,
+      isStreaming: true,
+    };
   }
 }

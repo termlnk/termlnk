@@ -41,6 +41,8 @@ export function WindowPinToggle({ windowId, alwaysOnTop }: IWindowPinToggleProps
       <Button
         variant="ghost"
         size="icon-sm"
+        aria-pressed={alwaysOnTop}
+        className={cn({ 'tm:bg-selected tm:text-fg': alwaysOnTop })}
         onClick={handleToggle}
       >
         <PinIcon

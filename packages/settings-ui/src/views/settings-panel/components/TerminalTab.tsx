@@ -14,11 +14,11 @@
  */
 
 import type { IProviderGroup, ITerminalSuggestConfig } from '@termlnk/agent';
-import type { CursorStyle, ILocalTerminalConfig, ILocalTerminalShellOption, IShellIntegrationConfig, ITerminalAppearanceConfig, LocalTerminalShell, ShiftEnterBehavior, TerminalIdentity, TerminalRendererEngine } from '@termlnk/terminal';
+import type { CursorStyle, ILocalTerminalConfig, ILocalTerminalShellOption, IShellIntegrationConfig, ITerminalAppearanceConfig, ITerminalInputConfig, LocalTerminalShell, RightClickBehavior, ShiftEnterBehavior, TerminalIdentity, TerminalRendererEngine } from '@termlnk/terminal';
 import type { ReactElement } from 'react';
 import { DEFAULT_AGENT_SETTINGS, IAgentSettingsService } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
-import { Card, CardContent, CardHeader, cn, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, useDependency, useObservable } from '@termlnk/design';
+import { cn, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SettingsPage, SettingsRow, SettingsSection, Switch, useDependency, useObservable } from '@termlnk/design';
 import { IProviderConfigService } from '@termlnk/rpc-client';
 import { createMissingShellOption, DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, DEFAULT_LETTER_SPACING, DEFAULT_PERSISTENCE_SCROLLBACK, DEFAULT_TERMINAL_CONFIG, IPTYService, ITerminalConfigService, PERSISTENCE_SCROLLBACK_MAX, PERSISTENCE_SCROLLBACK_MIN, TERMINAL_FONT_SIZE_MAX, TERMINAL_FONT_SIZE_MIN, TERMINAL_IDENTITIES, TERMINAL_LETTER_SPACING_MAX, TERMINAL_LETTER_SPACING_MIN } from '@termlnk/terminal';
 import { useConfigField } from '@termlnk/ui';
@@ -107,7 +107,7 @@ function InlineSuggestModelCombobox(props: IInlineSuggestModelComboboxProps): Re
         isItemEqualToValue={compareInlineSuggestModelItems}
       >
         <ComboboxInput
-          className="tm:h-9 tm:w-full"
+          className="tm:w-full"
           placeholder={defaultLabel}
         />
         <ComboboxContent anchor={anchorRef}>
@@ -140,6 +140,7 @@ export function TerminalTab(): ReactElement {
   const [shellIntegrationConfig, setShellIntegrationConfig] = useConfigField(terminalConfigService, 'shellIntegration', DEFAULT_TERMINAL_CONFIG.shellIntegration);
   const [identityConfig, setIdentityConfig] = useConfigField(terminalConfigService, 'identity', DEFAULT_TERMINAL_CONFIG.identity);
   const [inputConfig, setInputConfig] = useConfigField(terminalConfigService, 'input', DEFAULT_TERMINAL_CONFIG.input);
+  const [connectionConfig, setConnectionConfig] = useConfigField(terminalConfigService, 'connection', DEFAULT_TERMINAL_CONFIG.connection);
   const [suggestConfig, setSuggestConfig] = useConfigField(agentSettingsService, 'terminalSuggest', DEFAULT_AGENT_SETTINGS.terminalSuggest);
   const fontComboboxAnchorRef = useRef<HTMLDivElement | null>(null);
 
@@ -193,8 +194,8 @@ export function TerminalTab(): ReactElement {
     [shellIntegrationConfig, setShellIntegrationConfig]
   );
 
-  const updateShiftEnter = useCallback(
-    (shiftEnter: ShiftEnterBehavior) => setInputConfig({ ...inputConfig, shiftEnter }),
+  const updateInputConfig = useCallback(
+    (patch: Partial<ITerminalInputConfig>) => setInputConfig({ ...inputConfig, ...patch }),
     [inputConfig, setInputConfig]
   );
 
@@ -272,533 +273,409 @@ export function TerminalTab(): ReactElement {
   }, []);
 
   return (
-    <FieldGroup className="tm:gap-5">
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('settings-ui.terminal.local-terminal-title')}
-          </h3>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup className="tm:my-4 tm:gap-4">
-            <Field orientation="horizontal" className="tm:items-start">
-              <FieldLabel
-                htmlFor="terminal-default-shell"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
-              >
-                <span className="tm:text-body tm:font-normal">
-                  {localeService.t('settings-ui.terminal.default-shell')}
-                </span>
-                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.default-shell-description')}
-                </span>
-              </FieldLabel>
-              <FieldContent className="tm:flex-none tm:items-end">
-                <Select
-                  value={localTerminalSettings.defaultShell}
-                  onValueChange={(value: LocalTerminalShell) => updateLocalTerminalSettings({ defaultShell: value })}
-                >
-                  <SelectTrigger id="terminal-default-shell" className={cn('tm:w-48')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {localTerminalShellOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FieldContent>
-            </Field>
-          </FieldGroup>
-        </CardContent>
-      </Card>
+    <SettingsPage>
+      <SettingsSection title={localeService.t('settings-ui.terminal.local-terminal-title')}>
+        <SettingsRow
+          htmlFor="terminal-default-shell"
+          label={localeService.t('settings-ui.terminal.default-shell')}
+          description={localeService.t('settings-ui.terminal.default-shell-description')}
+        >
+          <Select
+            value={localTerminalSettings.defaultShell}
+            onValueChange={(value: LocalTerminalShell) => updateLocalTerminalSettings({ defaultShell: value })}
+          >
+            <SelectTrigger id="terminal-default-shell" className={cn('tm:w-48')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {localTerminalShellOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+      </SettingsSection>
 
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('settings-ui.terminal.settings-title')}
-          </h3>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup className="tm:my-4 tm:gap-4">
-            <Field orientation="horizontal" className="tm:items-start">
-              <FieldLabel
-                htmlFor="terminal-font-family"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
+      <SettingsSection title={localeService.t('settings-ui.terminal.settings-title')}>
+        <SettingsRow
+          htmlFor="terminal-font-family"
+          label={localeService.t('settings-ui.terminal.font-family')}
+          description={localeService.t('settings-ui.terminal.font-family-description')}
+        >
+          <div
+            ref={fontComboboxAnchorRef}
+            className={cn('tm:relative tm:w-88 tm:max-w-full')}
+          >
+            <Combobox
+              value={terminalSettings.fontFamily}
+              items={resolvedFontFamilies}
+              onValueChange={(value) => {
+                if (!value) {
+                  return;
+                }
+                updateTerminalSettings({ fontFamily: value });
+              }}
+            >
+              <ComboboxInput
+                id="terminal-font-family"
+                className="tm:w-full"
+                placeholder={localeService.t('settings-ui.terminal.font-family-placeholder')}
+              />
+              <ComboboxContent
+                anchor={fontComboboxAnchorRef}
               >
-                <span className="tm:text-body tm:font-normal">
-                  {localeService.t('settings-ui.terminal.font-family')}
-                </span>
-                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.font-family-description')}
-                </span>
-              </FieldLabel>
-              <FieldContent className="tm:flex-none tm:items-end">
-                <div
-                  ref={fontComboboxAnchorRef}
-                  className={cn('tm:relative tm:w-88 tm:max-w-full')}
-                >
-                  <Combobox
-                    value={terminalSettings.fontFamily}
-                    items={resolvedFontFamilies}
-                    onValueChange={(value) => {
-                      if (!value) {
-                        return;
-                      }
-                      updateTerminalSettings({ fontFamily: value });
-                    }}
-                  >
-                    <ComboboxInput
-                      id="terminal-font-family"
-                      className="tm:h-10 tm:w-full"
-                      placeholder={localeService.t('settings-ui.terminal.font-family-placeholder')}
-                    />
-                    <ComboboxContent
-                      anchor={fontComboboxAnchorRef}
-                    >
-                      <ComboboxEmpty>
-                        {localeService.t('settings-ui.terminal.font-family-empty')}
-                      </ComboboxEmpty>
-                      <ComboboxList className="tm:max-h-72">
-                        {(family: string) => (
-                          <ComboboxItem key={family} value={family}>
-                            {family === DEFAULT_FONT_FAMILY
-                              ? localeService.t('settings-ui.terminal.font-family-default')
-                              : family}
-                          </ComboboxItem>
-                        )}
-                      </ComboboxList>
-                    </ComboboxContent>
-                  </Combobox>
-                </div>
-              </FieldContent>
-            </Field>
+                <ComboboxEmpty>
+                  {localeService.t('settings-ui.terminal.font-family-empty')}
+                </ComboboxEmpty>
+                <ComboboxList className="tm:max-h-72">
+                  {(family: string) => (
+                    <ComboboxItem key={family} value={family}>
+                      {family === DEFAULT_FONT_FAMILY
+                        ? localeService.t('settings-ui.terminal.font-family-default')
+                        : family}
+                    </ComboboxItem>
+                  )}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
+          </div>
+        </SettingsRow>
 
-            <Field orientation="horizontal" className="tm:items-start">
-              <FieldLabel
-                htmlFor="terminal-font-size"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
-              >
-                <span className="tm:text-body tm:font-normal">
-                  {localeService.t('settings-ui.terminal.font-size')}
-                </span>
-                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.font-size-description')}
-                </span>
-              </FieldLabel>
-              <FieldContent className="tm:flex-none tm:items-end">
-                <Input
-                  id="terminal-font-size"
-                  className={cn('tm:h-10 tm:w-23.5 tm:px-3 tm:text-body')}
-                  type="number"
-                  min={TERMINAL_FONT_SIZE_MIN}
-                  max={TERMINAL_FONT_SIZE_MAX}
-                  value={terminalSettings.fontSize}
-                  onChange={(e) => {
-                    const next = Number.parseInt(e.target.value, 10);
-                    updateTerminalSettings({
-                      fontSize: Number.isNaN(next) ? DEFAULT_FONT_SIZE : next,
-                    });
-                  }}
-                />
-              </FieldContent>
-            </Field>
+        <SettingsRow
+          htmlFor="terminal-font-size"
+          label={localeService.t('settings-ui.terminal.font-size')}
+          description={localeService.t('settings-ui.terminal.font-size-description')}
+        >
+          <Input
+            id="terminal-font-size"
+            className="tm:w-23.5"
+            type="number"
+            min={TERMINAL_FONT_SIZE_MIN}
+            max={TERMINAL_FONT_SIZE_MAX}
+            value={terminalSettings.fontSize}
+            onChange={(e) => {
+              const next = Number.parseInt(e.target.value, 10);
+              updateTerminalSettings({
+                fontSize: Number.isNaN(next) ? DEFAULT_FONT_SIZE : next,
+              });
+            }}
+          />
+        </SettingsRow>
 
-            <Field orientation="horizontal" className="tm:items-start">
-              <FieldLabel
-                htmlFor="terminal-letter-spacing"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
-              >
-                <span className="tm:text-body tm:font-normal">
-                  {localeService.t('settings-ui.terminal.letter-spacing')}
-                </span>
-                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.letter-spacing-description')}
-                </span>
-              </FieldLabel>
-              <FieldContent className="tm:flex-none tm:items-end">
-                <Input
-                  id="terminal-letter-spacing"
-                  className={cn('tm:h-10 tm:w-23.5 tm:px-3 tm:text-body')}
-                  type="number"
-                  min={TERMINAL_LETTER_SPACING_MIN}
-                  max={TERMINAL_LETTER_SPACING_MAX}
-                  value={terminalSettings.letterSpacing}
-                  onChange={(e) => {
-                    const next = Number.parseInt(e.target.value, 10);
-                    updateTerminalSettings({
-                      letterSpacing: Number.isNaN(next) ? DEFAULT_LETTER_SPACING : next,
-                    });
-                  }}
-                />
-              </FieldContent>
-            </Field>
+        <SettingsRow
+          htmlFor="terminal-letter-spacing"
+          label={localeService.t('settings-ui.terminal.letter-spacing')}
+          description={localeService.t('settings-ui.terminal.letter-spacing-description')}
+        >
+          <Input
+            id="terminal-letter-spacing"
+            className="tm:w-23.5"
+            type="number"
+            min={TERMINAL_LETTER_SPACING_MIN}
+            max={TERMINAL_LETTER_SPACING_MAX}
+            value={terminalSettings.letterSpacing}
+            onChange={(e) => {
+              const next = Number.parseInt(e.target.value, 10);
+              updateTerminalSettings({
+                letterSpacing: Number.isNaN(next) ? DEFAULT_LETTER_SPACING : next,
+              });
+            }}
+          />
+        </SettingsRow>
 
-            <Field orientation="horizontal" className="tm:items-start">
-              <FieldLabel
-                htmlFor="terminal-cursor-style"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
-              >
-                <span className="tm:text-body tm:font-normal">
-                  {localeService.t('settings-ui.terminal.cursor-style')}
-                </span>
-                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.cursor-style-description')}
-                </span>
-              </FieldLabel>
-              <FieldContent className="tm:flex-none tm:items-end">
-                <Select
-                  value={terminalSettings.cursorStyle}
-                  onValueChange={(value: CursorStyle) => updateTerminalSettings({ cursorStyle: value })}
-                >
-                  <SelectTrigger id="terminal-cursor-style" className={cn('tm:w-23.5')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="bar">
-                      {localeService.t('settings-ui.terminal.cursor-style-bar')}
-                    </SelectItem>
-                    <SelectItem value="block">
-                      {localeService.t('settings-ui.terminal.cursor-style-block')}
-                    </SelectItem>
-                    <SelectItem value="underline">
-                      {localeService.t('settings-ui.terminal.cursor-style-underline')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </FieldContent>
-            </Field>
+        <SettingsRow
+          htmlFor="terminal-cursor-style"
+          label={localeService.t('settings-ui.terminal.cursor-style')}
+          description={localeService.t('settings-ui.terminal.cursor-style-description')}
+        >
+          <Select
+            value={terminalSettings.cursorStyle}
+            onValueChange={(value: CursorStyle) => updateTerminalSettings({ cursorStyle: value })}
+          >
+            <SelectTrigger id="terminal-cursor-style" className={cn('tm:w-23.5')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="bar">
+                {localeService.t('settings-ui.terminal.cursor-style-bar')}
+              </SelectItem>
+              <SelectItem value="block">
+                {localeService.t('settings-ui.terminal.cursor-style-block')}
+              </SelectItem>
+              <SelectItem value="underline">
+                {localeService.t('settings-ui.terminal.cursor-style-underline')}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
 
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <div className="tm:min-w-0">
-                <p className="tm:text-body tm:font-normal tm:text-fg">
-                  {localeService.t('settings-ui.terminal.cursor-blink')}
-                </p>
-                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.cursor-blink-description')}
-                </p>
-              </div>
-              <Switch
-                checked={terminalSettings.cursorBlink}
-                onCheckedChange={(checked) => updateTerminalSettings({ cursorBlink: checked })}
+        <SettingsRow
+          htmlFor="setting-terminal-cursor-blink"
+          label={localeService.t('settings-ui.terminal.cursor-blink')}
+          description={localeService.t('settings-ui.terminal.cursor-blink-description')}
+        >
+          <Switch
+            id="setting-terminal-cursor-blink"
+            checked={terminalSettings.cursorBlink}
+            onCheckedChange={(checked) => updateTerminalSettings({ cursorBlink: checked })}
+          />
+        </SettingsRow>
+
+        <SettingsRow
+          htmlFor="terminal-renderer-engine"
+          label={localeService.t('settings-ui.terminal.renderer-engine')}
+          description={localeService.t('settings-ui.terminal.renderer-engine-description')}
+        >
+          <Select
+            value={terminalSettings.rendererEngine}
+            onValueChange={(value: string) => updateTerminalSettings({ rendererEngine: value as TerminalRendererEngine })}
+          >
+            <SelectTrigger id="terminal-renderer-engine" className={cn('tm:w-23.5')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="dom">
+                {localeService.t('settings-ui.terminal.renderer-engine-dom')}
+              </SelectItem>
+              <SelectItem value="webgl">
+                {localeService.t('settings-ui.terminal.renderer-engine-webgl')}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+
+        <SettingsRow
+          htmlFor="setting-terminal-ctrl-or-meta-open-link"
+          label={localeService.t('settings-ui.terminal.ctrl-or-meta-open-link')}
+          description={localeService.t('settings-ui.terminal.ctrl-or-meta-open-link-description')}
+        >
+          <Switch
+            id="setting-terminal-ctrl-or-meta-open-link"
+            checked={terminalSettings.ctrlOrMetaOpenTerminalLink}
+            onCheckedChange={(checked) => updateTerminalSettings({ ctrlOrMetaOpenTerminalLink: checked })}
+          />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title={localeService.t('settings-ui.terminal.shell-integration-title')}>
+        <SettingsRow
+          htmlFor="setting-terminal-shell-integration-auto-inject"
+          label={localeService.t('settings-ui.terminal.shell-integration-auto-inject')}
+          description={localeService.t('settings-ui.terminal.shell-integration-auto-inject-description')}
+        >
+          <Switch
+            id="setting-terminal-shell-integration-auto-inject"
+            checked={shellIntegrationConfig.ssh.autoInject}
+            onCheckedChange={(checked) => updateShellIntegrationSsh({ autoInject: checked })}
+          />
+        </SettingsRow>
+
+        <SettingsRow
+          htmlFor="setting-terminal-shell-integration-heuristic"
+          label={localeService.t('settings-ui.terminal.shell-integration-heuristic')}
+          description={localeService.t('settings-ui.terminal.shell-integration-heuristic-description')}
+        >
+          <Switch
+            id="setting-terminal-shell-integration-heuristic"
+            checked={shellIntegrationConfig.ssh.fallbackHeuristic}
+            onCheckedChange={(checked) => updateShellIntegrationSsh({ fallbackHeuristic: checked })}
+          />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title={localeService.t('settings-ui.terminal.identity-title')}>
+        <SettingsRow
+          htmlFor="terminal-identity"
+          label={localeService.t('settings-ui.terminal.identity')}
+          description={localeService.t('settings-ui.terminal.identity-description')}
+        >
+          <Select
+            value={identityConfig.identity}
+            onValueChange={(value: string) => updateIdentity(value as TerminalIdentity)}
+          >
+            <SelectTrigger id="terminal-identity" className={cn('tm:w-36')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TERMINAL_IDENTITIES.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {localeService.t(`settings-ui.terminal.identity-option-${value}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title={localeService.t('settings-ui.terminal.input-title')}>
+        <SettingsRow
+          htmlFor="terminal-shift-enter"
+          label={localeService.t('settings-ui.terminal.shift-enter')}
+          description={localeService.t('settings-ui.terminal.shift-enter-description')}
+        >
+          <Select
+            value={inputConfig.shiftEnter}
+            onValueChange={(value: string) => updateInputConfig({ shiftEnter: value as ShiftEnterBehavior })}
+          >
+            <SelectTrigger id="terminal-shift-enter" className={cn('tm:w-36')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="lf">
+                {localeService.t('settings-ui.terminal.shift-enter-lf')}
+              </SelectItem>
+              <SelectItem value="crlf">
+                {localeService.t('settings-ui.terminal.shift-enter-crlf')}
+              </SelectItem>
+              <SelectItem value="protocol">
+                {localeService.t('settings-ui.terminal.shift-enter-protocol')}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+
+        <SettingsRow
+          htmlFor="terminal-right-click"
+          label={localeService.t('settings-ui.terminal.right-click')}
+          description={localeService.t('settings-ui.terminal.right-click-description')}
+        >
+          <Select
+            value={inputConfig.rightClick}
+            onValueChange={(value: string) => updateInputConfig({ rightClick: value as RightClickBehavior })}
+          >
+            <SelectTrigger id="terminal-right-click" className={cn('tm:w-36')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="menu">
+                {localeService.t('settings-ui.terminal.right-click-menu')}
+              </SelectItem>
+              <SelectItem value="copy-paste">
+                {localeService.t('settings-ui.terminal.right-click-copy-paste')}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+
+        <SettingsRow
+          htmlFor="terminal-copy-on-select"
+          label={localeService.t('settings-ui.terminal.copy-on-select')}
+          description={localeService.t('settings-ui.terminal.copy-on-select-description')}
+        >
+          <Switch
+            id="terminal-copy-on-select"
+            checked={inputConfig.copyOnSelect}
+            onCheckedChange={(copyOnSelect) => updateInputConfig({ copyOnSelect })}
+          />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title={localeService.t('settings-ui.terminal.connection-title')}>
+        <SettingsRow
+          htmlFor="terminal-auto-reconnect"
+          label={localeService.t('settings-ui.terminal.auto-reconnect')}
+          description={localeService.t('settings-ui.terminal.auto-reconnect-description')}
+        >
+          <Switch
+            id="terminal-auto-reconnect"
+            checked={connectionConfig.autoReconnect}
+            onCheckedChange={(autoReconnect) => setConnectionConfig({ ...connectionConfig, autoReconnect })}
+          />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title={localeService.t('settings-ui.terminal.inline-suggest-title')}>
+        <SettingsRow
+          htmlFor="setting-terminal-inline-suggest-enabled"
+          label={localeService.t('settings-ui.terminal.inline-suggest-enabled')}
+          description={localeService.t('settings-ui.terminal.inline-suggest-enabled-description')}
+        >
+          <Switch
+            id="setting-terminal-inline-suggest-enabled"
+            checked={suggestConfig.enabled}
+            onCheckedChange={(checked) => updateSuggestConfig({ enabled: checked })}
+          />
+        </SettingsRow>
+
+        <SettingsRow
+          htmlFor="setting-terminal-inline-suggest-nl"
+          label={localeService.t('settings-ui.terminal.inline-suggest-nl')}
+          description={localeService.t('settings-ui.terminal.inline-suggest-nl-description')}
+        >
+          <Switch
+            id="setting-terminal-inline-suggest-nl"
+            checked={suggestConfig.enabled && suggestConfig.naturalLanguageEnabled}
+            disabled={!suggestConfig.enabled}
+            onCheckedChange={(checked) => updateSuggestConfig({ naturalLanguageEnabled: checked })}
+          />
+        </SettingsRow>
+
+        <SettingsRow
+          htmlFor="setting-terminal-inline-suggest-error"
+          label={localeService.t('settings-ui.terminal.inline-suggest-error')}
+          description={localeService.t('settings-ui.terminal.inline-suggest-error-description')}
+        >
+          <Switch
+            id="setting-terminal-inline-suggest-error"
+            checked={suggestConfig.enabled && suggestConfig.errorAutoSuggest}
+            disabled={!suggestConfig.enabled}
+            onCheckedChange={(checked) => updateSuggestConfig({ errorAutoSuggest: checked })}
+          />
+        </SettingsRow>
+
+        {suggestConfig.enabled && (suggestConfig.naturalLanguageEnabled || suggestConfig.errorAutoSuggest) && (
+          <SettingsRow
+            label={localeService.t('settings-ui.terminal.inline-suggest-model')}
+            description={localeService.t('settings-ui.terminal.inline-suggest-model-description')}
+          >
+            <div className={cn('tm:w-60 tm:max-w-full')}>
+              <InlineSuggestModelCombobox
+                value={suggestConfig.suggestModelId ?? null}
+                onChange={(modelId) => updateSuggestConfig({ suggestModelId: modelId ?? undefined })}
               />
             </div>
+          </SettingsRow>
+        )}
+      </SettingsSection>
 
-            <Field orientation="horizontal" className="tm:items-start">
-              <FieldLabel
-                htmlFor="terminal-renderer-engine"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
-              >
-                <span className="tm:text-body tm:font-normal">
-                  {localeService.t('settings-ui.terminal.renderer-engine')}
-                </span>
-                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.renderer-engine-description')}
-                </span>
-              </FieldLabel>
-              <FieldContent className="tm:flex-none tm:items-end">
-                <Select
-                  value={terminalSettings.rendererEngine}
-                  onValueChange={(value: string) => updateTerminalSettings({ rendererEngine: value as TerminalRendererEngine })}
-                >
-                  <SelectTrigger id="terminal-renderer-engine" className={cn('tm:w-23.5')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="dom">
-                      {localeService.t('settings-ui.terminal.renderer-engine-dom')}
-                    </SelectItem>
-                    <SelectItem value="webgl">
-                      {localeService.t('settings-ui.terminal.renderer-engine-webgl')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </FieldContent>
-            </Field>
+      <SettingsSection title={localeService.t('settings-ui.terminal.history-title')}>
+        <SettingsRow
+          htmlFor="terminal-persistence"
+          label={localeService.t('settings-ui.terminal.persistence')}
+          description={localeService.t('settings-ui.terminal.persistence-description')}
+        >
+          <Switch
+            id="terminal-persistence"
+            checked={terminalSettings.persistentSession}
+            onCheckedChange={(checked) => updateTerminalSettings({ persistentSession: checked })}
+          />
+        </SettingsRow>
 
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <div className="tm:min-w-0">
-                <p className="tm:text-body tm:font-normal tm:text-fg">
-                  {localeService.t('settings-ui.terminal.ctrl-or-meta-open-link')}
-                </p>
-                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.ctrl-or-meta-open-link-description')}
-                </p>
-              </div>
-              <Switch
-                checked={terminalSettings.ctrlOrMetaOpenTerminalLink}
-                onCheckedChange={(checked) => updateTerminalSettings({ ctrlOrMetaOpenTerminalLink: checked })}
-              />
-            </div>
-          </FieldGroup>
-        </CardContent>
-      </Card>
-
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('settings-ui.terminal.shell-integration-title')}
-          </h3>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup className="tm:my-4 tm:gap-4">
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <div className="tm:min-w-0">
-                <p className="tm:text-body tm:font-normal tm:text-fg">
-                  {localeService.t('settings-ui.terminal.shell-integration-auto-inject')}
-                </p>
-                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.shell-integration-auto-inject-description')}
-                </p>
-              </div>
-              <Switch
-                checked={shellIntegrationConfig.ssh.autoInject}
-                onCheckedChange={(checked) => updateShellIntegrationSsh({ autoInject: checked })}
-              />
-            </div>
-
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <div className="tm:min-w-0">
-                <p className="tm:text-body tm:font-normal tm:text-fg">
-                  {localeService.t('settings-ui.terminal.shell-integration-heuristic')}
-                </p>
-                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.shell-integration-heuristic-description')}
-                </p>
-              </div>
-              <Switch
-                checked={shellIntegrationConfig.ssh.fallbackHeuristic}
-                onCheckedChange={(checked) => updateShellIntegrationSsh({ fallbackHeuristic: checked })}
-              />
-            </div>
-          </FieldGroup>
-        </CardContent>
-      </Card>
-
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('settings-ui.terminal.identity-title')}
-          </h3>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup className="tm:my-4 tm:gap-4">
-            <Field orientation="horizontal" className="tm:items-start">
-              <FieldLabel
-                htmlFor="terminal-identity"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
-              >
-                <span className="tm:text-body tm:font-normal">
-                  {localeService.t('settings-ui.terminal.identity')}
-                </span>
-                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.identity-description')}
-                </span>
-              </FieldLabel>
-              <FieldContent className="tm:flex-none tm:items-end">
-                <Select
-                  value={identityConfig.identity}
-                  onValueChange={(value: string) => updateIdentity(value as TerminalIdentity)}
-                >
-                  <SelectTrigger id="terminal-identity" className={cn('tm:w-36')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TERMINAL_IDENTITIES.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {localeService.t(`settings-ui.terminal.identity-option-${value}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FieldContent>
-            </Field>
-          </FieldGroup>
-        </CardContent>
-      </Card>
-
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('settings-ui.terminal.keyboard-title')}
-          </h3>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup className="tm:my-4 tm:gap-4">
-            <Field orientation="horizontal" className="tm:items-start">
-              <FieldLabel
-                htmlFor="terminal-shift-enter"
-                className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
-              >
-                <span className="tm:text-body tm:font-normal">
-                  {localeService.t('settings-ui.terminal.shift-enter')}
-                </span>
-                <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.shift-enter-description')}
-                </span>
-              </FieldLabel>
-              <FieldContent className="tm:flex-none tm:items-end">
-                <Select
-                  value={inputConfig.shiftEnter}
-                  onValueChange={(value: string) => updateShiftEnter(value as ShiftEnterBehavior)}
-                >
-                  <SelectTrigger id="terminal-shift-enter" className={cn('tm:w-36')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="lf">
-                      {localeService.t('settings-ui.terminal.shift-enter-lf')}
-                    </SelectItem>
-                    <SelectItem value="crlf">
-                      {localeService.t('settings-ui.terminal.shift-enter-crlf')}
-                    </SelectItem>
-                    <SelectItem value="protocol">
-                      {localeService.t('settings-ui.terminal.shift-enter-protocol')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </FieldContent>
-            </Field>
-          </FieldGroup>
-        </CardContent>
-      </Card>
-
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('settings-ui.terminal.inline-suggest-title')}
-          </h3>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup className="tm:my-4 tm:gap-4">
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <div className="tm:min-w-0">
-                <p className="tm:text-body tm:font-normal tm:text-fg">
-                  {localeService.t('settings-ui.terminal.inline-suggest-enabled')}
-                </p>
-                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.inline-suggest-enabled-description')}
-                </p>
-              </div>
-              <Switch
-                checked={suggestConfig.enabled}
-                onCheckedChange={(checked) => updateSuggestConfig({ enabled: checked })}
-              />
-            </div>
-
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <div className="tm:min-w-0">
-                <p className="tm:text-body tm:font-normal tm:text-fg">
-                  {localeService.t('settings-ui.terminal.inline-suggest-nl')}
-                </p>
-                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.inline-suggest-nl-description')}
-                </p>
-              </div>
-              <Switch
-                checked={suggestConfig.enabled && suggestConfig.naturalLanguageEnabled}
-                disabled={!suggestConfig.enabled}
-                onCheckedChange={(checked) => updateSuggestConfig({ naturalLanguageEnabled: checked })}
-              />
-            </div>
-
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <div className="tm:min-w-0">
-                <p className="tm:text-body tm:font-normal tm:text-fg">
-                  {localeService.t('settings-ui.terminal.inline-suggest-error')}
-                </p>
-                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.inline-suggest-error-description')}
-                </p>
-              </div>
-              <Switch
-                checked={suggestConfig.enabled && suggestConfig.errorAutoSuggest}
-                disabled={!suggestConfig.enabled}
-                onCheckedChange={(checked) => updateSuggestConfig({ errorAutoSuggest: checked })}
-              />
-            </div>
-
-            {suggestConfig.enabled && (suggestConfig.naturalLanguageEnabled || suggestConfig.errorAutoSuggest) && (
-              <Field orientation="horizontal" className="tm:items-start">
-                <FieldLabel
-                  className={cn('tm:min-w-0 tm:flex-1 tm:flex-col tm:items-start tm:gap-1 tm:text-fg')}
-                >
-                  <span className="tm:text-body tm:font-normal">
-                    {localeService.t('settings-ui.terminal.inline-suggest-model')}
-                  </span>
-                  <span className="tm:text-small tm:font-normal tm:text-fg-muted">
-                    {localeService.t('settings-ui.terminal.inline-suggest-model-description')}
-                  </span>
-                </FieldLabel>
-                <FieldContent className="tm:flex-none tm:items-end">
-                  <div className={cn('tm:w-60 tm:max-w-full')}>
-                    <InlineSuggestModelCombobox
-                      value={suggestConfig.suggestModelId ?? null}
-                      onChange={(modelId) => updateSuggestConfig({ suggestModelId: modelId ?? undefined })}
-                    />
-                  </div>
-                </FieldContent>
-              </Field>
-            )}
-          </FieldGroup>
-        </CardContent>
-      </Card>
-
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('settings-ui.terminal.history-title')}
-          </h3>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup className="tm:my-4 tm:gap-4">
-            <div className="tm:flex tm:items-start tm:justify-between tm:gap-4">
-              <div className="tm:min-w-0">
-                <p className="tm:text-body tm:font-normal tm:text-fg">
-                  {localeService.t('settings-ui.terminal.persistence')}
-                </p>
-                <p className="tm:mt-1 tm:text-small tm:text-fg-muted">
-                  {localeService.t('settings-ui.terminal.persistence-description')}
-                </p>
-              </div>
-              <Switch
-                checked={terminalSettings.persistentSession}
-                onCheckedChange={(checked) => updateTerminalSettings({ persistentSession: checked })}
-              />
-            </div>
-
-            {terminalSettings.persistentSession && (
-              <Field>
-                <FieldLabel className="tm:text-body tm:font-normal tm:text-fg">
-                  {localeService.t('settings-ui.terminal.persistence-scrollback')}
-                </FieldLabel>
-                <FieldContent>
-                  <div className="tm:flex tm:items-center tm:gap-2">
-                    <Input
-                      className={cn('tm:h-10 tm:w-36 tm:px-3 tm:text-body')}
-                      type="number"
-                      min={PERSISTENCE_SCROLLBACK_MIN}
-                      max={PERSISTENCE_SCROLLBACK_MAX}
-                      value={terminalSettings.persistentSessionScrollback}
-                      onChange={(e) => {
-                        const next = Number.parseInt(e.target.value, 10);
-                        updateTerminalSettings({
-                          persistentSessionScrollback: Number.isNaN(next) ? DEFAULT_PERSISTENCE_SCROLLBACK : next,
-                        });
-                      }}
-                    />
-                  </div>
-                  <FieldDescription className="tm:text-small">
-                    {localeService.t('settings-ui.terminal.persistence-scrollback-description')}
-                  </FieldDescription>
-                </FieldContent>
-              </Field>
-            )}
-          </FieldGroup>
-        </CardContent>
-      </Card>
-    </FieldGroup>
+        {terminalSettings.persistentSession && (
+          <SettingsRow
+            htmlFor="terminal-persistence-scrollback"
+            label={localeService.t('settings-ui.terminal.persistence-scrollback')}
+            description={localeService.t('settings-ui.terminal.persistence-scrollback-description')}
+          >
+            <Input
+              id="terminal-persistence-scrollback"
+              className="tm:w-36"
+              type="number"
+              min={PERSISTENCE_SCROLLBACK_MIN}
+              max={PERSISTENCE_SCROLLBACK_MAX}
+              value={terminalSettings.persistentSessionScrollback}
+              onChange={(e) => {
+                const next = Number.parseInt(e.target.value, 10);
+                updateTerminalSettings({
+                  persistentSessionScrollback: Number.isNaN(next) ? DEFAULT_PERSISTENCE_SCROLLBACK : next,
+                });
+              }}
+            />
+          </SettingsRow>
+        )}
+      </SettingsSection>
+    </SettingsPage>
   );
 }

@@ -30,6 +30,8 @@ export interface IAttachSessionOptions {
 export interface ICommandBlockService {
   readonly blockFinished$: Observable<ITerminalCommand>;
   readonly blockStarted$: Observable<IBlockStartedEvent>;
+  /** Session id, emitted after the session's open blocks were finished. */
+  readonly sessionInterrupted$: Observable<string>;
   /** Natural-language queries intercepted by the shell (OSC 633;Q). */
   readonly query$: Observable<INaturalLanguageQueryEvent>;
   /** Subsequent calls for the same sessionId are ignored (the first attach wins). */
@@ -38,6 +40,8 @@ export interface ICommandBlockService {
     data$: Observable<Buffer | Uint8Array | string>,
     options?: IAttachSessionOptions
   ): void;
+  /** The session lost its shell; open blocks finish with a null exit code and history is kept. */
+  interruptSession(sessionId: string): void;
   detachSession(sessionId: string): void;
   getBlocks(sessionId: string): ITerminalCommand[];
   getLastBlock(sessionId: string): ITerminalCommand | null;
@@ -84,6 +88,9 @@ export class CommandBlockService extends Disposable implements ICommandBlockServ
 
   private readonly _blockStarted$ = new Subject<IBlockStartedEvent>();
   readonly blockStarted$: Observable<IBlockStartedEvent> = this._blockStarted$.asObservable();
+
+  private readonly _sessionInterrupted$ = new Subject<string>();
+  readonly sessionInterrupted$: Observable<string> = this._sessionInterrupted$.asObservable();
 
   private readonly _query$ = new Subject<INaturalLanguageQueryEvent>();
   readonly query$: Observable<INaturalLanguageQueryEvent> = this._query$.asObservable();
@@ -149,11 +156,20 @@ export class CommandBlockService extends Disposable implements ICommandBlockServ
     this._sessions.set(sessionId, { tracker, dataSub, blockSub, startedSub, querySub, envSub });
   }
 
+  interruptSession(sessionId: string): void {
+    const entry = this._sessions.get(sessionId);
+    if (entry) {
+      entry.tracker.interrupt();
+      this._sessionInterrupted$.next(sessionId);
+    }
+  }
+
   detachSession(sessionId: string): void {
     const entry = this._sessions.get(sessionId);
     if (!entry) {
       return;
     }
+    this.interruptSession(sessionId);
     entry.dataSub.unsubscribe();
     entry.blockSub.unsubscribe();
     entry.startedSub.unsubscribe();
@@ -215,6 +231,7 @@ export class CommandBlockService extends Disposable implements ICommandBlockServ
     this._sessions.clear();
     this._blockFinished$.complete();
     this._blockStarted$.complete();
+    this._sessionInterrupted$.complete();
     this._query$.complete();
     this._envChanged$.complete();
     super.dispose();

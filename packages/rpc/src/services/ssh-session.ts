@@ -14,7 +14,7 @@
  */
 
 import type { Observable } from 'rxjs';
-import type { HostKeyVerifyAction, SSHSessionEvent, SSHSessionStatus } from '../models/ssh';
+import type { HostKeyVerifyAction, ISSHConnectionLoss, SSHSessionEvent, SSHSessionStatus } from '../models/ssh';
 import type { ITerminalMiddlewareStack } from './terminal-middleware';
 import { createIdentifier } from '@termlnk/core';
 
@@ -26,11 +26,14 @@ export interface ISSHSessionHandle {
   readonly cols: number;
   readonly rows: number;
   readonly status: SSHSessionStatus;
-  readonly closeReason: 'auth_failed' | 'error' | undefined;
 
   readonly status$: Observable<SSHSessionStatus>;
   readonly event$: Observable<SSHSessionEvent>;
   readonly data$: Observable<Uint8Array>;
+  /** Set while an established session is disconnected; null before the first shell and once it is back. */
+  readonly connectionLoss$: Observable<ISSHConnectionLoss | null>;
+  readonly connectionLoss: ISSHConnectionLoss | null;
+  /** Why the current connection failed; empty while it has not. Replays the current value. */
   readonly error$: Observable<string>;
   readonly resize$: Observable<{ cols: number; rows: number }>;
 
@@ -53,6 +56,8 @@ export interface ISSHSessionService {
   createSession(hostId: string, options: { sessionId?: string; cols?: number; rows?: number; password?: string }): Promise<string>;
   closeSession(sessionId: string): Promise<void>;
   retrySession(sessionId: string, password: string): Promise<void>;
+  /** Stops automatic reconnecting and aborts the attempt in progress; the session stays open for a manual retry. */
+  cancelReconnect(sessionId: string): void;
   getSession(sessionId: string): ISSHSessionHandle | undefined;
   getAllSessions(): ISSHSessionHandle[];
   write(sessionId: string, data: string | Uint8Array): Promise<void>;

@@ -14,10 +14,11 @@
  */
 
 import type { ReactNode } from 'react';
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 import { cn } from '../../common/cn';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../alert-dialog';
 import { buttonVariants } from '../button';
+import { ConfigContext } from '../config-provider';
 
 export type IConfirmVariant = 'primary' | 'destructive';
 
@@ -43,9 +44,6 @@ export interface IConfirmProps {
   confirmVariant?: IConfirmVariant;
 }
 
-const DEFAULT_CANCEL_TEXT = 'Cancel';
-const DEFAULT_CONFIRM_TEXT = 'Confirm';
-
 export function Confirm(props: IConfirmProps) {
   const {
     open = false,
@@ -58,6 +56,7 @@ export function Confirm(props: IConfirmProps) {
     confirmVariant = 'primary',
   } = props;
 
+  const { locale } = useContext(ConfigContext);
   // Why the dialog is closing on the current tick; only read inside `onOpenChange(false)`.
   const closeIntentRef = useRef<'confirm' | 'cancel' | null>(null);
 
@@ -84,31 +83,27 @@ export function Confirm(props: IConfirmProps) {
         }}
       >
         <AlertDialogHeader>
-          {title !== undefined && (
-            <AlertDialogTitle className={cn('tm:text-fg')}>{title}</AlertDialogTitle>
-          )}
-          {description !== undefined && (
-            <AlertDialogDescription className={cn('tm:text-fg-muted')}>
-              {description}
-            </AlertDialogDescription>
-          )}
+          <AlertDialogTitle>{title}</AlertDialogTitle>
         </AlertDialogHeader>
+        {description !== undefined && (
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel
             onClick={() => {
               closeIntentRef.current = 'cancel';
             }}
           >
-            {cancelText ?? DEFAULT_CANCEL_TEXT}
+            {cancelText ?? locale?.Confirm?.cancel ?? 'Cancel'}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
               closeIntentRef.current = 'confirm';
               onConfirm?.();
             }}
-            className={cn(buttonVariants({ variant: confirmVariant }))}
+            className={cn(buttonVariants({ variant: confirmVariant }), 'tm:h-segment tm:text-small')}
           >
-            {confirmText ?? DEFAULT_CONFIRM_TEXT}
+            {confirmText ?? locale?.Confirm?.confirm ?? 'OK'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

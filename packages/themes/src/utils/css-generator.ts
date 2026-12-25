@@ -14,29 +14,48 @@
  */
 
 import type { ITheme } from '../types';
-import { ACCENT_COLOR_KEYS, deriveSemanticColors } from './semantic-colors';
+import type { IShellColors } from './shell-colors';
+import { ACCENT_COLOR_KEYS, deriveShellColors } from './shell-colors';
 
-/** Values stay plain hex: Tailwind v4 applies opacity modifiers via color-mix(). */
+const SHELL_VARIABLES = {
+  terminal: 'terminal',
+  chrome: 'chrome',
+  surface: 'surface',
+  popover: 'popover',
+  fill: 'fill',
+  hover: 'hover',
+  selected: 'selected',
+  segment: 'segment',
+  track: 'track',
+  fg: 'fg',
+  fgMuted: 'fg-muted',
+  fgSubtle: 'fg-subtle',
+  border: 'border',
+  divider: 'divider',
+  primary: 'primary',
+  onPrimary: 'on-primary',
+  accent: 'accent',
+  shadowPopover: 'elevation-popover',
+  shadowDialog: 'elevation-dialog',
+} as const satisfies Record<keyof Omit<IShellColors, 'on'>, string>;
+
+/** Emits the shell colors, the theme's accents and base16; base46's grey ramp stays with the terminal. */
 export function generateCSSVariables(theme: ITheme, prefix = '--tm'): string {
   const lines: string[] = [];
+  const shell = deriveShellColors(theme);
 
-  for (const [key, value] of Object.entries(theme.base_30)) {
-    const cssKey = key.replace(/_/g, '-');
-    lines.push(`${prefix}-${cssKey}: ${value};`);
+  for (const [key, name] of Object.entries(SHELL_VARIABLES)) {
+    lines.push(`${prefix}-${name}: ${shell[key as keyof typeof SHELL_VARIABLES]};`);
+  }
+
+  for (const key of ACCENT_COLOR_KEYS) {
+    const name = key.replace(/_/g, '-');
+    lines.push(`${prefix}-${name}: ${theme.base_30[key]};`);
+    lines.push(`${prefix}-on-${name}: ${shell.on[key]};`);
   }
 
   for (const [key, value] of Object.entries(theme.base_16)) {
     lines.push(`${prefix}-${key}: ${value};`);
-  }
-
-  const semantic = deriveSemanticColors(theme);
-  lines.push(`${prefix}-fg: ${semantic.fg};`);
-  lines.push(`${prefix}-fg-muted: ${semantic.fgMuted};`);
-  lines.push(`${prefix}-fg-subtle: ${semantic.fgSubtle};`);
-  lines.push(`${prefix}-border: ${semantic.border};`);
-  lines.push(`${prefix}-divider: ${semantic.divider};`);
-  for (const key of ACCENT_COLOR_KEYS) {
-    lines.push(`${prefix}-on-${key.replace(/_/g, '-')}: ${semantic.on[key]};`);
   }
 
   return lines.join('\n');
@@ -75,9 +94,9 @@ export function removeThemeFromDOM(): void {
 
 const TRANSPARENCY_STYLE_ID = 'tm-transparency-override';
 
-const BG_COLOR_KEYS = ['black', 'darker_black', 'black2', 'one_bg', 'one_bg2', 'one_bg3', 'statusline_bg', 'lightbg', 'pmenu_bg'];
+const TRANSPARENT_SURFACES = ['terminal', 'chrome', 'surface'] as const satisfies ReadonlyArray<keyof IShellColors>;
 
-/** Only background keys get alpha; text and border colors stay opaque. `opacity` is 0..1. */
+/** Only the window's own surfaces get alpha; menus, fills, text and lines stay opaque. `opacity` is 0..1. */
 export function injectTransparencyToDOM(theme: ITheme, opacity: number, prefix = '--tm'): void {
   if (typeof document === 'undefined') {
     return;
@@ -91,13 +110,9 @@ export function injectTransparencyToDOM(theme: ITheme, opacity: number, prefix =
   const percent = Math.round(opacity * 100);
   const lines: string[] = [];
 
-  for (const key of BG_COLOR_KEYS) {
-    const value = theme.base_30[key as keyof typeof theme.base_30];
-    if (!value) {
-      continue;
-    }
-    const cssKey = key.replace(/_/g, '-');
-    lines.push(`${prefix}-${cssKey}: color-mix(in srgb, ${value} ${percent}%, transparent);`);
+  const shell = deriveShellColors(theme);
+  for (const key of TRANSPARENT_SURFACES) {
+    lines.push(`${prefix}-${SHELL_VARIABLES[key]}: color-mix(in srgb, ${shell[key]} ${percent}%, transparent);`);
   }
 
   lines.push(`${prefix}-bg-opacity: ${opacity};`);

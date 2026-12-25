@@ -16,7 +16,7 @@
 import type { Dependency } from '@termlnk/core';
 import type { IRPCServerConfig } from './controllers/config.schema';
 import { ITerminalSessionEnvService, ITerminalSuggestService } from '@termlnk/agent';
-import { DependentOn, IConfigService, Inject, Injector, IUIConfigService, LocaleService, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
+import { DependentOn, IConfigService, Inject, Injector, IUIConfigService, LocaleService, LocaleType, merge, mergeOverrideWithDependencies, Plugin, registerDependencies, touchDependencies } from '@termlnk/core';
 import { DatabasePlugin } from '@termlnk/database';
 import { INetworkConfigService } from '@termlnk/network';
 import { IFileTransferService, INotifyService, IPortForwardingService, ISSHSessionService, ISSHToolService, ITerminalSessionNotifyService } from '@termlnk/rpc';
@@ -26,6 +26,11 @@ import { defaultPluginConfig, RPC_SERVER_PLUGIN_CONFIG_KEY } from './controllers
 import { McpToolsController } from './controllers/mcp-tools.controller';
 import { TerminalSessionHookController } from './controllers/terminal-session-hook.controller';
 import { TerminalSessionPromptController } from './controllers/terminal-session-prompt.controller';
+import enUS from './locale/en-US';
+import jaJP from './locale/ja-JP';
+import koKR from './locale/ko-KR';
+import zhCN from './locale/zh-CN';
+import zhTW from './locale/zh-TW';
 import { IFileDialogService, NoopFileDialogService } from './services/file-transfer/file-dialog.service';
 import { FileTransferService } from './services/file-transfer/file-transfer.service';
 import { ISshKeygenService, SshKeygenService } from './services/keychain/ssh-keygen.service';
@@ -69,6 +74,13 @@ export class RPCServerPlugin extends Plugin {
   }
 
   override onStarting() {
+    this._injector.get(LocaleService).load({
+      [LocaleType.EN_US]: enUS,
+      [LocaleType.ZH_CN]: zhCN,
+      [LocaleType.JA_JP]: jaJP,
+      [LocaleType.KO_KR]: koKR,
+      [LocaleType.ZH_TW]: zhTW,
+    });
     this._initDependencies();
   }
 

@@ -14,10 +14,10 @@
  */
 
 import type { IPublicIdentity, IPublicSshKey } from '@termlnk/terminal';
-import { LocaleService } from '@termlnk/core';
-import { Badge, Button, cn, Tabs, TabsContent, TabsList, TabsTrigger, useDependency } from '@termlnk/design';
+import { IConfirmService, LocaleService } from '@termlnk/core';
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger, useDependency } from '@termlnk/design';
 import { IKeychainManagerService } from '@termlnk/rpc-client';
-import { IContextMenuService } from '@termlnk/ui';
+import { ExplorerEmpty, ExplorerHeader, ExplorerItem, IContextMenuService } from '@termlnk/ui';
 import { CirclePlus, FileKey2, KeyRound, Pencil, Trash2, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { KEYCHAIN_ADD_MENU } from '../../controllers/keychain/add-menu';
@@ -30,6 +30,7 @@ export function KeychainExplorer() {
   const keychain = useDependency(IKeychainManagerService);
   const contextMenuService = useDependency(IContextMenuService);
   const dialogService = useDependency(IKeychainDialogService);
+  const confirmService = useDependency(IConfirmService);
   const t = useCallback((k: string) => localeService.t(k), [localeService]);
 
   const [tab, setTab] = useState<KeychainTab>('keys');
@@ -55,51 +56,57 @@ export function KeychainExplorer() {
     };
   }, [keychain, reloadKeys, reloadIdentities]);
 
-  const deleteKey = useCallback(async (id: string) => {
+  const confirmDelete = useCallback((id: string, titleKey: string, descriptionKey: string, label: string) => confirmService.confirm({
+    id: `delete-${id}`,
+    title: { title: titleKey },
+    description: { title: localeService.t(descriptionKey, label) },
+    confirmText: localeService.t('terminal-ui.keychain.confirm.delete'),
+    confirmVariant: 'destructive',
+  }), [confirmService, localeService]);
+
+  const deleteKey = useCallback(async ({ id, label }: IPublicSshKey) => {
+    if (!await confirmDelete(id, 'terminal-ui.keychain.confirm.deleteKeyTitle', 'terminal-ui.keychain.confirm.deleteKeyDesc', label)) {
+      return;
+    }
     setError('');
     try {
       await keychain.deleteKey(id);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, [keychain]);
+  }, [keychain, confirmDelete]);
 
-  const deleteIdentity = useCallback(async (id: string) => {
+  const deleteIdentity = useCallback(async ({ id, label }: IPublicIdentity) => {
+    if (!await confirmDelete(id, 'terminal-ui.keychain.confirm.deleteIdentityTitle', 'terminal-ui.keychain.confirm.deleteIdentityDesc', label)) {
+      return;
+    }
     setError('');
     try {
       await keychain.deleteIdentity(id);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, [keychain]);
+  }, [keychain, confirmDelete]);
 
   return (
-    <div className="tm:flex tm:size-full tm:flex-col tm:bg-black2 tm:text-fg-muted">
-      <div
-        className={`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
-          tm:select-none
-        `}
-      >
-        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden tm:text-fg">
-          {t('terminal-ui.keychain.title')}
-        </div>
+    <div className="tm:flex tm:size-full tm:flex-col tm:bg-chrome tm:text-fg-muted">
+      <ExplorerHeader title={t('terminal-ui.keychain.title')}>
         <Button
           variant="ghost"
-          size="icon-xs"
+          size="icon-sm"
           onClick={(e) => contextMenuService.triggerContextMenu(e.nativeEvent, KEYCHAIN_ADD_MENU)}
         >
           <CirclePlus strokeWidth={1.5} />
         </Button>
-      </div>
+      </ExplorerHeader>
 
       <Tabs
         value={tab}
         onValueChange={(v) => setTab(v as KeychainTab)}
-        className="tm:flex tm:min-h-0 tm:flex-1 tm:flex-col"
+        className="tm:min-h-0 tm:flex-1 tm:gap-0"
       >
-        <div className="tm:px-2 tm:pb-2">
-          <TabsList className="tm:h-7 tm:w-full tm:p-0.5">
+        <div className="tm:shrink-0 tm:border-b tm:border-divider tm:px-gutter tm:py-2">
+          <TabsList className="tm:w-full">
             <TabsTrigger value="keys" className="tm:flex-1">{t('terminal-ui.keychain.tab.keys')}</TabsTrigger>
             <TabsTrigger value="identities" className="tm:flex-1">{t('terminal-ui.keychain.tab.identities')}</TabsTrigger>
           </TabsList>
@@ -108,62 +115,64 @@ export function KeychainExplorer() {
         {error && (
           <div
             className="
-              tm:mx-2 tm:mb-2 tm:rounded-md tm:border tm:border-red/40 tm:bg-red/10 tm:px-2 tm:py-1.5 tm:text-caption
-              tm:text-red
+              tm:shrink-0 tm:border-b tm:border-divider tm:bg-red/10 tm:px-gutter tm:py-1.5 tm:text-small tm:text-red
             "
           >
             {error}
           </div>
         )}
 
-        <TabsContent value="keys" className="tm:min-h-0 tm:flex-1 tm:overflow-auto tm:px-2 tm:pb-2">
+        <TabsContent
+          value="keys"
+          className="
+            tm:min-h-0 tm:overflow-y-auto
+            tm:data-[state=active]:flex tm:data-[state=active]:flex-col
+          "
+        >
           {keys.length === 0
-            ? <EmptyHint text={t('terminal-ui.keychain.empty.keys')} />
+            ? <ExplorerEmpty icon={<FileKey2 size={26} strokeWidth={1.4} />} text={t('terminal-ui.keychain.empty.keys')} />
             : (
-              <ul className="tm:flex tm:flex-col tm:gap-1.5">
+              <>
                 {keys.map((key) => (
                   <KeychainRow
                     key={key.id}
-                    icon={<KeyRound size={18} strokeWidth={1.6} />}
+                    icon={<KeyRound size={14} strokeWidth={1.6} />}
                     title={key.label}
                     subtitle={`${key.algorithm.toUpperCase()}${key.bits ? ` ${key.bits}` : ''} · ${key.publicKeyFingerprint ?? ''}`}
                     onEdit={() => dialogService.openEditKey(key)}
-                    onDelete={() => deleteKey(key.id)}
+                    onDelete={() => deleteKey(key)}
                   />
                 ))}
-              </ul>
+              </>
             )}
         </TabsContent>
 
-        <TabsContent value="identities" className="tm:min-h-0 tm:flex-1 tm:overflow-auto tm:px-2 tm:pb-2">
+        <TabsContent
+          value="identities"
+          className="
+            tm:min-h-0 tm:overflow-y-auto
+            tm:data-[state=active]:flex tm:data-[state=active]:flex-col
+          "
+        >
           {identities.length === 0
-            ? <EmptyHint text={t('terminal-ui.keychain.empty.identities')} />
+            ? <ExplorerEmpty icon={<FileKey2 size={26} strokeWidth={1.4} />} text={t('terminal-ui.keychain.empty.identities')} />
             : (
-              <ul className="tm:flex tm:flex-col tm:gap-1.5">
+              <>
                 {identities.map((identity) => (
                   <KeychainRow
                     key={identity.id}
-                    icon={<UserRound size={18} strokeWidth={1.6} />}
+                    icon={<UserRound size={14} strokeWidth={1.6} />}
                     title={identity.label}
                     subtitle={identity.username}
-                    badge={identity.keyId ? 'key' : (identity.hasPassword ? 'password' : undefined)}
+                    badge={identity.keyId ? t('terminal-ui.keychain.field.key') : (identity.hasPassword ? t('terminal-ui.keychain.field.password') : undefined)}
                     onEdit={() => dialogService.openEditIdentity(identity)}
-                    onDelete={() => deleteIdentity(identity.id)}
+                    onDelete={() => deleteIdentity(identity)}
                   />
                 ))}
-              </ul>
+              </>
             )}
         </TabsContent>
       </Tabs>
-    </div>
-  );
-}
-
-function EmptyHint({ text }: { text: string }) {
-  return (
-    <div className="tm:flex tm:flex-col tm:items-center tm:gap-2 tm:py-12 tm:text-center tm:text-fg-subtle">
-      <FileKey2 size={26} strokeWidth={1.4} />
-      <span className="tm:px-2 tm:text-small">{text}</span>
     </div>
   );
 }
@@ -179,42 +188,45 @@ interface IKeychainRowProps {
 
 function KeychainRow({ icon, title, subtitle, badge, onEdit, onDelete }: IKeychainRowProps) {
   return (
-    <li
-      className={cn(`
-        tm:group
-        tm:flex tm:items-center tm:gap-2.5 tm:rounded-lg tm:border tm:border-border tm:bg-black tm:p-2.5
-        tm:hover:bg-one-bg2
-      `)}
-      onClick={onEdit}
-    >
-      <span
-        className="
-          tm:flex tm:size-9 tm:shrink-0 tm:items-center tm:justify-center tm:rounded-lg tm:bg-blue tm:text-on-blue
-        "
-      >
-        {icon}
-      </span>
-      <div className="tm:min-w-0 tm:flex-1">
-        <div className="tm:truncate tm:text-body tm:font-semibold tm:text-fg">{title}</div>
-        <div className="tm:truncate tm:text-caption tm:text-fg-subtle">{subtitle}</div>
-      </div>
-      {badge && <Badge variant="secondary" className="tm:text-caption">{badge}</Badge>}
+    <ExplorerItem icon={icon} title={title} subtitle={subtitle} onClick={onEdit}>
+      {badge && (
+        <span
+          className="
+            tm:shrink-0 tm:pr-1.5 tm:text-caption tm:text-fg-subtle
+            tm:group-hover:hidden
+          "
+        >
+          {badge}
+        </span>
+      )}
       <div
         className="
-          tm:hidden tm:items-center tm:gap-0.5
+          tm:hidden tm:items-center
           tm:group-hover:flex
         "
       >
-        <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); onEdit(); }}><Pencil /></Button>
         <Button
           variant="ghost"
-          size="icon-xs"
-          onClick={(e) => { e.stopPropagation(); onDelete(); }}
+          size="icon-sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit();
+          }}
+        >
+          <Pencil className="tm:size-3.5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete();
+          }}
           className="tm:hover:bg-red/10 tm:hover:text-red"
         >
-          <Trash2 />
+          <Trash2 className="tm:size-3.5" />
         </Button>
       </div>
-    </li>
+    </ExplorerItem>
   );
 }

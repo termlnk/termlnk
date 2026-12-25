@@ -71,11 +71,11 @@
     "@termlnk/shared": "workspace:*",
     "@termlnk/snippet": "workspace:*",
     "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "drizzle-kit": "1.0.0-rc.6",
     "rxjs": "^7.8.2",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }

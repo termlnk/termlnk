@@ -15,6 +15,7 @@
 
 import type { Nullable } from '@termlnk/core';
 import type { ITerminalSession } from '../../services/terminal/terminal-ui.service';
+import { LocaleService } from '@termlnk/core';
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, useDependency, useObservable } from '@termlnk/design';
 import { TerminalIcon } from 'lucide-react';
 import { useCallback } from 'react';
@@ -22,6 +23,7 @@ import { ITabListDropdownService } from '../../services/tab-list-dropdown/tab-li
 import { ITerminalUIService } from '../../services/terminal/terminal-ui.service';
 
 export function TabListDropdownPart() {
+  const localeService = useDependency(LocaleService);
   const dropdownService = useDependency(ITabListDropdownService);
   const terminalUIService = useDependency(ITerminalUIService);
 
@@ -44,15 +46,15 @@ export function TabListDropdownPart() {
     <CommandDialog
       open={open}
       onOpenChange={handleOpenChange}
-      title="Tab List"
-      description="Search and switch between open tabs"
+      title={localeService.t('terminal-ui.tab-bar.tab-list')}
+      description={localeService.t('terminal-ui.tab-bar.search-placeholder')}
       showCloseButton={false}
     >
       <Command>
-        <CommandInput placeholder="Search tabs..." />
+        <CommandInput placeholder={localeService.t('terminal-ui.tab-bar.search-placeholder')} />
         <CommandList>
-          <CommandEmpty>No tabs found.</CommandEmpty>
-          <CommandGroup heading="Tabs">
+          <CommandEmpty>{localeService.t('terminal-ui.tab-bar.search-empty')}</CommandEmpty>
+          <CommandGroup heading={localeService.t('terminal-ui.tab-bar.tab-list')}>
             {sessions.map((session) => (
               <CommandItem
                 key={session.id}
@@ -62,7 +64,7 @@ export function TabListDropdownPart() {
                 <TerminalIcon size={14} strokeWidth={1.5} className="tm:shrink-0" />
                 <span className="tm:flex-1 tm:truncate">{session.title || session.hostName}</span>
                 {session.id === activeSessionId && (
-                  <div className="tm:inline-block tm:size-1.5 tm:shrink-0 tm:rounded-full tm:bg-blue" />
+                  <div className="tm:inline-block tm:size-1.5 tm:shrink-0 tm:rounded-full tm:bg-accent" />
                 )}
               </CommandItem>
             ))}

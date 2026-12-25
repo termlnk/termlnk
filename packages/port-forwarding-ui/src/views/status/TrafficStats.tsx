@@ -40,10 +40,7 @@ export function TrafficStats({ bytesIn, bytesOut, activeConnections }: ITrafficS
 
   return (
     <span
-      className={`
-        tm:inline-flex tm:min-w-0 tm:items-center tm:gap-1.5 tm:truncate tm:text-caption/4 tm:text-fg-muted
-        tm:tabular-nums
-      `}
+      className="tm:inline-flex tm:gap-1.5 tm:tabular-nums"
     >
       <span>{`↑ ${fmtBytes(bytesOut)}`}</span>
       <span>{`↓ ${fmtBytes(bytesIn)}`}</span>

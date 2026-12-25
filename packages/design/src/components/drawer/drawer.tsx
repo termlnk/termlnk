@@ -56,14 +56,14 @@ const DrawerContent = React.forwardRef<
       ref={ref}
       className={cn(
         `
-          tm:fixed tm:inset-x-0 tm:bottom-0 tm:z-50 tm:mt-24 tm:flex tm:h-auto tm:flex-col tm:rounded-t-[10px] tm:border tm:border-border
-          tm:bg-black
+          tm:fixed tm:inset-x-0 tm:bottom-0 tm:z-50 tm:mt-24 tm:flex tm:h-auto tm:flex-col tm:rounded-t-[10px] tm:border
+          tm:border-border tm:bg-surface
         `,
         className
       )}
       {...props}
     >
-      <div className="tm:mx-auto tm:mt-4 tm:h-2 tm:w-[100px] tm:rounded-full tm:bg-one-bg" />
+      <div className="tm:mx-auto tm:mt-4 tm:h-2 tm:w-[100px] tm:rounded-full tm:bg-fill" />
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>

@@ -134,7 +134,7 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
     <PopoverContent
       align="start"
       sideOffset={6}
-      className={cn('tm:w-[320px] tm:bg-black tm:p-3')}
+      className={cn('tm:w-[320px] tm:bg-surface tm:p-3')}
       // The context menu's teardown moves focus programmatically, which would
       // dismiss a non-modal popover; close on pointer-down-outside and Escape only.
       onFocusOutside={(event) => event.preventDefault()}
@@ -175,7 +175,7 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
             <button
               type="button"
               aria-label={label}
-              className={cn('tm:flex tm:shrink-0 tm:items-center tm:justify-center tm:rounded-[4px]')}
+              className={cn('tm:flex tm:shrink-0 tm:items-center tm:justify-center tm:rounded-md')}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
             >
@@ -213,14 +213,14 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
       <div
         className={cn(
           `
-            tm:flex tm:h-[calc(100%-6px)] tm:w-full tm:items-center tm:gap-1 tm:rounded-lg tm:px-2 tm:transition-all
+            tm:flex tm:h-segment tm:w-full tm:items-center tm:gap-1 tm:rounded-[7px] tm:px-2 tm:transition-all
             tm:duration-150
           `,
           {
             'tm:bg-blue/20': isActive,
-            'tm:hover:bg-one-bg': !isActive && !isMergeTarget,
-            'tm:scale-[1.02] tm:bg-one-bg2 tm:shadow-[0_6px_14px_rgba(0,0,0,0.24)]': isFloating,
-            'tm:bg-blue/10 tm:ring-2 tm:ring-blue/50': isMergeTarget,
+            'tm:hover:bg-hover': !isActive && !isMergeTarget,
+            'tm:scale-[1.02] tm:bg-popover tm:shadow-popover': isFloating,
+            'tm:bg-blue/10 tm:ring-1 tm:ring-accent': isMergeTarget,
           }
         )}
       >
@@ -244,8 +244,8 @@ export function WorkspaceTabItem(props: IWorkspaceTabItemProps) {
         {isEditing && (
           <input
             className={cn(`
-              tm:min-w-0 tm:flex-1 tm:rounded-sm tm:bg-black tm:px-1 tm:text-small tm:font-medium tm:text-fg tm:ring-1
-              tm:ring-blue tm:outline-none
+              tm:min-w-0 tm:flex-1 tm:rounded-sm tm:bg-surface tm:px-1 tm:text-small tm:font-medium tm:text-fg tm:ring-1
+              tm:ring-accent tm:outline-none
             `)}
             value={draftName}
             autoFocus

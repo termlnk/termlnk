@@ -33,6 +33,7 @@ export interface IUpdaterService {
 
   getCurrentVersion(): Promise<string>;
   getStatus(): Promise<UpdateStatus>;
+  /** Resolves null when up to date; rejects when the check fails, after status$ and error$ have emitted. */
   checkForUpdates(): Promise<IUpdateInfo | null>;
   /** May reject with NOT_SUPPORTED on shells that don't ship in-app installers. */
   downloadUpdate(): Promise<void>;

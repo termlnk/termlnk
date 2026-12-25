@@ -32,9 +32,10 @@ export const DEFAULT_RESIZABLE_LAYOUT: IResizableLayout = {
   right: 0,
 };
 
-export const DEFAULT_RESIZABLE_MIN: Record<SidePanelType, number> = {
-  left: 15,
-  right: 15,
+/** Percent of the workbench a side panel takes the first time it opens. */
+export const DEFAULT_SIDE_PANEL_WIDTH: Record<SidePanelType, number> = {
+  left: 20,
+  right: 30,
 };
 
 export const RESIZABLE_LAYOUT_KEY = 'ui:resizable';
@@ -131,7 +132,7 @@ export class ResizableService extends Disposable {
     }
     const layout = this._layout$.getValue();
     let lastWidth = this._getItem<number>(`${RESIZABLE_SIDE_RESTORE_PREFIX}-${side}`);
-    lastWidth = lastWidth || DEFAULT_RESIZABLE_MIN[side];
+    lastWidth = lastWidth || DEFAULT_SIDE_PANEL_WIDTH[side];
     const contentWidth = layout.content - lastWidth;
     return { ...layout, content: contentWidth, [side]: lastWidth };
   }

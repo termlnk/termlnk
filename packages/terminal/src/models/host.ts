@@ -100,6 +100,11 @@ export interface IIdentityCredential {
 
 // Username for display/connection-reuse purposes. Identity credentials resolve their
 // username from the referenced identity at connect time, so none is available here.
+/** The password stored with the host itself; keys and identities carry none. */
+export function getSavedPassword(host: Pick<IHost, 'credential'>): string | undefined {
+  return host.credential?.type === 'password' ? host.credential.password : undefined;
+}
+
 export function getCredentialUsername(credential: ICredential | null | undefined): string {
   if (!credential) {
     return '';

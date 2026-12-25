@@ -53,16 +53,14 @@ export function ThemeCard(props: IThemeCardProps) {
       onClick={onClick}
       className={cn(
         `
-          tm:group
-          tm:relative tm:flex tm:h-[68px] tm:w-full tm:flex-col tm:items-start tm:justify-between tm:rounded-xl
-          tm:border tm:p-2.5 tm:text-left tm:transition-all tm:duration-200
-          tm:focus-visible:ring-2 tm:focus-visible:ring-blue/40 tm:focus-visible:outline-none
+          tm:group tm:relative tm:flex tm:h-16 tm:w-full tm:flex-col tm:items-start tm:justify-between tm:rounded-lg
+          tm:border tm:p-2.5 tm:text-left tm:transition-colors
         `,
         isSelected
-          ? 'tm:border-blue tm:bg-black tm:shadow-xs tm:ring-1 tm:ring-blue/35'
+          ? 'tm:border-primary tm:ring-1 tm:ring-primary'
           : `
-            tm:border-border tm:bg-black
-            tm:hover:border-blue/45 tm:hover:bg-black
+            tm:border-border
+            tm:hover:bg-hover
           `
       )}
     >
@@ -70,7 +68,7 @@ export function ThemeCard(props: IThemeCardProps) {
         <span
           className={`
             tm:absolute tm:top-2 tm:right-2 tm:flex tm:size-4 tm:items-center tm:justify-center tm:rounded-full
-            tm:bg-blue tm:text-on-blue
+            tm:bg-primary tm:text-on-primary
           `}
         >
           <svg

@@ -14,7 +14,7 @@
  */
 
 import { IUIConfigService, LocaleService, LocaleType } from '@termlnk/core';
-import { Card, CardContent, CardHeader, cn, Field, FieldContent, FieldGroup, FieldLabel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, useDependency } from '@termlnk/design';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SettingsPage, SettingsRow, SettingsSection, useDependency } from '@termlnk/design';
 import { useCallback, useState } from 'react';
 
 export function AppearanceTab() {
@@ -33,37 +33,23 @@ export function AppearanceTab() {
   );
 
   return (
-    <FieldGroup className="tm:gap-5">
-      <Card className="tm:gap-0 tm:py-0">
-        <CardHeader className="tm:border-b tm:border-border tm:py-3">
-          <h3 className="tm:text-body tm:font-semibold tm:text-fg">
-            {localeService.t('settings-ui.appearance.language-settings-title')}
-          </h3>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup className="tm:my-4">
-            <Field orientation="horizontal">
-              <FieldLabel className={cn('tm:h-8 tm:w-28 tm:flex-none tm:shrink-0 tm:text-body/8 tm:font-normal')}>
-                {localeService.t('settings-ui.appearance.language')}
-              </FieldLabel>
-              <FieldContent className="tm:items-end">
-                <Select value={currentLocale} onValueChange={handleLocaleChange}>
-                  <SelectTrigger className={cn('tm:h-8 tm:w-40 tm:px-2 tm:text-small')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={LocaleType.ZH_CN}>中文（简体）</SelectItem>
-                    <SelectItem value={LocaleType.ZH_TW}>中文（繁體）</SelectItem>
-                    <SelectItem value={LocaleType.EN_US}>English</SelectItem>
-                    <SelectItem value={LocaleType.JA_JP}>日本語</SelectItem>
-                    <SelectItem value={LocaleType.KO_KR}>한국어</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FieldContent>
-            </Field>
-          </FieldGroup>
-        </CardContent>
-      </Card>
-    </FieldGroup>
+    <SettingsPage>
+      <SettingsSection title={localeService.t('settings-ui.appearance.language-settings-title')}>
+        <SettingsRow htmlFor="settings-language" label={localeService.t('settings-ui.appearance.language')}>
+          <Select value={currentLocale} onValueChange={handleLocaleChange}>
+            <SelectTrigger id="settings-language" className="tm:w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={LocaleType.ZH_CN}>中文（简体）</SelectItem>
+              <SelectItem value={LocaleType.ZH_TW}>中文（繁體）</SelectItem>
+              <SelectItem value={LocaleType.EN_US}>English</SelectItem>
+              <SelectItem value={LocaleType.JA_JP}>日本語</SelectItem>
+              <SelectItem value={LocaleType.KO_KR}>한국어</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+      </SettingsSection>
+    </SettingsPage>
   );
 }

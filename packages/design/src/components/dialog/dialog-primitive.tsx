@@ -81,10 +81,9 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           `
-            tm:pointer-events-auto tm:fixed tm:top-[50%] tm:left-[50%] tm:z-50 tm:grid tm:max-h-[calc(100vh-2rem)]
-            tm:w-full tm:max-w-[calc(100%-2rem)] tm:translate-[-50%] tm:gap-4 tm:overflow-y-auto tm:rounded-lg tm:border
-            tm:border-border tm:bg-black tm:p-4 tm:text-fg tm:shadow-lg tm:outline-hidden tm:duration-200
-            tm:fill-mode-both
+            tm:pointer-events-auto tm:fixed tm:top-[50%] tm:left-[50%] tm:z-50 tm:flex tm:max-h-[calc(100vh-2rem)]
+            tm:w-full tm:max-w-[calc(100%-2rem)] tm:translate-[-50%] tm:flex-col tm:overflow-hidden tm:rounded-lg
+            tm:bg-surface tm:text-fg tm:shadow-dialog tm:outline-hidden tm:duration-200 tm:fill-mode-both
             tm:data-[state=closed]:animate-out tm:data-[state=closed]:fade-out-0 tm:data-[state=closed]:zoom-out-95
             tm:data-[state=open]:animate-in tm:data-[state=open]:fade-in-0 tm:data-[state=open]:zoom-in-95
             tm:sm:max-w-lg
@@ -98,15 +97,14 @@ function DialogContent({
           <DialogPrimitive.Close
             data-slot="dialog-close"
             className={`
-              tm:absolute tm:top-4 tm:right-4 tm:rounded-xs tm:opacity-70 tm:backdrop-blur-sm
-              tm:hover:text-blue
-              tm:focus-visible:ring-2 tm:focus-visible:ring-blue/50 tm:focus-visible:outline-none
+              tm:absolute tm:top-1.5 tm:right-1.5 tm:z-10 tm:flex tm:size-control tm:items-center tm:justify-center
+              tm:rounded-md tm:text-fg-muted
+              tm:hover:bg-hover tm:hover:text-fg
               tm:disabled:pointer-events-none
-              tm:data-[state=open]:bg-one-bg tm:data-[state=open]:text-fg
             `}
             onClick={onClickClose}
           >
-            <XIcon className="tm:size-5" />
+            <XIcon className="tm:size-4" />
             <span className="tm:sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
@@ -120,9 +118,19 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-header"
       className={cn(`
-        tm:flex tm:flex-col tm:gap-2 tm:text-center tm:select-none
-        tm:sm:text-left
+        tm:flex tm:h-bar tm:shrink-0 tm:items-center tm:gap-2 tm:border-b tm:border-divider tm:pr-10 tm:pl-gutter
+        tm:select-none
       `, className)}
+      {...props}
+    />
+  );
+}
+
+function DialogBody({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn('tm:min-h-0 tm:flex-1 tm:overflow-y-auto tm:p-gutter', className)}
       {...props}
     />
   );
@@ -134,8 +142,9 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
       data-slot="dialog-footer"
       className={cn(
         `
-          tm:flex tm:flex-col-reverse tm:gap-1
-          tm:sm:flex-row tm:sm:justify-end
+          tm:flex tm:h-footer tm:shrink-0 tm:items-center tm:justify-end tm:gap-1.5 tm:border-t tm:border-divider
+          tm:px-gutter
+          tm:**:data-[slot=button]:h-segment tm:**:data-[slot=button]:text-small
         `,
         className
       )}
@@ -151,7 +160,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('tm:text-title tm:leading-none tm:font-semibold', className)}
+      className={cn('tm:shrink-0 tm:text-body tm:font-semibold', className)}
       {...props}
     />
   );
@@ -164,7 +173,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('tm:text-small tm:text-fg-muted', className)}
+      className={cn('tm:min-w-0 tm:truncate tm:text-small tm:text-fg-muted', className)}
       {...props}
     />
   );
@@ -172,6 +181,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

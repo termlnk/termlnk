@@ -34,7 +34,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         loading: <Loader2Icon className="tm:size-4 tm:animate-spin" />,
       }}
       style={{
-        '--normal-bg': 'var(--tm-one-bg)',
+        '--normal-bg': 'var(--tm-popover)',
         '--normal-text': 'var(--tm-fg)',
         '--normal-border': 'var(--tm-border)',
         '--border-radius': 'var(--radius)',

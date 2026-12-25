@@ -14,9 +14,10 @@
  */
 
 import { IUpdaterService, LocaleService, UpdateStatus } from '@termlnk/core';
-import { Tooltip, TooltipContent, TooltipTrigger, useDependency, useObservable, useUpdateBinder } from '@termlnk/design';
+import { cn, Tooltip, TooltipContent, TooltipTrigger, useDependency, useObservable, useUpdateBinder } from '@termlnk/design';
 import { CircleFadingArrowUp } from 'lucide-react';
 import { IDialogService } from '../../services/dialog/dialog.service';
+import { RailButton } from '../components/side-tab-bar/RailButton';
 import { UPDATE_DIALOG_COMPONENT_NAME, UPDATE_DIALOG_ID } from './updater-constants';
 
 const VISIBLE_STATUSES = new Set([
@@ -36,14 +37,13 @@ export function UpdateButton() {
     return null;
   }
 
-  const isDownloading = status === UpdateStatus.DOWNLOADING;
+  const tooltip = localeService.t(status === UpdateStatus.DOWNLOADED ? 'ui.updater.update-ready' : 'ui.updater.new-version-available');
 
   const openDialog = () => {
     dialogService.open({
       id: UPDATE_DIALOG_ID,
       draggable: true,
       width: 480,
-      className: 'tm:overflow-hidden',
       disableAutoFocus: true,
       title: { title: 'ui.updater.dialog-title' },
       children: { componentId: UPDATE_DIALOG_COMPONENT_NAME },
@@ -54,29 +54,16 @@ export function UpdateButton() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div
-          className={`
-            tm:grid tm:h-[2.8rem] tm:w-full tm:grid-cols-[2px_1fr_2px] tm:items-center tm:overflow-hidden tm:text-center
-            tm:hover:text-fg
-          `}
+        <RailButton
+          aria-label={tooltip}
+          className={cn({ 'tm:animate-bounce': status === UpdateStatus.DOWNLOADING })}
           onClick={openDialog}
         >
-          <span aria-hidden />
-          <span
-            className={`
-              tm:flex tm:items-center tm:justify-center
-              ${isDownloading ? 'tm:animate-bounce' : ''}
-            `}
-          >
-            <CircleFadingArrowUp size="1.2rem" />
-          </span>
-          <span aria-hidden />
-        </div>
+          <CircleFadingArrowUp />
+        </RailButton>
       </TooltipTrigger>
       <TooltipContent side="right">
-        {status === UpdateStatus.DOWNLOADED
-          ? localeService.t('ui.updater.update-ready')
-          : localeService.t('ui.updater.new-version-available')}
+        {tooltip}
       </TooltipContent>
     </Tooltip>
   );

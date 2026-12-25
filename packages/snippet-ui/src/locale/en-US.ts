@@ -61,7 +61,6 @@ const locale = {
     confirm: {
       deletePackageDesc: 'Delete package "{0}"? All snippets in this package will also be deleted.',
       delete: 'Delete',
-      cancel: 'Cancel',
     },
   },
 };

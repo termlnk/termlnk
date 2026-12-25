@@ -25,7 +25,6 @@
   },
   "peerDependencies": {
     "@termlnk/core": "workspace:*",
-    "@termlnk/database": "workspace:*",
     "@termlnk/rpc": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",
     "@termlnk/terminal": "workspace:*",
@@ -33,14 +32,13 @@
   },
   "dependencies": {
     "@termlnk/core": "workspace:*",
-    "@termlnk/database": "workspace:*",
     "@termlnk/rpc": "workspace:*",
     "@termlnk/rpc-server": "workspace:*",
     "@termlnk/terminal": "workspace:*",
-    "@trpc/server": "^11.36.6",
+    "@trpc/server": "^11.37.2",
     "hash-wasm": "^4.13.0",
     "mime-types": "^3.0.2",
-    "ws": "^8.23.1"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@termlnk/rpc": "workspace:*",
@@ -49,7 +47,7 @@
     "@types/ws": "^8.18.2",
     "rxjs": "^7.8.2",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "publishConfig": {

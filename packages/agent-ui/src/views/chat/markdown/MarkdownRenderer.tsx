@@ -53,7 +53,7 @@ const STREAMDOWN_PLUGINS = {
 // streamdown defaults so Shiki / Mermaid / table-copy controls stay live.
 const CHAT_MARKDOWN_COMPONENTS = {
   a: ({ href, children }: { href?: string; children?: React.ReactNode }) => (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="tm:text-blue tm:underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="tm:text-accent tm:underline">
       {children}
     </a>
   ),

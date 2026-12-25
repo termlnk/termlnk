@@ -16,7 +16,7 @@
 import type { MouseEvent, ReactNode, PointerEvent as ReactPointerEvent } from 'react';
 import type { DropSide } from '../../models/workspace.model';
 import type { TerminalSessionStatus } from '../../services/terminal/terminal-ui.service';
-import { ILogService, Platform, platform } from '@termlnk/core';
+import { ILogService, LocaleService, Platform, platform } from '@termlnk/core';
 import { Button, cn, useDependency, useObservable } from '@termlnk/design';
 import { ISSHService } from '@termlnk/rpc-client';
 import { IPTYService } from '@termlnk/terminal';
@@ -257,13 +257,12 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
       ref={paneRef}
       className={cn(
         `
-          tm:group/pane
-          tm:flex tm:transform-gpu tm:flex-col tm:overflow-hidden tm:rounded-none
+          tm:group/pane tm:flex tm:transform-gpu tm:flex-col tm:overflow-hidden
           tm:transition-[inset,opacity,transform,box-shadow,filter] tm:duration-220 tm:ease-out
         `,
         {
-          'tm:bg-black/20': !isTransparent,
-          'tm:fixed tm:inset-[3%] tm:z-50 tm:shadow-[0_18px_46px_rgba(0,0,0,0.32)]': isFloatingMagnify,
+          'tm:bg-terminal': !isTransparent,
+          'tm:fixed tm:inset-[3%] tm:z-50 tm:rounded-lg tm:shadow-dialog': isFloatingMagnify,
           'tm:animate-in tm:fade-in-0 tm:zoom-in-95 tm:slide-in-from-top-1': isMagnified,
           'tm:pointer-events-none tm:opacity-0 tm:duration-180': isExitingMagnify,
           'tm:relative tm:size-full': !isFloatingMagnify,
@@ -274,26 +273,14 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
     >
       <div
         className={cn(
-          'tm:pointer-events-none tm:absolute tm:inset-0 tm:z-1 tm:border tm:transition-colors tm:duration-150',
-          {
-            'tm:border-nord-blue/80': isFloatingMagnify,
-            'tm:border-nord-blue/70': isActive && !isFloatingMagnify,
-            'tm:border-border/35': !isActive && !isFloatingMagnify,
-            'tm:border-blue/65': canReceiveDrop && isDropPreviewTarget,
-          }
-        )}
-      />
-
-      <div
-        className={cn(
           `
-            tm:relative tm:flex tm:h-7 tm:shrink-0 tm:cursor-grab tm:items-center tm:gap-2 tm:border-b tm:px-2.5
-            tm:transition-colors tm:duration-150 tm:select-none
+            tm:relative tm:flex tm:h-subbar tm:shrink-0 tm:cursor-grab tm:items-center tm:gap-2 tm:border-b
+            tm:border-divider tm:pr-1.5 tm:pl-gutter tm:transition-colors tm:duration-150 tm:select-none
             tm:active:cursor-grabbing
           `,
           {
-            'tm:border-blue/40 tm:bg-one-bg/80': isActive || isFloatingMagnify,
-            'tm:border-border/50 tm:bg-one-bg/40': !isActive && !isFloatingMagnify,
+            'tm:bg-terminal tm:text-fg': isActive || isFloatingMagnify,
+            'tm:bg-chrome tm:text-fg-subtle': !isActive && !isFloatingMagnify,
           }
         )}
         onPointerDown={handleHeaderPointerDown}
@@ -309,7 +296,7 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
             </div>
           )}
 
-        <span className="tm:flex-1 tm:truncate tm:text-small tm:leading-none tm:font-medium tm:text-fg">
+        <span className="tm:flex-1 tm:truncate tm:text-small tm:font-medium">
           {label}
         </span>
 
@@ -329,7 +316,7 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
               handleSplit('horizontal');
             }}
           >
-            <Columns2 size={12} strokeWidth={1.5} />
+            <Columns2 size={14} strokeWidth={1.5} />
           </PaneActionButton>
 
           <PaneActionButton
@@ -339,7 +326,7 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
               handleSplit('vertical');
             }}
           >
-            <Rows2 size={12} strokeWidth={1.5} />
+            <Rows2 size={14} strokeWidth={1.5} />
           </PaneActionButton>
 
           <PaneActionButton
@@ -348,8 +335,8 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
             onClick={handleMagnify}
           >
             {isMagnified
-              ? <Minimize2 size={12} strokeWidth={1.5} />
-              : <Maximize2 size={12} strokeWidth={1.5} />}
+              ? <Minimize2 size={14} strokeWidth={1.5} />
+              : <Maximize2 size={14} strokeWidth={1.5} />}
           </PaneActionButton>
 
           <PaneActionButton
@@ -357,7 +344,7 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
             commandId={CloseActiveTabCommand.id}
             onClick={handleClose}
           >
-            <X size={12} strokeWidth={1.5} />
+            <X size={14} strokeWidth={1.5} />
           </PaneActionButton>
         </div>
 
@@ -367,30 +354,27 @@ export function WorkspacePane({ workspaceId, sessionId, isActive, isMagnified }:
             <div
               className={`
                 tm:h-full tm:w-1/4 tm:animate-[tm-indeterminate-sweep_1.4s_ease-in-out_infinite_alternate]
-                tm:rounded-full tm:bg-nord-blue
+                tm:rounded-full tm:bg-accent
               `}
             />
           </div>
         )}
       </div>
 
-      <div ref={contentRef} className={cn('tm:relative tm:flex-1 tm:overflow-hidden', { 'tm:bg-black/10': !isTransparent })} />
+      <div ref={contentRef} className={cn('tm:relative tm:flex-1 tm:overflow-hidden', { 'tm:bg-terminal': !isTransparent })} />
 
       {canReceiveDrop && previewDropSide && (
         <>
           <div
             className={`
-              tm:pointer-events-none tm:absolute tm:inset-0 tm:z-8 tm:bg-black/30 tm:backdrop-blur-[1.5px]
-              tm:transition-opacity tm:duration-100
+              tm:pointer-events-none tm:absolute tm:inset-0 tm:z-8 tm:bg-scrim tm:transition-opacity tm:duration-100
             `}
           />
           <div
             className={cn(
               `
-                tm:pointer-events-none tm:absolute tm:z-10 tm:overflow-hidden tm:border tm:border-blue/65
-                tm:bg-linear-to-br tm:from-blue/25 tm:via-blue/15 tm:to-transparent
-                tm:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--tm-blue)_24%,transparent),0_10px_28px_color-mix(in_srgb,var(--tm-blue)_16%,transparent)]
-                tm:transition-all tm:duration-100
+                tm:pointer-events-none tm:absolute tm:z-10 tm:overflow-hidden tm:rounded-md tm:border tm:border-accent
+                tm:bg-accent/20 tm:transition-all tm:duration-100
               `,
               ZONE_STYLES[previewDropSide]
             )}
@@ -500,36 +484,37 @@ const ZONE_STYLES: Record<DropSide, string> = {
   center: 'tm:left-[38%] tm:top-[38%] tm:h-[24%] tm:w-[24%]',
 };
 
-const DROP_ZONE_LABEL: Record<DropSide, string> = {
-  left: 'Split Left',
-  right: 'Split Right',
-  top: 'Split Top',
-  bottom: 'Split Bottom',
-  'outer-left': 'Edge Left',
-  'outer-right': 'Edge Right',
-  'outer-top': 'Edge Top',
-  'outer-bottom': 'Edge Bottom',
-  center: 'Swap',
+const DROP_ZONE_LABEL_KEYS: Record<DropSide, string> = {
+  left: 'terminal-ui.pane.drop.split-left',
+  right: 'terminal-ui.pane.drop.split-right',
+  top: 'terminal-ui.pane.drop.split-top',
+  bottom: 'terminal-ui.pane.drop.split-bottom',
+  'outer-left': 'terminal-ui.pane.drop.edge-left',
+  'outer-right': 'terminal-ui.pane.drop.edge-right',
+  'outer-top': 'terminal-ui.pane.drop.edge-top',
+  'outer-bottom': 'terminal-ui.pane.drop.edge-bottom',
+  center: 'terminal-ui.pane.drop.swap',
 };
 
 function DropZoneBadge({ side }: { side: DropSide }) {
+  const localeService = useDependency(LocaleService);
   return (
     <span
       className={`
-        tm:absolute tm:top-1/2 tm:left-1/2 tm:-translate-1/2 tm:text-caption tm:font-semibold tm:tracking-[0.08em]
-        tm:text-fg tm:uppercase tm:drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]
+        tm:absolute tm:top-1/2 tm:left-1/2 tm:-translate-1/2 tm:rounded-md tm:bg-popover tm:px-2 tm:py-1 tm:text-small
+        tm:whitespace-nowrap tm:text-fg tm:shadow-popover
       `}
     >
-      {DROP_ZONE_LABEL[side]}
+      {localeService.t(DROP_ZONE_LABEL_KEYS[side])}
     </span>
   );
 }
 
 function PaneStatusIcon({ status }: { status: TerminalSessionStatus }) {
   if (['connecting', 'authenticating', 'opening_shell'].includes(status)) {
-    return <Loader2 size={13} strokeWidth={1.5} className="tm:animate-spin tm:text-fg" />;
+    return <Loader2 size={13} strokeWidth={1.5} className="tm:animate-spin" />;
   }
-  return <Terminal size={13} strokeWidth={1.5} className="tm:text-fg" />;
+  return <Terminal size={13} strokeWidth={1.5} />;
 }
 
 function ConnectionDot({ type, status }: { type: string; status: TerminalSessionStatus }) {
@@ -543,7 +528,7 @@ function ConnectionDot({ type, status }: { type: string; status: TerminalSession
         'tm:bg-green': status === 'ready',
         'tm:animate-pulse tm:bg-yellow': ['connecting', 'authenticating', 'opening_shell'].includes(status),
         'tm:bg-red': status === 'error' || status === 'auth_failed',
-        'tm:bg-grey': status === 'closed',
+        'tm:bg-fg-subtle': status === 'closed',
       })}
     />
   );
@@ -560,11 +545,8 @@ function PaneActionButton({ labelKey, commandId, onClick, children, disabled }: 
     <TooltipWrapper side="bottom" labelKey={labelKey} commandId={commandId}>
       <Button
         variant="ghost"
-        size="icon-xs"
-        className="
-          tm:size-5 tm:p-1 tm:duration-100
-          tm:hover:bg-one-bg2
-        "
+        size="icon-sm"
+        className="tm:text-fg-muted"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={onClick}
         disabled={disabled}

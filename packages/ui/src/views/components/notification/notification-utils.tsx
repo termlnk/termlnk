@@ -21,14 +21,14 @@ type TranslateFn = (key: string, ...args: string[]) => string;
 export function getNotificationIcon(type: INotification['type']) {
   switch (type) {
     case 'success':
-      return <CircleCheck className="tm:size-3 tm:text-green" />;
+      return <CircleCheck className="tm:size-3.5 tm:text-green" />;
     case 'warning':
-      return <TriangleAlert className="tm:size-3 tm:text-yellow" />;
+      return <TriangleAlert className="tm:size-3.5 tm:text-yellow" />;
     case 'error':
-      return <CircleX className="tm:size-3 tm:text-red" />;
+      return <CircleX className="tm:size-3.5 tm:text-red" />;
     case 'info':
     default:
-      return <Info className="tm:size-3 tm:text-blue" />;
+      return <Info className="tm:size-3.5 tm:text-accent" />;
   }
 }
 

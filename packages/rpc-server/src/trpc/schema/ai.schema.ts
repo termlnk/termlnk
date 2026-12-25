@@ -55,17 +55,12 @@ export const setModelSchema = z.object({
   modelId: z.string().min(1),
 });
 
-export const setApiKeySchema = z.object({
-  provider: z.string().min(1),
-  apiKey: z.string(),
-});
-
 export const setSystemPromptSchema = z.object({
   prompt: z.string(),
 });
 
 export const setThinkingLevelSchema = z.object({
-  level: z.enum(['off', 'minimal', 'low', 'medium', 'high', 'xhigh']),
+  level: z.enum(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']),
 });
 
 export const setActiveModelSchema = z.object({

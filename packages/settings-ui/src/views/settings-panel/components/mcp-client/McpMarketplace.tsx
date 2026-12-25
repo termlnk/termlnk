@@ -15,7 +15,7 @@
 
 import type { IMcpRegistryItem, IMcpServer, McpRegistryCategory } from '@termlnk/agent';
 import { LocaleService } from '@termlnk/core';
-import { Badge, Button, cn, useDependency } from '@termlnk/design';
+import { Badge, Button, useDependency } from '@termlnk/design';
 import { BadgeCheck, Star } from 'lucide-react';
 import { useMemo } from 'react';
 
@@ -59,13 +59,10 @@ export function McpMarketplace({ registryItems, installedServers, searchQuery, a
   }, [activeCategory, registryItems, searchQuery]);
 
   return (
-    <div className="tm:flex tm:flex-col tm:gap-4">
+    <div className="tm:flex tm:flex-col tm:gap-2">
       {filteredItems.length === 0 && (
         <section
-          className={cn(`
-            tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/50 tm:p-4 tm:transition-all
-            tm:hover:border-blue/30 tm:hover:bg-one-bg/80
-          `)}
+          className="tm:rounded-lg tm:border tm:border-divider tm:p-3.5"
         >
           <p className="tm:text-center tm:text-body tm:text-fg-subtle">
             {localeService.t('settings-ui.mcp-client.marketplace-empty')}
@@ -79,10 +76,7 @@ export function McpMarketplace({ registryItems, installedServers, searchQuery, a
         return (
           <section
             key={item.id}
-            className={cn(`
-              tm:rounded-2xl tm:border tm:border-border tm:bg-one-bg/50 tm:p-4 tm:transition-all
-              tm:hover:border-blue/30 tm:hover:bg-one-bg/80
-            `)}
+            className="tm:rounded-lg tm:border tm:border-divider tm:p-3.5"
           >
             <div className="tm:flex tm:items-start tm:justify-between tm:gap-3">
               <div className="tm:min-w-0 tm:flex-1">
@@ -94,7 +88,7 @@ export function McpMarketplace({ registryItems, installedServers, searchQuery, a
                   {item.verified && (
                     <Badge
                       variant="secondary"
-                      className="tm:gap-1 tm:border-blue/25 tm:bg-blue/10 tm:text-caption tm:text-blue"
+                      className="tm:gap-1 tm:text-caption"
                     >
                       <BadgeCheck className="tm:size-2" />
                       {localeService.t('settings-ui.mcp-client.marketplace-verified')}
@@ -135,7 +129,7 @@ export function McpMarketplace({ registryItems, installedServers, searchQuery, a
                   </span>
                   <Badge
                     variant="secondary"
-                    className="tm:bg-blue/8 tm:px-1.5 tm:py-0.5 tm:text-caption tm:text-blue"
+                    className="tm:bg-fill tm:px-1.5 tm:py-0.5 tm:text-caption tm:text-fg-muted"
                   >
                     {item.category}
                   </Badge>
@@ -144,7 +138,7 @@ export function McpMarketplace({ registryItems, installedServers, searchQuery, a
                     <Badge
                       key={tag}
                       variant="secondary"
-                      className="tm:bg-one-bg2 tm:px-1.5 tm:py-0.5 tm:text-caption"
+                      className="tm:bg-fill tm:px-1.5 tm:py-0.5 tm:text-caption"
                     >
                       {tag}
                     </Badge>

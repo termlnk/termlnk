@@ -16,7 +16,7 @@
 import type { ITerminalCommand } from '@termlnk/terminal';
 import type { Observable } from 'rxjs';
 import { Disposable } from '@termlnk/core';
-import { parseOsc633 } from '@termlnk/terminal';
+import { decodeOsc633CommandLine, parseOsc633 } from '@termlnk/terminal';
 import { Subject } from 'rxjs';
 import { v4 as uuidv4 } from 'uuid';
 import { stripAnsi } from '../../common/ansi-strip';
@@ -224,6 +224,25 @@ export class CommandBlockTracker extends Disposable {
     for (let i = 0; i < chunk.length; i += 1) {
       this._feedChar(chunk[i]);
     }
+  }
+
+  /** The shell is gone: finishes every open block as interrupted and waits for the prompt of the next one. */
+  interrupt(): void {
+    const open = [...this._runs.values()].map((run) => ({ block: run, isRun: true }));
+    if (this._pending && !WRAPPED_RUN_RE.test(this._pending.commandLine)) {
+      open.push({ block: this._pending, isRun: false });
+    }
+    this._runs.clear();
+    this._pending = null;
+    this._flowState = 'idle';
+    this._skipNextStChar = false;
+    this._resetOscState();
+
+    for (const { block, isRun } of open) {
+      const output = stripAnsi(block.rawChunks.join(''));
+      this._pushBlock(block, isRun ? stripRunEcho(output) : output, null, !isRun);
+    }
+    this._currentCwd = '';
   }
 
   override dispose(): void {
@@ -468,7 +487,7 @@ export class CommandBlockTracker extends Disposable {
     this._pushBlock(run, stripRunEcho(stripAnsi(run.rawChunks.join(''))), exitCode, false);
   }
 
-  private _pushBlock(pending: IPendingBlock, cleanOutput: string, exitCode: number, shellIntegrated: boolean): void {
+  private _pushBlock(pending: IPendingBlock, cleanOutput: string, exitCode: number | null, shellIntegrated: boolean): void {
     const finishedAt = Date.now();
     const rawOutput = pending.rawChunks.join('');
     const truncated = pending.rawBytes >= this._maxOutputBytes;
@@ -524,13 +543,4 @@ function snapshot(block: IPendingBlock, isRun = false): IPendingBlockSnapshot {
 function stripRunEcho(output: string): string {
   const newline = output.indexOf('\n');
   return newline === -1 ? '' : output.slice(newline + 1);
-}
-
-/**
- * OSC 633 `E` payloads escape `\` as `\\` and any other byte as `\xNN`
- * (VS Code spec). Reverse that so consumers see the command as typed.
- */
-function decodeOsc633CommandLine(encoded: string): string {
-  return encoded.replace(/\\(?:\\|x([0-9a-f]{2}))/gi, (_match, hex: string | undefined) =>
-    hex ? String.fromCharCode(Number.parseInt(hex, 16)) : '\\');
 }

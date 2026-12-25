@@ -16,7 +16,7 @@
 import type { IHostSettings } from '@termlnk/terminal';
 import type { HostFormItem } from '../../../models/host-dialog.state';
 import { LocaleService } from '@termlnk/core';
-import { cn, Field, FieldContent, FieldError, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Switch, Textarea, useDependency } from '@termlnk/design';
+import { Field, FieldContent, FieldError, FieldGroup, FieldLabel, Input, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Switch, Textarea, useDependency } from '@termlnk/design';
 import { ENCODING_GROUPS } from '@termlnk/terminal';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_FONT_FAMILIES, DEFAULT_TERM_TYPES } from '../../../config/config';
@@ -28,9 +28,7 @@ export interface IAdvancedTabProps {
   getError: (path: string) => string | undefined;
 }
 
-const compactInputCls = 'tm:h-8 tm:px-2 tm:py-1 tm:text-small';
-const compactSelectCls = 'tm:h-8 tm:w-32 tm:px-2 tm:text-small';
-const horizontalLabelCls = 'tm:w-28 tm:shrink-0 tm:flex-none tm:text-small tm:h-8 tm:leading-8';
+const horizontalLabelCls = 'tm:h-field tm:w-28 tm:shrink-0 tm:flex-none';
 
 interface IFontMetadata {
   family?: string;
@@ -128,7 +126,7 @@ export function AdvancedTab(props: IAdvancedTabProps) {
   }, []);
 
   return (
-    <FieldGroup className="tm:gap-3">
+    <FieldGroup>
       <Field orientation="horizontal" className="tm:items-center!">
         <FieldLabel htmlFor="advanced-x11forward" className={horizontalLabelCls}>
           {localeService.t('terminal-ui.host-dialog.advanced.x11Forward')}
@@ -149,7 +147,7 @@ export function AdvancedTab(props: IAdvancedTabProps) {
         <FieldContent className="tm:items-end">
           <Input
             id="advanced-timeout"
-            className={cn(compactInputCls, 'tm:w-32')}
+            className="tm:w-32"
             type="number"
             value={settings.connectTimeout}
             onChange={(e) => updateSettings({ connectTimeout: Number.parseInt(e.target.value) })}
@@ -166,7 +164,7 @@ export function AdvancedTab(props: IAdvancedTabProps) {
         <FieldContent className="tm:items-end">
           <Input
             id="advanced-heartbeat"
-            className={cn(compactInputCls, 'tm:w-32')}
+            className="tm:w-32"
             type="number"
             value={settings.connectHeartbeat}
             onChange={(e) => updateSettings({ connectHeartbeat: Number.parseInt(e.target.value) })}
@@ -185,7 +183,7 @@ export function AdvancedTab(props: IAdvancedTabProps) {
             value={settings.termType}
             onValueChange={(v) => updateSettings({ termType: v })}
           >
-            <SelectTrigger id="advanced-termtype" className={compactSelectCls}>
+            <SelectTrigger id="advanced-termtype" className="tm:w-32">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -206,7 +204,7 @@ export function AdvancedTab(props: IAdvancedTabProps) {
             value={settings.encode}
             onValueChange={(v) => updateSettings({ encode: v })}
           >
-            <SelectTrigger id="advanced-encode" className={compactSelectCls}>
+            <SelectTrigger id="advanced-encode" className="tm:w-32">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -232,7 +230,7 @@ export function AdvancedTab(props: IAdvancedTabProps) {
             value={settings.fontFamily || '__default__'}
             onValueChange={(v) => updateSettings({ fontFamily: v === '__default__' ? '' : v })}
           >
-            <SelectTrigger id="advanced-font" className={compactSelectCls}>
+            <SelectTrigger id="advanced-font" className="tm:w-32">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -252,7 +250,7 @@ export function AdvancedTab(props: IAdvancedTabProps) {
         <FieldContent className="tm:items-end">
           <Input
             id="advanced-fontsize"
-            className={cn(compactInputCls, 'tm:w-32')}
+            className="tm:w-32"
             type="number"
             min={8}
             max={24}
@@ -272,7 +270,7 @@ export function AdvancedTab(props: IAdvancedTabProps) {
         <FieldContent>
           <Textarea
             id="advanced-runscript"
-            className="tm:min-h-12 tm:px-2 tm:py-1 tm:text-small"
+            className="tm:min-h-12"
             value={settings.runScript ?? ''}
             onChange={(e) => updateSettings({ runScript: e.target.value })}
             rows={3}

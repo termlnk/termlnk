@@ -102,7 +102,6 @@ export function IconPicker(props: IIconPickerProps) {
       <Input
         value={query}
         placeholder={localeService.t('ui.icon-picker.search-placeholder')}
-        className={cn('tm:h-8')}
         onChange={(e) => setQuery(e.target.value)}
       />
 
@@ -117,9 +116,9 @@ export function IconPicker(props: IIconPickerProps) {
             className={cn(
               `
                 tm:flex tm:size-8 tm:items-center tm:justify-center tm:rounded-md tm:text-[18px]
-                tm:hover:bg-one-bg2
+                tm:hover:bg-hover
               `,
-              { 'tm:ring-1 tm:ring-blue': value?.emoji === entry.native }
+              { 'tm:bg-selected': value?.emoji === entry.native }
             )}
             onClick={() => handleSelectEmoji(entry.native)}
           >
@@ -146,9 +145,9 @@ export function IconPicker(props: IIconPickerProps) {
               className={cn(
                 `
                   tm:size-6 tm:rounded-full tm:transition-transform
-                  tm:hover:scale-115 tm:hover:ring-2 tm:hover:ring-fg-muted/50
+                  tm:hover:ring-2 tm:hover:ring-border
                 `,
-                { 'tm:ring-2 tm:ring-blue tm:ring-offset-1 tm:ring-offset-black': background === color }
+                { 'tm:ring-2 tm:ring-primary tm:ring-offset-1 tm:ring-offset-popover': background === color }
               )}
               style={{ backgroundColor: color }}
               onClick={() => handleSelectBackground(color)}

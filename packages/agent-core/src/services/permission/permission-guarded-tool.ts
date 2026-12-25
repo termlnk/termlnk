@@ -15,6 +15,7 @@
 
 import type { AgentTool, AgentToolResult } from '@earendil-works/pi-agent-core';
 import type { AgentToolCategory, IAgentToolPermissionService, IGuardMetadata } from '@termlnk/agent';
+import { toErrorToolResult } from '../../common/tool-result';
 
 /** Wrapped tool → raw tool, for the user-initiated bypass. */
 const _RAW_BY_WRAPPED = new WeakMap<AgentTool, AgentTool>();
@@ -49,10 +50,7 @@ export function wrapToolWithPermission(raw: AgentTool, ctx: IPermissionWrapConte
       });
 
       if (guardResult.decision === 'deny') {
-        return {
-          content: [{ type: 'text', text: `[Permission denied] ${guardResult.reason}` }],
-          details: { permissionDenied: true, reason: guardResult.reason } as unknown,
-        };
+        return toErrorToolResult(`[Permission denied] ${guardResult.reason}`, { permissionDenied: true, reason: guardResult.reason });
       }
 
       const finalParams = (guardResult.updatedInput as typeof params | undefined) ?? params;

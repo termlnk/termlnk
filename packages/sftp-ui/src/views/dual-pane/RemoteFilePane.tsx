@@ -15,12 +15,12 @@
 
 import type { ISFTPFileEntry } from '@termlnk/rpc';
 import type { IFileListEntry } from '../file-browser/FileList';
-import { ILogService, Quantity } from '@termlnk/core';
-import { Button, useDependency } from '@termlnk/design';
+import { IConfirmService, ILogService, LocaleService, Quantity } from '@termlnk/core';
+import { Button, cn, useDependency } from '@termlnk/design';
 import { ISFTPService } from '@termlnk/rpc-client';
 import { IContextMenuService } from '@termlnk/ui';
 import { ArrowUp, Eye, EyeOff, FolderPlus, RefreshCw, Upload } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { REMOTE_PATH } from '../../common/path';
 import { SFTP_FILE_MENU } from '../../controllers/file/file-menu';
 import { FileContextService } from '../../services/file-context/file-context.service';
@@ -36,22 +36,31 @@ import { useRemoteFileBrowser } from '../hooks/use-remote-file-browser';
 
 interface IRemoteFilePaneProps {
   sessionId: string | null;
+  hostId: string | null;
   onUpload: (localPaths: string[], remoteDir: string) => void;
   /** Absent when there is no local pane to download into (web shell). */
   onDownload?: (remotePaths: string[]) => void;
   refreshTrigger: number;
 }
 
-export function RemoteFilePane({ sessionId, onUpload, onDownload, refreshTrigger }: IRemoteFilePaneProps) {
+export function RemoteFilePane({ sessionId, hostId, onUpload, onDownload, refreshTrigger }: IRemoteFilePaneProps) {
+  const localeService = useDependency(LocaleService);
   const sftpService = useDependency(ISFTPService);
   const browserTransfer = useDependency(IBrowserFileTransferService, Quantity.OPTIONAL);
   const logService = useDependency(ILogService);
+  const confirmService = useDependency(IConfirmService);
   const contextMenuService = useDependency(IContextMenuService);
   const fileContextService = useDependency(FileContextService);
-  const browser = useRemoteFileBrowser(sessionId);
+  const browser = useRemoteFileBrowser(sessionId, hostId);
   const [showHiddenFiles, setShowHiddenFiles] = useState(false);
 
   useRefreshOnTrigger(refreshTrigger, browser.refresh);
+
+  useEffect(() => {
+    if (browser.revealedFile?.startsWith('.')) {
+      setShowHiddenFiles(true);
+    }
+  }, [browser.revealedFile]);
 
   const handleDrop = useCallback((localPaths: string[]) => {
     if (sessionId && browser.currentPath) {
@@ -98,13 +107,23 @@ export function RemoteFilePane({ sessionId, onUpload, onDownload, refreshTrigger
       return;
     }
     const fullPath = REMOTE_PATH.join(browser.currentPath, entry.filename);
+    const confirmed = await confirmService.confirm({
+      id: `sftp-delete-${fullPath}`,
+      title: { title: entry.isDirectory ? 'sftp-ui.dialog.delete.folderTitle' : 'sftp-ui.dialog.delete.fileTitle' },
+      description: { title: localeService.t(entry.isDirectory ? 'sftp-ui.dialog.delete.folderMessage' : 'sftp-ui.dialog.delete.fileMessage', entry.filename) },
+      confirmText: localeService.t('sftp-ui.action.delete'),
+      confirmVariant: 'destructive',
+    });
+    if (!confirmed) {
+      return;
+    }
     try {
       await deleteRemotePath(fullPath, entry.isDirectory);
       browser.refresh();
     } catch (err) {
       logService.error(`[RemoteFilePane] delete failed: ${err instanceof Error ? err.message : String(err)}`);
     }
-  }, [sessionId, browser, deleteRemotePath, logService]);
+  }, [sessionId, browser, deleteRemotePath, confirmService, localeService, logService]);
 
   const handleRename = useCallback(async (oldName: string, newName: string) => {
     if (!sessionId) {
@@ -220,19 +239,24 @@ export function RemoteFilePane({ sessionId, onUpload, onDownload, refreshTrigger
         <div
           className={`
             tm:pointer-events-none tm:absolute tm:inset-0 tm:z-50 tm:flex tm:flex-col tm:items-center tm:justify-center
-            tm:gap-2 tm:rounded-sm tm:border-2 tm:border-dashed tm:border-blue tm:bg-blue/10
+            tm:gap-2 tm:rounded-sm tm:border-2 tm:border-dashed tm:border-accent tm:bg-selected/80
           `}
         >
-          <Upload size={32} className="tm:text-blue" />
-          <span className="tm:text-body tm:font-medium tm:text-blue">
-            Drop to upload to
-            {' '}
-            {browser.currentPath}
+          <Upload size={32} className="tm:text-accent" />
+          <span className="tm:text-body tm:font-medium tm:text-accent">
+            {localeService.t('sftp-ui.browser.dropUpload', browser.currentPath)}
           </span>
         </div>
       )}
-      <div className="tm:flex tm:items-center tm:gap-1 tm:border-b tm:border-divider tm:px-2 tm:py-1.5 tm:text-fg">
-        <span className="tm:mr-1 tm:text-caption tm:font-medium tm:uppercase">Remote</span>
+      <div
+        className="
+          tm:flex tm:h-subbar tm:shrink-0 tm:items-center tm:gap-0.5 tm:border-b tm:border-divider tm:pr-1.5
+          tm:pl-gutter
+        "
+      >
+        <span className="tm:mr-1.5 tm:shrink-0 tm:text-small tm:font-medium tm:text-fg-subtle">
+          {localeService.t('sftp-ui.browser.remote')}
+        </span>
         <div className="tm:flex-1 tm:overflow-hidden">
           <BreadcrumbNav
             path={browser.currentPath}
@@ -241,73 +265,51 @@ export function RemoteFilePane({ sessionId, onUpload, onDownload, refreshTrigger
           />
         </div>
         <Button
-          className={`
-            ${showHiddenFiles
-      ? `
-        tm:text-blue
-        tm:hover:text-blue
-      `
-      : `
-        tm:text-fg
-        tm:hover:text-fg
-      `}
-          `}
+          className={cn({ 'tm:text-fg': showHiddenFiles })}
           variant="ghost"
           size="icon-sm"
           onClick={() => setShowHiddenFiles((prev) => !prev)}
-          title={showHiddenFiles ? 'Hide hidden files' : 'Show hidden files'}
+          title={localeService.t(showHiddenFiles ? 'sftp-ui.browser.hideHidden' : 'sftp-ui.browser.showHidden')}
         >
-          {showHiddenFiles ? <Eye size={12} /> : <EyeOff size={12} />}
+          {showHiddenFiles ? <Eye size={14} /> : <EyeOff size={14} />}
         </Button>
         <Button
-          className="
-            tm:text-fg
-            tm:hover:text-fg
-          "
+          className="tm:text-fg-muted"
           variant="ghost"
           size="icon-sm"
           onClick={browser.goUp}
-          title="Go up"
+          title={localeService.t('sftp-ui.browser.goUp')}
         >
-          <ArrowUp size={12} />
+          <ArrowUp size={14} />
         </Button>
         <Button
-          className="
-            tm:text-fg
-            tm:hover:text-fg
-          "
+          className="tm:text-fg-muted"
           variant="ghost"
           size="icon-sm"
           onClick={browser.refresh}
-          title="Refresh"
+          title={localeService.t('sftp-ui.action.refresh')}
         >
-          <RefreshCw size={12} />
+          <RefreshCw size={14} />
         </Button>
         <Button
-          className="
-            tm:text-fg
-            tm:hover:text-fg
-          "
+          className="tm:text-fg-muted"
           variant="ghost"
           size="icon-sm"
           onClick={() => setShowNewFolder(true)}
-          title="New folder"
+          title={localeService.t('sftp-ui.action.newFolder')}
         >
-          <FolderPlus size={12} />
+          <FolderPlus size={14} />
         </Button>
         {browserTransfer
           ? (
             <Button
-              className="
-                tm:text-fg
-                tm:hover:text-fg
-              "
+              className="tm:text-fg-muted"
               variant="ghost"
               size="icon-sm"
               onClick={handleUploadFromBrowser}
-              title="Upload from your browser"
+              title={localeService.t('sftp-ui.action.uploadFromBrowser')}
             >
-              <Upload size={12} />
+              <Upload size={14} />
             </Button>
           )
           : null}
@@ -323,6 +325,7 @@ export function RemoteFilePane({ sessionId, onUpload, onDownload, refreshTrigger
         <FileList
           entries={entries}
           selectedFiles={browser.selectedFiles}
+          revealedFile={browser.revealedFile}
           sortField={browser.sortField}
           sortDirection={browser.sortDirection}
           loading={browser.loading}
@@ -336,22 +339,14 @@ export function RemoteFilePane({ sessionId, onUpload, onDownload, refreshTrigger
       </div>
 
       <div
-        className={`
-          tm:flex tm:items-center tm:justify-between tm:border-t tm:border-divider tm:px-3 tm:py-1 tm:text-caption
-          tm:text-fg-subtle tm:select-none
-        `}
+        className="
+          tm:flex tm:h-row tm:shrink-0 tm:items-center tm:justify-between tm:border-t tm:border-divider tm:px-gutter
+          tm:text-caption tm:text-fg-subtle tm:select-none
+        "
       >
-        <span>
-          {entries.length}
-          {' '}
-          items
-        </span>
+        <span>{localeService.t('sftp-ui.browser.items', String(entries.length))}</span>
         {selectedVisibleCount > 0 && (
-          <span>
-            {selectedVisibleCount}
-            {' '}
-            selected
-          </span>
+          <span>{localeService.t('sftp-ui.browser.selected', String(selectedVisibleCount))}</span>
         )}
       </div>
 

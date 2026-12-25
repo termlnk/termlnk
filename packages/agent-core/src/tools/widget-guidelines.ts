@@ -44,19 +44,23 @@ The fragment lives in an iframe whose width is set by the host (typically 600–
 - For card UIs: the card itself IS the full-width container — apply border / radius / padding to it directly, don't nest it inside a narrower wrapper.
 - Root \`<svg>\`: use \`viewBox\` + \`width="100%"\`, never a fixed pixel \`width\`.
 
-## Theming — use base46 CSS variables
+## Theming — use the host CSS variables
 
-The host injects the active base46 theme as CSS custom properties on \`:root\`. Always reference colors via \`var(--tm-*)\`. Never hardcode hex/rgb.
+The host injects the active theme as CSS custom properties on \`:root\`. Always reference colors via \`var(--tm-*)\`. Never hardcode hex/rgb.
 
-**Backgrounds (dark→light gradient):**
-\`var(--tm-darker-black)\` · \`var(--tm-black)\` (page bg) · \`var(--tm-black2)\` · \`var(--tm-one-bg)\` (cards) · \`var(--tm-one-bg2)\` (hover) · \`var(--tm-one-bg3)\` (active)
+**Surfaces:**
+\`var(--tm-surface)\` (page and card background) · \`var(--tm-fill)\` (chips, code, chart tracks) · \`var(--tm-popover)\` (floating layers) · \`var(--tm-hover)\` (hover) · \`var(--tm-selected)\` (selected / pressed)
+
+Separate blocks with a border or whitespace, not with a filled background.
 
 **Foregrounds (derived per theme to stay readable on every background):**
 \`var(--tm-fg)\` (**primary text — headings, body copy, emphasized values**) · \`var(--tm-fg-muted)\` (secondary text, descriptions, inactive icons) · \`var(--tm-fg-subtle)\` (tertiary: timestamps, hints, placeholders, axis labels)
 
-**Contrast rule:** Text must use one of the three foregrounds above. Never use \`--tm-white\`, \`--tm-light-grey\`, \`--tm-grey\`, \`--tm-grey-fg\`, \`--tm-grey-fg2\` or \`--tm-line\` for text — they are editor chrome colors and are unreadable in most themes. For disabled controls use \`opacity: 0.5\` instead of a grey color.
+**Contrast rule:** Text must use one of the three foregrounds above. For disabled controls use \`opacity: 0.5\` instead of a grey color.
 
-**Borders:** \`var(--tm-border)\`
+**Borders:** \`var(--tm-border)\` (controls, cards) · \`var(--tm-divider)\` (lines between rows)
+
+**Actions:** \`var(--tm-primary)\` with \`var(--tm-on-primary)\` text (primary button) · \`var(--tm-accent)\` (links, focused input border, progress)
 
 **On accent fills:** text or icons drawn on a solid accent background use the paired \`var(--tm-on-<accent>)\`, e.g. \`background: var(--tm-blue); color: var(--tm-on-blue)\`. Never hard-code \`--tm-fg\` or \`#fff\` on an accent fill; the paired token is white except on pale accents, where it switches to a dark color.
 
@@ -73,8 +77,8 @@ For tinted/transparent variants use \`color-mix(in srgb, var(--tm-blue) 20%, tra
 
 ## Visual quality bar
 
-- Background of widget root must be transparent or a base46 surface — the widget sits inline with the chat, not in a card.
-- Border radius: \`8px\` (small), \`12px\` (default), \`16px\` (large). Borders: always \`1px solid var(--tm-border)\`.
+- Background of widget root must be transparent or \`var(--tm-surface)\` — the widget sits inline with the chat, not in a card.
+- Border radius: \`4px\` (controls), \`6px\` (cards). Borders: always \`1px solid var(--tm-border)\`.
 - Spacing: 4px grid only — \`4 / 8 / 12 / 16 / 24 / 32px\`. Avoid 5/7/15/etc.
 - Typography: inherit \`font-family\` from the host (do not override). One headline size + one body size per widget.
 - Animations: subtle (≤300ms ease) and respect \`prefers-reduced-motion\`.
@@ -94,7 +98,7 @@ const MODULE_GUIDELINES: Record<WidgetGuidelineModule, string> = {
 - Standard canvas: \`viewBox="0 0 900 H"\` where H is computed from the bottom-most element + 20px padding.
 - Stroke width \`1.5px\` for edges; \`2px\` only for emphasized paths.
 - Box height: \`56px\` standard, \`72px\` for boxes that contain a title + subtitle.
-- Each box: \`<rect>\` with \`fill="var(--tm-one-bg)"\` and \`stroke="var(--tm-border)"\`, \`rx="8"\`. Title text \`var(--tm-fg)\`, subtitle \`var(--tm-fg-muted)\`.
+- Each box: \`<rect>\` with \`fill="var(--tm-surface)"\` and \`stroke="var(--tm-border)"\`, \`rx="6"\`. Title text \`var(--tm-fg)\`, subtitle \`var(--tm-fg-muted)\`.
 - Edges: paths/lines with \`stroke="var(--tm-fg-subtle)"\`, optional arrowhead via \`<marker>\`.
 - Limit to ≤4 boxes per horizontal tier at full width. 5+ → wrap to a second row OR shrink box width OR split into overview + detail.
 - Avoid more than 2 accent colors total — pick one for emphasized state and one for warnings.
@@ -103,18 +107,18 @@ const MODULE_GUIDELINES: Record<WidgetGuidelineModule, string> = {
 
   mockup: `## Module: mockup (UI cards, forms, dashboards)
 
-- Default container: padding \`16px\`, \`background: var(--tm-one-bg)\`, \`border: 1px solid var(--tm-border)\`, \`border-radius: 12px\`.
-- Form controls: \`<input>\` / \`<textarea>\` / \`<select>\` should use \`background: var(--tm-black2)\`, \`color: var(--tm-fg)\`, \`border: 1px solid var(--tm-border)\`, \`border-radius: 6px\`, \`padding: 6px 10px\`. On focus, switch border to \`var(--tm-blue)\`.
-- Buttons: primary uses \`background: var(--tm-blue); color: var(--tm-on-blue)\`. Secondary uses \`background: transparent; color: var(--tm-fg); border: 1px solid var(--tm-border)\`.
+- Default container: padding \`16px\`, \`border: 1px solid var(--tm-border)\`, \`border-radius: 6px\`.
+- Form controls: \`<input>\` / \`<textarea>\` / \`<select>\` should use \`background: var(--tm-surface)\`, \`color: var(--tm-fg)\`, \`border: 1px solid var(--tm-border)\`, \`border-radius: 4px\`, \`padding: 6px 10px\`. On focus, switch border to \`var(--tm-accent)\`.
+- Buttons: primary uses \`background: var(--tm-primary); color: var(--tm-on-primary)\`. Secondary uses \`background: transparent; color: var(--tm-fg); border: 1px solid var(--tm-border)\`.
 - Cards in a grid: \`display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;\`
-- Always include hover states for interactive elements (\`:hover\` → \`background: var(--tm-one-bg2)\`).
+- Always include hover states for interactive elements (\`:hover\` → \`background: var(--tm-hover)\`).
 - Use \`sendPrompt('show me X')\` on cards/buttons to drill down.`,
 
   interactive: `## Module: interactive (interactive explainers with controls)
 
 - Wrap controls in a top bar: row of buttons / sliders / segmented controls, separated from the canvas with \`border-bottom: 1px solid var(--tm-border); padding-bottom: 12px;\`.
 - Sliders: use native \`<input type="range">\`, the host provides default styling.
-- Toggles: \`<button aria-pressed="true|false">\` — pressed state uses \`background: var(--tm-blue); color: var(--tm-on-blue)\`.
+- Toggles: \`<button aria-pressed="true|false">\` — pressed state uses \`background: var(--tm-primary); color: var(--tm-on-primary)\`.
 - All event handlers must be defined inline or in a \`<script>\` at the end of the fragment. They run after streaming completes.
 - For long-running animations use \`requestAnimationFrame\` and respect \`window.matchMedia('(prefers-reduced-motion: reduce)').matches\`.
 - Provide a "Reset" or "Step" button so the user can re-trigger the demo without re-asking the assistant.
@@ -126,13 +130,13 @@ const MODULE_GUIDELINES: Record<WidgetGuidelineModule, string> = {
 - Use \`termlnk_widget_renderer\` only for chart types not covered (line, scatter, heatmap, sparkline, multi-series).
 - Color rotation: cycle through \`var(--tm-blue)\`, \`var(--tm-green)\`, \`var(--tm-yellow)\`, \`var(--tm-purple)\`, \`var(--tm-cyan)\`, \`var(--tm-orange)\`, \`var(--tm-red)\`, \`var(--tm-teal)\`. Don't invent palettes.
 - Axis labels: \`var(--tm-fg-subtle)\` at 11px. Gridlines: \`stroke="var(--tm-border)" stroke-dasharray="2 4"\`.
-- Hover tooltip: small box with \`background: var(--tm-black2); border: 1px solid var(--tm-border); padding: 4px 8px;\`.
+- Hover tooltip: small box with \`background: var(--tm-popover); border: 1px solid var(--tm-border); padding: 4px 8px;\`.
 - For charts > 12 data points, consider scrolling or aggregation — don't squish.`,
 
   art: `## Module: art (decorative, generative, illustration)
 
 - This module relaxes the structural rules; treat the widget as a canvas.
-- Still use base46 colors via \`var(--tm-*)\`. The widget should harmonize with the surrounding chat.
+- Still use host colors via \`var(--tm-*)\`. The widget should harmonize with the surrounding chat.
 - Animation is encouraged here, but always honor \`prefers-reduced-motion\`.
 - Keep DOM nodes under ~500 — heavy generative art belongs in a separate full-page tool, not inline.`,
 };

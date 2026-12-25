@@ -64,10 +64,8 @@ function FieldGroup({ className, ...props }: ComponentProps<'div'>) {
       data-slot="field-group"
       className={cn(
         `
-          tm:group/field-group
-          tm:@container/field-group tm:flex tm:w-full tm:flex-col tm:gap-7
+          tm:group/field-group tm:@container/field-group tm:flex tm:w-full tm:flex-col tm:gap-gutter
           tm:data-[slot=checkbox-group]:gap-3
-          tm:*:data-[slot=field-group]:gap-4
         `,
         className
       )}
@@ -78,20 +76,19 @@ function FieldGroup({ className, ...props }: ComponentProps<'div'>) {
 
 const fieldVariants = cva(
   `
-    tm:group/field
-    tm:flex tm:gap-3
+    tm:group/field tm:flex
     tm:data-[invalid=true]:text-red
   `,
   {
     variants: {
       orientation: {
         vertical: [`
-          tm:flex-col
+          tm:flex-col tm:gap-1.5
           tm:*:w-full
           tm:[&>.sr-only]:w-auto
         `],
         horizontal: [
-          'tm:flex-row tm:items-center',
+          'tm:flex-row tm:items-center tm:gap-3',
           'tm:*:data-[slot=field-label]:flex-auto',
           `
             tm:has-[>[data-slot=field-content]]:items-start
@@ -100,7 +97,7 @@ const fieldVariants = cva(
         ],
         responsive: [
           `
-            tm:flex-col
+            tm:flex-col tm:gap-3
             tm:*:w-full
             tm:@md/field-group:flex-row tm:@md/field-group:items-center
             tm:@md/field-group:*:w-auto
@@ -141,10 +138,7 @@ function FieldContent({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="field-content"
       className={cn(
-        `
-          tm:group/field-content
-          tm:flex tm:flex-1 tm:flex-col tm:gap-1.5 tm:leading-snug
-        `,
+        'tm:group/field-content tm:flex tm:flex-1 tm:flex-col tm:gap-1.5 tm:leading-snug',
         className
       )}
       {...props}
@@ -161,8 +155,7 @@ function FieldLabel({
       data-slot="field-label"
       className={cn(
         `
-          tm:group/field-label tm:peer/field-label
-          tm:flex tm:w-fit tm:gap-2 tm:leading-snug tm:text-fg
+          tm:group/field-label tm:peer/field-label tm:flex tm:w-fit tm:gap-2 tm:text-small tm:font-medium tm:text-fg
           tm:group-data-[disabled=true]/field:opacity-50
         `,
         `
@@ -170,7 +163,7 @@ function FieldLabel({
           tm:has-[>[data-slot=field]]:border
           tm:*:data-[slot=field]:p-4
         `,
-        'tm:has-data-[state=checked]:border-blue tm:has-data-[state=checked]:bg-blue/10',
+        'tm:has-data-[state=checked]:border-primary tm:has-data-[state=checked]:bg-selected',
         className
       )}
       {...props}
@@ -184,7 +177,7 @@ function FieldTitle({ className, ...props }: ComponentProps<'div'>) {
       data-slot="field-label"
       className={cn(
         `
-          tm:flex tm:w-fit tm:items-center tm:gap-2 tm:text-body/snug tm:font-medium
+          tm:flex tm:w-fit tm:items-center tm:gap-2 tm:text-small tm:font-medium
           tm:group-data-[disabled=true]/field:opacity-50
         `,
         className
@@ -210,7 +203,7 @@ function FieldDescription({ className, ...props }: ComponentProps<'p'>) {
         `,
         `
           tm:[&>a]:underline tm:[&>a]:underline-offset-4
-          tm:[&>a:hover]:text-blue
+          tm:[&>a:hover]:text-fg
         `,
         className
       )}
@@ -242,7 +235,7 @@ function FieldSeparator({
       <Separator className="tm:absolute tm:inset-0 tm:top-1/2" />
       {children && (
         <span
-          className="tm:relative tm:mx-auto tm:block tm:w-fit tm:bg-black tm:px-2 tm:text-fg-muted"
+          className="tm:relative tm:mx-auto tm:block tm:w-fit tm:bg-surface tm:px-2 tm:text-fg-muted"
           data-slot="field-separator-content"
         >
           {children}

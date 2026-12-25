@@ -16,6 +16,7 @@
 import type { IXtermTheme } from '@termlnk/themes';
 import type { IWindowsPty } from '@xterm/xterm';
 import type { RefObject } from 'react';
+import type { TerminalCommandTracker } from '../services/terminal-context-menu/terminal-command-tracker';
 import type { IUseXtermResult } from './hooks';
 import type { IUseTerminalSearchResult } from './terminal/use-terminal-search';
 import { ILogService } from '@termlnk/core';
@@ -30,6 +31,7 @@ import { useErrorFixNotice } from './use-error-fix-notice';
 import { useOscNotification } from './use-osc-notification';
 import { useReportTerminalProgress } from './use-report-terminal-progress';
 import { useSuggestionSpinner } from './use-suggestion-spinner';
+import { useTerminalContextMenu } from './use-terminal-context-menu';
 import { useXtVersionReply } from './use-xtversion-reply';
 
 /** The backend a terminal view streams to; ISSHService and IPTYService both fit. */
@@ -51,12 +53,18 @@ export interface IUseTerminalSessionOptions {
   onTitleChange?: (title: string) => void;
   /** Working directory saved alongside the buffer so a restored session reopens there. */
   getCwd?: () => string | undefined;
+  /** Re-establishes the backend session; omit when that is not possible. */
+  reconnect?: () => void;
+  onUserInput?: () => void;
+  /** Receives what the user typed while the backend is gone; it is never sent later. */
+  onDisconnectedInput?: (data: string) => void;
 }
 
 export interface IUseTerminalSessionResult extends IUseXtermResult {
   isReady: boolean;
   scopeRef: RefObject<HTMLDivElement | null>;
   search: IUseTerminalSearchResult;
+  commandTrackerRef: RefObject<TerminalCommandTracker | null>;
   /** Sends input to the backend regardless of connection gating, e.g. dropped file paths. */
   writeInput: (data: string) => void;
 }
@@ -73,6 +81,8 @@ export function useTerminalSession(options: IUseTerminalSessionOptions): IUseTer
   const scopeRef = useRef<HTMLDivElement>(null);
   const getCwdRef = useRef(getCwd);
   getCwdRef.current = getCwd;
+  const inputHandlersRef = useRef(options);
+  inputHandlersRef.current = options;
 
   // onData is built before useSuggestionSpinner runs (it needs xtermRef), so reach it via ref.
   const notifyUserInputRef = useRef<() => void>(() => {});
@@ -83,10 +93,15 @@ export function useTerminalSession(options: IUseTerminalSessionOptions): IUseTer
 
   const xterm = useXterm({
     enabled: appearance.isReady,
-    onData: useCallback((data: string) => {
+    onData: useCallback((data: string, isUserInput: boolean) => {
       if (connectedRef.current) {
-        notifyUserInputRef.current();
+        if (isUserInput) {
+          notifyUserInputRef.current();
+          inputHandlersRef.current.onUserInput?.();
+        }
         writeInput(data);
+      } else if (isUserInput) {
+        inputHandlersRef.current.onDisconnectedInput?.(data);
       }
     }, [connectedRef, writeInput]),
     onResize: useCallback((rows: number, cols: number) => {
@@ -119,6 +134,14 @@ export function useTerminalSession(options: IUseTerminalSessionOptions): IUseTer
   }, [notifyUserInput]);
   useErrorFixNotice({ sessionId, xtermRef });
   useReportTerminalProgress(sessionId, progressState);
+  const commandTrackerRef = useTerminalContextMenu({
+    sessionId,
+    enabled: appearance.isReady,
+    terminalRef: xterm.terminalRef,
+    xtermRef,
+    hoveredLinkRef: xterm.hoveredLinkRef,
+    reconnect: options.reconnect,
+  });
 
   useEffect(() => {
     if (!appearance.isReady) {
@@ -142,5 +165,5 @@ export function useTerminalSession(options: IUseTerminalSessionOptions): IUseTer
     clearSearchDecorations,
   });
 
-  return { ...xterm, isReady: appearance.isReady, scopeRef, search, writeInput };
+  return { ...xterm, isReady: appearance.isReady, scopeRef, search, commandTrackerRef, writeInput };
 }

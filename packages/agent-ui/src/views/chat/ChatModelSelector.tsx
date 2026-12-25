@@ -144,7 +144,7 @@ export function ChatModelSelector(props: IChatModelSelectorProps) {
           side="top"
           sideOffset={6}
           align="start"
-          className="tm:min-h-[240px] tm:w-[250px]"
+          className="tm:w-64"
         >
           <SearchSelectInput placeholder={localeService.t('agent-ui.model.search-models')} />
           <SearchSelectEmpty>{localeService.t('agent-ui.model.no-models')}</SearchSelectEmpty>

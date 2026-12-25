@@ -35,6 +35,8 @@ export interface ITreeItemProps {
   suppressSelectionStyle?: boolean;
 }
 
+export const TREE_INDENT = 15;
+
 export function TreeItem(props: ITreeItemProps) {
   const { item, focusedItemId, treeFocused, suppressSelectionStyle = false } = props;
   const commandService = useDependency(ICommandService);
@@ -106,18 +108,15 @@ export function TreeItem(props: ITreeItemProps) {
       onClick={handleClick}
       onContextMenu={handleContextMenu}
       className={cn(`
-        tm:group tm:relative tm:box-border tm:flex tm:h-[22px] tm:w-full tm:flex-row tm:items-center tm:leading-[22px]
+        tm:group tm:relative tm:flex tm:h-row tm:w-full tm:shrink-0 tm:items-center tm:rounded-md tm:text-fg
         tm:outline-hidden
-        tm:hover:bg-one-bg2
+        tm:hover:bg-hover
       `, {
-        'tm:bg-one-bg3': shouldShowFocusStyle || shouldShowBlurredSelectionStyle,
-        'tm:ring-1 tm:ring-blue tm:ring-inset': isActiveSelected,
-        'tm:bg-blue tm:text-on-blue': item.isDragTarget(),
+        'tm:bg-selected tm:hover:bg-selected': isActiveSelected || shouldShowBlurredSelectionStyle,
+        'tm:bg-hover': shouldShowFocusStyle,
+        'tm:bg-primary tm:text-on-primary tm:hover:bg-primary': item.isDragTarget(),
       })}
-      style={{
-        paddingLeft: `${item.getItemMeta().level * 15}px`,
-        ...(isActiveSelected ? { backgroundColor: 'color-mix(in srgb, var(--tm-blue) 15%, transparent)' } : {}),
-      }}
+      style={{ paddingLeft: `${item.getItemMeta().level * TREE_INDENT + 4}px` }}
     >
       <TreeItemIcon item={item} />
       <div
@@ -132,7 +131,7 @@ export function TreeItem(props: ITreeItemProps) {
         type="button"
         onClick={handleEdit}
         className="
-          tm:mr-2 tm:hidden tm:items-center
+          tm:mr-2 tm:hidden tm:items-center tm:text-fg-muted
           tm:group-hover:flex
         "
       >
@@ -144,22 +143,22 @@ export function TreeItem(props: ITreeItemProps) {
 
 function TreeItemIcon({ item }: ITreeItemProps) {
   return (
-    <div className="tm:mr-1.5 tm:flex tm:h-full tm:items-center">
+    <div className="tm:mr-1.5 tm:flex tm:h-full tm:items-center tm:text-fg-subtle">
       {item.isFolder() && (
         <Fragment>
           <ChevronRight
-            strokeWidth={1}
-            className={cn('tm:mr-0.5 tm:size-[16px] tm:transition-all tm:duration-250 tm:ease-in-out', {
+            strokeWidth={1.5}
+            className={cn('tm:mr-0.5 tm:size-4 tm:transition-all tm:duration-250 tm:ease-in-out', {
               'tm:rotate-90': item.isExpanded(),
             })}
           />
-          {!item.isExpanded() && <Folder strokeWidth={1} className="tm:size-[14px]" />}
-          {item.isExpanded() && <FolderOpen strokeWidth={1} className="tm:size-[14px]" />}
+          {!item.isExpanded() && <Folder strokeWidth={1.5} className="tm:size-3.5" />}
+          {item.isExpanded() && <FolderOpen strokeWidth={1.5} className="tm:size-3.5" />}
         </Fragment>
       )}
       {!item.isFolder() && (
         <div className="tm:ml-[18px] tm:flex tm:h-full tm:items-center">
-          <TerminalSquare strokeWidth={1} className="tm:size-[14px] tm:text-green" />
+          <TerminalSquare strokeWidth={1.5} className="tm:size-3.5" />
         </div>
       )}
     </div>
@@ -173,16 +172,15 @@ function TreeItemRenaming(props: ITreeItemProps) {
     <div
       key={item.getId()}
       className={cn(`
-        tm:relative tm:box-border tm:flex tm:h-[22px] tm:w-full tm:flex-row tm:items-center tm:bg-one-bg3
-        tm:leading-[22px]
+        tm:relative tm:flex tm:h-row tm:w-full tm:shrink-0 tm:items-center tm:rounded-md tm:bg-selected tm:pr-1
       `)}
-      style={{ paddingLeft: `${item.getItemMeta().level * 15}px` }}
+      style={{ paddingLeft: `${item.getItemMeta().level * TREE_INDENT + 4}px` }}
     >
       <TreeItemIcon item={item} />
       <input
         {...item.getRenameInputProps()}
         className={cn(`
-          tm:h-[18px] tm:min-w-0 tm:flex-1 tm:rounded-xs tm:border tm:border-blue tm:bg-black tm:px-1 tm:text-body
+          tm:h-5.5 tm:min-w-0 tm:flex-1 tm:rounded-sm tm:border tm:border-accent tm:bg-surface tm:px-1 tm:text-body
           tm:outline-hidden
         `)}
       />

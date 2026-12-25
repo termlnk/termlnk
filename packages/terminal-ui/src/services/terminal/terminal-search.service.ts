@@ -18,12 +18,15 @@ import { createIdentifier, Disposable } from '@termlnk/core';
 import { Subject } from 'rxjs';
 
 /**
- * Bridges IShortcutService ⌘F to per-session terminal search UIs.
- * Views subscribe to toggle$ and only react when they are the active session.
+ * Bridges commands to per-session terminal search UIs.
+ * Views subscribe and only react when they are the active session.
  */
 export interface ITerminalSearchService {
   readonly toggle$: Observable<void>;
+  readonly find$: Observable<string>;
   toggle(): void;
+  /** Opens the search with this text filled in. */
+  find(text: string): void;
 }
 
 export const ITerminalSearchService = createIdentifier<ITerminalSearchService>(
@@ -34,12 +37,20 @@ export class TerminalSearchService extends Disposable implements ITerminalSearch
   private readonly _toggle$ = new Subject<void>();
   readonly toggle$: Observable<void> = this._toggle$.asObservable();
 
+  private readonly _find$ = new Subject<string>();
+  readonly find$: Observable<string> = this._find$.asObservable();
+
   toggle(): void {
     this._toggle$.next();
   }
 
+  find(text: string): void {
+    this._find$.next(text);
+  }
+
   override dispose(): void {
     this._toggle$.complete();
+    this._find$.complete();
     super.dispose();
   }
 }

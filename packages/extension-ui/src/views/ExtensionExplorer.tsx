@@ -18,7 +18,8 @@ import { ILogService, LocaleService } from '@termlnk/core';
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger, useDependency } from '@termlnk/design';
 import { IExtensionService } from '@termlnk/extension';
 import { IExtensionManagementService } from '@termlnk/rpc-client';
-import { Download, FolderOpen, RefreshCw } from 'lucide-react';
+import { ExplorerEmpty, ExplorerHeader } from '@termlnk/ui';
+import { Blocks, Download, FolderOpen, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ExtensionListItem } from './ExtensionListItem';
 import { ExtensionMarketplace } from './ExtensionMarketplace';
@@ -83,67 +84,57 @@ export function ExtensionExplorer() {
   }, [extensionService]);
 
   return (
-    <div className="tm:flex tm:h-full tm:flex-col tm:bg-black2">
-      <div
-        className={`
-          tm:box-border tm:flex tm:h-10 tm:w-full tm:flex-row tm:items-center tm:px-2 tm:text-body tm:font-semibold
-          tm:select-none
-        `}
-      >
-        <div className="tm:flex tm:size-full tm:items-center tm:truncate tm:overflow-hidden">
-          {localeService.t('extension-ui.menu.extensions')}
-        </div>
-        <div className="tm:flex tm:h-full tm:items-center">
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={() => setInstallDialogOpen(true)}
-            title={localeService.t('extension-ui.action.installFromNpm')}
-          >
-            <Download strokeWidth={1.5} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={handleLoadLocal}
-            title={localeService.t('extension-ui.action.loadLocal')}
-          >
-            <FolderOpen strokeWidth={1.5} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={refreshList}
-            title={localeService.t('extension-ui.action.refresh')}
-          >
-            <RefreshCw strokeWidth={1.5} />
-          </Button>
-        </div>
-      </div>
+    <div className="tm:flex tm:h-full tm:flex-col tm:bg-chrome">
+      <ExplorerHeader title={localeService.t('extension-ui.menu.extensions')}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => setInstallDialogOpen(true)}
+          title={localeService.t('extension-ui.action.installFromNpm')}
+        >
+          <Download strokeWidth={1.5} />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={handleLoadLocal}
+          title={localeService.t('extension-ui.action.loadLocal')}
+        >
+          <FolderOpen strokeWidth={1.5} />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={refreshList}
+          title={localeService.t('extension-ui.action.refresh')}
+        >
+          <RefreshCw strokeWidth={1.5} />
+        </Button>
+      </ExplorerHeader>
 
       <Tabs
         value={activeTab}
         onValueChange={(value) => value && setActiveTab(value as ExtensionTab)}
-        className="tm:flex tm:min-h-0 tm:flex-1 tm:flex-col tm:gap-2"
+        className="tm:min-h-0 tm:flex-1 tm:gap-0"
       >
-        <TabsList className="tm:mx-2 tm:h-8 tm:shrink-0">
-          <TabsTrigger value="installed" className="tm:h-full tm:flex-1 tm:text-small">
-            {localeService.t('extension-ui.tab.installed')}
-          </TabsTrigger>
-          <TabsTrigger value="marketplace" className="tm:h-full tm:flex-1 tm:text-small">
-            {localeService.t('extension-ui.tab.marketplace')}
-          </TabsTrigger>
-        </TabsList>
+        <div className="tm:shrink-0 tm:border-b tm:border-divider tm:px-gutter tm:py-2">
+          <TabsList className="tm:w-full">
+            <TabsTrigger value="installed" className="tm:flex-1">
+              {localeService.t('extension-ui.tab.installed')}
+            </TabsTrigger>
+            <TabsTrigger value="marketplace" className="tm:flex-1">
+              {localeService.t('extension-ui.tab.marketplace')}
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
-        <TabsContent value="installed" className="tm:m-0 tm:min-h-0 tm:flex-1 tm:overflow-y-auto tm:p-1">
+        <TabsContent value="installed" className="tm:flex tm:min-h-0 tm:flex-col tm:overflow-y-auto">
           {extensions.length === 0
             ? (
-              <div className="tm:flex tm:h-full tm:items-center tm:justify-center tm:text-small tm:text-fg-subtle">
-                {localeService.t('extension-ui.empty')}
-              </div>
+              <ExplorerEmpty icon={<Blocks size={26} strokeWidth={1.4} />} text={localeService.t('extension-ui.empty')} />
             )
             : (
-              <div className="tm:flex tm:flex-col tm:gap-0.5">
+              <div className="tm:divide-y tm:divide-divider tm:border-b tm:border-divider">
                 {extensions.map((ext) => (
                   <ExtensionListItem
                     key={ext.id}
@@ -158,7 +149,7 @@ export function ExtensionExplorer() {
             )}
         </TabsContent>
 
-        <TabsContent value="marketplace" className="tm:m-0 tm:min-h-0 tm:flex-1">
+        <TabsContent value="marketplace" className="tm:min-h-0">
           <ExtensionMarketplace />
         </TabsContent>
       </Tabs>
