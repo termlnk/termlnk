@@ -65,8 +65,8 @@
     "@termlnk/sync": "workspace:*",
     "@termlnk/terminal": "workspace:*",
     "rxjs": ">=7.0.0",
-    "socks": "^2.8.10",
-    "ssh2": "^1.17.0"
+    "socks": "^2.8.11",
+    "ssh2": "^2.0.0"
   },
   "dependencies": {
     "@termlnk/agent": "workspace:*",

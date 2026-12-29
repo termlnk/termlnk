@@ -54,7 +54,7 @@
     "@termlnk/core": "workspace:*",
     "@termlnk/snippet": "workspace:*",
     "@termlnk/terminal": "workspace:*",
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^13.2.0",
     "nanoid": "^6.0.2",
     "rxjs": ">=7.0.0"
   },

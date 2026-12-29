@@ -52,7 +52,7 @@
     "@termlnk/core": "workspace:*"
   },
   "dependencies": {
-    "@earendil-works/pi-ai": "~1.11.0",
+    "@earendil-works/pi-ai": "~1.12.0",
     "@termlnk/core": "workspace:*"
   },
   "devDependencies": {

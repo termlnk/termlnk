@@ -57,7 +57,7 @@
   },
   "dependencies": {
     "@smithy/hash-node": "^4.5.2",
-    "@smithy/signature-v4": "^5.7.6",
+    "@smithy/signature-v4": "^5.8.0",
     "@termlnk/core": "workspace:*",
     "@termlnk/database": "workspace:*",
     "@termlnk/network": "workspace:*",

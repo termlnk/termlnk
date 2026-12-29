@@ -63,7 +63,7 @@ overrides:
   '@xmldom/xmldom': ^0.8.15
   protobufjs: ^7.6.6
   '@protobufjs/utf8': ^1.1.2
-  basic-ftp: ^5.3.1
+  basic-ftp: ^6.2.8
   dompurify: ^3.4.17
   hono: ^4.13.16
   follow-redirects: ^1.16.2
@@ -75,11 +75,8 @@ overrides:
   postcss: ^8.5.35
   js-cookie: ^3.0.8
   qs: ^6.16.1
-  shell-quote: ^1.11.0
-  node-forge: ^1.4.4
   piscina: ^4.9.4
   tinypool: ^2.1.2
-  compression: ^1.8.2
   proxy-addr: ^2.0.8
   body-parser: ^2.4.0
   figlet: ^1.11.3
@@ -97,8 +94,3 @@ overrides:
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2
   minimatch@>=11.0.0 <11.0.8: ^11.0.8
   semver@>=7.0.0 <7.8.6: ^7.8.6
-  # uuid GHSA-w5hq-g745-h8pq (v3/v5/v6 buf bounds): patched only in >=11.1.1.
-  # uuid 8.3.2 (drizzle>@types/mssql>tedious>@azure/msal-node, optional mssql driver)
-  # is left as-is: it uses v4 (not the affected v3/v5/v6+buf path) and is unreachable
-  # from the desktop app (sqlite, not mssql).
-  uuid@>=11.0.0 <11.1.1: ^11.1.1

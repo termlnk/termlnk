@@ -13,23 +13,6 @@
  * governing permissions and limitations under the License.
  */
 
-// A new hook also needs its I/O shape in `HookContractOf<T>` (hook-contracts.ts).
-export type ExtensionHookName =
-  | 'chat.message.willSend'
-  | 'chat.message.didSend'
-  | 'chat.message.didReceive'
-  | 'chat.thread.created'
-  | 'chat.thread.activated'
-  | 'chat.thread.deleted'
-  | 'tool.willExecute'
-  | 'tool.didExecute'
-  | 'tool.onError'
-  | 'terminal.session.willOpen'
-  | 'terminal.session.didOpen'
-  | 'terminal.session.didClose'
-  | 'terminal.output.didReceive'
-  | 'ssh.connection.willEstablish'
-  | 'ssh.connection.didEstablish'
-  | 'ssh.connection.didDisconnect'
-  | 'app.ready'
-  | 'app.willQuit';
+import type { IHookContractMap } from './hook-contracts';
+
+export type ExtensionHookName = keyof IHookContractMap;

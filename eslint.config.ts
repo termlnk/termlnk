@@ -15,7 +15,6 @@
 
 import antfu from '@antfu/eslint-config';
 import { baseRules, facadePreset, headerPreset, noBarrelImportPreset, penetratingPreset, specPreset, tailwindcssPreset, termlnkSourcePreset, typescriptPreset } from '@termlnk/shared/eslint';
-import reactHooks from 'eslint-plugin-react-hooks';
 
 export default antfu(
   {
@@ -53,11 +52,6 @@ export default antfu(
       html: true,
     },
     rules: baseRules,
-  },
-  {
-    plugins: {
-      'react-hooks': reactHooks,
-    },
   },
   penetratingPreset(),
   typescriptPreset(),

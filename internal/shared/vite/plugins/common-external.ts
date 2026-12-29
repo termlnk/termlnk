@@ -58,46 +58,41 @@ export default {
   electron: {
     global: 'electron',
     name: 'electron',
-    version: '45.6.1',
+    version: '45.8.2',
   },
 
   // Node.js native / server-side packages (not bundleable by Rollup)
   ssh2: {
     global: 'ssh2',
     name: 'ssh2',
-    version: '^1.17.0',
+    version: '^2.0.0',
   },
   socks: {
     global: 'socks',
     name: 'socks',
-    version: '^2.8.10',
+    version: '^2.8.11',
   },
   trzsz: {
     global: 'trzsz',
     name: 'trzsz',
-    version: '^1.1.5',
-  },
-  'zmodem.js': {
-    global: 'zmodem.js',
-    name: 'zmodem.js',
-    version: '^0.1.10',
+    version: '^1.1.8',
   },
   'better-sqlite3': {
     global: 'better-sqlite3',
     name: 'better-sqlite3',
-    version: '^13.0.3',
+    version: '^13.2.0',
   },
 
   // Design package dependencies
   '@lobehub/icons': {
     global: '@lobehub/icons',
     name: '@lobehub/icons',
-    version: '^6.14.0',
+    version: '^6.21.0',
   },
   'lucide-react': {
     global: 'lucide-react',
     name: 'lucide-react',
-    version: '^1.67.0',
+    version: '^1.96.0',
   },
   nanoid: {
     global: 'nanoid',
@@ -107,6 +102,6 @@ export default {
   'react-resizable-panels': {
     global: 'react-resizable-panels',
     name: 'react-resizable-panels',
-    version: '^4.17.0',
+    version: '^4.28.2',
   },
 };

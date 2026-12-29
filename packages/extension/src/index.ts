@@ -31,7 +31,7 @@ export * from './contributions/points';
 export { EXTENSION_PLUGIN_CONFIG_KEY } from './controllers/config.schema';
 export type { IExtensionConfig, IExtensionStateData } from './controllers/config.schema';
 export { EXTENSION_HOOK_TIMEOUT_MS, ExtensionHookService, IExtensionHookService } from './hooks/extension-hook.service';
-export type { HookContractOf, HookInputOf, HookOutputOf, IHookContract, IModelPricing, ITerminalSessionSnapshot, ITokenUsage, IToolExecutionContext } from './hooks/hook-contracts';
+export type { HookContractOf, HookInputOf, HookOutputOf, IHookContract, IHookContractMap, IModelPricing, ITerminalSessionSnapshot, ITokenUsage, IToolExecutionContext } from './hooks/hook-contracts';
 export type { ExtensionHookName } from './hooks/hook-names';
 export { ExtensionDisposableScope } from './lifecycle/extension-disposable-scope';
 export type { IExtensionStatusChange } from './lifecycle/extension-lifecycle.service';

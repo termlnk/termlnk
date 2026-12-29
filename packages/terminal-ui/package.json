@@ -62,11 +62,11 @@
     "@termlnk/terminal": "workspace:*",
     "@termlnk/themes": "workspace:*",
     "@termlnk/ui": "workspace:*",
-    "lucide-react": "^1.67.0",
+    "lucide-react": "^1.96.0",
     "nanoid": "^6.0.2",
     "react": "^16.9.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc",
     "react-dom": "^16.9.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc",
-    "react-resizable-panels": "^4.17.0",
+    "react-resizable-panels": "^4.28.2",
     "rxjs": ">=7.0.0"
   },
   "dependencies": {
@@ -93,10 +93,10 @@
     "@xterm/addon-web-links": "^0.13.0-beta.334",
     "@xterm/addon-webgl": "^0.20.0-beta.333",
     "@xterm/xterm": "^6.1.0-beta.340",
-    "filesize": "^11.0.40",
+    "filesize": "^11.0.43",
     "lucide-react": "^1.96.0",
     "nanoid": "^6.0.2",
-    "react-resizable-panels": "^4.28.1",
+    "react-resizable-panels": "^4.28.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

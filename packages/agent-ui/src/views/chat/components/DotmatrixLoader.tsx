@@ -65,7 +65,7 @@ export const DotmatrixLoader = memo(function DotmatrixLoader({
       role="status"
       aria-label="Loading"
       className={cn(
-        'tm:tm-dotmatrix tm:inline-grid tm:align-middle',
+        'tm:inline-grid tm:align-middle',
         className
       )}
       style={{
@@ -77,7 +77,7 @@ export const DotmatrixLoader = memo(function DotmatrixLoader({
       {delays.map((delay, i) => (
         <span
           key={i}
-          className="tm:tm-dotmatrix-cell tm:inline-block tm:rounded-[1px]"
+          className="tm-dotmatrix-cell tm:inline-block tm:rounded-[1px]"
           style={{
             width: cellPx,
             height: cellPx,

@@ -37,10 +37,10 @@ export const baseRules: Partial<Rules> = {
   // Code style and formatting rules
   curly: ['error', 'all'],
   'antfu/if-newline': 'off',
-  // eslint-config 10 enables this; it splits compact tuples like DI registrations onto many lines
   'antfu/reasonable-newline': 'off',
+  'style/list-style': 'off',
   'no-param-reassign': ['off'],
-  'eol-last': ['error', 'always'],
+  'style/eol-last': ['error', 'always'],
   'no-empty-function': 'off',
   'no-alert': 'off',
 
@@ -114,14 +114,10 @@ export const baseRules: Partial<Rules> = {
   'react/no-unstable-default-props': 'warn',
   'react/no-direct-mutation-state': 'warn',
   'react/no-create-ref': 'warn',
-  'react-hooks/static-components': 'off',
-  'react-hooks/preserve-manual-memoization': 'off',
-  'react-hooks/set-state-in-effect': 'off',
-  'react-hooks/refs': 'off',
-  'react-hooks/immutability': 'warn',
-  'react-hooks/use-memo': 'warn',
-  'react-hooks/purity': 'warn',
-  'react-hooks/globals': 'warn',
+  'react/static-components': 'off',
+  'react/set-state-in-effect': 'off',
+  'react/use-memo': 'warn',
+  'react/purity': 'warn',
 
   // Import and export rules
   'sort-imports': [
@@ -140,14 +136,11 @@ export const baseRules: Partial<Rules> = {
 
   // Code quality rules
   'accessor-pairs': 'warn',
-  'react-hooks/exhaustive-deps': 'off',
-  'react-hooks/rules-of-hooks': 'off',
   'jsdoc/tag-lines': 'off',
 
   // IMPORTANT: To ensure compatibility, some features of React 19 will be disabled.
   'react/no-forward-ref': 'off',
   'react/no-context-provider': 'off',
-  'react-dom/no-render': 'off',
   'react/no-use-context': 'off',
 
   // Debatable rules - currently disabled
@@ -298,6 +291,9 @@ export const tailwindcssPreset = (): Linter.Config => {
           '^tm:dark$',
           '^electron-',
           '^tm-terminal-view$',
+          '^tm-dotmatrix-cell$',
+          '^tm-thinking-pulse$',
+          '^tm-shimmer-text$',
           '^scrollbar-none$',
           '^tm:no-scrollbar$',
           '^tm:toaster$',

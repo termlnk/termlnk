@@ -13,6 +13,7 @@
  * governing permissions and limitations under the License.
  */
 
+import type { Buffer } from 'node:buffer';
 import type { Duplex } from 'node:stream';
 import { PassThrough } from 'node:stream';
 

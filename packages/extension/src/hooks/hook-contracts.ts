@@ -50,87 +50,89 @@ export interface ITerminalSessionSnapshot {
   readonly hostId?: string;
 }
 
-export type HookContractOf<T extends ExtensionHookName> =
-  T extends 'chat.message.willSend' ? IHookContract<
+export interface IHookContractMap {
+  'chat.message.willSend': IHookContract<
     { threadId: string; content: string; model: string; providerId: string },
     { content?: string; cancel?: boolean }
-  > :
-    T extends 'chat.message.didSend' ? IHookContract<
-      { threadId: string; messageId: string; content: string; model: string; providerId: string },
-      Record<string, never>
-    > :
-      T extends 'chat.message.didReceive' ? IHookContract<
-        {
-          threadId: string;
-          messageId: string;
-          model: string;
-          providerId: string;
-          response: { content: string; usage?: ITokenUsage };
-          pricing?: IModelPricing;
-        },
-        Record<string, never>
-      > :
-        T extends 'chat.thread.created' ? IHookContract<
-          { threadId: string; title: string; model?: string },
-          Record<string, never>
-        > :
-          T extends 'chat.thread.activated' ? IHookContract<
-            { threadId: string; title?: string; model?: string; providerId?: string; usage?: ITokenUsage; pricing?: IModelPricing },
-            Record<string, never>
-          > :
-            T extends 'chat.thread.deleted' ? IHookContract<
-              { threadId: string },
-              Record<string, never>
-            > :
-              T extends 'tool.willExecute' ? IHookContract<
-                { tool: string; args: Record<string, unknown>; context: IToolExecutionContext },
-                { args?: Record<string, unknown>; cancel?: boolean }
-              > :
-                T extends 'tool.didExecute' ? IHookContract<
-                  { tool: string; args: Record<string, unknown>; result: unknown; duration: number; context: IToolExecutionContext },
-                  Record<string, never>
-                > :
-                  T extends 'tool.onError' ? IHookContract<
-                    { tool: string; args: Record<string, unknown>; error: { message: string; stack?: string }; duration: number; context: IToolExecutionContext },
-                    { result?: unknown }
-                  > :
-                    T extends 'terminal.session.willOpen' ? IHookContract<
-                      { type: string; hostId?: string; title: string },
-                      { cancel?: boolean }
-                    > :
-                      T extends 'terminal.session.didOpen' ? IHookContract<
-                        ITerminalSessionSnapshot,
-                        Record<string, never>
-                      > :
-                        T extends 'terminal.session.didClose' ? IHookContract<
-                          ITerminalSessionSnapshot,
-                          Record<string, never>
-                        > :
-                          T extends 'terminal.output.didReceive' ? IHookContract<
-                            { sessionId: string; chunk: string },
-                            Record<string, never>
-                          > :
-                            T extends 'ssh.connection.willEstablish' ? IHookContract<
-                              { hostId: string; host: string; port: number; username: string },
-                              { cancel?: boolean }
-                            > :
-                              T extends 'ssh.connection.didEstablish' ? IHookContract<
-                                { hostId: string; host: string; port: number; username: string },
-                                Record<string, never>
-                              > :
-                                T extends 'ssh.connection.didDisconnect' ? IHookContract<
-                                  { hostId: string; reason?: string },
-                                  Record<string, never>
-                                > :
-                                  T extends 'app.ready' ? IHookContract<
-                                    Record<string, never>,
-                                    Record<string, never>
-                                  > :
-                                    T extends 'app.willQuit' ? IHookContract<
-                                      Record<string, never>,
-                                      { cancel?: boolean }
-                                    > :
-                                      IHookContract<unknown, Record<string, unknown>>;
+  >;
+  'chat.message.didSend': IHookContract<
+    { threadId: string; messageId: string; content: string; model: string; providerId: string },
+    Record<string, never>
+  >;
+  'chat.message.didReceive': IHookContract<
+    {
+      threadId: string;
+      messageId: string;
+      model: string;
+      providerId: string;
+      response: { content: string; usage?: ITokenUsage };
+      pricing?: IModelPricing;
+    },
+    Record<string, never>
+  >;
+  'chat.thread.created': IHookContract<
+    { threadId: string; title: string; model?: string },
+    Record<string, never>
+  >;
+  'chat.thread.activated': IHookContract<
+    { threadId: string; title?: string; model?: string; providerId?: string; usage?: ITokenUsage; pricing?: IModelPricing },
+    Record<string, never>
+  >;
+  'chat.thread.deleted': IHookContract<
+    { threadId: string },
+    Record<string, never>
+  >;
+  'tool.willExecute': IHookContract<
+    { tool: string; args: Record<string, unknown>; context: IToolExecutionContext },
+    { args?: Record<string, unknown>; cancel?: boolean }
+  >;
+  'tool.didExecute': IHookContract<
+    { tool: string; args: Record<string, unknown>; result: unknown; duration: number; context: IToolExecutionContext },
+    Record<string, never>
+  >;
+  'tool.onError': IHookContract<
+    { tool: string; args: Record<string, unknown>; error: { message: string; stack?: string }; duration: number; context: IToolExecutionContext },
+    { result?: unknown }
+  >;
+  'terminal.session.willOpen': IHookContract<
+    { type: string; hostId?: string; title: string },
+    { cancel?: boolean }
+  >;
+  'terminal.session.didOpen': IHookContract<
+    ITerminalSessionSnapshot,
+    Record<string, never>
+  >;
+  'terminal.session.didClose': IHookContract<
+    ITerminalSessionSnapshot,
+    Record<string, never>
+  >;
+  'terminal.output.didReceive': IHookContract<
+    { sessionId: string; chunk: string },
+    Record<string, never>
+  >;
+  'ssh.connection.willEstablish': IHookContract<
+    { hostId: string; host: string; port: number; username: string },
+    { cancel?: boolean }
+  >;
+  'ssh.connection.didEstablish': IHookContract<
+    { hostId: string; host: string; port: number; username: string },
+    Record<string, never>
+  >;
+  'ssh.connection.didDisconnect': IHookContract<
+    { hostId: string; reason?: string },
+    Record<string, never>
+  >;
+  'app.ready': IHookContract<
+    Record<string, never>,
+    Record<string, never>
+  >;
+  'app.willQuit': IHookContract<
+    Record<string, never>,
+    { cancel?: boolean }
+  >;
+}
+
+export type HookContractOf<T extends ExtensionHookName> = IHookContractMap[T];
 
 export type HookInputOf<T extends ExtensionHookName> = HookContractOf<T>['input'];
 export type HookOutputOf<T extends ExtensionHookName> = HookContractOf<T>['output'];
